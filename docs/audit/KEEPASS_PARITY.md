@@ -12,6 +12,8 @@ Aggiornamento del 20 dicembre 2026: l’export cifrato KDBX 4.1 è disponibile n
 
 Il secondo incremento aggiunge import read-only KDBX 3.x riutilizzando il lettore esistente. Applica un limite di 20 milioni di round ad AES-KDF, verifica gli indici dei blocchi hash e limita a 128 MiB il binary pool dopo la decompressione. Test sintetici verificano l’import in un nuovo vault con allegato, credenziali errate e KDF oltre il limite. Una fixture cifrata creata dal writer KeePass 2.62 verifica un database KDBX 3.1 indipendente. L’import KDBX 3 e KDBX 4 resta parziale per proprietà e algoritmi non supportati. Le prove sull’export si limitano ancora a una versione KeePass e a un set sintetico. La solution Release ha superato **239 test su 239**.
 
+Il terzo incremento implementa il nucleo TOTP compatibile con KeePass. Il generatore usa i campi `TimeOtp-*` definiti nella documentazione KeePass, accetta solo un segreto impostato come protetto e supporta le codifiche UTF-8, HEX, Base32 e Base64, gli algoritmi HMAC-SHA-1/256/512, durata e lunghezza configurabili. `{TIMEOTP}` genera il codice durante Auto-Type; il menu della voce lo copia usando la pulizia temporizzata già applicata alla clipboard. Lo storage legge una proiezione contenente solo identificativi, revisione e campi personalizzati, senza caricare password, allegati o storico, e rifiuta revisioni cambiate e voci nel cestino. Nessuna migrazione o modifica al formato del vault è richiesta. Vettori RFC 6238 e test d’integrazione controllano la generazione e il percorso SQLite. La parità OTP resta parziale: non sono inclusi HOTP, una finestra di configurazione/anteprima o una schermata del codice con conto alla rovescia.
+
 ## Sintesi dello stato
 
 SQLitePass possiede già fondamenta solide per sicurezza, recupero, sessione, gruppi, allegati, campi personalizzati, ricerca di base e migrazione KDBX 3/4. Le lacune che impediscono la parità sono principalmente trasferimento completo e bidirezionale, automazioni KeePass avanzate, funzioni di produttività e accesso multiplo ai database.
@@ -21,7 +23,7 @@ SQLitePass possiede già fondamenta solide per sicurezza, recupero, sessione, gr
 | Sicurezza del vault e recupero | Ampia copertura, con limiti documentati | Interfaccia per KDF e impostazioni database più estese |
 | Voci, gruppi e cronologia | Ampia copertura | Modelli, metadati avanzati, icone personalizzate, manutenzione configurabile dello storico |
 | Ricerca e trasferimento credenziali | Copertura di base buona | Ricerca avanzata, copia di più campi e drag-and-drop verso altre applicazioni |
-| Generatore e Auto-Type | Copertura parziale | Profili e regole, associazioni di finestra, placeholder, offuscamento a due canali, OTP |
+| Generatore e Auto-Type | Copertura parziale | Profili e regole, associazioni di finestra, altri placeholder, offuscamento a due canali, HOTP e interfaccia TOTP |
 | Interoperabilità | Import KDBX 3/4, export KDBX 4.1 e alcuni CSV/JSON | Verifiche più ampie con KeePass, XML/HTML/TXT, formati import aggiuntivi e stampa |
 | Database e più postazioni | Vault SQLite locale con backup atomici | Tab multipli, rilevamento modifiche esterne, merge e sync per oggetto |
 | Estensioni e automazione | Non implementate | Plugin API, trigger, scripting e CLI pubblica |
@@ -34,10 +36,10 @@ Conteggio delle voci atomiche del catalogo, senza pesi per complessità o impatt
 | Database e protezione | 4 | 3 | 2 | 0 | 9 |
 | Voci, gruppi e organizzazione | 4 | 3 | 2 | 0 | 9 |
 | Navigazione e uso quotidiano | 2 | 3 | 2 | 0 | 7 |
-| Password, codici e Auto-Type | 1 | 3 | 4 | 0 | 8 |
+| Password, codici e Auto-Type | 1 | 4 | 3 | 0 | 8 |
 | Importazione, esportazione e portabilità | 2 | 4 | 2 | 0 | 8 |
 | Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
-| **Totale** | **15** | **17** | **15** | **1** | **48** |
+| **Totale** | **15** | **18** | **14** | **1** | **48** |
 
 ## Matrice tecnica
 
@@ -104,7 +106,7 @@ Le fasi sono incrementali. L’ordine può essere riordinato in base alla priori
 
 - [ ] Aggiungere profili generatore, regole e pattern con controlli del campionamento casuale.
 - [ ] Estendere Auto-Type con associazioni per finestra, token e gestione dei match ambigui.
-- [ ] Aggiungere TOTP con seed cifrate, sincronizzazione orologio visibile e test standard.
+- [~] Implementare il nucleo TOTP RFC 6238 con campi KeePass, `{TIMEOTP}`, copia temporizzata e test standard. Restano HOTP, configurazione guidata, anteprima/visualizzazione e indicazione esplicita dello scostamento orologio.
 - [ ] Prototipare integrazione browser con verifica dell’origine e permessi minimi, mantenendola separata dall’Auto-Type desktop.
 
 ### Fase 4 — Database multipli e sincronizzazione SQLite

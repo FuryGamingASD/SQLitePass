@@ -266,6 +266,24 @@ public sealed partial class SqliteStorageProvider
         }, cancellationToken);
     }
 
+    public Task<PwEntry> LoadTimeOtpEntryAsync(Guid entryId, long expectedRevision, CryptoEngine crypto,
+        CancellationToken cancellationToken = default)
+    {
+        CheckCrypto(crypto);
+        return ReadAsync((connection, transaction, key, metadata) =>
+        {
+            var entry = ReadEntries(connection, transaction, key, metadata, entryId: entryId,
+                cancellationToken: cancellationToken, projection: EntrySerialization.TimeOtpOptions).SingleOrDefault()
+                ?? throw new VaultConflictException("The TOTP entry no longer exists.");
+            if (entry.Revision != expectedRevision || entry.GroupId == metadata.RecycleBinGroupId)
+            {
+                entry.ClearSecrets();
+                throw new VaultConflictException("The TOTP entry changed or is unavailable.");
+            }
+            return entry;
+        }, cancellationToken);
+    }
+
     public Task<IReadOnlyDictionary<Guid, long>> LoadEntryRevisionsAsync(Guid groupId, CryptoEngine crypto,
         CancellationToken cancellationToken = default)
     {

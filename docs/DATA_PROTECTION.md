@@ -138,6 +138,12 @@ Vault Format 2 encrypts entry and group contents before storage.
 
 Custom fields may contain arbitrary sensitive content.
 
+## Time-Based One-Time Passwords
+
+Entries can use KeePass-compatible `TimeOtp-Secret`, `TimeOtp-Secret-Hex`, `TimeOtp-Secret-Base32` or `TimeOtp-Secret-Base64` custom fields. Mark the secret field as protected in the entry editor. SQLitePass rejects unprotected seeds, decrypts only entry identifiers, revision and custom fields for the OTP operation, and clears the loaded entry fields after generation. RFC 6238 codes use the KeePass defaults unless `TimeOtp-Length`, `TimeOtp-Period` or `TimeOtp-Algorithm` are supplied.
+
+The **Copy Time-Based OTP** entry action uses the existing clipboard ownership and platform checks. SQLitePass schedules clearing at the earlier of the configured clipboard duration and the code's next expiry. Clipboard providers and recipient applications may retain copies outside SQLitePass control. Storing both a password and its TOTP seed in the same vault keeps data encrypted at rest but reduces the independence of the two authentication factors. Setup details and unsupported OTP functions are listed in the [TOTP guide](OTP.md).
+
 Examples:
 
 - PIN codes

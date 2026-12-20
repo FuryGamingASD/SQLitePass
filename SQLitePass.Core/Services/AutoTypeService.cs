@@ -28,8 +28,10 @@ public sealed record AutoTypeStep
     public string Text { get => _text; init => _text = value; }
     public ushort Key { get; init; }
     public int DelayMilliseconds { get; init; }
+    internal bool GenerateTimeOtpOnExecution { get; init; }
 
     internal void ClearSensitiveText() => _text = string.Empty;
+    internal void SetSensitiveText(string text) => _text = text;
 
     public void Deconstruct(out string Text, out ushort Key, out int DelayMilliseconds)
     {
@@ -52,7 +54,7 @@ public static class AutoTypeService
         ClearSteps(steps);
     }
 
-    private static List<AutoTypeStep> ParseSteps(PwEntry entry)
+    private static List<AutoTypeStep> ParseSteps(PwEntry entry, bool deferTimeOtp = false)
     {
         if (!entry.AutoTypeEnabled) throw new InvalidOperationException("Auto-Type disabilitato per questa voce.");
         string sequence = string.IsNullOrWhiteSpace(entry.AutoTypeSequence) ? "{USERNAME}{TAB}{PASSWORD}{ENTER}" : entry.AutoTypeSequence;
@@ -81,6 +83,10 @@ public static class AutoTypeService
                 else if (token.Equals("{TITLE}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.Title));
                 else if (token.Equals("{URL}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.Url));
                 else if (token.Equals("{NOTES}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.Notes));
+                else if (token.Equals("{TIMEOTP}", StringComparison.OrdinalIgnoreCase))
+                    steps.Add(deferTimeOtp
+                        ? new AutoTypeStep(Text: "0123456789") { GenerateTimeOtpOnExecution = true }
+                        : new(Text: TimeOtpService.Generate(entry).Value));
                 else if (token.Equals("{TAB}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Key: 9));
                 else if (token.Equals("{ENTER}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Key: 13));
                 else if (token.Equals("{SPACE}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Key: 32));
@@ -147,7 +153,7 @@ public static class AutoTypeService
         if (expectedProcessId == 0) throw new InvalidOperationException("La finestra destinataria non è più disponibile.");
         if (input.ProcessId(targetWindow) != expectedProcessId || input.WindowTitle(targetWindow) != expectedTitle)
             throw new OperationCanceledException("Auto-Type interrotto: il destinatario è cambiato.");
-        var steps = ParseSteps(entry);
+        var steps = ParseSteps(entry, deferTimeOtp: true);
         try
         {
             input.Prepare(steps);
@@ -163,6 +169,7 @@ public static class AutoTypeService
             }
             foreach (var step in steps)
             {
+                if (step.GenerateTimeOtpOnExecution) step.SetSensitiveText(TimeOtpService.Generate(entry).Value);
                 VerifyTarget();
                 for (int index = 0; index < step.Text.Length; index++)
                 {
