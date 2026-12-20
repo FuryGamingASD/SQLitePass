@@ -29,6 +29,8 @@ Field names are case-insensitive. Configure one secret field only. SQLitePass re
 
 Paste an `otpauth://totp/...` or `otpauth://hotp/...` URI into the matching TOTP or HOTP setup dialog and select **Import URI**. The URI is masked while entered. A successful import copies the Base32 secret and supported parameters into the dialog, then clears the URI text. The entry title and issuer are not changed.
 
+Select **Choose QR image** in either setup dialog to decode an image. Supported image types are PNG, JPEG, BMP, GIF and WebP. SQLitePass processes the selected image locally and does not send it to a service or save it in the vault. To bound resource use, the encoded image is limited to 16 MiB, each dimension to 8192 pixels and the image to 8 million pixels. Exactly one QR code must be readable. Its contents then pass through the same strict `otpauth://` parser as pasted text. The scanned URI control is cleared after the import attempt.
+
 The parser rejects duplicate query parameters, unknown options, malformed escaping, invalid secrets and values outside the supported ranges. TOTP supports SHA-1, SHA-256 or SHA-512, one to eight digits and periods from one to `4294967295` seconds. HOTP currently accepts only SHA-1 and six digits and imports the counter, defaulting to zero when it is omitted. Parameters for the other OTP type are rejected rather than ignored.
 
 ## Configure HOTP
@@ -54,9 +56,8 @@ For HOTP, use **Show HMAC-Based OTP** or **Copy HMAC-Based OTP** from the entry 
 
 ## Current limits
 
-- Decoding a QR image is not implemented. Paste of validated `otpauth://` URIs is supported by both setup dialogs.
 - HOTP uses six digits and HMAC-SHA-1, matching KeePass's documented defaults. Other HOTP algorithms and digit counts are not configurable.
 - SQLitePass does not warn about device clock drift. Check that the device clock is correct because a wrong UTC time can produce a code the service rejects.
 - Copying the password and keeping the TOTP seed in the same vault reduces the independence of the two authentication factors.
 
-The implementation is covered by RFC 4226 and RFC 6238 vectors, KeePass secret encoding tests, Auto-Type tests, SQLite projection, revision and atomic-counter tests, and Avalonia headless tests for setup, preview, live display, copying and dialog cleanup. The status and remaining parity work are tracked in the [KeePass feature catalog](audit/KEEPASS_FEATURE_CATALOG.md) and [development roadmap](audit/KEEPASS_PARITY.md).
+The implementation is covered by RFC 4226 and RFC 6238 vectors, KeePass secret encoding tests, Auto-Type tests, SQLite projection, revision and atomic-counter tests, synthetic TOTP/HOTP QR decode tests, rejection of zero or multiple QR codes, and Avalonia headless tests for setup, preview, live display, copying and dialog cleanup. The status and remaining parity work are tracked in the [KeePass feature catalog](audit/KEEPASS_FEATURE_CATALOG.md) and [development roadmap](audit/KEEPASS_PARITY.md).

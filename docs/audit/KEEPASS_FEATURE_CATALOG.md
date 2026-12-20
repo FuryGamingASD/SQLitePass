@@ -10,6 +10,8 @@ Checklist delle funzioni integrate in KeePass 2.x confrontate con SQLitePass. Ri
 
 **Aggiornamento HOTP e URI OTP del 20 dicembre 2026.** SQLitePass accetta i segreti KeePass `HmacOtp-Secret*`, genera RFC 4226 HMAC-SHA-1 a sei cifre e incrementa `HmacOtp-Counter` nella stessa transazione che aggiorna record cifrato e revisione. Il contatore predefinito è zero. Show, copy e `{HMACOTP}` consumano ciascuno un valore, con controllo delle revisioni e rifiuto del massimo incrementabile. Il dialogo HOTP configura segreto e contatore, mostra un’anteprima non consumante e preserva gli altri campi. I wizard importano URI `otpauth://totp` e `otpauth://hotp` con controlli su duplicati, parametri sconosciuti, algoritmi, codifica, cifre, periodo e contatore. La decodifica di immagini QR resta da aggiungere. La suite copre i vettori RFC 4226, la contesa del contatore, il parser URI e l’interfaccia Avalonia. La build Release è passata con zero avvisi o errori e la suite completa ha superato **297 test su 297**.
 
+**Aggiornamento scansione QR OTP del 20 dicembre 2026.** Entrambi i wizard TOTP e HOTP possono scegliere un’immagine locale e decodificare un solo QR con `otpauth://`. Il contenuto passa attraverso il parser rigoroso già usato per il testo. La lettura non carica immagini in rete e impone limiti di 16 MiB sul file, 8192 pixel per dimensione e 8 milioni di pixel totali. Le immagini temporanee e i buffer RGB/scala di grigi vengono azzerati dopo la lettura; il controllo URI viene pulito dopo il tentativo. Test con immagini sintetiche coprono URI TOTP e HOTP, oltre al rifiuto di immagini senza QR o con più codici. Build Release senza avvisi o errori e suite completa superata, **302 test su 302**. TOTP e HOTP restano parziali per l’assenza di un avviso verificato sullo scostamento orologio.
+
 ## Legenda
 
 - `[x] Completa` significa che il flusso principale è presente e verificato.
@@ -73,7 +75,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 18 parziali, 14 manca
 - [~] **Parziale** — Auto-Type con sequenza configurabile, campi personalizzati, destinazione selezionata e conferma esplicita. Mancano associazioni per finestra e copertura completa dei placeholder KeePass.
 - [~] **Parziale** — Invocazione globale di Auto-Type. Il collegamento è disponibile nell’esperienza Windows. Il comportamento multipiattaforma e la ricerca fra più vault richiedono parità aggiuntiva.
 - [ ] **Mancante** — Offuscamento Auto-Type a due canali.
-- [~] **Parziale** — TOTP RFC 6238 e HOTP RFC 4226 tramite campi KeePass protetti, configurazione TOTP guidata con anteprima, display, copia e placeholder `{TIMEOTP}`/`{HMACOTP}`. Restano configurazione HOTP guidata, import QR/`otpauth://` e avviso per lo scostamento orologio.
+- [~] **Parziale** — TOTP RFC 6238 e HOTP RFC 4226 tramite campi KeePass protetti, configurazione guidata con anteprima, URI incollati o letti da immagine QR locale, display, copia e placeholder `{TIMEOTP}`/`{HMACOTP}`. Resta un avviso verificato per lo scostamento orologio.
 - [ ] **Mancante** — Integrazione browser con riempimento diretto e associazione verificabile all’origine.
 - [ ] **Mancante** — Sostituzioni URL configurabili, variabili e sistema di placeholder compatibile con KeePass.
 

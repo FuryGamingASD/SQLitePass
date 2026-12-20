@@ -23,9 +23,13 @@ $metadata = foreach ($libraryName in $libraries.Keys) {
     $licenseUrl = $nuspec.SelectSingleNode("*[local-name()='licenseUrl']")
     $copyright = $nuspec.SelectSingleNode("*[local-name()='copyright']")
     $repository = $nuspec.SelectSingleNode("*[local-name()='repository']")
+    # ZXing.Net 0.16.11 omits nuspec copyright metadata. Its source headers attribute copyright to the authors.
+    $copyrightText = if ($package -ceq 'ZXing.Net' -and ($null -eq $copyright -or [string]::IsNullOrWhiteSpace($copyright.InnerText))) {
+        'Copyright 2012 ZXing.Net authors'
+    } elseif ($copyright) { $copyright.InnerText } else { '' }
     $windowsSdkLicense = $package -ceq 'Microsoft.Windows.SDK.NET.Ref' -and $licenseUrl.InnerText -ceq 'https://aka.ms/WinSDKLicenseURL'
-    if ((-not $windowsSdkLicense -and ($null -eq $license -or [string]::IsNullOrWhiteSpace($license.InnerText))) -or $null -eq $copyright -or
-        [string]::IsNullOrWhiteSpace($copyright.InnerText)) { throw "Missing license or copyright for $package/$version." }
+    if ((-not $windowsSdkLicense -and ($null -eq $license -or [string]::IsNullOrWhiteSpace($license.InnerText))) -or
+        [string]::IsNullOrWhiteSpace($copyrightText)) { throw "Missing license or copyright for $package/$version." }
 
     $notices = @(Get-ChildItem -LiteralPath $packageDirectory -File | Where-Object Name -Match '^(LICENSE|COPYING|NOTICE|THIRD-PARTY-NOTICES)(\.|$)')
     if ($windowsSdkLicense) {
@@ -50,6 +54,7 @@ $metadata = foreach ($libraryName in $libraries.Keys) {
             '^SQLitePCLRaw\.' { 'Apache-2.0.txt'; break }
             '^Tmds\.DBus\.Protocol$' { Join-Path $desktopNotices 'Tmds.DBus-LICENSE.txt'; break }
             '^Velopack$' { 'Velopack-LICENSE.txt'; break }
+            '^ZXing\.Net$' { 'Apache-2.0.txt'; break }
             default { throw "Preserve the upstream license for $package/$version before packaging." }
         }
         $notices += Get-Item -LiteralPath ([IO.Path]::GetFullPath($fallback, $repositoryNotices))
@@ -60,7 +65,7 @@ $metadata = foreach ($libraryName in $libraries.Keys) {
     foreach ($notice in $notices) { Copy-Item -LiteralPath $notice.FullName -Destination $destination }
     [ordered]@{
         Package = $package; Version = $version; License = $licenseValue; LicenseType = $licenseType
-        Copyright = $copyright.InnerText
+        Copyright = $copyrightText
         Repository = $(if ($repository) { $repository.GetAttribute('url') })
         Commit = $(if ($repository) { $repository.GetAttribute('commit') })
         Notices = @($notices.Name)
