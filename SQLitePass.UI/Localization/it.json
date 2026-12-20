@@ -229,6 +229,8 @@
   "GenPermutePattern": "Permuta casualmente i caratteri",
   "GenPatternInvalid": "Pattern non valido o troppo lungo.",
   "GenProfiles": "Profili del generatore",
+  "GenUseForNewEntries": "Genera automaticamente le password per le nuove voci",
+  "GenAutomaticProfileInvalid": "Genera prima una password valida per attivare questo profilo sulle nuove voci.",
   "GenProfileNameHint": "Nome profilo",
   "GenSaveProfile": "Salva",
   "GenDeleteProfile": "Elimina",

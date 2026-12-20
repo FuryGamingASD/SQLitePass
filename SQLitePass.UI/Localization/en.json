@@ -229,6 +229,8 @@
   "GenPermutePattern": "Randomly permute the characters",
   "GenPatternInvalid": "The pattern is invalid or too long.",
   "GenProfiles": "Generator profiles",
+  "GenUseForNewEntries": "Automatically generate passwords for new entries",
+  "GenAutomaticProfileInvalid": "Generate a valid password before enabling this profile for new entries.",
   "GenProfileNameHint": "Profile name",
   "GenSaveProfile": "Save",
   "GenDeleteProfile": "Delete",

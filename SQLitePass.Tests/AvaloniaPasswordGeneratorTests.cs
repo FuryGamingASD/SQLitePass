@@ -28,6 +28,7 @@ public sealed partial class AvaloniaVaultTests
                 name => profiles.RemoveAll(profile => profile.Name == name) > 0);
             Task<bool> operation = dialog.ShowDialog<bool>(owner);
             dialog.FindControl<TextBox>("ProfileName")!.Text = "Work";
+            dialog.FindControl<CheckBox>("UseForNewEntries")!.IsChecked = true;
             dialog.FindControl<NumericUpDown>("Length")!.Value = 32;
             dialog.FindControl<TextBox>("CustomCharacters")!.Text = "@é";
             dialog.FindControl<CheckBox>("RequireEachClass")!.IsChecked = false;
@@ -38,6 +39,7 @@ public sealed partial class AvaloniaVaultTests
 
             var saved = Assert.Single(profiles);
             Assert.Equal("Work", saved.Name);
+            Assert.True(saved.UseForNewEntries);
             Assert.Equal(32, saved.Options.Length);
             Assert.Equal("@é", saved.Options.CustomCharacters);
             Assert.False(saved.Options.RequireEachClass);
@@ -50,6 +52,7 @@ public sealed partial class AvaloniaVaultTests
             selector.SelectedItem = null;
             selector.SelectedItem = "Work";
             Assert.Equal(32m, dialog.FindControl<NumericUpDown>("Length")!.Value);
+            Assert.True(dialog.FindControl<CheckBox>("UseForNewEntries")!.IsChecked);
             Assert.Equal("@é", dialog.FindControl<TextBox>("CustomCharacters")!.Text);
             Assert.False(dialog.FindControl<CheckBox>("RequireEachClass")!.IsChecked);
             Assert.True(dialog.FindControl<CheckBox>("UsePattern")!.IsChecked);
@@ -58,6 +61,7 @@ public sealed partial class AvaloniaVaultTests
 
             dialog.FindControl<Button>("DeleteProfile")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Empty(profiles);
+            Assert.False(dialog.FindControl<CheckBox>("UseForNewEntries")!.IsChecked);
             dialog.Close(false);
             Assert.False(await operation);
             owner.Close();

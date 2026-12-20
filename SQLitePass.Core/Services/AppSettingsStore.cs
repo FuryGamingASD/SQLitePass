@@ -154,7 +154,13 @@ public sealed class AppSettingsStore(string directory)
         foreach (var candidate in (settings.PasswordGeneratorProfiles ?? []).TakeLast(50))
         {
             if (PasswordGeneratorProfile.TryNormalize(candidate, out var profile) && profileNames.Add(profile.Name))
+            {
+                if (profile.UseForNewEntries)
+                {
+                    foreach (var existing in profiles) existing.UseForNewEntries = false;
+                }
                 profiles.Add(profile);
+            }
         }
         settings.PasswordGeneratorProfiles = profiles;
         if (!new[] { "", "it", "en", "fr", "de", "es" }.Contains(settings.Language)) settings.Language = "";

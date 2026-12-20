@@ -256,6 +256,7 @@ public class ImportAndSettingsTests
             new PasswordGeneratorProfile
             {
                 Name = " Work ",
+                UseForNewEntries = true,
                 Options = new PasswordGeneratorOptions
                 {
                     Length = 28, IncludeSpecial = false, RequireEachClass = false, CustomCharacters = "@é",
@@ -272,6 +273,7 @@ public class ImportAndSettingsTests
 
         var saved = Assert.Single(fixture.Store.Load().PasswordGeneratorProfiles);
         Assert.Equal("Work", saved.Name);
+        Assert.True(saved.UseForNewEntries);
         Assert.Equal(28, saved.Options.Length);
         Assert.False(saved.Options.RequireEachClass);
         Assert.Equal("@é", saved.Options.CustomCharacters);
@@ -281,6 +283,37 @@ public class ImportAndSettingsTests
 
         saved.Options.Length = 64;
         Assert.Equal(28, fixture.Store.Load().PasswordGeneratorProfiles.Single().Options.Length);
+    }
+
+    [Fact]
+    public void SettingsKeepOneAutomaticPasswordProfileAndGenerateFromIt()
+    {
+        using var fixture = new SettingsFixture();
+        var settings = fixture.Store.Load();
+        settings.PasswordGeneratorProfiles =
+        [
+            new PasswordGeneratorProfile
+            {
+                Name = "First",
+                UseForNewEntries = true,
+                Options = new PasswordGeneratorOptions { UsePattern = true, Pattern = "d{4}" }
+            },
+            new PasswordGeneratorProfile
+            {
+                Name = "Second",
+                UseForNewEntries = true,
+                Options = new PasswordGeneratorOptions { UsePattern = true, Pattern = "H{8}" }
+            }
+        ];
+        fixture.Store.Save(settings);
+
+        var profiles = fixture.Store.Load().PasswordGeneratorProfiles;
+        Assert.False(profiles[0].UseForNewEntries);
+        Assert.True(profiles[1].UseForNewEntries);
+        Assert.Null(PasswordGenerator.GenerateForNewEntry([new PasswordGeneratorProfile { Name = "Manual" }]));
+        string generated = Assert.IsType<string>(PasswordGenerator.GenerateForNewEntry(profiles));
+        Assert.Equal(8, generated.Length);
+        Assert.All(generated, character => Assert.Contains(character, "0123456789ABCDEF"));
     }
 
     [Fact]
@@ -295,6 +328,7 @@ public class ImportAndSettingsTests
         Assert.True(profile.Options.RequireEachClass);
         Assert.False(profile.Options.UsePattern);
         Assert.Empty(profile.Options.Pattern);
+        Assert.False(profile.UseForNewEntries);
     }
     [Fact]
     public void EmptyCharacterSelectionIsRejected() => Assert.Throws<ArgumentException>(() => PasswordGenerator.Generate(new PasswordGeneratorOptions

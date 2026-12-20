@@ -68,6 +68,11 @@ namespace SQLitePass.Core.Services
 
             Store.Update(settings =>
             {
+                if (normalized.UseForNewEntries)
+                {
+                    foreach (var existing in settings.PasswordGeneratorProfiles)
+                        existing.UseForNewEntries = false;
+                }
                 settings.PasswordGeneratorProfiles.RemoveAll(existing =>
                     string.Equals(existing.Name, normalized.Name, StringComparison.OrdinalIgnoreCase));
                 settings.PasswordGeneratorProfiles.Add(normalized.Copy());
