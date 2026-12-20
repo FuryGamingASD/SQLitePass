@@ -58,6 +58,11 @@ public sealed partial class AvaloniaVaultTests
             dialog.FindControl<NumericUpDown>("Length")!.Value = 32;
             dialog.FindControl<TextBox>("CustomCharacters")!.Text = "@é";
             dialog.FindControl<TextBox>("ExcludedCharacters")!.Text = "0";
+            dialog.FindControl<CheckBox>("KeePassSpecial")!.IsChecked = true;
+            dialog.FindControl<CheckBox>("Minus")!.IsChecked = true;
+            dialog.FindControl<CheckBox>("Underline")!.IsChecked = true;
+            dialog.FindControl<CheckBox>("Space")!.IsChecked = true;
+            dialog.FindControl<CheckBox>("Latin1Supplement")!.IsChecked = true;
             dialog.FindControl<CheckBox>("RequireEachClass")!.IsChecked = false;
             dialog.FindControl<CheckBox>("UsePattern")!.IsChecked = true;
             dialog.FindControl<TextBox>("PatternText")!.Text = "d{4}";
@@ -70,6 +75,11 @@ public sealed partial class AvaloniaVaultTests
             Assert.Equal(32, saved.Options.Length);
             Assert.Equal("@é", saved.Options.CustomCharacters);
             Assert.Equal("0", saved.Options.ExcludedCharacters);
+            Assert.True(saved.Options.IncludeKeePassSpecial);
+            Assert.True(saved.Options.IncludeMinus);
+            Assert.True(saved.Options.IncludeUnderline);
+            Assert.True(saved.Options.IncludeSpace);
+            Assert.True(saved.Options.IncludeLatin1Supplement);
             Assert.False(saved.Options.RequireEachClass);
             Assert.True(saved.Options.UsePattern);
             Assert.Equal("d{4}", saved.Options.Pattern);
@@ -83,6 +93,11 @@ public sealed partial class AvaloniaVaultTests
             Assert.True(dialog.FindControl<CheckBox>("UseForNewEntries")!.IsChecked);
             Assert.Equal("@é", dialog.FindControl<TextBox>("CustomCharacters")!.Text);
             Assert.Equal("0", dialog.FindControl<TextBox>("ExcludedCharacters")!.Text);
+            Assert.True(dialog.FindControl<CheckBox>("KeePassSpecial")!.IsChecked);
+            Assert.True(dialog.FindControl<CheckBox>("Minus")!.IsChecked);
+            Assert.True(dialog.FindControl<CheckBox>("Underline")!.IsChecked);
+            Assert.True(dialog.FindControl<CheckBox>("Space")!.IsChecked);
+            Assert.True(dialog.FindControl<CheckBox>("Latin1Supplement")!.IsChecked);
             Assert.False(dialog.FindControl<CheckBox>("RequireEachClass")!.IsChecked);
             Assert.True(dialog.FindControl<CheckBox>("UsePattern")!.IsChecked);
             Assert.Equal("d{4}", dialog.FindControl<TextBox>("PatternText")!.Text);

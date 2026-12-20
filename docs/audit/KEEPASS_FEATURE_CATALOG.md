@@ -26,6 +26,8 @@ Checklist delle funzioni integrate in KeePass 2.x confrontate con SQLitePass. Ri
 
 **Aggiornamento profilo derivato del generatore del 20 dicembre 2026.** Aprendo il generatore dall'editor di una voce con password esistente, SQLitePass propone il profilo dinamico KeePass `Deriva dalla password precedente`. Mappa i caratteri in classi ASCII, simboli, parentesi e Latin-1, preserva i caratteri non classificati come letterali e riusa la lunghezza precedente. Il pool derivato non richiede una presenza per ogni classe e non memorizza la password sorgente. Per valori Unicode supplementari SQLitePass misura la lunghezza in valori scalari. Test Core e UI controllano la mappatura, la lunghezza breve, la disponibilità del selettore e il trasferimento al draft. Build Release e suite completa sono verificati nel riepilogo di milestone in [README](../../README.md#recent-development-progress). La parità del generatore resta parziale per le caselle KeePass dedicate a spazio, trattino, trattino basso e Latin-1, l'anteprima multipla e la valutazione della qualità.
 
+**Aggiornamento dei range del generatore del 20 dicembre 2026.** Il dialogo offre selezioni distinte per il set speciale KeePass, parentesi, trattino, trattino basso, spazio e Latin-1. Il set simboli comune precedente resta disponibile e i profili esistenti conservano la propria configurazione. Il profilo derivato usa ora le selezioni dei range, lasciando nel campo personalizzato solo i caratteri non classificati. I test verificano i confini Latin-1, l'insieme speciale KeePass, i range singoli, la derivazione e il caricamento dei nuovi valori nei profili. Build Release e suite completa sono verificati nel riepilogo di milestone in [README](../../README.md#recent-development-progress). Restano l'anteprima multipla e la valutazione della qualità KeePass.
+
 ## Legenda
 
 - `[x] Completa` significa che il flusso principale è presente e verificato.
@@ -84,7 +86,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 18 parziali, 14 manca
 
 ## Password, codici e Auto-Type
 
-- [~] **Parziale** — Generatore con classi, set deduplicati, profili, campionamento uniforme a classi, pattern KeePass, generazione facoltativa per nuove voci, caratteri esclusi, unicità e profilo derivato. Restano le caselle dedicate di alcune classi KeePass, l'anteprima multipla e la valutazione della qualità.
+- [~] **Parziale** — Generatore con classi, set deduplicati, profili, campionamento uniforme a classi, pattern KeePass, generazione facoltativa per nuove voci, caratteri esclusi, unicità, range KeePass e profilo derivato. Restano l'anteprima multipla e la valutazione della qualità.
 - [x] **Completa** — Indicazione della qualità della password su richiesta nell’interfaccia Avalonia.
 - [~] **Parziale** — Auto-Type con sequenza configurabile, campi personalizzati, destinazione selezionata e conferma esplicita. Mancano associazioni per finestra e copertura completa dei placeholder KeePass.
 - [~] **Parziale** — Invocazione globale di Auto-Type. Il collegamento è disponibile nell’esperienza Windows. Il comportamento multipiattaforma e la ricerca fra più vault richiedono parità aggiuntiva.

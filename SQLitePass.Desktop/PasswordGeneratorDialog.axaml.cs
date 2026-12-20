@@ -44,7 +44,12 @@ public sealed partial class PasswordGeneratorDialog : Window
         Lower.Content = text("GenLower", []);
         Digits.Content = text("GenDigits", []);
         Symbols.Content = text("GenSymbols", []);
+        KeePassSpecial.Content = text("GenKeePassSpecial", []);
         Brackets.Content = text("GenBrackets", []);
+        Minus.Content = text("GenMinus", []);
+        Underline.Content = text("GenUnderline", []);
+        Space.Content = text("GenSpace", []);
+        Latin1Supplement.Content = text("GenLatin1Supplement", []);
         ExcludeAmbiguous.Content = text("GenExcludeAmbiguous", []);
         EachCharacterAtMostOnce.Content = text("GenEachCharacterAtMostOnce", []);
         RequireEachClass.Content = text("GenRequireEachClass", []);
@@ -140,7 +145,12 @@ public sealed partial class PasswordGeneratorDialog : Window
             Lower.IsChecked = options.IncludeLowerCase;
             Digits.IsChecked = options.IncludeDigits;
             Symbols.IsChecked = options.IncludeSpecial;
+            KeePassSpecial.IsChecked = options.IncludeKeePassSpecial;
             Brackets.IsChecked = options.IncludeBrackets;
+            Minus.IsChecked = options.IncludeMinus;
+            Underline.IsChecked = options.IncludeUnderline;
+            Space.IsChecked = options.IncludeSpace;
+            Latin1Supplement.IsChecked = options.IncludeLatin1Supplement;
             ExcludeAmbiguous.IsChecked = options.ExcludeLookAlike;
             EachCharacterAtMostOnce.IsChecked = options.EachCharacterAtMostOnce;
             RequireEachClass.IsChecked = options.RequireEachClass;
@@ -223,7 +233,12 @@ public sealed partial class PasswordGeneratorDialog : Window
         IncludeLowerCase = Lower.IsChecked == true,
         IncludeDigits = Digits.IsChecked == true,
         IncludeSpecial = Symbols.IsChecked == true,
+        IncludeKeePassSpecial = KeePassSpecial.IsChecked == true,
         IncludeBrackets = Brackets.IsChecked == true,
+        IncludeMinus = Minus.IsChecked == true,
+        IncludeUnderline = Underline.IsChecked == true,
+        IncludeSpace = Space.IsChecked == true,
+        IncludeLatin1Supplement = Latin1Supplement.IsChecked == true,
         ExcludeLookAlike = ExcludeAmbiguous.IsChecked == true,
         EachCharacterAtMostOnce = EachCharacterAtMostOnce.IsChecked == true,
         RequireEachClass = RequireEachClass.IsChecked == true,
@@ -243,7 +258,12 @@ public sealed partial class PasswordGeneratorDialog : Window
         Lower.IsEnabled = !patternMode;
         Digits.IsEnabled = !patternMode;
         Symbols.IsEnabled = !patternMode;
+        KeePassSpecial.IsEnabled = !patternMode;
         Brackets.IsEnabled = !patternMode;
+        Minus.IsEnabled = !patternMode;
+        Underline.IsEnabled = !patternMode;
+        Space.IsEnabled = !patternMode;
+        Latin1Supplement.IsEnabled = !patternMode;
         ExcludeAmbiguous.IsEnabled = true;
         EachCharacterAtMostOnce.IsEnabled = true;
         RequireEachClass.IsEnabled = !patternMode;
