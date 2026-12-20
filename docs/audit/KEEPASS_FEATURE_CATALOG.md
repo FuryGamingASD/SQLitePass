@@ -105,7 +105,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 19 parziali, 13 manca
 
 - [~] **Parziale** — Importazione read-only KDBX 3.x e 4.0/4.1 in un vault nuovo con report, staging e gestione delle cancellazioni. Fixture KeePass 2.62 per KDBX 3.1 e 4.0. Restano proprietà e algoritmi non coperti.
 - [~] **Parziale** — Esportazione KDBX 4.1 cifrata da password/file chiave. Round-trip testato con il lettore incluso e un export sintetico aperto da KeePass 2.62. Mancano prove con più versioni e set dati più ampi.
-- [~] **Parziale** — Importazione KeePass CSV, Bitwarden JSON e CSV browser. Non c’è copertura degli altri formati integrati in KeePass.
+- [~] **Parziale** — Importazione KeePass CSV, CSV generico configurabile, Bitwarden JSON e CSV browser. Il CSV generico supporta codifica, separatori, qualificatori, escape e mappatura con anteprima mascherata. Restano gli altri formati integrati in KeePass.
 - [~] **Parziale** — Esportazione CSV KeePass. Il flusso è atomico e protetto da conferma, ma non include allegati e storico e offre poche opzioni di selezione e campi.
 - [~] **Parziale** — Import/export KeePass 2.x XML in chiaro. Importa ed esporta percorsi, campi, tag, icone standard, date, allegati, fino a 50 elementi di cronologia e sequenza Auto-Type predefinita. Applica limiti e staging atomico; il parser rifiuta valori cifrati dal flusso interno KDBX e disattiva DTD/entità esterne. Restano XML KeePass 1.x, import/export HTML, TXT e altri formati general-purpose. Gruppi vuoti, metadati dei gruppi, icone personalizzate, associazioni di finestre, cestino e dati cancellati non sono conservati.
 - [ ] **Mancante** — Libreria di adapter per la copertura degli ulteriori formati di importazione documentati da KeePass.

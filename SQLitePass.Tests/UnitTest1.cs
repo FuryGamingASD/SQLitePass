@@ -322,21 +322,29 @@ namespace SQLitePass.Tests
         }
 
         [Fact]
-        public void TestAppLoggerOutput()
+        public async Task TestAppLoggerOutput()
         {
-            AppLogger.LogInfo("Unit test log info entry");
-            AppLogger.LogWarning("Unit test warning");
-            AppLogger.LogError("Unit test error", new InvalidOperationException("Test exception"));
-
-            string logDir = TestEnvironment.LogDirectory;
-            string logFile = Path.Combine(logDir, "sqlitepass.log");
-
-            Assert.True(File.Exists(logFile));
-            string content = File.ReadAllText(logFile);
-            Assert.Contains("Unit test log info entry", content);
-            Assert.Contains("Unit test warning", content);
-            Assert.Contains("[Exception] System.InvalidOperationException", content);
-            Assert.DoesNotContain("Test exception", content);
+            // Desktop startup can change the process-wide logging preference during parallel tests.
+            // Exercise the real logger in a separate process with its own configuration.
+            var directory = Directory.CreateTempSubdirectory("SQLitePass-logger-");
+            try
+            {
+                string testAssembly = typeof(CoreCryptoTests).Assembly.Location;
+                var start = new System.Diagnostics.ProcessStartInfo("dotnet") { UseShellExecute = false, CreateNoWindow = true };
+                foreach (string argument in new[] { "exec", "--runtimeconfig", Path.ChangeExtension(testAssembly, ".runtimeconfig.json"),
+                    "--depsfile", Path.ChangeExtension(testAssembly, ".deps.json"), typeof(SQLitePass.TestHost.Marker).Assembly.Location,
+                    "--logger-probe", directory.FullName }) start.ArgumentList.Add(argument);
+                using var child = System.Diagnostics.Process.Start(start)!;
+                using var timeout = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(20));
+                await child.WaitForExitAsync(timeout.Token);
+                Assert.Equal(0, child.ExitCode);
+                string content = File.ReadAllText(Path.Combine(directory.FullName, "sqlitepass.log"));
+                Assert.Contains("Unit test log info entry", content);
+                Assert.Contains("Unit test warning", content);
+                Assert.Contains("[Exception] System.InvalidOperationException", content);
+                Assert.DoesNotContain("Test exception", content);
+            }
+            finally { directory.Delete(recursive: true); }
         }
 
         [Fact]

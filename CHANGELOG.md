@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Add a configurable generic CSV importer with encoding and syntax suggestions, column mapping, masked preview, protected custom fields and source-change detection. Support UTF-8, UTF-16 and Windows-1252, configurable separators and backslash escapes.
 - Add KeePass-compatible RFC 6238 TOTP from protected `TimeOtp-*` custom fields, support `{TIMEOTP}` in Auto-Type and add timed code copying.
 - Add an entry-editor TOTP setup dialog with live preview and protected KeePass field configuration, plus a live code display with countdown and copy action. Preserve unrelated custom fields when replacing a TOTP configuration.
 - Add RFC 4226 HOTP from protected KeePass `HmacOtp-*` fields, advance the decimal counter atomically with the encrypted entry revision, and support show, copy and `{HMACOTP}` Auto-Type. QR/`otpauth://` import and clock-drift warnings remain outstanding.

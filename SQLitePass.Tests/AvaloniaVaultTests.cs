@@ -567,6 +567,44 @@ public sealed partial class AvaloniaVaultTests
         await operation;
     }
 
+    [Fact]
+    public async Task GenericCsvDialogSuggestsSettingsMasksSamplesAndReturnsMapping()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"sqlitepass-generic-ui-{Guid.NewGuid():N}.csv");
+        await File.WriteAllTextAsync(path, "Title;Username;Password\nSynthetic;alice;secret-value\n");
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+            await desktop.Dispatch(async () =>
+            {
+                var owner = new Window(); owner.Show();
+                var dialog = new GenericCsvDialog(path, key => key);
+                try
+                {
+                    Task<GenericCsvSelection?> operation = dialog.ShowDialog<GenericCsvSelection?>(owner);
+                    var preview = dialog.GetLogicalDescendants().OfType<Button>().Single(control => control.Name == "GenericCsvPreview");
+                    while (!preview.IsEnabled) await Task.Delay(10, timeout.Token);
+                    var separator = dialog.GetLogicalDescendants().OfType<TextBox>().Single(control => control.Name == "GenericCsvSeparator");
+                    Assert.Equal(";", separator.Text);
+                    preview.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    var finish = dialog.GetLogicalDescendants().OfType<Button>().Single(control => control.Name == "GenericCsvFinish");
+                    while (!finish.IsEnabled) await Task.Delay(10, timeout.Token);
+                    Assert.DoesNotContain(dialog.GetLogicalDescendants().OfType<TextBlock>(), control => control.Text?.Contains("secret-value") == true);
+                    finish.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    GenericCsvSelection? selection = await operation.WaitAsync(timeout.Token);
+                    Assert.NotNull(selection);
+                    Assert.Equal(new[] { GenericCsvField.Title, GenericCsvField.UserName, GenericCsvField.Password }, selection!.Columns.Select(column => column.Field));
+                    Assert.Equal(';', selection.Options.Separator);
+                    Assert.Equal(64, selection.Fingerprint.Length);
+                }
+                finally { dialog.Close(); owner.Close(); }
+                return true;
+            }, timeout.Token);
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
     private static async Task<T> FindDialogAsync<T>(Window owner, Task operation, CancellationToken token) where T : Window
     {
         while (true)

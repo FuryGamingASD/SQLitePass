@@ -1,0 +1,9 @@
+# Importazione CSV generica
+
+Dal menu File scegliere **Importa CSV generico** e selezionare il file. SQLitePass suggerisce codifica, separatore, qualificatore e presenza dell’intestazione analizzando un campione iniziale. Verificare sempre le scelte. Sono disponibili UTF-8, UTF-16 little-endian e big-endian, Windows-1252. Per una tabulazione inserire `\t`. Il qualificatore può essere vuoto. L’opzione per gli escape interpreta barre inverse, separatori, qualificatori e le sequenze `\n`, `\r` e `\t`.
+
+Scegliere l’anteprima e associare ogni colonna a titolo, nome utente, password, URL, note, gruppo, campo personalizzato oppure Ignora. Il titolo è obbligatorio nella mappatura. I campi standard possono comparire una sola volta. Per i campi personalizzati inserire un nome univoco. I valori personalizzati vengono salvati come protetti. Un percorso di gruppo viene diviso con il separatore scelto e creato sotto la cartella di destinazione selezionata. I valori dell’anteprima sono mascherati per impostazione iniziale e vengono nascosti quando la finestra perde il focus.
+
+Prima della scrittura SQLitePass rilegge il file e verifica l’impronta dell’anteprima. Una modifica richiede una nuova anteprima. I record devono avere lo stesso numero di colonne. I limiti sono 32 MiB per file, 100.000 record, 256 colonne, 1.000.000 di celle e 1 MiB di caratteri per campo. La scrittura nel vault usa il normale flusso di conferma e transazione di importazione.
+
+I CSV possono contenere credenziali in chiaro. Conservare il file in un luogo sicuro e rimuoverlo dopo aver verificato il risultato. Le stringhe del parser sono gestite dal runtime .NET e non possono essere cancellate in modo garantito dalla memoria. La [guida KeePass](https://keepass.info/help/kb/imp_csv.html) descrive il formato e le opzioni dell’importatore di riferimento.

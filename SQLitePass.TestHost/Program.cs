@@ -3,6 +3,17 @@ using Microsoft.Data.Sqlite;
 if (args.Length == 1 && args[0] == "--benchmark") return await SQLitePass.TestHost.VaultBenchmark.RunAsync();
 if (args.Length == 1 && args[0] == "--benchmark-many") return await SQLitePass.TestHost.VaultBenchmark.RunAsync(manyEntries: true);
 
+if (args.Length == 2 && args[0] == "--logger-probe")
+{
+    string directory = Path.GetFullPath(args[1]);
+    string temporary = Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar);
+    if (Path.GetDirectoryName(directory) != temporary || !Path.GetFileName(directory).StartsWith("SQLitePass-logger-", StringComparison.Ordinal) ||
+        !Directory.Exists(directory) || File.Exists(Path.Combine(directory, "sqlitepass.log"))) return 3;
+    AppContext.SetData("SQLitePass.LogDirectory", directory);
+    SQLitePass.TestHost.LoggerProbe.WriteSyntheticMessages();
+    return 0;
+}
+
 if (args.Length == 1 && args[0] == "--sqlite-version")
 {
     using var probe = new SqliteConnection("Data Source=:memory:"); probe.Open();
