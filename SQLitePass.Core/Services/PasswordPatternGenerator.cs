@@ -18,12 +18,13 @@ internal static class PasswordPatternGenerator
     private static readonly string LowerConsonants = "bcdfghjklmnpqrstvwxyz";
     private static readonly string UpperConsonants = "BCDFGHJKLMNPQRSTVWXYZ";
 
-    public static string Generate(string? pattern, bool excludeLookAlike, bool randomlyPermute)
+    public static string Generate(string? pattern, bool excludeLookAlike, bool randomlyPermute, string excludedCharacters)
     {
         if (string.IsNullOrEmpty(pattern) || pattern.Length > 4096)
             throw InvalidPattern();
 
-        var parts = Parse(pattern, excludeLookAlike);
+        HashSet<Rune> excluded = excludedCharacters.EnumerateRunes().ToHashSet();
+        var parts = Parse(pattern, excludeLookAlike, excluded);
         if (parts.Count is < 1 or > MaximumOutputLength) throw InvalidPattern();
         var generated = new Rune[parts.Count];
         for (int index = 0; index < parts.Count; index++)
@@ -46,7 +47,7 @@ internal static class PasswordPatternGenerator
         return result.ToString();
     }
 
-    private static List<PatternPart> Parse(string pattern, bool excludeLookAlike)
+    private static List<PatternPart> Parse(string pattern, bool excludeLookAlike, HashSet<Rune> excluded)
     {
         var parts = new List<PatternPart>();
         int position = 0;
@@ -56,10 +57,10 @@ internal static class PasswordPatternGenerator
             switch (rune.Value)
             {
                 case '\\':
-                    AddLiteral(parts, ReadRune(pattern, ref position));
+                    AddLiteral(parts, ReadRune(pattern, ref position), excluded);
                     break;
                 case '[':
-                    AddPlaceholder(parts, ParseCustomSet(pattern, ref position, excludeLookAlike));
+                    AddPlaceholder(parts, ParseCustomSet(pattern, ref position, excludeLookAlike, excluded));
                     break;
                 case ']':
                     throw InvalidPattern();
@@ -69,15 +70,15 @@ internal static class PasswordPatternGenerator
                 case '}':
                     throw InvalidPattern();
                 default:
-                    if (TryGetPlaceholder(rune, excludeLookAlike, out Rune[] choices)) AddPlaceholder(parts, choices);
-                    else AddLiteral(parts, rune);
+                    if (TryGetPlaceholder(rune, excludeLookAlike, excluded, out Rune[] choices)) AddPlaceholder(parts, choices);
+                    else AddLiteral(parts, rune, excluded);
                     break;
             }
         }
         return parts;
     }
 
-    private static Rune[] ParseCustomSet(string pattern, ref int position, bool excludeLookAlike)
+    private static Rune[] ParseCustomSet(string pattern, ref int position, bool excludeLookAlike, HashSet<Rune> excluded)
     {
         var characters = new HashSet<Rune>();
         bool closed = false;
@@ -93,12 +94,12 @@ internal static class PasswordPatternGenerator
             {
                 if (position >= pattern.Length) throw InvalidPattern();
                 Rune removed = ReadRune(pattern, ref position);
-                Rune[] excluded = removed.Value == '\\'
+                Rune[] toRemove = removed.Value == '\\'
                     ? [ReadRune(pattern, ref position)]
-                    : TryGetPlaceholder(removed, excludeLookAlike, out Rune[] excludedChoices)
+                    : TryGetPlaceholder(removed, excludeLookAlike, excluded, out Rune[] excludedChoices)
                         ? excludedChoices
                         : [removed];
-                characters.ExceptWith(excluded);
+                characters.ExceptWith(toRemove);
                 continue;
             }
             if (rune.Value == '\\')
@@ -106,12 +107,12 @@ internal static class PasswordPatternGenerator
                 characters.Add(ReadRune(pattern, ref position));
                 continue;
             }
-            if (TryGetPlaceholder(rune, excludeLookAlike, out Rune[] choices)) characters.UnionWith(choices);
+            if (TryGetPlaceholder(rune, excludeLookAlike, excluded, out Rune[] choices)) characters.UnionWith(choices);
             else characters.Add(rune);
         }
 
         if (!closed || characters.Count == 0) throw InvalidPattern();
-        return FilterAndDeduplicate(characters, excludeLookAlike);
+        return FilterAndDeduplicate(characters, excludeLookAlike, excluded);
     }
 
     private static void RepeatPrevious(List<PatternPart> parts, string pattern, ref int position)
@@ -142,13 +143,13 @@ internal static class PasswordPatternGenerator
         parts.Add(new PatternPart(true, choices));
     }
 
-    private static void AddLiteral(List<PatternPart> parts, Rune literal)
+    private static void AddLiteral(List<PatternPart> parts, Rune literal, HashSet<Rune> excluded)
     {
-        if (Rune.IsControl(literal) || parts.Count >= MaximumOutputLength) throw InvalidPattern();
+        if (Rune.IsControl(literal) || excluded.Contains(literal) || parts.Count >= MaximumOutputLength) throw InvalidPattern();
         parts.Add(new PatternPart(false, [literal]));
     }
 
-    private static bool TryGetPlaceholder(Rune placeholder, bool excludeLookAlike, out Rune[] choices)
+    private static bool TryGetPlaceholder(Rune placeholder, bool excludeLookAlike, HashSet<Rune> excluded, out Rune[] choices)
     {
         string? characterSet = placeholder.Value switch
         {
@@ -180,7 +181,7 @@ internal static class PasswordPatternGenerator
             var latin1 = new List<Rune>();
             for (int value = 0x00A1; value <= 0x00FF; value++)
                 if (value != 0x00AD) latin1.Add(new Rune(value));
-            choices = FilterAndDeduplicate(latin1, excludeLookAlike);
+            choices = FilterAndDeduplicate(latin1, excludeLookAlike, excluded);
             return true;
         }
         if (characterSet is null)
@@ -188,13 +189,16 @@ internal static class PasswordPatternGenerator
             choices = [];
             return false;
         }
-        choices = FilterAndDeduplicate(characterSet.EnumerateRunes(), excludeLookAlike);
+        choices = FilterAndDeduplicate(characterSet.EnumerateRunes(), excludeLookAlike, excluded);
         return true;
     }
 
-    private static Rune[] FilterAndDeduplicate(IEnumerable<Rune> characters, bool excludeLookAlike)
+    private static Rune[] FilterAndDeduplicate(IEnumerable<Rune> characters, bool excludeLookAlike, HashSet<Rune> excluded)
     {
-        return characters.Where(rune => !excludeLookAlike || !PasswordGenerator.LookAlikeChars.EnumerateRunes().Contains(rune))
+        HashSet<Rune> ambiguous = excludeLookAlike
+            ? PasswordGenerator.LookAlikeChars.EnumerateRunes().ToHashSet()
+            : new HashSet<Rune>();
+        return characters.Where(rune => !excluded.Contains(rune) && (!excludeLookAlike || !ambiguous.Contains(rune)))
             .Distinct().ToArray();
     }
 

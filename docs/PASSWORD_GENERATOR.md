@@ -4,11 +4,15 @@ Il generatore usa `RandomNumberGenerator` e offre due modalità. La modalità a 
 
 ## Profili
 
-Il dialogo consente di salvare, caricare e rimuovere profili nominati. Un profilo conserva la lunghezza, le classi abilitate, l'esclusione dei caratteri ambigui, il requisito di ogni classe, l'insieme personalizzato, la modalità pattern, la permutazione e l'eventuale uso automatico per le nuove voci. Si può selezionare un solo profilo automatico. I nomi sono univoci senza distinzione tra maiuscole e minuscole.
+Il dialogo consente di salvare, caricare e rimuovere profili nominati. Un profilo conserva la lunghezza, le classi abilitate, l'esclusione dei caratteri ambigui, il requisito di ogni classe, gli insiemi personalizzati ed esclusi, la modalità pattern, la permutazione e l'eventuale uso automatico per le nuove voci. Si può selezionare un solo profilo automatico. I nomi sono univoci senza distinzione tra maiuscole e minuscole.
 
 I profili sono preferenze dell'applicazione nel file locale `appsettings.json`. Non contengono password generate, segreti del vault o dati delle voci. Il limite è di 50 profili, con lunghezze da 6 a 64, nomi fino a 64 caratteri e insiemi personalizzati fino a 256 unità UTF-16. Le impostazioni precedenti, prive della proprietà dei profili, continuano a essere lette senza migrazione del vault.
 
 I caratteri personalizzati si aggiungono alle classi selezionate. Il generatore rimuove i duplicati dal pool e applica anche a questo insieme l'esclusione dei caratteri ambigui. Il dialogo rigenera il risultato quando si cambia un'opzione.
+
+## Caratteri da escludere
+
+Il generatore accetta fino a 256 unità UTF-16 di caratteri esplicitamente vietati. Li rimuove dai set di classe e dai set personalizzati. In modalità pattern li rimuove dalle opzioni dei placeholder e rifiuta un carattere letterale vietato. Se l'esclusione svuota una classe richiesta, il generatore non produce una password. La lista è salvata nel profilo e resta nelle preferenze locali.
 
 L'impostazione automatica è facoltativa. Quando è attiva, l'apertura dell'editor di una nuova voce genera la password con quel profilo e la inserisce nel campo password. La password resta nel draft della voce e viene salvata nel vault solo insieme al salvataggio esplicito della voce. Le modifiche successive al profilo si applicano alle nuove voci. L'impostazione vive in `appsettings.json` e non cambia i vault esistenti.
 
@@ -34,6 +38,6 @@ La lunghezza del risultato pattern è determinata dai placeholder e dalle ripeti
 
 ## Limiti rispetto a KeePass
 
-La documentazione KeePass descrive profili, pattern e passphrase nel [generatore KeePass](https://keepass.info/help/base/pwgenerator.html). SQLitePass implementa profili, set deduplicati, campionamento uniforme, i placeholder e gli operatori pattern sopra elencati, oltre alla generazione facoltativa per nuove voci. Restano da implementare passphrase, il profilo derivato dalla password precedente e alcune opzioni avanzate come l'unicità dei caratteri e un elenco di caratteri vietati.
+Il [generatore integrato di KeePass](https://keepass.info/help/base/pwgenerator.html) documenta profili, pattern e opzioni avanzate. Le passphrase sono offerte da [plugin KeePass separati](https://keepass.info/plugins.html) e non fanno parte del perimetro delle 48 funzionalità integrate qui confrontate. SQLitePass implementa profili, set deduplicati, campionamento uniforme, pattern, generazione facoltativa per nuove voci e caratteri esclusi. Restano il profilo derivato dalla password precedente e il vincolo di unicità dei caratteri.
 
 La barra di qualità è un indicatore euristico e non una misura dell'entropia effettiva di una password scelta dall'utente.

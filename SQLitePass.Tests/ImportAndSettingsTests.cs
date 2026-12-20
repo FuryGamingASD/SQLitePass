@@ -259,7 +259,7 @@ public class ImportAndSettingsTests
                 UseForNewEntries = true,
                 Options = new PasswordGeneratorOptions
                 {
-                    Length = 28, IncludeSpecial = false, RequireEachClass = false, CustomCharacters = "@é",
+                    Length = 28, IncludeSpecial = false, RequireEachClass = false, CustomCharacters = "@é", ExcludedCharacters = "0@",
                     UsePattern = true, Pattern = "d{4}", RandomlyPermutePattern = true
                 }
             },
@@ -277,6 +277,7 @@ public class ImportAndSettingsTests
         Assert.Equal(28, saved.Options.Length);
         Assert.False(saved.Options.RequireEachClass);
         Assert.Equal("@é", saved.Options.CustomCharacters);
+        Assert.Equal("0@", saved.Options.ExcludedCharacters);
         Assert.True(saved.Options.UsePattern);
         Assert.Equal("d{4}", saved.Options.Pattern);
         Assert.True(saved.Options.RandomlyPermutePattern);
@@ -317,6 +318,70 @@ public class ImportAndSettingsTests
     }
 
     [Fact]
+    public void GeneratorExcludesCharactersFromTheCombinedClassPool()
+    {
+        string generated = PasswordGenerator.Generate(new PasswordGeneratorOptions
+        {
+            Length = 48,
+            RequireEachClass = false,
+            ExcludedCharacters = "0123456789IlO|"
+        });
+
+        Assert.Equal(48, generated.Length);
+        Assert.DoesNotContain(generated, character => "0123456789IlO|".Contains(character));
+        Assert.All(generated, character => Assert.Contains(character,
+            PasswordGenerator.UpperCaseChars + PasswordGenerator.LowerCaseChars + PasswordGenerator.DigitChars + PasswordGenerator.SpecialChars));
+    }
+
+    [Fact]
+    public void GeneratorRejectsAnExcludedCharacterThatEmptiesARequiredClass()
+    {
+        Assert.Throws<ArgumentException>(() => PasswordGenerator.Generate(new PasswordGeneratorOptions
+        {
+            ExcludedCharacters = PasswordGenerator.DigitChars
+        }));
+    }
+
+    [Fact]
+    public void PatternGeneratorAppliesExplicitExclusionsAndRejectsExcludedLiterals()
+    {
+        string generated = PasswordGenerator.Generate(new PasswordGeneratorOptions
+        {
+            UsePattern = true,
+            Pattern = "d{64}",
+            ExcludedCharacters = "01"
+        });
+
+        Assert.Equal(64, generated.Length);
+        Assert.All(generated, character => Assert.Contains(character, "23456789"));
+        Assert.Throws<ArgumentException>(() => PasswordGenerator.Generate(new PasswordGeneratorOptions
+        {
+            UsePattern = true,
+            Pattern = @"\x",
+            ExcludedCharacters = "x"
+        }));
+        Assert.Throws<ArgumentException>(() => PasswordGenerator.Generate(new PasswordGeneratorOptions
+        {
+            UsePattern = true,
+            Pattern = "[d]",
+            ExcludedCharacters = PasswordGenerator.DigitChars
+        }));
+    }
+
+    [Fact]
+    public void GeneratorRejectsInvalidOrOversizedExcludedCharacterSets()
+    {
+        Assert.Throws<ArgumentException>(() => PasswordGenerator.Generate(new PasswordGeneratorOptions
+        {
+            ExcludedCharacters = "\u0001"
+        }));
+        Assert.Throws<ArgumentException>(() => PasswordGenerator.Generate(new PasswordGeneratorOptions
+        {
+            ExcludedCharacters = new string('x', 257)
+        }));
+    }
+
+    [Fact]
     public void OlderGeneratorProfilesKeepLegacyClassRequirementsWhenLoaded()
     {
         using var fixture = new SettingsFixture();
@@ -329,6 +394,7 @@ public class ImportAndSettingsTests
         Assert.False(profile.Options.UsePattern);
         Assert.Empty(profile.Options.Pattern);
         Assert.False(profile.UseForNewEntries);
+        Assert.Empty(profile.Options.ExcludedCharacters);
     }
     [Fact]
     public void EmptyCharacterSelectionIsRejected() => Assert.Throws<ArgumentException>(() => PasswordGenerator.Generate(new PasswordGeneratorOptions

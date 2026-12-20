@@ -18,6 +18,7 @@ namespace SQLitePass.Core.Services
         public bool ExcludeLookAlike { get; set; } = true;
         public bool RequireEachClass { get; set; } = true;
         public string CustomCharacters { get; set; } = string.Empty;
+        public string ExcludedCharacters { get; set; } = string.Empty;
         public bool UsePattern { get; set; }
         public string Pattern { get; set; } = string.Empty;
         public bool RandomlyPermutePattern { get; set; }
@@ -33,6 +34,7 @@ namespace SQLitePass.Core.Services
             ExcludeLookAlike = ExcludeLookAlike,
             RequireEachClass = RequireEachClass,
             CustomCharacters = CustomCharacters ?? string.Empty,
+            ExcludedCharacters = ExcludedCharacters ?? string.Empty,
             UsePattern = UsePattern,
             Pattern = Pattern ?? string.Empty,
             RandomlyPermutePattern = RandomlyPermutePattern
@@ -58,10 +60,12 @@ namespace SQLitePass.Core.Services
             if (source is null || source.Options is null) return false;
             string name = (source.Name ?? string.Empty).Trim();
             string customCharacters = source.Options.CustomCharacters ?? string.Empty;
+            string excludedCharacters = source.Options.ExcludedCharacters ?? string.Empty;
             string pattern = source.Options.Pattern ?? string.Empty;
             if (name.Length is < 1 or > 64 || name.Any(char.IsControl) ||
-                source.Options.Length is < 6 or > 64 || customCharacters.Length > 256 || pattern.Length > 4096 ||
-                !PasswordGenerator.IsValidCustomCharacterSet(customCharacters) || !PasswordGenerator.IsValidCustomCharacterSet(pattern))
+                source.Options.Length is < 6 or > 64 || customCharacters.Length > 256 || excludedCharacters.Length > 256 || pattern.Length > 4096 ||
+                !PasswordGenerator.IsValidCustomCharacterSet(customCharacters) || !PasswordGenerator.IsValidCustomCharacterSet(excludedCharacters) ||
+                !PasswordGenerator.IsValidCustomCharacterSet(pattern))
                 return false;
 
             profile = new PasswordGeneratorProfile
@@ -89,7 +93,11 @@ namespace SQLitePass.Core.Services
         public static string Generate(PasswordGeneratorOptions options)
         {
             ArgumentNullException.ThrowIfNull(options);
-            if (options.UsePattern) return PasswordPatternGenerator.Generate(options.Pattern, options.ExcludeLookAlike, options.RandomlyPermutePattern);
+            string excludedCharacters = options.ExcludedCharacters ?? string.Empty;
+            if (excludedCharacters.Length > 256 || !IsValidCustomCharacterSet(excludedCharacters))
+                throw new ArgumentException("L'insieme dei caratteri da escludere non è valido o supera 256 unità UTF-16.", nameof(options));
+            if (options.UsePattern)
+                return PasswordPatternGenerator.Generate(options.Pattern, options.ExcludeLookAlike, options.RandomlyPermutePattern, excludedCharacters);
             if (options.Length is < 4 or > 1024) throw new ArgumentOutOfRangeException(nameof(options), "La lunghezza deve essere tra 4 e 1024 caratteri.");
             if (!IsValidCustomCharacterSet(options.CustomCharacters)) throw new ArgumentException("L'insieme personalizzato contiene caratteri di controllo o Unicode non valido.", nameof(options));
 
@@ -107,6 +115,14 @@ namespace SQLitePass.Core.Services
             }
 
             charSets.RemoveAll(set => set.Length == 0);
+            HashSet<Rune> excluded = excludedCharacters.EnumerateRunes().ToHashSet();
+            if (excluded.Count > 0)
+            {
+                charSets = charSets.Select(set => set.Where(character => !excluded.Contains(character)).ToArray()).ToList();
+                if (options.RequireEachClass && charSets.Any(set => set.Length == 0))
+                    throw new ArgumentException("I caratteri esclusi rendono vuota una classe selezionata.", nameof(options));
+                charSets.RemoveAll(set => set.Length == 0);
+            }
             if (charSets.Count == 0) throw new ArgumentException("Selezionare almeno un insieme di caratteri.");
             Rune[] pool = charSets.SelectMany(set => set).Distinct().ToArray();
             Rune[][] requiredSets = RequiredSets(charSets, pool, options.RequireEachClass);
