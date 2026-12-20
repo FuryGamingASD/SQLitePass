@@ -6,6 +6,7 @@ namespace SQLitePass.Desktop;
 
 public sealed partial class PasswordGeneratorDialog : Window
 {
+    private const int PreviewPasswordCount = 5;
     private readonly Func<string, object[], string> _text;
     private readonly Func<string, Task<string>>? _copy;
     private readonly Func<IReadOnlyList<PasswordGeneratorProfile>> _loadProfiles;
@@ -16,6 +17,8 @@ public sealed partial class PasswordGeneratorDialog : Window
     private string _derivedPreviousProfileName = string.Empty;
     private bool _initializing = true;
     private bool _copying;
+    private bool _updatingPreviewSelection;
+    private string[] _previewPasswords = [];
     private string _accepted = "";
 
     public PasswordGeneratorDialog() : this((key, _) => key, null, false) { }
@@ -39,6 +42,8 @@ public sealed partial class PasswordGeneratorDialog : Window
         InitializeComponent();
         Title = text("GeneratorTitle", []);
         ResultLabel.Text = text("GenResult", []);
+        PreviewLabel.Text = text("GenPreviewPasswords", []);
+        QualityNote.Text = text("GenQualityNote", []);
         LengthLabel.Text = text("GenLength", []);
         Upper.Content = text("GenUpper", []);
         Lower.Content = text("GenLower", []);
@@ -76,6 +81,11 @@ public sealed partial class PasswordGeneratorDialog : Window
         {
             _initializing = true;
             Result.Text = "";
+            PreviewPasswords.ItemsSource = null;
+            PreviewPasswords.SelectedIndex = -1;
+            _previewPasswords = [];
+            Quality.Text = "";
+            AverageQuality.Text = "";
             CustomCharacters.Clear();
             ExcludedCharacters.Clear();
             PatternText.Clear();
@@ -119,6 +129,12 @@ public sealed partial class PasswordGeneratorDialog : Window
     private void PatternText_Changed(object? sender, TextChangedEventArgs e)
     {
         if (!_initializing) Generate();
+    }
+
+    private void PreviewPasswords_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_initializing || _updatingPreviewSelection || PreviewPasswords.SelectedItem is not string password) return;
+        SetSelectedPassword(password);
     }
 
     private void Profile_SelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -304,7 +320,7 @@ public sealed partial class PasswordGeneratorDialog : Window
 
     private void Generate()
     {
-        string password = "";
+        var passwords = new List<string>(PreviewPasswordCount);
         bool validCustomCharacters = PasswordGenerator.IsValidCustomCharacterSet(CustomCharacters.Text);
         bool validExcludedCharacters = (ExcludedCharacters.Text?.Length ?? 0) <= 256 &&
             PasswordGenerator.IsValidCustomCharacterSet(ExcludedCharacters.Text);
@@ -313,22 +329,49 @@ public sealed partial class PasswordGeneratorDialog : Window
         try
         {
             if (validExcludedCharacters && (patternMode || validCustomCharacters))
-                password = PasswordGenerator.Generate(CurrentOptions());
+            {
+                PasswordGeneratorOptions options = CurrentOptions();
+                for (int i = 0; i < PreviewPasswordCount; i++)
+                    passwords.Add(PasswordGenerator.Generate(options));
+            }
         }
         catch (ArgumentException) { rejectedOptions = true; }
-        Result.Text = password;
+        _previewPasswords = passwords.ToArray();
+        _updatingPreviewSelection = true;
+        try
+        {
+            PreviewPasswords.ItemsSource = _previewPasswords;
+            PreviewPasswords.SelectedIndex = _previewPasswords.Length > 0 ? 0 : -1;
+        }
+        finally { _updatingPreviewSelection = false; }
+
+        string password = _previewPasswords.FirstOrDefault() ?? "";
+        SetSelectedPassword(password);
         bool generated = password.Length > 0;
-        double score = PasswordGenerator.CalculateEntropy(password);
-        Quality.Text = generated ? _text("QualityScore", [score]) :
+        double averageScore = _previewPasswords.Length == 0 ? 0 :
+            _previewPasswords.Average(PasswordGenerator.CalculateEntropy);
+        AverageQuality.Text = generated ? _text("QualityAverageScore", [averageScore]) : "";
+        Quality.Text = generated ? _text("QualityScore", [PasswordGenerator.CalculateEntropy(password)]) :
             _text(!validExcludedCharacters ? "GenExcludedCharactersInvalid" :
                 !patternMode && !validCustomCharacters ? "GenCustomCharactersInvalid" :
                 rejectedOptions && !patternMode && EachCharacterAtMostOnce.IsChecked == true ? "GenEachCharacterAtMostOnceInvalid" :
                 patternMode ? "GenPatternInvalid" :
                 rejectedOptions && !string.IsNullOrEmpty(ExcludedCharacters.Text) ? "GenExcludedCharactersNoChoices" : "GeneratorChooseClass", []);
-        QualityBar.Value = score;
+        QualityBar.Value = generated ? PasswordGenerator.CalculateEntropy(password) : 0;
         ClipboardStatus.IsVisible = false;
         CopyPassword.IsEnabled = generated && !_copying;
         UsePassword.IsEnabled = generated;
+    }
+
+    private void SetSelectedPassword(string password)
+    {
+        Result.Text = password;
+        double score = PasswordGenerator.CalculateEntropy(password);
+        QualityBar.Value = score;
+        if (password.Length > 0) Quality.Text = _text("QualityScore", [score]);
+        CopyPassword.IsEnabled = password.Length > 0 && !_copying;
+        UsePassword.IsEnabled = password.Length > 0;
+        ClipboardStatus.IsVisible = false;
     }
 
     private async void Copy_Click(object? sender, RoutedEventArgs e)

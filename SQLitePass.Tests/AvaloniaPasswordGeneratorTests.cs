@@ -9,6 +9,41 @@ namespace SQLitePass.Tests;
 public sealed partial class AvaloniaVaultTests
 {
     [Fact]
+    public async Task GeneratorDialogPreviewsMultiplePasswordsAndUsesTheSelectedCandidate()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            var owner = new Window();
+            owner.Show();
+            string copiedPassword = string.Empty;
+            var dialog = new PasswordGeneratorDialog((key, _) => key,
+                password =>
+                {
+                    copiedPassword = password;
+                    return Task.FromResult("Copied");
+                }, allowUse: true);
+            Task<bool> operation = dialog.ShowDialog<bool>(owner);
+
+            var previews = dialog.FindControl<ListBox>("PreviewPasswords")!;
+            Assert.Equal(5, previews.ItemCount);
+            Assert.False(string.IsNullOrWhiteSpace(dialog.FindControl<TextBlock>("AverageQuality")!.Text));
+            Assert.False(string.IsNullOrWhiteSpace(dialog.FindControl<TextBlock>("QualityNote")!.Text));
+            previews.SelectedIndex = 2;
+            string selected = Assert.IsType<string>(previews.SelectedItem);
+            Assert.Equal(selected, dialog.FindControl<TextBlock>("Result")!.Text);
+
+            dialog.FindControl<Button>("CopyPassword")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal(selected, copiedPassword);
+            dialog.FindControl<Button>("UsePassword")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.True(await operation);
+            Assert.Equal(selected, dialog.TakePassword());
+            owner.Close();
+        }, timeout.Token);
+    }
+
+    [Fact]
     public async Task GeneratorDialogOffersDerivedPreviousPasswordProfile()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
