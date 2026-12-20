@@ -89,6 +89,106 @@ public sealed partial class AvaloniaVaultTests
     }
 
     [Fact]
+    public async Task HmacOtpSettingsDialogPreviewsWithoutAdvancingAndReturnsProtectedFields()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            string Text(string key, object[] args) => key switch
+            {
+                "HmacOtpSecretRequired" => "A secret is required.",
+                "HmacOtpInvalidSettings" => "The secret or counter is invalid.",
+                _ => key
+            };
+
+            var source = new PwEntry();
+            source.CustomFields.Add(new PwCustomField
+            {
+                Key = "hmacotp-secret", Value = "12345678901234567890", IsProtected = true
+            });
+            source.CustomFields.Add(new PwCustomField { Key = "HmacOtp-Counter", Value = "4" });
+            var owner = new Window();
+            owner.Show();
+            var dialog = new HmacOtpSettingsDialog(source, Text);
+            Assert.Equal("HmacOtp-Secret", dialog.FindControl<ComboBox>("SecretEncoding")!.SelectedItem);
+            Task<bool> operation = dialog.ShowDialog<bool>(owner);
+            dialog.FindControl<ComboBox>("SecretEncoding")!.SelectedItem = "HmacOtp-Secret-Base32";
+            dialog.FindControl<TextBox>("Secret")!.Text = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+            var code = dialog.FindControl<TextBlock>("PreviewCode")!;
+            Assert.Equal("338314", code.Text);
+            dialog.FindControl<TextBox>("Counter")!.Text = "5";
+            Assert.Equal("254676", code.Text);
+
+            dialog.Save_Click(null, new RoutedEventArgs());
+            Assert.True(await operation);
+            PwCustomField[] fields = dialog.TakeFields();
+            Assert.Equal("5", fields.Single(field => field.Key == "HmacOtp-Counter").Value);
+            Assert.False(fields.Single(field => field.Key == "HmacOtp-Counter").IsProtected);
+            Assert.True(fields.Single(field => field.Key == "HmacOtp-Secret-Base32").IsProtected);
+            Assert.Equal("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", fields.Single(field => field.IsProtected).Value);
+            Assert.Equal("4", source.CustomFields.Single(field => field.Key == "HmacOtp-Counter").Value);
+            Assert.Empty(dialog.FindControl<TextBox>("Secret")!.Text!);
+            foreach (var field in fields) field.Value = "";
+            owner.Close();
+        }, timeout.Token);
+    }
+
+    [Fact]
+    public async Task EntryEditorConfiguresHmacOtpAndPreservesOtherOtpAndCustomFields()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            string Text(string key, object[] args) => key switch
+            {
+                "HmacOtpSecretRequired" => "A secret is required.",
+                "HmacOtpInvalidSettings" => "The secret or counter is invalid.",
+                _ => key
+            };
+
+            var source = new PwEntry { Title = "HOTP entry" };
+            source.CustomFields.Add(new PwCustomField
+            {
+                EntryId = source.Id, Key = "Unrelated", Value = "preserved", IsProtected = true
+            });
+            source.CustomFields.Add(new PwCustomField
+            {
+                EntryId = source.Id, Key = "TimeOtp-Secret-Hex", Value = "313233", IsProtected = true
+            });
+            source.CustomFields.Add(new PwCustomField
+            {
+                EntryId = source.Id, Key = "HmacOtp-Secret-Hex", Value = "313233", IsProtected = true
+            });
+            source.CustomFields.Add(new PwCustomField { EntryId = source.Id, Key = "HmacOtp-Counter", Value = "3" });
+            using var draft = EntryEditDraft.Create(source);
+            var editor = new EntryEditor(draft, Text);
+            editor.Show();
+            try
+            {
+                Task configuring = editor.ConfigureHmacOtpAsync();
+                var dialog = await FindDialogAsync<HmacOtpSettingsDialog>(editor, configuring, timeout.Token);
+                dialog.FindControl<ComboBox>("SecretEncoding")!.SelectedItem = "HmacOtp-Secret-Base32";
+                dialog.FindControl<TextBox>("Secret")!.Text = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+                dialog.FindControl<TextBox>("Counter")!.Text = "0";
+                dialog.Save_Click(null, new RoutedEventArgs());
+                await configuring;
+
+                Assert.Equal("preserved", draft.Current.CustomFields.Single(field => field.Key == "Unrelated").Value);
+                Assert.Contains(draft.Current.CustomFields, field => field.Key == "TimeOtp-Secret-Hex");
+                Assert.DoesNotContain(draft.Current.CustomFields, field => field.Key == "HmacOtp-Secret-Hex");
+                var secret = Assert.Single(draft.Current.CustomFields, field => field.Key == "HmacOtp-Secret-Base32");
+                Assert.True(secret.IsProtected);
+                Assert.Equal("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", secret.Value);
+                Assert.Equal("0", draft.Current.CustomFields.Single(field => field.Key == "HmacOtp-Counter").Value);
+                Assert.Equal(4, draft.Current.CustomFields.Count);
+            }
+            finally { editor.Close(); }
+        }, timeout.Token);
+    }
+
+    [Fact]
     public async Task TimeOtpDisplayDialogRefreshesCodeCopiesItAndClearsItsEntry()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));

@@ -27,7 +27,7 @@ Field names are case-insensitive. Configure one secret field only. SQLitePass re
 
 ## Configure HOTP
 
-Add the KeePass-compatible HMAC-based OTP fields through **Custom Fields** in the entry editor. The settings dialog currently configures TOTP. For HOTP, enter exactly one protected secret field using one of these encodings.
+In the entry editor, select **HOTP Generator Settings...** in **Custom Fields**. Choose an encoding, enter the secret and set the initial counter. The live preview shows the code for that counter without advancing it. Saving replaces the recognized HOTP secret and counter fields and preserves TOTP and unrelated custom fields.
 
 | Field name | Value format |
 | --- | --- |
@@ -49,8 +49,8 @@ For HOTP, use **Show HMAC-Based OTP** or **Copy HMAC-Based OTP** from the entry 
 ## Current limits
 
 - QR-code import and `otpauth://` URI parsing are not implemented.
-- HOTP configuration is manual. Its KeePass-compatible generation uses six digits and HMAC-SHA-1.
+- HOTP uses six digits and HMAC-SHA-1, matching KeePass's documented defaults. Other HOTP algorithms and digit counts are not configurable.
 - SQLitePass does not warn about device clock drift. Check that the device clock is correct because a wrong UTC time can produce a code the service rejects.
 - Copying the password and keeping the TOTP seed in the same vault reduces the independence of the two authentication factors.
 
-The implementation is covered by RFC 4226 and RFC 6238 vectors, KeePass secret encoding tests, Auto-Type tests, SQLite projection and atomic-counter tests, and Avalonia headless tests for setup, preview, live display, copying and dialog cleanup. The status and remaining parity work are tracked in the [KeePass feature catalog](audit/KEEPASS_FEATURE_CATALOG.md) and [development roadmap](audit/KEEPASS_PARITY.md).
+The implementation is covered by RFC 4226 and RFC 6238 vectors, KeePass secret encoding tests, Auto-Type tests, SQLite projection, revision and atomic-counter tests, and Avalonia headless tests for setup, preview, live display, copying and dialog cleanup. The status and remaining parity work are tracked in the [KeePass feature catalog](audit/KEEPASS_FEATURE_CATALOG.md) and [development roadmap](audit/KEEPASS_PARITY.md).

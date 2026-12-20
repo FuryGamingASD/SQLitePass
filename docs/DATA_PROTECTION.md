@@ -144,7 +144,7 @@ Entries can use KeePass-compatible `TimeOtp-Secret`, `TimeOtp-Secret-Hex`, `Time
 
 The **Show Time-Based OTP** action displays the live code and countdown, including when clipboard support is unavailable. Its **Copy** button and the **Copy Time-Based OTP** entry action use existing clipboard ownership and platform checks. SQLitePass schedules clearing at the earlier of the configured clipboard duration and the code's next expiry. Clipboard providers and recipient applications may retain copies outside SQLitePass control. Storing both a password and its TOTP seed in the same vault keeps data encrypted at rest but reduces the independence of the two authentication factors. Setup details and unsupported OTP functions are listed in the [TOTP guide](OTP.md).
 
-HOTP uses one protected KeePass `HmacOtp-Secret*` field and an optional decimal `HmacOtp-Counter`. Generation and counter advancement occur in one authenticated transaction that checks the selected entry revision and Recycle Bin state, writes the encrypted entry and increments its revision. HOTP copies use the configured clipboard duration because they have no time-based expiry. The SQLite vault format is unchanged.
+HOTP uses one protected KeePass `HmacOtp-Secret*` field and an optional decimal `HmacOtp-Counter`. Its setup dialog masks the secret by default and previews a code without advancing the counter. Generation and counter advancement occur in one authenticated transaction that checks the selected entry revision and Recycle Bin state, writes the encrypted entry and increments its revision. HOTP copies use the configured clipboard duration because they have no time-based expiry. The SQLite vault format is unchanged.
 
 Examples:
 
