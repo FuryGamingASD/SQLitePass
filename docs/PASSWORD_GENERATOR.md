@@ -10,6 +10,14 @@ I profili sono preferenze dell'applicazione nel file locale `appsettings.json`. 
 
 I caratteri personalizzati si aggiungono alle classi selezionate. Il generatore rimuove i duplicati dal pool e applica anche a questo insieme l'esclusione dei caratteri ambigui. Il dialogo rigenera il risultato quando si cambia un'opzione.
 
+## Anteprima e qualità stimata
+
+Il dialogo genera cinque password indipendenti per le impostazioni correnti. L'elenco consente di selezionare il valore mostrato e aggiornato dalle azioni di copia o uso nella voce. Il dialogo mostra la stima del risultato selezionato e la media delle cinque stime. Le password restano nello stato in memoria della finestra e i controlli vengono svuotati alla chiusura. Le stringhe .NET sono immutabili, quindi la cancellazione dei riferimenti non garantisce la sovrascrittura dei byte già allocati.
+
+Il punteggio da 0 a 100 è una stima euristica preesistente, non una misura dell'entropia della password e non una replica dell'algoritmo KeePass. KeePass ricerca combinazioni di pattern, password popolari, ripetizioni, sequenze numeriche e sequenze a differenza costante, secondo la [documentazione ufficiale sulla stima qualità](https://keepass.info/help/kb/pw_quality_est.html). Qui la stima usa classi di caratteri rilevate, ripetizioni periodiche e frammenti comuni. L'interfaccia espone la stima come informazione approssimativa. Non filtra né ordina i candidati per punteggio. KeePass [sconsiglia di scegliere una password in base al punteggio più alto](https://keepass.info/help/kb/faq.html), perché la scelta condizionata cambia il criterio di selezione. La parità del valutatore resta aperta.
+
+Il numero fisso di anteprime è cinque per contenere il lavoro ripetuto quando si modificano opzioni e pattern. Il codice della finestra KeePass [limita l'elenco a 50 valori](https://github.com/Lakerfield/keepass/blob/main/KeePass/Forms/PwGeneratorForm.cs#L1672) e interrompe la generazione dopo un intervallo di circa 1,5 secondi, dopo almeno due risultati. SQLitePass non usa ancora il completamento progressivo né offre la regolazione della quantità. Questa è una differenza intenzionale di questa milestone e lascia un miglioramento aperto.
+
 ## Profilo derivato dalla password precedente
 
 Quando il generatore viene aperto dall'editor di una voce con una password non vuota, il selettore offre `Deriva dalla password precedente` e la seleziona inizialmente. La funzione segue la classificazione KeePass: una lettera o cifra abilita tutto il relativo insieme, un simbolo riconosciuto abilita il set KeePass, e parentesi, Latin-1, spazio, trattino e trattino basso abilitano i rispettivi insiemi. I caratteri non classificati restano letterali. Il pool è l'unione deduplicata e non forza una presenza da ogni sottoinsieme, come nel comportamento KeePass documentato.
@@ -52,6 +60,6 @@ La lunghezza del risultato pattern è determinata dai placeholder e dalle ripeti
 
 ## Limiti rispetto a KeePass
 
-Il [generatore integrato di KeePass](https://keepass.info/help/base/pwgenerator.html) documenta profili, pattern e opzioni avanzate. Le passphrase sono offerte da [plugin KeePass separati](https://keepass.info/plugins.html) e non fanno parte del perimetro delle 48 funzionalità integrate qui confrontate. SQLitePass implementa profili, set deduplicati, campionamento uniforme a classi, pattern, generazione facoltativa per nuove voci, caratteri esclusi, unicità con classi e pattern e derivazione dalla password precedente. Restano differenze nelle caselle dedicate alle classi di caratteri, nell'anteprima di più password e nella valutazione della qualità.
+Il [generatore integrato di KeePass](https://keepass.info/help/base/pwgenerator.html) documenta profili, pattern e opzioni avanzate. Le passphrase sono offerte da [plugin KeePass separati](https://keepass.info/plugins.html) e non fanno parte del perimetro delle 48 funzionalità integrate qui confrontate. SQLitePass implementa profili, set deduplicati, campionamento uniforme a classi, pattern, generazione facoltativa per nuove voci, caratteri esclusi, unicità con classi e pattern, range dedicati e derivazione dalla password precedente. L'anteprima multipla è presente con cinque valori e media euristica. Restano la quantità regolabile e la replica dell'algoritmo KeePass di stima qualità.
 
 La barra di qualità è un indicatore euristico e non una misura dell'entropia effettiva di una password scelta dall'utente.
