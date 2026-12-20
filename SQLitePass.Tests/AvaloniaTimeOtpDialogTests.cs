@@ -117,6 +117,31 @@ public sealed partial class AvaloniaVaultTests
         }, timeout.Token);
     }
 
+    [Fact]
+    public async Task HmacOtpDisplayDialogCopiesTheGeneratedCodeAndClearsItsControl()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            var owner = new Window();
+            owner.Show();
+            string? copied = null;
+            var dialog = new HmacOtpDisplayDialog("755224", (key, _) => key,
+                (code, _) => { copied = code; return Task.FromResult("Copied"); });
+            Task<bool> operation = dialog.ShowDialog<bool>(owner);
+            Assert.Equal("755224", dialog.FindControl<TextBlock>("Code")!.Text);
+            dialog.FindControl<Button>("Copy")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await WaitForOtpDialogAsync(() => copied != null, timeout.Token);
+            Assert.Equal("755224", copied);
+            Assert.Equal("Copied", dialog.FindControl<TextBlock>("Status")!.Text);
+            dialog.FindControl<Button>("CloseButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await operation;
+            Assert.Empty(dialog.FindControl<TextBlock>("Code")!.Text!);
+            owner.Close();
+        }, timeout.Token);
+    }
+
     private static async Task WaitForOtpDialogAsync(Func<bool> condition, CancellationToken token)
     {
         while (!condition()) await Task.Delay(20, token);

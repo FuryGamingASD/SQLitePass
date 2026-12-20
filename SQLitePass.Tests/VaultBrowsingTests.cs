@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SQLitePass.Core.Database;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
 
@@ -410,5 +411,83 @@ public partial class VaultSecurityTests
         long trashedRevision = await vault.Storage.MoveEntryAsync(entry.Id, entry.Revision, vault.Trash.Id, vault.Crypto);
         await Assert.ThrowsAsync<VaultConflictException>(() =>
             vault.Storage.LoadTimeOtpEntryAsync(entry.Id, trashedRevision, vault.Crypto));
+    }
+
+    [Fact]
+    public async Task HmacOtpGenerationAdvancesCounterWithEntryRevisionAtomically()
+    {
+        using var vault = await TestVault.Create();
+        var entry = await vault.Add("synthetic-password");
+        entry.Notes = "preserved notes";
+        entry.CustomFields.Add(new PwCustomField
+        {
+            EntryId = entry.Id, Key = "HmacOtp-Secret-Base32", Value = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", IsProtected = true
+        });
+        entry.Attachments.Add(new PwAttachment { EntryId = entry.Id, FileName = "preserved.bin", FileSize = 2, Data = [7, 9] });
+        entry.History.Add(entry.CreateHistorySnapshot());
+        await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
+        long firstRevision = entry.Revision;
+
+        HmacOtpStoredCode first = await vault.Storage.GenerateHmacOtpAsync(entry.Id, firstRevision, vault.Crypto);
+        Assert.Equal("755224", first.Value);
+        Assert.Equal(0UL, first.UsedCounter);
+        Assert.Equal(firstRevision + 1, first.Revision);
+        var projection = await vault.Storage.LoadHmacOtpEntryAsync(entry.Id, first.Revision, vault.Crypto);
+        Assert.Equal("1", Assert.Single(projection.CustomFields, field => field.Key == "HmacOtp-Counter").Value);
+        Assert.True(projection.CustomFields.Single(field => field.Key == "HmacOtp-Secret-Base32").IsProtected);
+        Assert.Empty(projection.Password);
+        Assert.Empty(projection.Notes);
+        Assert.Empty(projection.Attachments);
+        Assert.Empty(projection.History);
+        projection.ClearSecrets();
+
+        HmacOtpStoredCode second = await vault.Storage.GenerateHmacOtpAsync(entry.Id, first.Revision, vault.Crypto);
+        Assert.Equal("287082", second.Value);
+        Assert.Equal(1UL, second.UsedCounter);
+        Assert.Equal(first.Revision + 1, second.Revision);
+        await Assert.ThrowsAsync<VaultConflictException>(() =>
+            vault.Storage.GenerateHmacOtpAsync(entry.Id, first.Revision, vault.Crypto));
+
+        var full = await vault.Storage.LoadEntryAsync(entry.Id, vault.Crypto, second.Revision);
+        Assert.Equal("synthetic-password", full.Password);
+        Assert.Equal("preserved notes", full.Notes);
+        Assert.Equal("2", full.CustomFields.Single(field => field.Key == "HmacOtp-Counter").Value);
+        Assert.Equal("preserved.bin", Assert.Single(full.Attachments).FileName);
+        Assert.Equal(new byte[] { 7, 9 }, Assert.Single(full.Attachments).Data);
+        Assert.Single(full.History);
+        full.ClearSecrets();
+
+        long trashedRevision = await vault.Storage.MoveEntryAsync(entry.Id, second.Revision, vault.Trash.Id, vault.Crypto);
+        await Assert.ThrowsAsync<VaultConflictException>(() =>
+            vault.Storage.GenerateHmacOtpAsync(entry.Id, trashedRevision, vault.Crypto));
+    }
+
+    [Fact]
+    public async Task ConcurrentHmacOtpGenerationWithSameRevisionConsumesOnlyOneCounter()
+    {
+        using var vault = await TestVault.Create();
+        var entry = await vault.Add("synthetic-password");
+        entry.CustomFields.Add(new PwCustomField
+        {
+            EntryId = entry.Id, Key = "HmacOtp-Secret", Value = "12345678901234567890", IsProtected = true
+        });
+        await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
+        long expectedRevision = entry.Revision;
+
+        async Task<HmacOtpStoredCode?> TryGenerateAsync()
+        {
+            try { return await vault.Storage.GenerateHmacOtpAsync(entry.Id, expectedRevision, vault.Crypto); }
+            catch (VaultConflictException) { return null; }
+        }
+
+        HmacOtpStoredCode?[] results = await Task.WhenAll(TryGenerateAsync(), TryGenerateAsync());
+
+        HmacOtpStoredCode generated = Assert.Single(results.OfType<HmacOtpStoredCode>());
+        Assert.Equal("755224", generated.Value);
+        Assert.Equal(0UL, generated.UsedCounter);
+        Assert.Single(results, result => result is null);
+        var stored = await vault.Storage.LoadEntryAsync(entry.Id, vault.Crypto, generated.Revision);
+        Assert.Equal("1", stored.CustomFields.Single(field => field.Key == "HmacOtp-Counter").Value);
+        stored.ClearSecrets();
     }
 }

@@ -49,6 +49,8 @@ public sealed partial class VaultWindow
         CopyPassword.Header = Text("TbCopyPassword");
         ShowTimeOtp.Header = Text("ShowTimeOtp");
         CopyTimeOtp.Header = Text("CopyTimeOtp");
+        ShowHmacOtp.Header = Text("ShowHmacOtp");
+        CopyHmacOtp.Header = Text("CopyHmacOtp");
         AutoTypeEntry.Header = Text("MenuAutoType");
         DuplicateEntry.Header = Text("MenuDuplicateEntry");
         MoveEntryCommand.Header = Text("MoveEntryToFolder");
@@ -70,6 +72,9 @@ public sealed partial class VaultWindow
         CopyPassword.IsEnabled = ToolbarCopyPassword.IsEnabled = PreviewCopyPassword.IsEnabled = canCopy && selected!.HasPassword;
         ShowTimeOtp.IsEnabled = _session != null && hasEntry && !_query.OnlyRecycleBin;
         CopyTimeOtp.IsEnabled = canCopy;
+        bool canGenerateHmacOtp = _session is { Storage.IsReadOnly: false } && hasEntry && !_query.OnlyRecycleBin;
+        ShowHmacOtp.IsEnabled = canGenerateHmacOtp;
+        CopyHmacOtp.IsEnabled = canCopy && _session is { Storage.IsReadOnly: false };
         AutoTypeEntry.IsEnabled = ToolbarAutoType.IsEnabled = _autoTypeAvailable && !_machinePolicy.DisableAutoType && hasEntry && !_query.OnlyRecycleBin;
         OpenUrlCommand.IsEnabled = ToolbarOpenUrl.IsEnabled = selected != null && EntryUri(selected.Url) != null && !_query.OnlyRecycleBin;
         PreviewEstimateQuality.IsEnabled = PreviewReveal.IsEnabled = selected?.HasPassword == true && !_query.OnlyRecycleBin;

@@ -37,6 +37,8 @@ public static class EntrySerialization
         nameof(PwEntry.AutoTypeSequence), nameof(PwEntry.CustomFields));
     internal static readonly JsonSerializerOptions TimeOtpOptions = Only(
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.CustomFields));
+    internal static readonly JsonSerializerOptions HmacOtpOptions = Only(
+        nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.CustomFields));
     private static readonly JsonSerializerOptions SnapshotOptions = WithProperties(name => name != nameof(PwEntry.History));
 
     private static bool IsOverviewProperty(string name) =>

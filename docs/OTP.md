@@ -5,7 +5,7 @@ SQLitePass generates RFC 6238 time-based one-time passwords (TOTP) from the KeeP
 ## Configure a TOTP seed
 
 1. Open an entry in the shared entry editor and select **Custom Fields**.
-2. Select **OTP Generator Settings...**. Choose the shared-secret encoding, enter the secret, and set the digit count, period and algorithm. The dialog previews a current code and its remaining validity. The secret is masked by default and can be revealed while the dialog is open.
+2. Select **OTP Generator Settings...**. This dialog configures time-based OTP. Choose the shared-secret encoding, enter the secret, and set the digit count, period and algorithm. The dialog previews a current code and its remaining validity. The secret is masked by default and can be revealed while the dialog is open.
 3. Confirm the settings. SQLitePass replaces the recognized `TimeOtp-*` settings in the entry draft and preserves other custom fields. Save the entry to persist them. The secret is saved as a protected custom field.
 
 The dialog writes one of these secret fields and the three configuration fields below.
@@ -25,17 +25,32 @@ The dialog writes one of these secret fields and the three configuration fields 
 
 Field names are case-insensitive. Configure one secret field only. SQLitePass rejects missing, duplicate, invalidly encoded or unprotected secrets. Check that the device clock is correct because a wrong UTC time can produce a code the service rejects.
 
+## Configure HOTP
+
+Add the KeePass-compatible HMAC-based OTP fields through **Custom Fields** in the entry editor. The settings dialog currently configures TOTP. For HOTP, enter exactly one protected secret field using one of these encodings.
+
+| Field name | Value format |
+| --- | --- |
+| `HmacOtp-Secret` | Raw text encoded as UTF-8 |
+| `HmacOtp-Secret-Hex` | Hexadecimal |
+| `HmacOtp-Secret-Base32` | Base32 |
+| `HmacOtp-Secret-Base64` | Base64 |
+
+`HmacOtp-Counter` is an optional unprotected custom field containing an unsigned decimal integer. If omitted, its initial value is zero. SQLitePass generates a six-digit RFC 4226 HMAC-SHA-1 code, then atomically increments the counter and the encrypted entry revision. Invalid or duplicate counters and the maximum counter value are rejected. An outdated revision, a read-only vault or an entry in the Recycle Bin cannot generate a code.
+
 ## Show, copy or auto-type a code
 
 Select the entry and use **Show Time-Based OTP** from its context menu to open a live code display with a countdown to the next code. The dialog's **Copy** button uses the vault's existing protected clipboard path and schedules clearing at the earlier of the configured clipboard duration and the code's next expiry. Clipboard managers and receiving applications may retain content outside SQLitePass control. The code can still be displayed when the platform clipboard is unavailable.
 
 To auto-type a code, add `{TIMEOTP}` to the entry's Auto-Type sequence. SQLitePass generates the code when execution reaches that placeholder, after any earlier delays. The existing destination confirmation and target-window checks still apply.
 
+For HOTP, use **Show HMAC-Based OTP** or **Copy HMAC-Based OTP** from the entry context menu, or add `{HMACOTP}` to Auto-Type. Every generation consumes the current counter and advances it. The show dialog's Copy button reuses the already generated code and does not advance the counter a second time. HOTP clipboard copies use the configured clipboard duration because the code has no time-based expiry.
+
 ## Current limits
 
-- HOTP and its mutable counter are not implemented.
 - QR-code import and `otpauth://` URI parsing are not implemented.
+- HOTP configuration is manual. Its KeePass-compatible generation uses six digits and HMAC-SHA-1.
 - SQLitePass does not warn about device clock drift. Check that the device clock is correct because a wrong UTC time can produce a code the service rejects.
 - Copying the password and keeping the TOTP seed in the same vault reduces the independence of the two authentication factors.
 
-The implementation is covered by RFC 6238 SHA-1, SHA-256 and SHA-512 test vectors, KeePass secret encoding tests, Auto-Type tests, a SQLite projection test and Avalonia headless tests for setup, preview, live display, copying and dialog cleanup. The status and remaining parity work are tracked in the [KeePass feature catalog](audit/KEEPASS_FEATURE_CATALOG.md) and [development roadmap](audit/KEEPASS_PARITY.md).
+The implementation is covered by RFC 4226 and RFC 6238 vectors, KeePass secret encoding tests, Auto-Type tests, SQLite projection and atomic-counter tests, and Avalonia headless tests for setup, preview, live display, copying and dialog cleanup. The status and remaining parity work are tracked in the [KeePass feature catalog](audit/KEEPASS_FEATURE_CATALOG.md) and [development roadmap](audit/KEEPASS_PARITY.md).

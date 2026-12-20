@@ -16,7 +16,7 @@ public static class TimeOtpService
     public static TimeOtpCode Generate(PwEntry entry, DateTimeOffset? now = null)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        byte[] secret = ReadSecret(entry);
+        byte[] secret = ReadProtectedOtpSecret(entry, "TimeOtp");
         byte[] counterBytes = new byte[8];
         byte[]? digest = null;
         try
@@ -62,28 +62,28 @@ public static class TimeOtpService
         }
     }
 
-    private static byte[] ReadSecret(PwEntry entry)
+    internal static byte[] ReadProtectedOtpSecret(PwEntry entry, string prefix)
     {
         (string Key, string Encoding)[] supported =
         [
-            ("TimeOtp-Secret", "UTF-8"),
-            ("TimeOtp-Secret-Hex", "HEX"),
-            ("TimeOtp-Secret-Base32", "BASE32"),
-            ("TimeOtp-Secret-Base64", "BASE64")
+            ($"{prefix}-Secret", "UTF-8"),
+            ($"{prefix}-Secret-Hex", "HEX"),
+            ($"{prefix}-Secret-Base32", "BASE32"),
+            ($"{prefix}-Secret-Base64", "BASE64")
         ];
         var matches = supported
             .SelectMany(candidate => entry.CustomFields.Where(field => field.Key.Equals(candidate.Key, StringComparison.OrdinalIgnoreCase))
                 .Select(field => (Field: field, candidate.Encoding)))
             .ToArray();
         if (matches.Length != 1)
-            throw new InvalidDataException("Configure exactly one KeePass TimeOtp-Secret field.");
+            throw new InvalidDataException($"Configure exactly one KeePass {prefix}-Secret field.");
 
         var (field, encoding) = matches[0];
         if (!field.IsProtected)
-            throw new InvalidDataException("The KeePass TOTP secret must be a protected custom field.");
+            throw new InvalidDataException($"The KeePass {prefix} secret must be a protected custom field.");
         string value = encoding == "UTF-8" ? field.Value : field.Value.Trim();
         if (value.Length is < 1 or > MaximumEncodedSecretLength)
-            throw new InvalidDataException("The KeePass TOTP secret has an invalid length.");
+            throw new InvalidDataException($"The KeePass {prefix} secret has an invalid length.");
 
         byte[] secret;
         try
@@ -99,13 +99,13 @@ public static class TimeOtpService
         }
         catch (Exception error) when (error is FormatException or ArgumentException or DecoderFallbackException)
         {
-            throw new InvalidDataException("The KeePass TOTP secret encoding is invalid.", error);
+            throw new InvalidDataException($"The KeePass {prefix} secret encoding is invalid.", error);
         }
 
         if (secret.Length is < 1 or > MaximumSecretBytes)
         {
             CryptographicOperations.ZeroMemory(secret);
-            throw new InvalidDataException("The KeePass TOTP secret must decode to between 1 and 1024 bytes.");
+            throw new InvalidDataException($"The KeePass {prefix} secret must decode to between 1 and 1024 bytes.");
         }
         return secret;
     }

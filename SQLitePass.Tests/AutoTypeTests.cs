@@ -163,6 +163,28 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public async Task AutoTypeGeneratesHmacOtpThroughTheAtomicCounterCallback()
+    {
+        var input = new FakeInput();
+        var entry = new PwEntry { AutoTypeSequence = "{HMACOTP}{TAB}" };
+        entry.CustomFields.Add(new PwCustomField
+        {
+            Key = "HmacOtp-Secret-Base32", Value = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", IsProtected = true
+        });
+        int generated = 0;
+
+        await AutoTypeService.ExecuteAutoTypeAsync(entry, new(123), 0, input: input,
+            generateHmacOtp: _ => { generated++; return Task.FromResult("755224"); });
+
+        Assert.Equal(1, generated);
+        Assert.Equal("755224", new string(input.Characters.ToArray()));
+        Assert.Equal(new ushort[] { 9 }, input.Keys);
+        Assert.Contains("0123456789", input.PreparedTexts);
+        Assert.Contains(input.PreparedSnapshot, step => step.GenerateHmacOtpOnExecution);
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
     public void AutoTypeValidationDoesNotEchoAnUnsupportedSequenceIntoErrors()
     {
         var entry = new PwEntry { AutoTypeEnabled = true, AutoTypeSequence = "synthetic-prefix{unsupported-secret}" };

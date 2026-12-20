@@ -39,6 +39,10 @@ public sealed partial class AvaloniaVaultTests
                 {
                     Key = "TimeOtp-Secret-Base32", Value = "GEZDGNBVGY3TQOJQ", IsProtected = true
                 });
+                item.CustomFields.Add(new PwCustomField
+                {
+                    Key = "HmacOtp-Secret-Base32", Value = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", IsProtected = true
+                });
                 try { await seed.Storage.SaveEntryAsync(item, seed.Crypto); }
                 finally { item.ClearSecrets(); }
             }
@@ -128,6 +132,16 @@ public sealed partial class AvaloniaVaultTests
                     await WaitAsync(() => backend.Text == null, timeout.Token);
                     var showTimeOtp = window.FindControl<MenuItem>("ShowTimeOtp")!;
                     Assert.Contains(entries.ContextMenu.Items.OfType<MenuItem>(), item => Equals(item.Header, showTimeOtp.Header));
+                    var showHmacOtp = window.FindControl<MenuItem>("ShowHmacOtp")!;
+                    var copyHmacOtp = window.FindControl<MenuItem>("CopyHmacOtp")!;
+                    Assert.Contains(entries.ContextMenu.Items.OfType<MenuItem>(), item => Equals(item.Header, showHmacOtp.Header));
+                    Assert.Contains(entries.ContextMenu.Items.OfType<MenuItem>(), item => Equals(item.Header, copyHmacOtp.Header));
+                    copyHmacOtp.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                    await WaitAsync(() => backend.Text == "755224", timeout.Token);
+                    window.FindControl<MenuItem>("ClearClipboard")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                    await WaitAsync(() => backend.Text == null, timeout.Token);
+                    await WaitAsync(() => entries.SelectedItem is EntryRow updated && updated.Revision > row.Revision, timeout.Token);
+                    row = Assert.IsType<EntryRow>(entries.SelectedItem);
                     var quality = window.FindControl<ProgressBar>("PreviewQuality")!;
                     var estimate = window.FindControl<Button>("PreviewEstimateQuality")!;
                     Assert.False(quality.IsVisible);

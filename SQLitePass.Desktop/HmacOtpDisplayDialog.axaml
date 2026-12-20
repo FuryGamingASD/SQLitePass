@@ -1,0 +1,17 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SQLitePass.Desktop.HmacOtpDisplayDialog"
+        Width="360" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="20" Spacing="12">
+        <TextBlock x:Name="TitleText" />
+        <Border Padding="16" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" CornerRadius="4">
+            <TextBlock x:Name="Code" FontFamily="monospace" FontSize="30" HorizontalAlignment="Center" />
+        </Border>
+        <TextBlock x:Name="Status" TextWrapping="Wrap" IsVisible="False" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button x:Name="Copy" Classes="accent" Click="Copy_Click" />
+            <Button x:Name="CloseButton" IsCancel="True" Click="Close_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>
