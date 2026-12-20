@@ -1,12 +1,15 @@
+using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using SQLitePass.Core.Services;
 
 namespace SQLitePass.Desktop;
 
 public sealed partial class PasswordGeneratorDialog : Window
 {
-    private const int PreviewPasswordCount = 5;
+    private const int MaximumPreviewPasswordCount = 50;
+    private static readonly TimeSpan PreviewTimeLimit = TimeSpan.FromMilliseconds(1500);
     private readonly Func<string, object[], string> _text;
     private readonly Func<string, Task<string>>? _copy;
     private readonly Func<IReadOnlyList<PasswordGeneratorProfile>> _loadProfiles;
@@ -18,6 +21,8 @@ public sealed partial class PasswordGeneratorDialog : Window
     private bool _initializing = true;
     private bool _copying;
     private bool _updatingPreviewSelection;
+    private CancellationTokenSource? _previewGenerationCancellation;
+    private long _previewGenerationVersion;
     private string[] _previewPasswords = [];
     private string _accepted = "";
 
@@ -79,6 +84,7 @@ public sealed partial class PasswordGeneratorDialog : Window
         Dismiss.Content = text(allowUse ? "Cancel" : "Close", []);
         Closed += (_, _) =>
         {
+            CancelPreviewGeneration();
             _initializing = true;
             Result.Text = "";
             PreviewPasswords.ItemsSource = null;
@@ -320,48 +326,150 @@ public sealed partial class PasswordGeneratorDialog : Window
 
     private void Generate()
     {
-        var passwords = new List<string>(PreviewPasswordCount);
+        long version = CancelPreviewGeneration();
+        var cancellation = new CancellationTokenSource();
+        _previewGenerationCancellation = cancellation;
         bool validCustomCharacters = PasswordGenerator.IsValidCustomCharacterSet(CustomCharacters.Text);
         bool validExcludedCharacters = (ExcludedCharacters.Text?.Length ?? 0) <= 256 &&
             PasswordGenerator.IsValidCustomCharacterSet(ExcludedCharacters.Text);
         bool patternMode = UsePattern.IsChecked == true;
-        bool rejectedOptions = false;
+        if (!validExcludedCharacters || (!patternMode && !validCustomCharacters))
+        {
+            cancellation.Dispose();
+            _previewGenerationCancellation = null;
+            ClearPreviewResults();
+            Quality.Text = GetGenerationErrorMessage(validCustomCharacters, validExcludedCharacters, patternMode, rejectedOptions: false);
+            return;
+        }
+
+        ClearPreviewResults();
+        Quality.Text = _text("GenGeneratingPreview", []);
+        _ = GeneratePreviewAsync(CurrentOptions(), version, cancellation, validCustomCharacters, validExcludedCharacters, patternMode);
+    }
+
+    private async Task GeneratePreviewAsync(PasswordGeneratorOptions options, long version,
+        CancellationTokenSource cancellation, bool validCustomCharacters, bool validExcludedCharacters, bool patternMode)
+    {
         try
         {
-            if (validExcludedCharacters && (patternMode || validCustomCharacters))
+            PreviewGenerationResult result = await Task.Run(
+                () => GeneratePreviewPasswords(options, cancellation.Token), cancellation.Token).ConfigureAwait(false);
+            await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                PasswordGeneratorOptions options = CurrentOptions();
-                for (int i = 0; i < PreviewPasswordCount; i++)
-                    passwords.Add(PasswordGenerator.Generate(options));
+                if (!IsCurrentPreviewGeneration(version, cancellation)) return;
+                if (result.RejectedOptions)
+                {
+                    Quality.Text = GetGenerationErrorMessage(validCustomCharacters, validExcludedCharacters, patternMode, rejectedOptions: true);
+                    return;
+                }
+
+                _previewPasswords = result.Passwords;
+                _updatingPreviewSelection = true;
+                try
+                {
+                    PreviewPasswords.ItemsSource = _previewPasswords;
+                    PreviewPasswords.SelectedIndex = _previewPasswords.Length > 0 ? 0 : -1;
+                }
+                finally { _updatingPreviewSelection = false; }
+
+                if (_previewPasswords.Length == 0)
+                {
+                    Quality.Text = _text("GeneratorChooseClass", []);
+                    return;
+                }
+
+                SetSelectedPassword(_previewPasswords[0]);
+                AverageQuality.Text = _text("QualityAverageScore", [result.AverageQuality]);
+            });
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception error)
+        {
+            AppLogger.LogError("Unable to generate password previews", error);
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                if (!IsCurrentPreviewGeneration(version, cancellation)) return;
+                ClearPreviewResults();
+                Quality.Text = _text("GenPreviewFailed", []);
+            });
+        }
+        finally
+        {
+            if (ReferenceEquals(_previewGenerationCancellation, cancellation))
+                _previewGenerationCancellation = null;
+            cancellation.Dispose();
+        }
+    }
+
+    private static PreviewGenerationResult GeneratePreviewPasswords(PasswordGeneratorOptions options, CancellationToken cancellationToken)
+    {
+        var passwords = new List<string>(MaximumPreviewPasswordCount);
+        double qualityTotal = 0;
+        int generatedCount = 0;
+        var elapsed = Stopwatch.StartNew();
+        try
+        {
+            while (true)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (generatedCount >= 2 && elapsed.Elapsed >= PreviewTimeLimit) break;
+                string password = PasswordGenerator.Generate(options);
+                if (passwords.Count < MaximumPreviewPasswordCount) passwords.Add(password);
+                qualityTotal += PasswordGenerator.CalculateEntropy(password);
+                generatedCount++;
             }
         }
-        catch (ArgumentException) { rejectedOptions = true; }
-        _previewPasswords = passwords.ToArray();
+        catch (ArgumentException)
+        {
+            return new PreviewGenerationResult([], 0, true);
+        }
+
+        return new PreviewGenerationResult(passwords.ToArray(), generatedCount == 0 ? 0 : qualityTotal / generatedCount, false);
+    }
+
+    private bool IsCurrentPreviewGeneration(long version, CancellationTokenSource cancellation) =>
+        version == Volatile.Read(ref _previewGenerationVersion) &&
+        ReferenceEquals(_previewGenerationCancellation, cancellation) && !cancellation.IsCancellationRequested;
+
+    private long CancelPreviewGeneration()
+    {
+        long version = Interlocked.Increment(ref _previewGenerationVersion);
+        CancellationTokenSource? previous = _previewGenerationCancellation;
+        _previewGenerationCancellation = null;
+        if (previous is not null)
+        {
+            try { previous.Cancel(); }
+            catch (ObjectDisposedException) { }
+        }
+        return version;
+    }
+
+    private void ClearPreviewResults()
+    {
+        _previewPasswords = [];
         _updatingPreviewSelection = true;
         try
         {
-            PreviewPasswords.ItemsSource = _previewPasswords;
-            PreviewPasswords.SelectedIndex = _previewPasswords.Length > 0 ? 0 : -1;
+            PreviewPasswords.ItemsSource = null;
+            PreviewPasswords.SelectedIndex = -1;
         }
         finally { _updatingPreviewSelection = false; }
-
-        string password = _previewPasswords.FirstOrDefault() ?? "";
-        SetSelectedPassword(password);
-        bool generated = password.Length > 0;
-        double averageScore = _previewPasswords.Length == 0 ? 0 :
-            _previewPasswords.Average(PasswordGenerator.CalculateEntropy);
-        AverageQuality.Text = generated ? _text("QualityAverageScore", [averageScore]) : "";
-        Quality.Text = generated ? _text("QualityScore", [PasswordGenerator.CalculateEntropy(password)]) :
-            _text(!validExcludedCharacters ? "GenExcludedCharactersInvalid" :
-                !patternMode && !validCustomCharacters ? "GenCustomCharactersInvalid" :
-                rejectedOptions && !patternMode && EachCharacterAtMostOnce.IsChecked == true ? "GenEachCharacterAtMostOnceInvalid" :
-                patternMode ? "GenPatternInvalid" :
-                rejectedOptions && !string.IsNullOrEmpty(ExcludedCharacters.Text) ? "GenExcludedCharactersNoChoices" : "GeneratorChooseClass", []);
-        QualityBar.Value = generated ? PasswordGenerator.CalculateEntropy(password) : 0;
+        Result.Text = "";
+        QualityBar.Value = 0;
+        AverageQuality.Text = "";
         ClipboardStatus.IsVisible = false;
-        CopyPassword.IsEnabled = generated && !_copying;
-        UsePassword.IsEnabled = generated;
+        CopyPassword.IsEnabled = false;
+        UsePassword.IsEnabled = false;
     }
+
+    private string GetGenerationErrorMessage(bool validCustomCharacters, bool validExcludedCharacters,
+        bool patternMode, bool rejectedOptions) => _text(!validExcludedCharacters ? "GenExcludedCharactersInvalid" :
+            !patternMode && !validCustomCharacters ? "GenCustomCharactersInvalid" :
+            rejectedOptions && !patternMode && EachCharacterAtMostOnce.IsChecked == true ? "GenEachCharacterAtMostOnceInvalid" :
+            patternMode ? "GenPatternInvalid" :
+            rejectedOptions && !string.IsNullOrEmpty(ExcludedCharacters.Text) ? "GenExcludedCharactersNoChoices" : "GeneratorChooseClass", []);
+
+    private sealed record PreviewGenerationResult(string[] Passwords, double AverageQuality, bool RejectedOptions);
 
     private void SetSelectedPassword(string password)
     {

@@ -57,6 +57,7 @@ public sealed partial class AvaloniaVaultTests
                     var passwordField = editor.FindControl<TextBox>("Password")!;
                     editor.FindControl<Button>("GeneratePassword")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     var generator = await FindDialogAsync<PasswordGeneratorDialog>(editor, editing, timeout.Token);
+                    await WaitForPasswordPreviewsAsync(generator, timeout.Token);
                     string? generated = generator.FindControl<TextBlock>("Result")!.Text;
                     Assert.NotNull(generated);
                     Assert.Equal("(Derive from previous password)", generator.FindControl<ComboBox>("ProfileSelector")!.SelectedItem);

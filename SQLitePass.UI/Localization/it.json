@@ -225,6 +225,8 @@
   "GenResult": "Password selezionata:",
   "GenPreviewPasswords": "Anteprime delle password generate (selezionane una):",
   "GenQualityNote": "La qualità è una stima approssimativa. Non scegliere le password generate in base al punteggio.",
+  "GenGeneratingPreview": "Generazione delle anteprime password…",
+  "GenPreviewFailed": "Impossibile generare le anteprime password.",
   "GenRegenerate": "Rigenera",
   "GenCopyAndClose": "Copia e Usa",
   "GenUse": "Usa password",

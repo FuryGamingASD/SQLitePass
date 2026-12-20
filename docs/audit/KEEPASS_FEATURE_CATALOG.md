@@ -30,6 +30,8 @@ Checklist delle funzioni integrate in KeePass 2.x confrontate con SQLitePass. Ri
 
 **Aggiornamento dell'anteprima del generatore del 20 dicembre 2026.** La finestra genera cinque candidati per configurazione, permette di scegliere quale copiare o inserire nel draft e mostra la media dell'indicatore qualità. Il punteggio è la stima euristica 0–100 già usata dal prodotto. KeePass documenta una ricerca più ampia tra pattern, password popolari e sequenze. La UI avvisa di non ottimizzare la scelta in base alla stima, e l'ordinamento dei candidati resta indipendente dal punteggio. I valori di anteprima restano nello stato della finestra, senza persistenza. KeePass può mostrare fino a 50 candidati, con limite di tempo; SQLitePass usa un elenco fisso di cinque. La suite completa e i limiti sono nella [README](../../README.md#recent-development-progress) e nella [guida del generatore](../PASSWORD_GENERATOR.md#anteprima-e-qualità-stimata). Il generatore resta parziale fino alla parità della stima e del flusso di anteprima.
 
+**Aggiornamento della capacità di anteprima del 20 dicembre 2026.** Il generatore ora mostra fino a 50 candidati e applica il limite di tempo di 1,5 secondi dopo almeno due campioni. La generazione avviene fuori dal thread UI, con cancellazione al cambio delle opzioni e chiusura. La media considera l'intera finestra di generazione e non ordina i valori per stima. Il dialogo continua a mostrare una stima euristica, con l'algoritmo KeePass ancora mancante. Verifica e dettagli nella [README](../../README.md#recent-development-progress) e nella [guida del generatore](../PASSWORD_GENERATOR.md#anteprima-e-qualità-stimata).
+
 ## Legenda
 
 - `[x] Completa` significa che il flusso principale è presente e verificato.
@@ -88,7 +90,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 18 parziali, 14 manca
 
 ## Password, codici e Auto-Type
 
-- [~] **Parziale** — Generatore con classi, set deduplicati, profili, campionamento uniforme a classi, pattern KeePass, generazione facoltativa per nuove voci, caratteri esclusi, unicità, range KeePass e profilo derivato. L'anteprima multipla con media euristica è disponibile. Restano la stima KeePass e la quantità configurabile.
+- [~] **Parziale** — Generatore con classi, set deduplicati, profili, campionamento uniforme a classi, pattern KeePass, generazione facoltativa per nuove voci, caratteri esclusi, unicità, range KeePass, profilo derivato e anteprima temporizzata fino a 50 candidati con media euristica. Resta la stima KeePass.
 - [x] **Completa** — Indicazione della qualità della password su richiesta nell’interfaccia Avalonia.
 - [~] **Parziale** — Auto-Type con sequenza configurabile, campi personalizzati, destinazione selezionata e conferma esplicita. Mancano associazioni per finestra e copertura completa dei placeholder KeePass.
 - [~] **Parziale** — Invocazione globale di Auto-Type. Il collegamento è disponibile nell’esperienza Windows. Il comportamento multipiattaforma e la ricerca fra più vault richiedono parità aggiuntiva.
