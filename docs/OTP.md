@@ -25,6 +25,12 @@ The dialog writes one of these secret fields and the three configuration fields 
 
 Field names are case-insensitive. Configure one secret field only. SQLitePass rejects missing, duplicate, invalidly encoded or unprotected secrets. Check that the device clock is correct because a wrong UTC time can produce a code the service rejects.
 
+## Configure from an otpauth URI
+
+Paste an `otpauth://totp/...` or `otpauth://hotp/...` URI into the matching TOTP or HOTP setup dialog and select **Import URI**. The URI is masked while entered. A successful import copies the Base32 secret and supported parameters into the dialog, then clears the URI text. The entry title and issuer are not changed.
+
+The parser rejects duplicate query parameters, unknown options, malformed escaping, invalid secrets and values outside the supported ranges. TOTP supports SHA-1, SHA-256 or SHA-512, one to eight digits and periods from one to `4294967295` seconds. HOTP currently accepts only SHA-1 and six digits and imports the counter, defaulting to zero when it is omitted. Parameters for the other OTP type are rejected rather than ignored.
+
 ## Configure HOTP
 
 In the entry editor, select **HOTP Generator Settings...** in **Custom Fields**. Choose an encoding, enter the secret and set the initial counter. The live preview shows the code for that counter without advancing it. Saving replaces the recognized HOTP secret and counter fields and preserves TOTP and unrelated custom fields.
@@ -48,7 +54,7 @@ For HOTP, use **Show HMAC-Based OTP** or **Copy HMAC-Based OTP** from the entry 
 
 ## Current limits
 
-- QR-code import and `otpauth://` URI parsing are not implemented.
+- Decoding a QR image is not implemented. Paste of validated `otpauth://` URIs is supported by both setup dialogs.
 - HOTP uses six digits and HMAC-SHA-1, matching KeePass's documented defaults. Other HOTP algorithms and digit counts are not configurable.
 - SQLitePass does not warn about device clock drift. Check that the device clock is correct because a wrong UTC time can produce a code the service rejects.
 - Copying the password and keeping the TOTP seed in the same vault reduces the independence of the two authentication factors.

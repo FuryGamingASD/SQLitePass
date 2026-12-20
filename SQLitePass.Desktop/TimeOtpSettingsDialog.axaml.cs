@@ -40,6 +40,8 @@ public sealed partial class TimeOtpSettingsDialog : Window
         PeriodLabel.Text = text("TimeOtpPeriod", []);
         AlgorithmLabel.Text = text("TimeOtpAlgorithm", []);
         PreviewLabel.Text = text("TimeOtpPreview", []);
+        OtpAuthUriLabel.Text = text("OtpAuthUriLabel", []);
+        ImportOtpAuthUri.Content = text("ImportOtpAuth", []);
         Reveal.Content = text("TimeOtpRevealSecret", []);
         Save.Content = text("Save", []);
         Cancel.Content = text("Cancel", []);
@@ -47,7 +49,8 @@ public sealed partial class TimeOtpSettingsDialog : Window
         Algorithm.ItemsSource = Algorithms;
 
         var existingSecret = entry.CustomFields.FirstOrDefault(field => IsSecretField(field.Key));
-        SecretEncoding.SelectedItem = existingSecret?.Key ?? SecretFields[2];
+        SecretEncoding.SelectedItem = SecretFields.FirstOrDefault(field =>
+            field.Equals(existingSecret?.Key, StringComparison.OrdinalIgnoreCase)) ?? SecretFields[2];
         Secret.Text = existingSecret?.Value ?? "";
         Length.Value = ParseOptionalInteger(entry, "TimeOtp-Length", 6, 1, 8);
         Period.Value = ParseOptionalUnsignedInteger(entry, "TimeOtp-Period", 30);
@@ -61,12 +64,14 @@ public sealed partial class TimeOtpSettingsDialog : Window
         Length.ValueChanged += (_, _) => UpdatePreview();
         Period.ValueChanged += (_, _) => UpdatePreview();
         Algorithm.SelectionChanged += (_, _) => UpdatePreview();
+        OtpAuthUri.TextChanged += (_, _) => OtpAuthStatus.IsVisible = false;
         _timer.Tick += (_, _) => UpdatePreview();
         Opened += (_, _) => { UpdatePreview(); _timer.Start(); };
         Closed += (_, _) =>
         {
             _timer.Stop();
             Secret.Clear();
+            OtpAuthUri.Clear();
             PreviewCode.Text = "";
             _lastCode = "";
             if (!_accepted) ClearAcceptedFields();
@@ -158,6 +163,32 @@ public sealed partial class TimeOtpSettingsDialog : Window
         _secretRevealed = !_secretRevealed;
         Secret.PasswordChar = _secretRevealed ? '\0' : '●';
         Reveal.Content = _text(_secretRevealed ? "TimeOtpHideSecret" : "TimeOtpRevealSecret", []);
+    }
+
+    private void ImportOtpAuthUri_Click(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            OtpAuthSettings imported = OtpAuthUriParser.Parse(OtpAuthUri.Text ?? "");
+            if (imported.Kind != OtpAuthKind.TimeBased) throw new InvalidDataException("The URI is not TOTP.");
+            _initializing = true;
+            SecretEncoding.SelectedItem = "TimeOtp-Secret-Base32";
+            Secret.Text = imported.Base32Secret;
+            Length.Value = imported.Digits;
+            Period.Value = imported.PeriodSeconds;
+            Algorithm.SelectedItem = imported.KeePassAlgorithm;
+            _initializing = false;
+            OtpAuthUri.Clear();
+            OtpAuthStatus.Text = _text("OtpAuthImportSucceeded", []);
+            OtpAuthStatus.IsVisible = true;
+            UpdatePreview();
+        }
+        catch (Exception error) when (error is InvalidDataException or ArgumentException)
+        {
+            _initializing = false;
+            OtpAuthStatus.Text = _text("OtpAuthImportFailed", []);
+            OtpAuthStatus.IsVisible = true;
+        }
     }
 
     internal void Save_Click(object? sender, RoutedEventArgs e)

@@ -89,6 +89,36 @@ public sealed partial class AvaloniaVaultTests
     }
 
     [Fact]
+    public async Task TimeOtpSettingsDialogImportsOtpauthTotpUriIntoKeePassFields()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            string Text(string key, object[] args) => key;
+            var owner = new Window();
+            owner.Show();
+            var dialog = new TimeOtpSettingsDialog(new PwEntry(), Text);
+            Task<bool> operation = dialog.ShowDialog<bool>(owner);
+            dialog.FindControl<TextBox>("OtpAuthUri")!.Text =
+                "otpauth://totp/Example%3Aalice?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Example&algorithm=SHA512&digits=8&period=45";
+            dialog.FindControl<Button>("ImportOtpAuthUri")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            Assert.Equal("TimeOtp-Secret-Base32", dialog.FindControl<ComboBox>("SecretEncoding")!.SelectedItem);
+            Assert.Equal(8m, dialog.FindControl<NumericUpDown>("Length")!.Value);
+            Assert.Equal(45m, dialog.FindControl<NumericUpDown>("Period")!.Value);
+            Assert.Equal("HMAC-SHA-512", dialog.FindControl<ComboBox>("Algorithm")!.SelectedItem);
+            Assert.Matches("^\\d{8}$", dialog.FindControl<TextBlock>("PreviewCode")!.Text!);
+            Assert.Empty(dialog.FindControl<TextBox>("OtpAuthUri")!.Text!);
+            Assert.Equal("OtpAuthImportSucceeded", dialog.FindControl<TextBlock>("OtpAuthStatus")!.Text);
+
+            dialog.Close(false);
+            Assert.False(await operation);
+            owner.Close();
+        }, timeout.Token);
+    }
+
+    [Fact]
     public async Task HmacOtpSettingsDialogPreviewsWithoutAdvancingAndReturnsProtectedFields()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
@@ -130,6 +160,34 @@ public sealed partial class AvaloniaVaultTests
             Assert.Equal("4", source.CustomFields.Single(field => field.Key == "HmacOtp-Counter").Value);
             Assert.Empty(dialog.FindControl<TextBox>("Secret")!.Text!);
             foreach (var field in fields) field.Value = "";
+            owner.Close();
+        }, timeout.Token);
+    }
+
+    [Fact]
+    public async Task HmacOtpSettingsDialogImportsOtpauthHotpUriAndCounter()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            string Text(string key, object[] args) => key;
+            var owner = new Window();
+            owner.Show();
+            var dialog = new HmacOtpSettingsDialog(new PwEntry(), Text);
+            Task<bool> operation = dialog.ShowDialog<bool>(owner);
+            dialog.FindControl<TextBox>("OtpAuthUri")!.Text =
+                "otpauth://hotp/Example%3Aalice?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Example&counter=9";
+            dialog.FindControl<Button>("ImportOtpAuthUri")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            Assert.Equal("HmacOtp-Secret-Base32", dialog.FindControl<ComboBox>("SecretEncoding")!.SelectedItem);
+            Assert.Equal("9", dialog.FindControl<TextBox>("Counter")!.Text);
+            Assert.Equal("520489", dialog.FindControl<TextBlock>("PreviewCode")!.Text);
+            Assert.Empty(dialog.FindControl<TextBox>("OtpAuthUri")!.Text!);
+            Assert.Equal("OtpAuthImportSucceeded", dialog.FindControl<TextBlock>("OtpAuthStatus")!.Text);
+
+            dialog.Close(false);
+            Assert.False(await operation);
             owner.Close();
         }, timeout.Token);
     }
