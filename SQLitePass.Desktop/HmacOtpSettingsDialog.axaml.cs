@@ -35,6 +35,8 @@ public sealed partial class HmacOtpSettingsDialog : Window
         CounterLabel.Text = text("HmacOtpCounter", []);
         PreviewLabel.Text = text("HmacOtpPreview", []);
         PreviewNote.Text = text("HmacOtpPreviewNote", []);
+        OtpAuthUriLabel.Text = text("OtpAuthUriLabel", []);
+        ImportOtpAuthUri.Content = text("ImportOtpAuth", []);
         Reveal.Content = text("TimeOtpRevealSecret", []);
         Save.Content = text("Save", []);
         Cancel.Content = text("Cancel", []);
@@ -50,10 +52,12 @@ public sealed partial class HmacOtpSettingsDialog : Window
         Secret.TextChanged += (_, _) => UpdatePreview();
         SecretEncoding.SelectionChanged += (_, _) => UpdatePreview();
         Counter.TextChanged += (_, _) => UpdatePreview();
+        OtpAuthUri.TextChanged += (_, _) => OtpAuthStatus.IsVisible = false;
         Opened += (_, _) => UpdatePreview();
         Closed += (_, _) =>
         {
             Secret.Clear();
+            OtpAuthUri.Clear();
             PreviewCode.Text = "";
             _lastCode = "";
             if (!_accepted) ClearAcceptedFields();
@@ -128,6 +132,30 @@ public sealed partial class HmacOtpSettingsDialog : Window
         _secretRevealed = !_secretRevealed;
         Secret.PasswordChar = _secretRevealed ? '\0' : '●';
         Reveal.Content = _text(_secretRevealed ? "TimeOtpHideSecret" : "TimeOtpRevealSecret", []);
+    }
+
+    private void ImportOtpAuthUri_Click(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            OtpAuthSettings imported = OtpAuthUriParser.Parse(OtpAuthUri.Text ?? "");
+            if (imported.Kind != OtpAuthKind.CounterBased) throw new InvalidDataException("The URI is not HOTP.");
+            _initializing = true;
+            SecretEncoding.SelectedItem = "HmacOtp-Secret-Base32";
+            Secret.Text = imported.Base32Secret;
+            Counter.Text = imported.Counter.ToString(CultureInfo.InvariantCulture);
+            _initializing = false;
+            OtpAuthUri.Clear();
+            OtpAuthStatus.Text = _text("OtpAuthImportSucceeded", []);
+            OtpAuthStatus.IsVisible = true;
+            UpdatePreview();
+        }
+        catch (Exception error) when (error is InvalidDataException or ArgumentException)
+        {
+            _initializing = false;
+            OtpAuthStatus.Text = _text("OtpAuthImportFailed", []);
+            OtpAuthStatus.IsVisible = true;
+        }
     }
 
     internal void Save_Click(object? sender, RoutedEventArgs e)

@@ -14,6 +14,13 @@
         </Grid>
         <TextBlock x:Name="CounterLabel" />
         <TextBox x:Name="Counter" IsUndoEnabled="False" AutomationProperties.LabeledBy="{Binding #CounterLabel}" />
+        <TextBlock x:Name="OtpAuthUriLabel" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox x:Name="OtpAuthUri" Grid.Column="0" PasswordChar="●" IsUndoEnabled="False"
+                     AutomationProperties.LabeledBy="{Binding #OtpAuthUriLabel}" />
+            <Button x:Name="ImportOtpAuthUri" Grid.Column="1" Click="ImportOtpAuthUri_Click" />
+        </Grid>
+        <TextBlock x:Name="OtpAuthStatus" TextWrapping="Wrap" IsVisible="False" />
         <Border Padding="12" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" CornerRadius="4">
             <StackPanel Spacing="5">
                 <TextBlock x:Name="PreviewLabel" />
