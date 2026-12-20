@@ -189,6 +189,8 @@ The source master password is an immutable managed string passed through the cre
 
 When the editor closes, its text controls clear credentials, custom fields and the Auto-Type sequence, and the owning operation disposes the draft. A headless integration test checks these controls after a successful save closes the editor. Editable values necessarily remain present while the editor is open.
 
+The TOTP settings dialog masks the seed by default, clears its secret input and preview when it closes, and transfers accepted KeePass custom fields to the editor draft. Cancelling, invalid configuration and vault lock clear any pending accepted fields. The live TOTP display holds the loaded custom-field projection for the lifetime of the dialog, refreshes the code and countdown, and clears that projection on close. The editor draft retains the configured seed until it is saved or disposed. These controls drop references to managed strings but cannot zero the strings in place.
+
 Saving an existing entry rereads its authenticated revision to compare changes, fill unvisited collections and, when needed, append a complete history snapshot. The draft keeps no second serialized original while the editor is open. The save path can temporarily materialize both versions and their details. Closing or locking before Save disposes the draft without a save-time read. Cancellation during save preparation clears any original model already reloaded.
 
 ---

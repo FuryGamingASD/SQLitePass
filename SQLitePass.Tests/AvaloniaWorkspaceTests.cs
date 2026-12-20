@@ -126,6 +126,8 @@ public sealed partial class AvaloniaVaultTests
                     await WaitAsync(() => backend.Text is { } code && System.Text.RegularExpressions.Regex.IsMatch(code, "^\\d{6}$"), timeout.Token);
                     window.FindControl<MenuItem>("ClearClipboard")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                     await WaitAsync(() => backend.Text == null, timeout.Token);
+                    var showTimeOtp = window.FindControl<MenuItem>("ShowTimeOtp")!;
+                    Assert.Contains(entries.ContextMenu.Items.OfType<MenuItem>(), item => Equals(item.Header, showTimeOtp.Header));
                     var quality = window.FindControl<ProgressBar>("PreviewQuality")!;
                     var estimate = window.FindControl<Button>("PreviewEstimateQuality")!;
                     Assert.False(quality.IsVisible);

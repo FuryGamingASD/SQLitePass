@@ -89,6 +89,7 @@
                             <Button x:Name="SaveField" Click="SaveField_Click" />
                             <Button x:Name="RemoveField" Click="RemoveField_Click" />
                         </StackPanel>
+                        <Button x:Name="ConfigureTimeOtp" Click="ConfigureTimeOtp_Click" HorizontalAlignment="Left" />
                     </StackPanel>
                 </Grid>
             </TabItem>

@@ -23,7 +23,22 @@ public sealed partial class VaultWindow
 
     private async void CopyUser_Click(object? sender, RoutedEventArgs e) => await CopyEntryFieldAsync(password: false);
     private async void CopyPassword_Click(object? sender, RoutedEventArgs e) => await CopyEntryFieldAsync(password: true);
+    private async void ShowTimeOtp_Click(object? sender, RoutedEventArgs e) => await ShowTimeOtpAsync();
     private async void CopyTimeOtp_Click(object? sender, RoutedEventArgs e) => await CopyTimeOtpAsync();
+
+    private Task ShowTimeOtpAsync() => RunOperationAsync(async token =>
+    {
+        if (_session is not { } session || _query.OnlyRecycleBin ||
+            Entries.SelectedItem is not EntryRow row) return;
+        var entry = await session.Storage.LoadTimeOtpEntryAsync(row.Id, row.Revision, session.Crypto, token);
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(_session, session)) return;
+            await ShowOwnedAsync(new TimeOtpDisplayDialog(entry, Text, CopyTimeOtpCodeAsync));
+        }
+        finally { entry.ClearSecrets(); }
+    });
 
     private Task CopyTimeOtpAsync() => RunOperationAsync(async token =>
     {
@@ -38,20 +53,21 @@ public sealed partial class VaultWindow
             return;
         }
         finally { entry.ClearSecrets(); }
-        string code = otp.Value;
-        try
-        {
-            token.ThrowIfCancellationRequested();
-            if (!ReferenceEquals(_session, session)) return;
-            int configuredSeconds = Math.Clamp(_settings.ClipboardClearSeconds, 3, 300);
-            TimeSpan timeout = TimeSpan.FromSeconds(Math.Min(configuredSeconds, otp.TimeUntilExpiry.TotalSeconds));
-            bool copied = await clipboard.CopyAsync(code, timeout, token);
-            token.ThrowIfCancellationRequested();
-            int seconds = Math.Max(1, (int)Math.Ceiling(timeout.TotalSeconds));
-            ClipboardStatus.Text = copied ? Text("ClipboardCopiedFor", Text("TimeOtpCodeLabel"), seconds) : ClipboardCopyFailureText(clipboard);
-        }
-        finally { code = string.Empty; }
+        token.ThrowIfCancellationRequested();
+        if (!ReferenceEquals(_session, session)) return;
+        ClipboardStatus.Text = await CopyTimeOtpCodeAsync(otp, token);
     });
+
+    private async Task<string> CopyTimeOtpCodeAsync(TimeOtpCode otp, CancellationToken token)
+    {
+        if (_clipboard is not { } clipboard) return Text("ClipboardBusy");
+        int configuredSeconds = Math.Clamp(_settings.ClipboardClearSeconds, 3, 300);
+        TimeSpan timeout = TimeSpan.FromSeconds(Math.Min(configuredSeconds, otp.TimeUntilExpiry.TotalSeconds));
+        bool copied = await clipboard.CopyAsync(otp.Value, timeout, token);
+        token.ThrowIfCancellationRequested();
+        int seconds = Math.Max(1, (int)Math.Ceiling(timeout.TotalSeconds));
+        return copied ? Text("ClipboardCopiedFor", Text("TimeOtpCodeLabel"), seconds) : ClipboardCopyFailureText(clipboard);
+    }
 
     private Task CopyEntryFieldAsync(bool password, EntryRow? target = null) => RunOperationAsync(async token =>
     {
