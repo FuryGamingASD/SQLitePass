@@ -83,7 +83,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 19 parziali, 13 manca
 ## Navigazione e uso quotidiano
 
 - [x] **Completa** — Elenco paginato, ordinamento, colonne configurabili e larghezze salvate per vault.
-- [~] **Parziale** — Ricerca globale e filtri. Ci sono ricerca, scadenza, cestino e filtro per tag, ma manca la ricerca avanzata con opzioni equivalenti per campi, espressioni e ambito.
+- [~] **Parziale** — Ricerca globale e avanzata con campi selezionabili, termini, esclusioni, regex limitate, maiuscole e ambito del gruppo. Password e valori protetti richiedono selezione esplicita. Scadenza, cestino e tag si combinano con la ricerca. Restano profili, XPath, storico e contenuto degli allegati. [Limiti](../ADVANCED_SEARCH.md).
 - [x] **Completa** — Copia protetta di credenziali e apertura dell’URL della voce.
 - [~] **Parziale** — Clipboard multi-campo, limitazioni e pulizia temporizzata. Le protezioni sono estese, ma modalità e impostazioni non coprono tutte le azioni KeePass.
 - [ ] **Mancante** — Trascinamento di campi delle voci verso applicazioni esterne.

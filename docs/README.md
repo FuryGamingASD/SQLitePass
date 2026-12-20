@@ -11,6 +11,7 @@ The root [README](../README.md), [security policy](../SECURITY.md), [changelog](
 - [Data protection, including import and export](DATA_PROTECTION.md)
 - [Time-based one-time password setup and limitations](OTP.md)
 - [Password generator profiles and current limitations](PASSWORD_GENERATOR.md)
+- [Ricerca avanzata e limiti](ADVANCED_SEARCH.md)
 - [Memory handling](MEMORY_HANDLING.md)
 - [Backup and recovery](BACKUP_AND_RECOVERY.md)
 - [Disaster recovery](DISASTER_RECOVERY.md)

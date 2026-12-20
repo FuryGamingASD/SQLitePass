@@ -23,7 +23,7 @@ internal sealed class AdvancedSearchDialog : Window
             label.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary"); body.Children.Add(label);
         }
         Label("AdvancedSearchHint");
-        var input = new TextBox { Text = text, MaxLength = 4096 };
+        var input = new TextBox { Text = text, MaxLength = 4096, IsUndoEnabled = false };
         body.Children.Add(input);
         var mode = new ComboBox { ItemsSource = new[] { T("AdvancedSearchSimple"), T("AdvancedSearchRegex") }, SelectedIndex = (int)options.Mode };
         var scope = new ComboBox { ItemsSource = new[] { T("AdvancedSearchAll"), T("AdvancedSearchGroup") }, SelectedIndex = (int)options.Scope };

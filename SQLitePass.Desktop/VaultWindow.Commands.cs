@@ -260,6 +260,7 @@ public sealed partial class VaultWindow
 
     private async Task ReloadFolderAsync(VaultSession session, Guid? folder, CancellationToken token)
     {
+        ClearAdvancedSearch();
         await RefreshEntryQueryAsync(session, _query with { GroupId = folder, OnlyRecycleBin = false, SearchText = "" }, token);
         SearchBox.Clear();
     }

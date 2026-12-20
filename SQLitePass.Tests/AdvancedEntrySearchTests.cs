@@ -58,7 +58,7 @@ public partial class VaultSecurityTests
     public async Task AdvancedRegexAndInvalidInputDoNotDamageTheVault()
     {
         using var vault = await TestVault.Create();
-        await vault.Add("Alpha42");
+        await vault.Storage.SaveEntryAsync(new PwEntry { GroupId = vault.Root.Id, Title = "Alpha42" }, vault.Crypto);
         var options = new EntrySearchOptions(EntrySearchFields.Title, EntrySearchMode.RegularExpression);
         var query = new EntryPageQuery(SearchText: "^alpha[0-9]+$", AdvancedSearch: options);
         Assert.Single((await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, query)).Entries);

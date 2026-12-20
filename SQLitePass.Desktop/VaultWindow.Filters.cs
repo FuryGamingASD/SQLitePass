@@ -161,4 +161,16 @@ public sealed partial class VaultWindow
         }
         finally { _changingBrowseControls = false; }
     }
+
+    private void ClearAdvancedSearch()
+    {
+        if (_query.AdvancedSearch == null) return;
+        _changingBrowseControls = true;
+        try
+        {
+            _query = _query with { SearchText = "", AdvancedSearch = null };
+            SearchBox.Clear(); SearchBox.IsReadOnly = false; ToolTip.SetTip(SearchBox, null);
+        }
+        finally { _changingBrowseControls = false; }
+    }
 }

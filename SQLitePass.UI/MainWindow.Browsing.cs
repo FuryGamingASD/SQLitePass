@@ -88,7 +88,12 @@ public partial class MainWindow
     {
         if (_isLocked) return;
         _suppressFilters = true;
-        try { _selectedGroup = _rootGroups.FirstOrDefault(group => group.IsRoot); if (_selectedGroup != null) _selectedGroup.IsSelected = true; }
+        try
+        {
+            if (_advancedSearch != null) _advancedSearch = _advancedSearch with { Scope = EntrySearchScope.AllActive };
+            _selectedGroup = _rootGroups.FirstOrDefault(group => group.IsRoot);
+            if (_selectedGroup != null) _selectedGroup.IsSelected = true;
+        }
         finally { _suppressFilters = false; }
         ScheduleEntryQuery(debounce: false);
     }

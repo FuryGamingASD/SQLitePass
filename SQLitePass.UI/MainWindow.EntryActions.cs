@@ -48,7 +48,7 @@ public partial class MainWindow
             if (draft.IsSaveRequired != true) return;
             await storage.SaveEntryAsync(draft.Current, crypto);
             if (_isLocked || generation != _sessionGeneration) return;
-            _entryToSelectAfterRefresh = draft.Current.Id; TxtSearch.Clear(); draft.Dispose(); await RefreshDataAsync();
+            _entryToSelectAfterRefresh = draft.Current.Id; ClearAdvancedSearch(); TxtSearch.Clear(); draft.Dispose(); await RefreshDataAsync();
         }
         catch (Exception ex)
         { if (!_isLocked && generation == _sessionGeneration) MessageBox.Show(this, SQLitePass.UI.Services.UiErrorMessages.GetText(ex), LocalizationManager.GetString("EntrySaveFailed"), MessageBoxButton.OK, MessageBoxImage.Error); }

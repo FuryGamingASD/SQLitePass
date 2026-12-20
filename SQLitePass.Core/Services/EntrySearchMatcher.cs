@@ -33,7 +33,7 @@ internal sealed class EntrySearchMatcher
             !Enum.IsDefined(options.Mode) || !Enum.IsDefined(options.Scope))
             throw new ArgumentException("Unsupported search options.", nameof(options));
         _options = options;
-        if (string.IsNullOrWhiteSpace(text)) return;
+        if (text.Length == 0 || options.Mode == EntrySearchMode.Simple && string.IsNullOrWhiteSpace(text)) return;
         if (options.Mode == EntrySearchMode.RegularExpression)
         {
             try

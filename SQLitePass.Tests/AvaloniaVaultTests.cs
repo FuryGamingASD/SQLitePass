@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Avalonia.VisualTree;
 using SQLitePass.Core.Crypto;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
@@ -144,6 +145,19 @@ public sealed partial class AvaloniaVaultTests
                     Assert.Equal("Synthetic deleted entry", Assert.IsType<EntryRow>(Assert.Single(entryList.Items)).Title);
                     await window.SelectGroupAsync(window.FolderChoices.Single(item => !item.Id.HasValue));
                     Assert.Equal(2, entryList.Items.Count);
+                    window.FindControl<Button>("AdvancedSearch")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    var searchDialog = await FindDialogAsync<AdvancedSearchDialog>(window, Task.Delay(Timeout.Infinite, timeout.Token), timeout.Token);
+                    var searchInput = searchDialog.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "SearchExpression");
+                    searchInput.Text = "^Synthetic mail$";
+                    searchDialog.GetVisualDescendants().OfType<ComboBox>().First().SelectedIndex = 1;
+                    searchDialog.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Apply search"))
+                        .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    while (entryList.Items.Count != 1 || entryList.Items.OfType<EntryRow>().FirstOrDefault()?.Title != "Synthetic mail")
+                        await Task.Delay(10, timeout.Token);
+                    Assert.True(window.FindControl<TextBox>("SearchBox")!.IsReadOnly);
+                    window.FindControl<Button>("ResetFilters")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    while (entryList.Items.Count != 2) await Task.Delay(10, timeout.Token);
+                    Assert.False(window.FindControl<TextBox>("SearchBox")!.IsReadOnly);
                     window.FindControl<TextBox>("SearchBox")!.Text = "portal";
                     await window.SearchAsync();
                     var row = Assert.IsType<EntryRow>(Assert.Single(entryList.Items));

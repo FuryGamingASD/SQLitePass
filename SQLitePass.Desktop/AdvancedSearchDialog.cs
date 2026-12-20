@@ -17,7 +17,7 @@ internal sealed class AdvancedSearchDialog : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var body = new StackPanel { Margin = new Thickness(18), Spacing = 6 };
         body.Children.Add(new TextBlock { Text = t("AdvancedSearchHint"), TextWrapping = TextWrapping.Wrap });
-        var input = new TextBox { Text = text, MaxLength = 4096, IsUndoEnabled = false };
+        var input = new TextBox { Name = "SearchExpression", Text = text, MaxLength = 4096, IsUndoEnabled = false };
         body.Children.Add(input);
         var mode = new ComboBox { ItemsSource = new[] { t("AdvancedSearchSimple"), t("AdvancedSearchRegex") }, SelectedIndex = (int)options.Mode };
         var scope = new ComboBox { ItemsSource = new[] { t("AdvancedSearchAll"), t("AdvancedSearchGroup") }, SelectedIndex = (int)options.Scope };

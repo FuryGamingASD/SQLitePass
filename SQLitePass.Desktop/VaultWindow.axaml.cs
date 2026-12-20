@@ -338,7 +338,9 @@ public sealed partial class VaultWindow : Window
     internal Task SelectGroupAsync(GroupChoice group) => RunOperationAsync(async token =>
     {
         if (_session == null) return;
-        var query = ReadBrowseOptions(_query with { GroupId = group.Id, OnlyRecycleBin = group.IsRecycleBin });
+        var advanced = group.Id == null && _query.AdvancedSearch != null
+            ? _query.AdvancedSearch with { Scope = EntrySearchScope.AllActive } : _query.AdvancedSearch;
+        var query = ReadBrowseOptions(_query with { GroupId = group.Id, OnlyRecycleBin = group.IsRecycleBin, AdvancedSearch = advanced });
         try
         {
             await LoadPageAsync(_session, query, null, token);
