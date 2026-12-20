@@ -582,6 +582,38 @@ public sealed partial class AvaloniaVaultTests
     }
 
     [Fact]
+    public async Task AutoTypeCandidatePickerRequiresAnExplicitFilteredSelection()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            var owner = new Window(); owner.Show();
+            var alice = new AutoTypeCandidate(Guid.NewGuid(), 1, "Account") { UserName = "alice" };
+            var bob = new AutoTypeCandidate(Guid.NewGuid(), 2, "Account") { UserName = "bob" };
+            var dialog = new AutoTypeCandidateDialog([alice, bob], key => key);
+            try
+            {
+                var operation = dialog.ShowDialog<bool>(owner);
+                var filter = dialog.GetLogicalDescendants().OfType<TextBox>().Single(b => b.Name == "CandidateFilter");
+                var list = dialog.GetLogicalDescendants().OfType<ListBox>().Single(b => b.Name == "CandidateList");
+                var accept = dialog.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, "AutoTypeChooseAction"));
+                Assert.False(accept.IsEnabled);
+                filter.Text = "bob";
+                while (list.Items.Count != 1) await Task.Delay(10, timeout.Token);
+                Assert.Single(list.Items);
+                list.SelectedIndex = 0;
+                Assert.True(accept.IsEnabled);
+                accept.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.True(await operation.WaitAsync(timeout.Token));
+                Assert.Equal(bob, dialog.Result);
+            }
+            finally { dialog.Close(); owner.Close(); }
+            return true;
+        }, timeout.Token);
+    }
+
+    [Fact]
     public async Task AutoTypeAssociationDialogValidatesAndPreservesOrder()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));

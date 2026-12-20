@@ -1,4 +1,8 @@
 {
+  "AutoTypeChooseEntry": "Choose Auto-Type entry",
+  "AutoTypeFilterCandidates": "Filter by title or user name",
+  "AutoTypeChooseAction": "Choose entry",
+  "AutoTypeTooManyMatches": "More than 100 entries match. Select an entry in SQLitePass and start Auto-Type.",
   "AutoTypeAssociations": "Window associations",
   "AutoTypeWindowPattern": "Window title filter",
   "AutoTypeAssociationHint": "The first matching association takes precedence. Use * as a wildcard or //expression// for a regex. An empty sequence uses the default.",

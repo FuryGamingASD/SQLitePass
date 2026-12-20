@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Offer explicit, filtered selection when multiple Auto-Type entries match, with a 100-candidate limit and the existing destination confirmation.
 - Add ordered Auto-Type window associations with bounded wildcard and regular-expression matching, desktop editing, and KeePass KDBX/XML round-trip support.
 - Add field-aware advanced search with simple terms, exclusions, bounded regular expressions, group scope and explicit opt-in for protected values. Keep search-only values out of grid results.
 - Add a configurable generic CSV importer with encoding and syntax suggestions, column mapping, masked preview, protected custom fields and source-change detection. Support UTF-8, UTF-16 and Windows-1252, configurable separators and backslash escapes.

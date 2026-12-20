@@ -1,4 +1,8 @@
 {
+  "AutoTypeChooseEntry": "Scegli voce Auto-Type",
+  "AutoTypeFilterCandidates": "Filtra per titolo o nome utente",
+  "AutoTypeChooseAction": "Scegli voce",
+  "AutoTypeTooManyMatches": "Più di 100 voci corrispondono. Seleziona una voce in SQLitePass e avvia Auto-Type.",
   "AutoTypeAssociations": "Associazioni finestra",
   "AutoTypeWindowPattern": "Filtro del titolo finestra",
   "AutoTypeAssociationHint": "La prima associazione corrispondente ha precedenza. Usa * come carattere jolly o //espressione// per una regex. Un campo sequenza vuoto usa la sequenza predefinita.",

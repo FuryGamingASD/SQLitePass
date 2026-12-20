@@ -35,6 +35,9 @@ public static class EntrySerialization
     internal static readonly JsonSerializerOptions AutoTypeMatchOptions = Only(
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision),
         nameof(PwEntry.Title), nameof(PwEntry.Url), nameof(PwEntry.AutoTypeEnabled), nameof(PwEntry.AutoTypeAssociations));
+    internal static readonly JsonSerializerOptions AutoTypeChoiceOptions = Only(
+        nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.Title), nameof(PwEntry.UserName),
+        nameof(PwEntry.Url), nameof(PwEntry.AutoTypeEnabled), nameof(PwEntry.AutoTypeAssociations));
     internal static readonly JsonSerializerOptions AutoTypeExecutionOptions = Only(
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.Title), nameof(PwEntry.UserName),
         nameof(PwEntry.Password), nameof(PwEntry.Url), nameof(PwEntry.Notes), nameof(PwEntry.AutoTypeEnabled),

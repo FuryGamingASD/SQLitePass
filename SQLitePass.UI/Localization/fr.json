@@ -1,4 +1,8 @@
 {
+  "AutoTypeChooseEntry": "Choisir une entrée Auto-Type",
+  "AutoTypeFilterCandidates": "Filtrer par titre ou identifiant",
+  "AutoTypeChooseAction": "Choisir l’entrée",
+  "AutoTypeTooManyMatches": "Plus de 100 entrées correspondent. Sélectionnez une entrée dans SQLitePass et lancez Auto-Type.",
   "AutoTypeAssociations": "Associations de fenêtres",
   "AutoTypeWindowPattern": "Filtre du titre de fenêtre",
   "AutoTypeAssociationHint": "La première association correspondante est prioritaire. Utilisez * ou //expression// pour une regex. Une séquence vide utilise la valeur par défaut.",

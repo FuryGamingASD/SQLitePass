@@ -81,21 +81,28 @@ public sealed partial class VaultWindow
         try
         {
             var target = capturedTarget ?? await WaitForAutoTypeTargetAsync(input, expected: null, token);
-            var matches = await session.Storage.FindAutoTypeCandidatesAsync(session.Crypto, target.Title, row?.Id, row?.Revision, token);
-            if (matches.Count != 1)
+            var choices = await session.Storage.FindAutoTypeChoicesAsync(session.Crypto, target.Title, row?.Id, row?.Revision, token);
+            if (choices.TooMany || choices.Candidates.Count == 0)
             {
                 if (capturedTarget != null) ShowFromTray();
-                StatusText.Text = Text(row == null ? "AutoTypeGlobalNoUniqueMatch" : "AutoTypeEntryUnavailable");
+                StatusText.Text = Text(choices.TooMany ? "AutoTypeTooManyMatches" : row == null ? "AutoTypeGlobalNoUniqueMatch" : "AutoTypeEntryUnavailable");
                 return;
             }
 
             token.ThrowIfCancellationRequested();
             if (ReadAutoTypeTarget(input) != target) throw new OperationCanceledException();
-            var entry = matches[0];
+            var entry = choices.Candidates[0];
             string process = $"{AutoTypeService.GetWindowProcessName(target.ProcessId)} ({target.ProcessId})";
             ShowFromTray();
+            if (choices.Candidates.Count > 1)
+            {
+                var picker = new AutoTypeCandidateDialog(choices.Candidates, key => Text(key));
+                if (!await ShowOwnedAsync(picker) || picker.Result is not { } choice || _session != session) return;
+                entry = choice;
+            }
+            string entryLabel = choices.Candidates.Count > 1 ? AutoTypeCandidatePresentation.Label(entry) : VisibleAutoTypeTitle(entry.Title);
             bool accepted = await ConfirmAsync(Text("AutoTypeConfirmTitle"),
-                Text("AutoTypeConfirmText", VisibleAutoTypeTitle(entry.Title), VisibleAutoTypeTitle(target.Title), process)
+                Text("AutoTypeConfirmText", entryLabel, VisibleAutoTypeTitle(target.Title), process)
                 + "\n\n" + Text("AutoTypeReturnToDestination"), acceptLabel: Text("AutoTypeConfirmAction"));
             if (!accepted)
             {
