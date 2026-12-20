@@ -1,6 +1,7 @@
 using System;
 using System.Buffers;
 using System.Collections.Generic;
+using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -48,7 +49,7 @@ namespace SQLitePass.Core.Services
             string name = (source.Name ?? string.Empty).Trim();
             string customCharacters = source.Options.CustomCharacters ?? string.Empty;
             if (name.Length is < 1 or > 64 || name.Any(char.IsControl) ||
-                source.Options.Length is < 4 or > 1024 || customCharacters.Length > 256 || !PasswordGenerator.IsValidCustomCharacterSet(customCharacters))
+                source.Options.Length is < 6 or > 64 || customCharacters.Length > 256 || !PasswordGenerator.IsValidCustomCharacterSet(customCharacters))
                 return false;
 
             profile = new PasswordGeneratorProfile
@@ -62,6 +63,7 @@ namespace SQLitePass.Core.Services
 
     public static class PasswordGenerator
     {
+        private const int ExactSamplingMaximumLength = 64;
         public const string UpperCaseChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         public const string LowerCaseChars = "abcdefghijklmnopqrstuvwxyz";
         public const string DigitChars = "0123456789";
@@ -92,40 +94,144 @@ namespace SQLitePass.Core.Services
 
             charSets.RemoveAll(set => set.Length == 0);
             if (charSets.Count == 0) throw new ArgumentException("Selezionare almeno un insieme di caratteri.");
-            if (options.Length < charSets.Count) throw new ArgumentException("La lunghezza non permette di includere tutte le classi selezionate.");
-
             Rune[] pool = charSets.SelectMany(set => set).Distinct().ToArray();
-
-            var resultChars = new List<Rune>(options.Length);
-
-            // Ensure at least one character from each active charset
-            foreach (var set in charSets)
-            {
-                if (set.Length > 0 && resultChars.Count < options.Length)
-                {
-                    int index = RandomNumberGenerator.GetInt32(set.Length);
-                    resultChars.Add(set[index]);
-                }
-            }
-
-            // Fill remaining characters from the entire pool
-            while (resultChars.Count < options.Length)
-            {
-                int index = RandomNumberGenerator.GetInt32(pool.Length);
-                resultChars.Add(pool[index]);
-            }
-
-            // Cryptographic Fisher-Yates shuffle
-            for (int i = resultChars.Count - 1; i > 0; i--)
-            {
-                int j = RandomNumberGenerator.GetInt32(i + 1);
-                (resultChars[i], resultChars[j]) = (resultChars[j], resultChars[i]);
-            }
+            CharacterGroup[] groups = BuildCharacterGroups(charSets, pool);
+            int requiredMask = (1 << charSets.Count) - 1;
+            Rune[] resultChars = options.Length <= ExactSamplingMaximumLength
+                ? GenerateExactlyUniform(options.Length, groups, requiredMask)
+                : GenerateByRejection(options.Length, pool, groups, requiredMask);
 
             var result = new StringBuilder();
             foreach (Rune rune in resultChars) result.Append(rune.ToString());
             return result.ToString();
         }
+
+        private static Rune[] GenerateExactlyUniform(int length, CharacterGroup[] groups, int requiredMask)
+        {
+            BigInteger[,] completions = BuildCompletionCounts(length, groups, requiredMask);
+            if (completions[length, 0].IsZero)
+                throw new ArgumentException("La lunghezza non permette di includere tutte le classi selezionate.");
+
+            var result = new Rune[length];
+            int coveredMask = 0;
+            for (int position = 0; position < length; position++)
+            {
+                int remaining = length - position;
+                BigInteger choice = GetRandomBelow(completions[remaining, coveredMask]);
+                bool selected = false;
+                foreach (CharacterGroup group in groups)
+                {
+                    int nextMask = coveredMask | group.MembershipMask;
+                    BigInteger weight = completions[remaining - 1, nextMask] * group.Characters.Length;
+                    if (choice >= weight)
+                    {
+                        choice -= weight;
+                        continue;
+                    }
+
+                    result[position] = group.Characters[RandomNumberGenerator.GetInt32(group.Characters.Length)];
+                    coveredMask = nextMask;
+                    selected = true;
+                    break;
+                }
+                if (!selected) throw new InvalidOperationException("The password generator could not select a valid character.");
+            }
+            if (coveredMask != requiredMask) throw new InvalidOperationException("The password generator returned an incomplete character set.");
+            return result;
+        }
+
+        private static Rune[] GenerateByRejection(int length, Rune[] pool, CharacterGroup[] groups, int requiredMask)
+        {
+            while (true)
+            {
+                var candidate = new Rune[length];
+                int coveredMask = 0;
+                for (int index = 0; index < candidate.Length; index++)
+                {
+                    Rune character = pool[RandomNumberGenerator.GetInt32(pool.Length)];
+                    candidate[index] = character;
+                    coveredMask |= MembershipMask(character, groups);
+                }
+                if (coveredMask == requiredMask) return candidate;
+            }
+        }
+
+        private static CharacterGroup[] BuildCharacterGroups(IReadOnlyList<Rune[]> charSets, IReadOnlyList<Rune> pool)
+        {
+            var grouped = new Dictionary<int, List<Rune>>();
+            foreach (Rune character in pool)
+            {
+                int mask = 0;
+                for (int index = 0; index < charSets.Count; index++)
+                    if (charSets[index].Contains(character)) mask |= 1 << index;
+                if (!grouped.TryGetValue(mask, out List<Rune>? characters))
+                    grouped.Add(mask, characters = []);
+                characters.Add(character);
+            }
+            return grouped.Select(pair => new CharacterGroup(pair.Key, pair.Value.ToArray())).ToArray();
+        }
+
+        private static int MembershipMask(Rune character, IReadOnlyList<CharacterGroup> groups)
+        {
+            foreach (CharacterGroup group in groups)
+                if (group.Characters.Contains(character)) return group.MembershipMask;
+            return 0;
+        }
+
+        private static BigInteger[,] BuildCompletionCounts(int length, IReadOnlyList<CharacterGroup> groups, int requiredMask)
+        {
+            var completions = new BigInteger[length + 1, requiredMask + 1];
+            for (int covered = 0; covered <= requiredMask; covered++)
+                completions[0, covered] = covered == requiredMask ? BigInteger.One : BigInteger.Zero;
+
+            for (int remaining = 1; remaining <= length; remaining++)
+            {
+                for (int covered = 0; covered <= requiredMask; covered++)
+                {
+                    BigInteger count = BigInteger.Zero;
+                    foreach (CharacterGroup group in groups)
+                        count += completions[remaining - 1, covered | group.MembershipMask] * group.Characters.Length;
+                    completions[remaining, covered] = count;
+                }
+            }
+            return completions;
+        }
+
+        private static BigInteger GetRandomBelow(BigInteger exclusiveUpperBound)
+        {
+            if (exclusiveUpperBound <= BigInteger.Zero) throw new ArgumentOutOfRangeException(nameof(exclusiveUpperBound));
+            if (exclusiveUpperBound == BigInteger.One) return BigInteger.Zero;
+
+            int bitLength = checked((int)(exclusiveUpperBound - BigInteger.One).GetBitLength());
+            int byteLength = (bitLength + 7) / 8;
+            int unusedBits = byteLength * 8 - bitLength;
+            byte[] bytes = new byte[byteLength];
+            try
+            {
+                while (true)
+                {
+                    RandomNumberGenerator.Fill(bytes);
+                    bytes[0] &= (byte)(0xFF >> unusedBits);
+                    var sample = new BigInteger(bytes, isUnsigned: true, isBigEndian: true);
+                    if (sample < exclusiveUpperBound) return sample;
+                }
+            }
+            finally { CryptographicOperations.ZeroMemory(bytes); }
+        }
+
+        internal static BigInteger CountValidStrings(IReadOnlyList<string> charSets, int length)
+        {
+            ArgumentNullException.ThrowIfNull(charSets);
+            if (length is < 0 or > 1024) throw new ArgumentOutOfRangeException(nameof(length));
+            Rune[][] sets = charSets.Select(ToUniqueRunes).Where(set => set.Length > 0).ToArray();
+            if (sets.Length == 0) return BigInteger.Zero;
+            Rune[] pool = sets.SelectMany(set => set).Distinct().ToArray();
+            int requiredMask = (1 << sets.Length) - 1;
+            CharacterGroup[] groups = BuildCharacterGroups(sets, pool);
+            return BuildCompletionCounts(length, groups, requiredMask)[length, 0];
+        }
+
+        private sealed record CharacterGroup(int MembershipMask, Rune[] Characters);
 
         public static bool IsValidCustomCharacterSet(string? characters)
         {
