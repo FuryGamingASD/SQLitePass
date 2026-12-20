@@ -225,6 +225,8 @@
   "GenResult": "Ausgewähltes Passwort:",
   "GenPreviewPasswords": "Generierte Passwortvorschauen (eine auswählen):",
   "GenQualityNote": "Die Qualitätsschätzung ist nur ein grober Hinweis. Passwörter nicht anhand des Schätzwerts optimieren.",
+  "GenGeneratingPreview": "Passwortvorschauen werden erzeugt …",
+  "GenPreviewFailed": "Passwortvorschauen konnten nicht erzeugt werden.",
   "GenRegenerate": "Neu generieren",
   "GenCopyAndClose": "Kopieren & Verwenden",
   "GenUse": "Passwort verwenden",

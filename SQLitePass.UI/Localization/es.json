@@ -225,6 +225,8 @@
   "GenResult": "Contraseña seleccionada:",
   "GenPreviewPasswords": "Vistas previas de contraseñas generadas (elige una):",
   "GenQualityNote": "La calidad es una estimación aproximada. No optimices las contraseñas generadas según esta estimación.",
+  "GenGeneratingPreview": "Generando vistas previas de contraseñas…",
+  "GenPreviewFailed": "No se pudieron generar las vistas previas de contraseñas.",
   "GenRegenerate": "Regenerar",
   "GenCopyAndClose": "Copiar y usar",
   "GenUse": "Usar contraseña",

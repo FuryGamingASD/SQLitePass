@@ -225,6 +225,8 @@
   "GenResult": "Mot de passe sélectionné :",
   "GenPreviewPasswords": "Aperçus des mots de passe générés (en sélectionner un) :",
   "GenQualityNote": "La qualité est une estimation approximative. N’optimisez pas les mots de passe générés selon cette estimation.",
+  "GenGeneratingPreview": "Génération des aperçus de mots de passe…",
+  "GenPreviewFailed": "Impossible de générer les aperçus des mots de passe.",
   "GenRegenerate": "Régénérer",
   "GenCopyAndClose": "Copier et utiliser",
   "GenUse": "Utiliser le mot de passe",

@@ -225,6 +225,8 @@
   "GenResult": "Selected password:",
   "GenPreviewPasswords": "Generated password previews (select one):",
   "GenQualityNote": "Quality is a rough estimate. Do not optimize generated passwords based on the estimate.",
+  "GenGeneratingPreview": "Generating password previews…",
+  "GenPreviewFailed": "Unable to generate password previews.",
   "GenRegenerate": "Regenerate",
   "GenCopyAndClose": "Copy & Use",
   "GenUse": "Use password",

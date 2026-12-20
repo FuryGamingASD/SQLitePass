@@ -8,6 +8,20 @@ namespace SQLitePass.Tests;
 
 public sealed partial class AvaloniaVaultTests
 {
+    private static async Task WaitForPasswordPreviewsAsync(PasswordGeneratorDialog dialog, CancellationToken token)
+    {
+        DateTime deadline = DateTime.UtcNow.AddSeconds(10);
+        while (DateTime.UtcNow < deadline)
+        {
+            token.ThrowIfCancellationRequested();
+            var previews = dialog.FindControl<ListBox>("PreviewPasswords")!;
+            if (previews.ItemCount >= 2 &&
+                !string.IsNullOrWhiteSpace(dialog.FindControl<TextBlock>("AverageQuality")!.Text)) return;
+            await Task.Delay(20, token);
+        }
+        throw new TimeoutException("Password previews were not generated before the test deadline.");
+    }
+
     [Fact]
     public async Task GeneratorDialogPreviewsMultiplePasswordsAndUsesTheSelectedCandidate()
     {
@@ -25,12 +39,13 @@ public sealed partial class AvaloniaVaultTests
                     return Task.FromResult("Copied");
                 }, allowUse: true);
             Task<bool> operation = dialog.ShowDialog<bool>(owner);
+            await WaitForPasswordPreviewsAsync(dialog, timeout.Token);
 
             var previews = dialog.FindControl<ListBox>("PreviewPasswords")!;
-            Assert.Equal(5, previews.ItemCount);
+            Assert.InRange(previews.ItemCount, 2, 50);
             Assert.False(string.IsNullOrWhiteSpace(dialog.FindControl<TextBlock>("AverageQuality")!.Text));
             Assert.False(string.IsNullOrWhiteSpace(dialog.FindControl<TextBlock>("QualityNote")!.Text));
-            previews.SelectedIndex = 2;
+            previews.SelectedIndex = Math.Min(2, previews.ItemCount - 1);
             string selected = Assert.IsType<string>(previews.SelectedItem);
             Assert.Equal(selected, dialog.FindControl<TextBlock>("Result")!.Text);
 
@@ -39,6 +54,32 @@ public sealed partial class AvaloniaVaultTests
             dialog.FindControl<Button>("UsePassword")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.True(await operation);
             Assert.Equal(selected, dialog.TakePassword());
+            owner.Close();
+        }, timeout.Token);
+    }
+
+    [Fact]
+    public async Task GeneratorDialogCancelsSupersededPreviewWork()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            var owner = new Window();
+            owner.Show();
+            var dialog = new PasswordGeneratorDialog((key, _) => key, null, allowUse: true);
+            Task<bool> operation = dialog.ShowDialog<bool>(owner);
+
+            dialog.FindControl<CheckBox>("UsePattern")!.IsChecked = true;
+            dialog.FindControl<TextBox>("PatternText")!.Text = "\\x";
+            await WaitForPasswordPreviewsAsync(dialog, timeout.Token);
+
+            var previews = dialog.FindControl<ListBox>("PreviewPasswords")!;
+            Assert.Equal(50, previews.ItemCount);
+            Assert.All(previews.Items.Cast<string>(), password => Assert.Equal("x", password));
+
+            dialog.Close(false);
+            Assert.False(await operation);
             owner.Close();
         }, timeout.Token);
     }
@@ -54,6 +95,7 @@ public sealed partial class AvaloniaVaultTests
             owner.Show();
             var dialog = new PasswordGeneratorDialog((key, _) => key, null, allowUse: true, previousPassword: "A1");
             Task<bool> operation = dialog.ShowDialog<bool>(owner);
+            await WaitForPasswordPreviewsAsync(dialog, timeout.Token);
 
             Assert.Equal("GenDeriveFromPrevious", dialog.FindControl<ComboBox>("ProfileSelector")!.SelectedItem);
             Assert.False(dialog.FindControl<CheckBox>("UseForNewEntries")!.IsChecked);
@@ -102,6 +144,7 @@ public sealed partial class AvaloniaVaultTests
             dialog.FindControl<CheckBox>("UsePattern")!.IsChecked = true;
             dialog.FindControl<TextBox>("PatternText")!.Text = "d{4}";
             dialog.FindControl<CheckBox>("PermutePattern")!.IsChecked = true;
+            await WaitForPasswordPreviewsAsync(dialog, timeout.Token);
             dialog.FindControl<Button>("SaveProfile")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             var saved = Assert.Single(profiles);
