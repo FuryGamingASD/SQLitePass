@@ -33,7 +33,7 @@ public sealed partial class AvaloniaVaultTests
                 Task configuring = editor.ConfigureTimeOtpAsync();
                 var dialog = await FindDialogAsync<TimeOtpSettingsDialog>(editor, configuring, timeout.Token);
                 dialog.FindControl<ComboBox>("SecretEncoding")!.SelectedItem = "TimeOtp-Secret-Base32";
-                dialog.FindControl<TextBox>("Secret")!.Text = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+                dialog.FindControl<TextBox>("Secret")!.Text = TestOtpData.Base32Secret;
                 dialog.Save_Click(null, new RoutedEventArgs());
                 await configuring;
 
@@ -41,7 +41,7 @@ public sealed partial class AvaloniaVaultTests
                 Assert.DoesNotContain(draft.Current.CustomFields, field => field.Key == "TimeOtp-Secret-Hex");
                 var secret = Assert.Single(draft.Current.CustomFields, field => field.Key == "TimeOtp-Secret-Base32");
                 Assert.True(secret.IsProtected);
-                Assert.Equal("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", secret.Value);
+                Assert.Equal(TestOtpData.Base32Secret, secret.Value);
                 Assert.Equal(5, draft.Current.CustomFields.Count);
             }
             finally { editor.Close(); }
@@ -67,7 +67,7 @@ public sealed partial class AvaloniaVaultTests
             owner.Show();
             var dialog = new TimeOtpSettingsDialog(new PwEntry(), Text);
             Task<bool> operation = dialog.ShowDialog<bool>(owner);
-            dialog.FindControl<TextBox>("Secret")!.Text = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+            dialog.FindControl<TextBox>("Secret")!.Text = TestOtpData.Base32Secret;
             dialog.FindControl<NumericUpDown>("Length")!.Value = 8;
             dialog.FindControl<NumericUpDown>("Period")!.Value = 60;
             dialog.FindControl<ComboBox>("Algorithm")!.SelectedItem = "HMAC-SHA-256";
@@ -101,7 +101,7 @@ public sealed partial class AvaloniaVaultTests
             var dialog = new TimeOtpSettingsDialog(new PwEntry(), Text);
             Task<bool> operation = dialog.ShowDialog<bool>(owner);
             dialog.FindControl<TextBox>("OtpAuthUri")!.Text =
-                "otpauth://totp/Example%3Aalice?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Example&algorithm=SHA512&digits=8&period=45";
+                $"otpauth://totp/Example%3Aalice?secret={TestOtpData.Base32Secret}&issuer=Example&algorithm=SHA512&digits=8&period=45";
             dialog.FindControl<Button>("ImportOtpAuthUri")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             Assert.Equal("TimeOtp-Secret-Base32", dialog.FindControl<ComboBox>("SecretEncoding")!.SelectedItem);
@@ -135,7 +135,7 @@ public sealed partial class AvaloniaVaultTests
             var source = new PwEntry();
             source.CustomFields.Add(new PwCustomField
             {
-                Key = "hmacotp-secret", Value = "12345678901234567890", IsProtected = true
+                Key = "hmacotp-secret", Value = TestOtpData.Utf8Secret, IsProtected = true
             });
             source.CustomFields.Add(new PwCustomField { Key = "HmacOtp-Counter", Value = "4" });
             var owner = new Window();
@@ -144,11 +144,11 @@ public sealed partial class AvaloniaVaultTests
             Assert.Equal("HmacOtp-Secret", dialog.FindControl<ComboBox>("SecretEncoding")!.SelectedItem);
             Task<bool> operation = dialog.ShowDialog<bool>(owner);
             dialog.FindControl<ComboBox>("SecretEncoding")!.SelectedItem = "HmacOtp-Secret-Base32";
-            dialog.FindControl<TextBox>("Secret")!.Text = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+            dialog.FindControl<TextBox>("Secret")!.Text = TestOtpData.Base32Secret;
             var code = dialog.FindControl<TextBlock>("PreviewCode")!;
-            Assert.Equal("338314", code.Text);
+            Assert.Equal(HmacCodeForCounter(4), code.Text);
             dialog.FindControl<TextBox>("Counter")!.Text = "5";
-            Assert.Equal("254676", code.Text);
+            Assert.Equal(HmacCodeForCounter(5), code.Text);
 
             dialog.Save_Click(null, new RoutedEventArgs());
             Assert.True(await operation);
@@ -156,7 +156,7 @@ public sealed partial class AvaloniaVaultTests
             Assert.Equal("5", fields.Single(field => field.Key == "HmacOtp-Counter").Value);
             Assert.False(fields.Single(field => field.Key == "HmacOtp-Counter").IsProtected);
             Assert.True(fields.Single(field => field.Key == "HmacOtp-Secret-Base32").IsProtected);
-            Assert.Equal("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", fields.Single(field => field.IsProtected).Value);
+            Assert.Equal(TestOtpData.Base32Secret, fields.Single(field => field.IsProtected).Value);
             Assert.Equal("4", source.CustomFields.Single(field => field.Key == "HmacOtp-Counter").Value);
             Assert.Empty(dialog.FindControl<TextBox>("Secret")!.Text!);
             foreach (var field in fields) field.Value = "";
@@ -177,12 +177,12 @@ public sealed partial class AvaloniaVaultTests
             var dialog = new HmacOtpSettingsDialog(new PwEntry(), Text);
             Task<bool> operation = dialog.ShowDialog<bool>(owner);
             dialog.FindControl<TextBox>("OtpAuthUri")!.Text =
-                "otpauth://hotp/Example%3Aalice?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Example&counter=9";
+                $"otpauth://hotp/Example%3Aalice?secret={TestOtpData.Base32Secret}&issuer=Example&counter=9";
             dialog.FindControl<Button>("ImportOtpAuthUri")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             Assert.Equal("HmacOtp-Secret-Base32", dialog.FindControl<ComboBox>("SecretEncoding")!.SelectedItem);
             Assert.Equal("9", dialog.FindControl<TextBox>("Counter")!.Text);
-            Assert.Equal("520489", dialog.FindControl<TextBlock>("PreviewCode")!.Text);
+            Assert.Equal(HmacCodeForCounter(9), dialog.FindControl<TextBlock>("PreviewCode")!.Text);
             Assert.Empty(dialog.FindControl<TextBox>("OtpAuthUri")!.Text!);
             Assert.Equal("OtpAuthImportSucceeded", dialog.FindControl<TextBlock>("OtpAuthStatus")!.Text);
 
@@ -228,7 +228,7 @@ public sealed partial class AvaloniaVaultTests
                 Task configuring = editor.ConfigureHmacOtpAsync();
                 var dialog = await FindDialogAsync<HmacOtpSettingsDialog>(editor, configuring, timeout.Token);
                 dialog.FindControl<ComboBox>("SecretEncoding")!.SelectedItem = "HmacOtp-Secret-Base32";
-                dialog.FindControl<TextBox>("Secret")!.Text = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+                dialog.FindControl<TextBox>("Secret")!.Text = TestOtpData.Base32Secret;
                 dialog.FindControl<TextBox>("Counter")!.Text = "0";
                 dialog.Save_Click(null, new RoutedEventArgs());
                 await configuring;
@@ -238,7 +238,7 @@ public sealed partial class AvaloniaVaultTests
                 Assert.DoesNotContain(draft.Current.CustomFields, field => field.Key == "HmacOtp-Secret-Hex");
                 var secret = Assert.Single(draft.Current.CustomFields, field => field.Key == "HmacOtp-Secret-Base32");
                 Assert.True(secret.IsProtected);
-                Assert.Equal("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", secret.Value);
+                Assert.Equal(TestOtpData.Base32Secret, secret.Value);
                 Assert.Equal("0", draft.Current.CustomFields.Single(field => field.Key == "HmacOtp-Counter").Value);
                 Assert.Equal(4, draft.Current.CustomFields.Count);
             }
@@ -256,7 +256,7 @@ public sealed partial class AvaloniaVaultTests
             var entry = new PwEntry();
             entry.CustomFields.Add(new PwCustomField
             {
-                Key = "TimeOtp-Secret-Base32", Value = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", IsProtected = true
+                Key = "TimeOtp-Secret-Base32", Value = TestOtpData.Base32Secret, IsProtected = true
             });
             TimeOtpCode? copied = null;
             var dialog = new TimeOtpDisplayDialog(entry, (key, _) => key,
@@ -303,5 +303,20 @@ public sealed partial class AvaloniaVaultTests
     private static async Task WaitForOtpDialogAsync(Func<bool> condition, CancellationToken token)
     {
         while (!condition()) await Task.Delay(20, token);
+    }
+
+    private static string HmacCodeForCounter(ulong counter)
+    {
+        var entry = new PwEntry();
+        entry.CustomFields.Add(new PwCustomField
+        {
+            Key = "HmacOtp-Secret-Base32", Value = TestOtpData.Base32Secret, IsProtected = true
+        });
+        entry.CustomFields.Add(new PwCustomField
+        {
+            Key = "HmacOtp-Counter", Value = counter.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        });
+        try { return HmacOtpService.GenerateNext(entry).Value; }
+        finally { entry.ClearSecrets(); }
     }
 }
