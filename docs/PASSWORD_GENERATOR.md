@@ -4,7 +4,7 @@ Il generatore usa `RandomNumberGenerator` e offre due modalità. La modalità a 
 
 ## Profili
 
-Il dialogo consente di salvare, caricare e rimuovere profili nominati. Un profilo conserva la lunghezza, le classi abilitate, l'esclusione dei caratteri ambigui, il requisito di ogni classe, gli insiemi personalizzati ed esclusi, la modalità pattern, la permutazione e l'eventuale uso automatico per le nuove voci. Si può selezionare un solo profilo automatico. I nomi sono univoci senza distinzione tra maiuscole e minuscole.
+Il dialogo consente di salvare, caricare e rimuovere profili nominati. Un profilo conserva la lunghezza, le classi abilitate, l'esclusione dei caratteri ambigui, il requisito di ogni classe, il vincolo che ogni carattere compaia al massimo una volta, gli insiemi personalizzati ed esclusi, la modalità pattern, la permutazione e l'eventuale uso automatico per le nuove voci. Si può selezionare un solo profilo automatico. I nomi sono univoci senza distinzione tra maiuscole e minuscole.
 
 I profili sono preferenze dell'applicazione nel file locale `appsettings.json`. Non contengono password generate, segreti del vault o dati delle voci. Il limite è di 50 profili, con lunghezze da 6 a 64, nomi fino a 64 caratteri e insiemi personalizzati fino a 256 unità UTF-16. Le impostazioni precedenti, prive della proprietà dei profili, continuano a essere lette senza migrazione del vault.
 
@@ -16,13 +16,21 @@ Il generatore accetta fino a 256 unità UTF-16 di caratteri esplicitamente vieta
 
 L'impostazione automatica è facoltativa. Quando è attiva, l'apertura dell'editor di una nuova voce genera la password con quel profilo e la inserisce nel campo password. La password resta nel draft della voce e viene salvata nel vault solo insieme al salvataggio esplicito della voce. Le modifiche successive al profilo si applicano alle nuove voci. L'impostazione vive in `appsettings.json` e non cambia i vault esistenti.
 
+## Caratteri univoci
+
+Si può richiedere che ogni carattere Unicode generato compaia al massimo una volta. In modalità a classi, il generatore estrae una permutazione uniforme dei caratteri distinti che soddisfa anche le classi obbligatorie. Se la lunghezza supera il pool distinto, o non esiste una combinazione che copra le classi selezionate, la generazione viene rifiutata. In modalità pattern, ogni scelta successiva esclude i caratteri già utilizzati, inclusi quelli letterali. Se una posizione non ha più caratteri disponibili, la generazione viene rifiutata. L'opzione è salvata nel profilo e si applica anche alla generazione automatica delle nuove voci.
+
+L'opzione funziona anche con pattern, in accordo con KeePass. Un pattern che richiede letterali ripetuti, come due trattini letterali, non è compatibile con il vincolo e viene rifiutato. Un placeholder ripetuto resta valido se a ogni posizione è disponibile almeno un carattere mai usato.
+
 ## Distribuzione casuale
 
 Il generatore tratta ogni elemento Unicode come un valore scalare e usa `RandomNumberGenerator`. Quando sono attive più classi, richiede almeno un carattere per ciascun insieme. Un carattere che appartiene a più insiemi può soddisfare più requisiti.
 
-Per le lunghezze selezionabili nell'interfaccia, da 6 a 64, il generatore conta con `BigInteger` le continuazioni valide per ogni stato e sceglie ogni carattere con probabilità proporzionale al numero di completamenti che lascia. In questo modo ogni stringa valida della lunghezza richiesta ha la stessa probabilità, anche quando gli insiemi si sovrappongono. Per le lunghezze Core da 65 a 1024, estrae stringhe uniformi dal pool e rifiuta quelle che non soddisfano tutti gli insiemi. Il rifiuto condizionato conserva la distribuzione uniforme tra i risultati validi.
+Per la generazione con ripetizioni ammesse, alle lunghezze selezionabili nell'interfaccia da 6 a 64, il generatore conta con `BigInteger` le continuazioni valide per ogni stato e sceglie ogni carattere con probabilità proporzionale al numero di completamenti che lascia. In questo modo ogni stringa valida della lunghezza richiesta ha la stessa probabilità, anche quando gli insiemi si sovrappongono. Per le lunghezze Core da 65 a 1024, estrae stringhe uniformi dal pool e rifiuta quelle che non soddisfano tutti gli insiemi. Il rifiuto condizionato conserva la distribuzione uniforme tra i risultati validi.
 
-I test verificano conteggi combinatori di insiemi sovrapposti, presenza di ogni classe, Unicode supplementare e lunghezza massima. Questi controlli verificano la logica della distribuzione, mentre la qualità del generatore crittografico resta affidata alle primitive .NET e al sistema operativo.
+Con il vincolo di caratteri univoci in modalità a classi, i conteggi esatti usano permutazioni senza ripetizioni e inclusione-esclusione per calcolare quante continuazioni coprono le classi mancanti. La selezione pesata per completamenti dà la stessa probabilità a ogni stringa distinta valida. In questa modalità la lunghezza è limitata al numero di caratteri distinti nel pool. Nei pattern, ogni posizione seleziona uniformemente tra i caratteri previsti dal placeholder rimasti disponibili, riproducendo la regola di KeePass. Il campionamento uniforme e i conteggi a classi includono caratteri Unicode supplementari come valori scalari.
+
+I test verificano conteggi combinatori di insiemi sovrapposti, confronto con enumerazione esaustiva delle permutazioni, unicità, presenza di ogni classe, Unicode supplementare e rifiuto di lunghezze impossibili. Questi controlli verificano la logica della distribuzione, mentre la qualità del generatore crittografico resta affidata alle primitive .NET e al sistema operativo.
 
 ## Pattern KeePass
 
@@ -38,6 +46,6 @@ La lunghezza del risultato pattern è determinata dai placeholder e dalle ripeti
 
 ## Limiti rispetto a KeePass
 
-Il [generatore integrato di KeePass](https://keepass.info/help/base/pwgenerator.html) documenta profili, pattern e opzioni avanzate. Le passphrase sono offerte da [plugin KeePass separati](https://keepass.info/plugins.html) e non fanno parte del perimetro delle 48 funzionalità integrate qui confrontate. SQLitePass implementa profili, set deduplicati, campionamento uniforme, pattern, generazione facoltativa per nuove voci e caratteri esclusi. Restano il profilo derivato dalla password precedente e il vincolo di unicità dei caratteri.
+Il [generatore integrato di KeePass](https://keepass.info/help/base/pwgenerator.html) documenta profili, pattern e opzioni avanzate. Le passphrase sono offerte da [plugin KeePass separati](https://keepass.info/plugins.html) e non fanno parte del perimetro delle 48 funzionalità integrate qui confrontate. SQLitePass implementa profili, set deduplicati, campionamento uniforme a classi, pattern, generazione facoltativa per nuove voci, caratteri esclusi e unicità con classi e pattern. Resta il profilo derivato dalla password precedente.
 
 La barra di qualità è un indicatore euristico e non una misura dell'entropia effettiva di una password scelta dall'utente.

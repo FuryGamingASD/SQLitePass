@@ -1,3 +1,4 @@
+using System.Text;
 using SQLitePass.Core.Services;
 
 namespace SQLitePass.Tests;
@@ -171,6 +172,51 @@ public class ImportAndSettingsTests
         Assert.Equal(System.Numerics.BigInteger.Zero, PasswordGenerator.CountValidStrings(["a", "b", "c"], 2));
         Assert.Equal(System.Numerics.BigInteger.Zero, PasswordGenerator.CountValidStrings(["ab", "cd"], 1));
         Assert.Equal(new System.Numerics.BigInteger(4), PasswordGenerator.CountValidStrings(["ab", "cd"], 1, requireEachSet: false));
+        Assert.Equal(new System.Numerics.BigInteger(6), PasswordGenerator.CountValidStrings(["ab", "bc"], 2, uniqueCharacters: true));
+        Assert.Equal(System.Numerics.BigInteger.Zero, PasswordGenerator.CountValidStrings(["ab", "cd"], 1, uniqueCharacters: true));
+        Assert.Equal(new System.Numerics.BigInteger(2), PasswordGenerator.CountValidStrings(["😀😁"], 2, uniqueCharacters: true));
+    }
+
+    [Fact]
+    public void GeneratorUniqueCountsMatchBruteForceForOverlappingClasses()
+    {
+        string[] characterSets = ["ab", "bc", "cd"];
+        string pool = string.Concat(characterSets).Distinct().Aggregate(string.Empty, (current, character) => current + character);
+
+        for (int length = 0; length <= pool.Length; length++)
+        {
+            int expected = CountValidUniqueStrings(pool, length, characterSets);
+            Assert.Equal(new System.Numerics.BigInteger(expected),
+                PasswordGenerator.CountValidStrings(characterSets, length, uniqueCharacters: true));
+        }
+
+        static int CountValidUniqueStrings(string characters, int length, IReadOnlyList<string> sets)
+        {
+            int count = 0;
+            var selected = new StringBuilder();
+            var used = new HashSet<char>();
+
+            void Visit()
+            {
+                if (selected.Length == length)
+                {
+                    if (sets.All(set => selected.ToString().Any(set.Contains))) count++;
+                    return;
+                }
+
+                foreach (char character in characters)
+                {
+                    if (!used.Add(character)) continue;
+                    selected.Append(character);
+                    Visit();
+                    selected.Length--;
+                    used.Remove(character);
+                }
+            }
+
+            Visit();
+            return count;
+        }
     }
 
     [Fact]
@@ -379,6 +425,76 @@ public class ImportAndSettingsTests
         {
             ExcludedCharacters = new string('x', 257)
         }));
+    }
+
+    [Fact]
+    public void GeneratorProducesUniqueCharactersWhileSatisfyingOverlappingClasses()
+    {
+        string generated = PasswordGenerator.Generate(new PasswordGeneratorOptions
+        {
+            Length = 4,
+            IncludeUpperCase = true,
+            IncludeLowerCase = true,
+            IncludeDigits = false,
+            IncludeSpecial = false,
+            IncludeBrackets = false,
+            CustomCharacters = PasswordGenerator.UpperCaseChars + PasswordGenerator.LowerCaseChars,
+            EachCharacterAtMostOnce = true,
+            ExcludeLookAlike = false
+        });
+
+        Assert.Equal(4, generated.Distinct().Count());
+        Assert.Contains(generated, PasswordGenerator.UpperCaseChars.Contains);
+        Assert.Contains(generated, PasswordGenerator.LowerCaseChars.Contains);
+    }
+
+    [Fact]
+    public void GeneratorRejectsImpossibleUniqueLengthsAndPatternRepeats()
+    {
+        Assert.Throws<ArgumentException>(() => PasswordGenerator.Generate(new PasswordGeneratorOptions
+        {
+            Length = 11,
+            IncludeUpperCase = false,
+            IncludeLowerCase = false,
+            IncludeDigits = true,
+            IncludeSpecial = false,
+            IncludeBrackets = false,
+            EachCharacterAtMostOnce = true,
+            ExcludeLookAlike = false
+        }));
+        Assert.Throws<ArgumentException>(() => PasswordGenerator.Generate(new PasswordGeneratorOptions
+        {
+            UsePattern = true,
+            Pattern = "d{11}",
+            EachCharacterAtMostOnce = true
+        }));
+        Assert.Throws<ArgumentException>(() => PasswordGenerator.Generate(new PasswordGeneratorOptions
+        {
+            UsePattern = true,
+            Pattern = "\\x\\x",
+            EachCharacterAtMostOnce = true
+        }));
+        Assert.True(PasswordGeneratorProfile.TryNormalize(new PasswordGeneratorProfile
+        {
+            Name = "Unique pattern profile",
+            Options = new PasswordGeneratorOptions { UsePattern = true, Pattern = "d{4}", EachCharacterAtMostOnce = true }
+        }, out _));
+    }
+
+    [Fact]
+    public void GeneratorPatternUniqueModeAvoidsRepeatedPlaceholderCharacters()
+    {
+        string generated = PasswordGenerator.Generate(new PasswordGeneratorOptions
+        {
+            UsePattern = true,
+            Pattern = "d{10}",
+            RandomlyPermutePattern = true,
+            ExcludeLookAlike = false,
+            EachCharacterAtMostOnce = true
+        });
+
+        Assert.Equal(10, generated.Distinct().Count());
+        Assert.All(generated, character => Assert.Contains(character, PasswordGenerator.DigitChars));
     }
 
     [Fact]

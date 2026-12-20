@@ -18,7 +18,8 @@ internal static class PasswordPatternGenerator
     private static readonly string LowerConsonants = "bcdfghjklmnpqrstvwxyz";
     private static readonly string UpperConsonants = "BCDFGHJKLMNPQRSTVWXYZ";
 
-    public static string Generate(string? pattern, bool excludeLookAlike, bool randomlyPermute, string excludedCharacters)
+    public static string Generate(string? pattern, bool excludeLookAlike, bool randomlyPermute,
+        string excludedCharacters, bool eachCharacterAtMostOnce)
     {
         if (string.IsNullOrEmpty(pattern) || pattern.Length > 4096)
             throw InvalidPattern();
@@ -27,10 +28,22 @@ internal static class PasswordPatternGenerator
         var parts = Parse(pattern, excludeLookAlike, excluded);
         if (parts.Count is < 1 or > MaximumOutputLength) throw InvalidPattern();
         var generated = new Rune[parts.Count];
+        var used = eachCharacterAtMostOnce ? new HashSet<Rune>() : null;
         for (int index = 0; index < parts.Count; index++)
         {
             Rune[] choices = parts[index].Choices;
-            generated[index] = choices[RandomNumberGenerator.GetInt32(choices.Length)];
+            if (used is null)
+            {
+                generated[index] = choices[RandomNumberGenerator.GetInt32(choices.Length)];
+                continue;
+            }
+
+            Rune[] unusedChoices = choices.Where(character => !used.Contains(character)).ToArray();
+            if (unusedChoices.Length == 0)
+                throw new ArgumentException("Il pattern non offre abbastanza caratteri distinti per applicare il vincolo di unicità.");
+            Rune selected = unusedChoices[RandomNumberGenerator.GetInt32(unusedChoices.Length)];
+            generated[index] = selected;
+            used.Add(selected);
         }
 
         if (randomlyPermute)

@@ -22,6 +22,8 @@ Checklist delle funzioni integrate in KeePass 2.x confrontate con SQLitePass. Ri
 
 **Aggiornamento esclusione esplicita di caratteri del 20 dicembre 2026.** Un elenco persistente per profilo rimuove caratteri vietati dai set a classi, dai set personalizzati e dai pattern, con controlli per input Unicode e per configurazioni che svuotano classi o placeholder. L'help del generatore KeePass documenta questa opzione come controllo avanzato. Le passphrase, invece, sono fornite da plugin KeePass e sono fuori dal perimetro della checklist delle funzioni integrate. Build Release senza avvisi o errori e suite completa superata, **354 test su 354**.
 
+**Aggiornamento unicità del generatore del 20 dicembre 2026.** In modalità a classi, l'opzione di unicità produce campioni uniformi senza ripetere caratteri e continua a soddisfare le classi obbligatorie, anche quando si sovrappongono. Conteggi con permutazioni e inclusione-esclusione considerano le continuazioni valide. In modalità pattern, le scelte successive escludono i caratteri usati, compresi i letterali, e le configurazioni impossibili sono rifiutate. Il vincolo è persistito nei profili e disponibile nelle lingue supportate. I test confrontano i conteggi a classi con enumerazione esaustiva, includono Unicode supplementare e verificano pattern validi e impossibili. Build Release senza avvisi o errori e suite completa superata, **358 test su 358**. Coverlet ha registrato un errore di serializzazione Cobertura sul carattere U+0001, mentre lo script CI si è concluso e ha trovato 110 report. La [README](../../README.md#recent-development-progress) riporta i dettagli. Resta il profilo derivato da una password precedente.
+
 ## Legenda
 
 - `[x] Completa` significa che il flusso principale è presente e verificato.
@@ -80,7 +82,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 18 parziali, 14 manca
 
 ## Password, codici e Auto-Type
 
-- [~] **Parziale** — Generatore con classi, set deduplicati, profili, campionamento uniforme, pattern KeePass, generazione facoltativa per nuove voci e caratteri esclusi. Mancano il profilo derivato da una password precedente e l'unicità dei caratteri.
+- [~] **Parziale** — Generatore con classi, set deduplicati, profili, campionamento uniforme a classi, pattern KeePass, generazione facoltativa per nuove voci, caratteri esclusi e unicità per classi e pattern. Manca il profilo derivato da una password precedente.
 - [x] **Completa** — Indicazione della qualità della password su richiesta nell’interfaccia Avalonia.
 - [~] **Parziale** — Auto-Type con sequenza configurabile, campi personalizzati, destinazione selezionata e conferma esplicita. Mancano associazioni per finestra e copertura completa dei placeholder KeePass.
 - [~] **Parziale** — Invocazione globale di Auto-Type. Il collegamento è disponibile nell’esperienza Windows. Il comportamento multipiattaforma e la ricerca fra più vault richiedono parità aggiuntiva.

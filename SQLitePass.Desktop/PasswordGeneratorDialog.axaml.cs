@@ -38,6 +38,7 @@ public sealed partial class PasswordGeneratorDialog : Window
         Symbols.Content = text("GenSymbols", []);
         Brackets.Content = text("GenBrackets", []);
         ExcludeAmbiguous.Content = text("GenExcludeAmbiguous", []);
+        EachCharacterAtMostOnce.Content = text("GenEachCharacterAtMostOnce", []);
         RequireEachClass.Content = text("GenRequireEachClass", []);
         CustomCharactersLabel.Text = text("GenCustomCharacters", []);
         CustomCharacters.PlaceholderText = text("GenCustomCharactersHint", []);
@@ -122,6 +123,7 @@ public sealed partial class PasswordGeneratorDialog : Window
             Symbols.IsChecked = selected.Options.IncludeSpecial;
             Brackets.IsChecked = selected.Options.IncludeBrackets;
             ExcludeAmbiguous.IsChecked = selected.Options.ExcludeLookAlike;
+            EachCharacterAtMostOnce.IsChecked = selected.Options.EachCharacterAtMostOnce;
             RequireEachClass.IsChecked = selected.Options.RequireEachClass;
             CustomCharacters.Text = selected.Options.CustomCharacters;
             ExcludedCharacters.Text = selected.Options.ExcludedCharacters;
@@ -195,6 +197,7 @@ public sealed partial class PasswordGeneratorDialog : Window
         IncludeSpecial = Symbols.IsChecked == true,
         IncludeBrackets = Brackets.IsChecked == true,
         ExcludeLookAlike = ExcludeAmbiguous.IsChecked == true,
+        EachCharacterAtMostOnce = EachCharacterAtMostOnce.IsChecked == true,
         RequireEachClass = RequireEachClass.IsChecked == true,
         CustomCharacters = CustomCharacters.Text ?? string.Empty,
         ExcludedCharacters = ExcludedCharacters.Text ?? string.Empty,
@@ -214,6 +217,7 @@ public sealed partial class PasswordGeneratorDialog : Window
         Symbols.IsEnabled = !patternMode;
         Brackets.IsEnabled = !patternMode;
         ExcludeAmbiguous.IsEnabled = true;
+        EachCharacterAtMostOnce.IsEnabled = true;
         RequireEachClass.IsEnabled = !patternMode;
         CustomCharacters.IsEnabled = !patternMode;
         PatternText.IsEnabled = patternMode;
@@ -240,11 +244,11 @@ public sealed partial class PasswordGeneratorDialog : Window
         bool validCustomCharacters = PasswordGenerator.IsValidCustomCharacterSet(CustomCharacters.Text);
         bool validExcludedCharacters = (ExcludedCharacters.Text?.Length ?? 0) <= 256 &&
             PasswordGenerator.IsValidCustomCharacterSet(ExcludedCharacters.Text);
-        bool invalidPattern = UsePattern.IsChecked == true;
+        bool patternMode = UsePattern.IsChecked == true;
         bool rejectedOptions = false;
         try
         {
-            if (validExcludedCharacters && (invalidPattern || validCustomCharacters))
+            if (validExcludedCharacters && (patternMode || validCustomCharacters))
                 password = PasswordGenerator.Generate(CurrentOptions());
         }
         catch (ArgumentException) { rejectedOptions = true; }
@@ -253,7 +257,9 @@ public sealed partial class PasswordGeneratorDialog : Window
         double score = PasswordGenerator.CalculateEntropy(password);
         Quality.Text = generated ? _text("QualityScore", [score]) :
             _text(!validExcludedCharacters ? "GenExcludedCharactersInvalid" :
-                invalidPattern ? "GenPatternInvalid" : !validCustomCharacters ? "GenCustomCharactersInvalid" :
+                !patternMode && !validCustomCharacters ? "GenCustomCharactersInvalid" :
+                rejectedOptions && !patternMode && EachCharacterAtMostOnce.IsChecked == true ? "GenEachCharacterAtMostOnceInvalid" :
+                patternMode ? "GenPatternInvalid" :
                 rejectedOptions && !string.IsNullOrEmpty(ExcludedCharacters.Text) ? "GenExcludedCharactersNoChoices" : "GeneratorChooseClass", []);
         QualityBar.Value = score;
         ClipboardStatus.IsVisible = false;
