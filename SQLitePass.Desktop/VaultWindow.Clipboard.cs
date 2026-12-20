@@ -149,7 +149,7 @@ public sealed partial class VaultWindow
         await ShowOwnedAsync(CreatePasswordGenerator(token, allowUse: false));
     });
 
-    private PasswordGeneratorDialog CreatePasswordGenerator(CancellationToken token, bool allowUse)
+    private PasswordGeneratorDialog CreatePasswordGenerator(CancellationToken token, bool allowUse, string? previousPassword = null)
     {
         var dialog = new PasswordGeneratorDialog(Text, _clipboard is { } clipboard ? async password =>
         {
@@ -161,7 +161,7 @@ public sealed partial class VaultWindow
                 return copied ? Text("ClipboardCopiedFor", Text("GenResult").TrimEnd(' ', ':'), seconds) : ClipboardCopyFailureText(clipboard);
             }
             finally { password = string.Empty; }
-        } : null, allowUse);
+        } : null, allowUse, previousPassword: previousPassword);
         if (allowUse) ProtectDialog(dialog);
         return dialog;
     }

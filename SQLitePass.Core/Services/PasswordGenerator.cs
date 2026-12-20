@@ -89,6 +89,7 @@ namespace SQLitePass.Core.Services
         public const string SpecialChars = "!@#$%^&*_-+=~|:;,.?";
         public const string BracketChars = "()[]{}<>";
         public const string LookAlikeChars = "Il1O0|";
+        private const string KeePassDerivedSpecialChars = "!\"#$%&'*+,./:;=?@\\^`|~";
         private static readonly string[] CommonPasswordFragments =
             ["password", "qwerty", "123456", "abcdef", "letmein", "admin", "welcome", "ciao", "iloveyou"];
 
@@ -101,7 +102,7 @@ namespace SQLitePass.Core.Services
             if (options.UsePattern)
                 return PasswordPatternGenerator.Generate(options.Pattern, options.ExcludeLookAlike,
                     options.RandomlyPermutePattern, excludedCharacters, options.EachCharacterAtMostOnce);
-            if (options.Length is < 4 or > 1024) throw new ArgumentOutOfRangeException(nameof(options), "La lunghezza deve essere tra 4 e 1024 caratteri.");
+            if (options.Length is < 1 or > 1024) throw new ArgumentOutOfRangeException(nameof(options), "La lunghezza deve essere tra 1 e 1024 caratteri.");
             if (!IsValidCustomCharacterSet(options.CustomCharacters)) throw new ArgumentException("L'insieme personalizzato contiene caratteri di controllo o Unicode non valido.", nameof(options));
 
             var charSets = new List<Rune[]>();
@@ -149,6 +150,67 @@ namespace SQLitePass.Core.Services
             ArgumentNullException.ThrowIfNull(profiles);
             PasswordGeneratorProfile? profile = profiles.LastOrDefault(candidate => candidate.UseForNewEntries);
             return profile is null ? null : Generate(profile.Options);
+        }
+
+        public static bool TryDeriveOptionsFromPreviousPassword(string? previousPassword,
+            out PasswordGeneratorOptions options)
+        {
+            options = new PasswordGeneratorOptions();
+            if (string.IsNullOrEmpty(previousPassword) || !IsValidCustomCharacterSet(previousPassword)) return false;
+
+            int previousLength = 0;
+            foreach (Rune _ in previousPassword.EnumerateRunes()) previousLength++;
+            if (previousLength is < 1 or > 1024) return false;
+
+            var derivedCharacters = new List<Rune>();
+            var addedCharacters = new HashSet<Rune>();
+            HashSet<Rune> upperCase = UpperCaseChars.EnumerateRunes().ToHashSet();
+            HashSet<Rune> lowerCase = LowerCaseChars.EnumerateRunes().ToHashSet();
+            HashSet<Rune> digits = DigitChars.EnumerateRunes().ToHashSet();
+            HashSet<Rune> special = KeePassDerivedSpecialChars.EnumerateRunes().ToHashSet();
+            HashSet<Rune> brackets = "[]{}()<>".EnumerateRunes().ToHashSet();
+
+            foreach (Rune character in previousPassword.EnumerateRunes())
+            {
+                if (upperCase.Contains(character)) AddRunes(UpperCaseChars);
+                else if (lowerCase.Contains(character)) AddRunes(LowerCaseChars);
+                else if (digits.Contains(character)) AddRunes(DigitChars);
+                else if (special.Contains(character)) AddRunes(KeePassDerivedSpecialChars);
+                else if (character.Value == ' ') AddRunes(" ");
+                else if (character.Value == '-') AddRunes("-");
+                else if (character.Value == '_') AddRunes("_");
+                else if (brackets.Contains(character)) AddRunes("[]{}()<>");
+                else if (character.Value is >= 0x00A1 and <= 0x00FF && character.Value != 0x00AD)
+                {
+                    for (int value = 0x00A1; value <= 0x00FF; value++)
+                        if (value != 0x00AD) Add(new Rune(value));
+                }
+                else Add(character);
+            }
+
+            options = new PasswordGeneratorOptions
+            {
+                Length = previousLength,
+                IncludeUpperCase = false,
+                IncludeLowerCase = false,
+                IncludeDigits = false,
+                IncludeSpecial = false,
+                IncludeBrackets = false,
+                ExcludeLookAlike = false,
+                RequireEachClass = false,
+                CustomCharacters = string.Concat(derivedCharacters.Select(character => character.ToString()))
+            };
+            return derivedCharacters.Count > 0;
+
+            void AddRunes(string characters)
+            {
+                foreach (Rune character in characters.EnumerateRunes()) Add(character);
+            }
+
+            void Add(Rune character)
+            {
+                if (addedCharacters.Add(character)) derivedCharacters.Add(character);
+            }
         }
 
         private static Rune[] GenerateExactlyUniform(int length, CharacterGroup[] groups, int requiredMask)

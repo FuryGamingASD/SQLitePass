@@ -235,6 +235,7 @@
   "GenPatternInvalid": "Le motif est invalide, trop long ou contient des caractères exclus.",
   "GenExcludedCharactersNoChoices": "Les classes choisies et les exclusions ne permettent pas de générer un mot de passe valide.",
   "GenProfiles": "Profils du générateur",
+  "GenDeriveFromPrevious": "(Dériver du mot de passe précédent)",
   "GenUseForNewEntries": "Générer automatiquement les mots de passe des nouvelles entrées",
   "GenAutomaticProfileInvalid": "Générez d’abord un mot de passe valide avant d’activer ce profil pour les nouvelles entrées.",
   "GenProfileNameHint": "Nom du profil",

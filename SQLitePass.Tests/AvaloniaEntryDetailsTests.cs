@@ -59,10 +59,9 @@ public sealed partial class AvaloniaVaultTests
                     var generator = await FindDialogAsync<PasswordGeneratorDialog>(editor, editing, timeout.Token);
                     string? generated = generator.FindControl<TextBlock>("Result")!.Text;
                     Assert.NotNull(generated);
-                    Assert.Equal(20, generated.Length);
-                    Assert.Contains(generated, char.IsUpper);
-                    Assert.Contains(generated, char.IsLower);
-                    Assert.Contains(generated, char.IsDigit);
+                    Assert.Equal("(Derive from previous password)", generator.FindControl<ComboBox>("ProfileSelector")!.SelectedItem);
+                    Assert.Equal(14, generated.Length);
+                    Assert.All(generated, character => Assert.True(char.IsLower(character) || character == '-'));
                     generator.FindControl<Button>("UsePassword")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     await Task.Yield();
                     Assert.Equal(generated, passwordField.Text);

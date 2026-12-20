@@ -9,6 +9,32 @@ namespace SQLitePass.Tests;
 public sealed partial class AvaloniaVaultTests
 {
     [Fact]
+    public async Task GeneratorDialogOffersDerivedPreviousPasswordProfile()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            var owner = new Window();
+            owner.Show();
+            var dialog = new PasswordGeneratorDialog((key, _) => key, null, allowUse: true, previousPassword: "A1");
+            Task<bool> operation = dialog.ShowDialog<bool>(owner);
+
+            Assert.Equal("GenDeriveFromPrevious", dialog.FindControl<ComboBox>("ProfileSelector")!.SelectedItem);
+            Assert.False(dialog.FindControl<CheckBox>("UseForNewEntries")!.IsChecked);
+            string generated = dialog.FindControl<TextBlock>("Result")!.Text!;
+            Assert.Equal(2, generated.Length);
+            Assert.All(generated, character => Assert.True(PasswordGenerator.UpperCaseChars.Contains(character) ||
+                PasswordGenerator.DigitChars.Contains(character)));
+            Assert.False(dialog.FindControl<Button>("DeleteProfile")!.IsEnabled);
+
+            dialog.Close(false);
+            Assert.False(await operation);
+            owner.Close();
+        }, timeout.Token);
+    }
+
+    [Fact]
     public async Task GeneratorDialogSavesLoadsAndDeletesNamedProfiles()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));

@@ -235,6 +235,7 @@
   "GenPatternInvalid": "Pattern non valido, troppo lungo o contenente caratteri esclusi.",
   "GenExcludedCharactersNoChoices": "Le classi selezionate e le esclusioni non permettono di generare una password valida.",
   "GenProfiles": "Profili del generatore",
+  "GenDeriveFromPrevious": "(Deriva dalla password precedente)",
   "GenUseForNewEntries": "Genera automaticamente le password per le nuove voci",
   "GenAutomaticProfileInvalid": "Genera prima una password valida per attivare questo profilo sulle nuove voci.",
   "GenProfileNameHint": "Nome profilo",
