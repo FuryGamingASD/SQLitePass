@@ -38,12 +38,17 @@ public sealed partial class PasswordGeneratorDialog : Window
         Symbols.Content = text("GenSymbols", []);
         Brackets.Content = text("GenBrackets", []);
         ExcludeAmbiguous.Content = text("GenExcludeAmbiguous", []);
+        RequireEachClass.Content = text("GenRequireEachClass", []);
         CustomCharactersLabel.Text = text("GenCustomCharacters", []);
         CustomCharacters.PlaceholderText = text("GenCustomCharactersHint", []);
         ProfileLabel.Text = text("GenProfiles", []);
         ProfileName.PlaceholderText = text("GenProfileNameHint", []);
         SaveProfile.Content = text("GenSaveProfile", []);
         DeleteProfile.Content = text("GenDeleteProfile", []);
+        UsePattern.Content = text("GenUsePattern", []);
+        PatternLabel.Text = text("GenPatternLabel", []);
+        PatternText.PlaceholderText = text("GenPatternHint", []);
+        PermutePattern.Content = text("GenPermutePattern", []);
         Regenerate.Content = text("GenRegenerate", []);
         CopyPassword.Content = text("Copy", []);
         CopyPassword.IsVisible = copy != null;
@@ -55,12 +60,14 @@ public sealed partial class PasswordGeneratorDialog : Window
             _initializing = true;
             Result.Text = "";
             CustomCharacters.Clear();
+            PatternText.Clear();
             ProfileName.Clear();
             ProfileSelector.ItemsSource = null;
             _profiles = [];
         };
         _initializing = false;
         RefreshProfiles();
+        UpdateModeState();
         Generate();
     }
 
@@ -73,10 +80,17 @@ public sealed partial class PasswordGeneratorDialog : Window
 
     private void Options_Changed(object? sender, RoutedEventArgs e)
     {
-        if (!_initializing) Generate();
+        if (_initializing) return;
+        UpdateModeState();
+        Generate();
     }
 
     private void CustomCharacters_Changed(object? sender, TextChangedEventArgs e)
+    {
+        if (!_initializing) Generate();
+    }
+
+    private void PatternText_Changed(object? sender, TextChangedEventArgs e)
     {
         if (!_initializing) Generate();
     }
@@ -98,7 +112,12 @@ public sealed partial class PasswordGeneratorDialog : Window
             Symbols.IsChecked = selected.Options.IncludeSpecial;
             Brackets.IsChecked = selected.Options.IncludeBrackets;
             ExcludeAmbiguous.IsChecked = selected.Options.ExcludeLookAlike;
+            RequireEachClass.IsChecked = selected.Options.RequireEachClass;
             CustomCharacters.Text = selected.Options.CustomCharacters;
+            UsePattern.IsChecked = selected.Options.UsePattern;
+            PatternText.Text = selected.Options.Pattern;
+            PermutePattern.IsChecked = selected.Options.RandomlyPermutePattern;
+            UpdateModeState();
             ProfileStatus.IsVisible = false;
         }
         finally { _initializing = false; }
@@ -158,8 +177,29 @@ public sealed partial class PasswordGeneratorDialog : Window
         IncludeSpecial = Symbols.IsChecked == true,
         IncludeBrackets = Brackets.IsChecked == true,
         ExcludeLookAlike = ExcludeAmbiguous.IsChecked == true,
-        CustomCharacters = CustomCharacters.Text ?? string.Empty
+        RequireEachClass = RequireEachClass.IsChecked == true,
+        CustomCharacters = CustomCharacters.Text ?? string.Empty,
+        UsePattern = UsePattern.IsChecked == true,
+        Pattern = PatternText.Text ?? string.Empty,
+        RandomlyPermutePattern = PermutePattern.IsChecked == true
     };
+
+    private void UpdateModeState()
+    {
+        bool patternMode = UsePattern.IsChecked == true;
+        Length.IsEnabled = !patternMode;
+        LengthLabel.IsEnabled = !patternMode;
+        Upper.IsEnabled = !patternMode;
+        Lower.IsEnabled = !patternMode;
+        Digits.IsEnabled = !patternMode;
+        Symbols.IsEnabled = !patternMode;
+        Brackets.IsEnabled = !patternMode;
+        ExcludeAmbiguous.IsEnabled = true;
+        RequireEachClass.IsEnabled = !patternMode;
+        CustomCharacters.IsEnabled = !patternMode;
+        PatternText.IsEnabled = patternMode;
+        PermutePattern.IsEnabled = patternMode;
+    }
 
     private void RefreshProfiles(string? select = null)
     {
@@ -179,15 +219,17 @@ public sealed partial class PasswordGeneratorDialog : Window
     {
         string password = "";
         bool validCustomCharacters = PasswordGenerator.IsValidCustomCharacterSet(CustomCharacters.Text);
+        bool invalidPattern = UsePattern.IsChecked == true;
         try
         {
-            if (validCustomCharacters) password = PasswordGenerator.Generate(CurrentOptions());
+            if (invalidPattern || validCustomCharacters) password = PasswordGenerator.Generate(CurrentOptions());
         }
         catch (ArgumentException) { }
         Result.Text = password;
         bool generated = password.Length > 0;
         double score = PasswordGenerator.CalculateEntropy(password);
-        Quality.Text = generated ? _text("QualityScore", [score]) : _text(validCustomCharacters ? "GeneratorChooseClass" : "GenCustomCharactersInvalid", []);
+        Quality.Text = generated ? _text("QualityScore", [score]) :
+            _text(invalidPattern ? "GenPatternInvalid" : validCustomCharacters ? "GeneratorChooseClass" : "GenCustomCharactersInvalid", []);
         QualityBar.Value = score;
         ClipboardStatus.IsVisible = false;
         CopyPassword.IsEnabled = generated && !_copying;

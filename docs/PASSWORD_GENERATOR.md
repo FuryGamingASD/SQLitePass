@@ -1,10 +1,10 @@
 # Generatore di password
 
-Il generatore crea password con `RandomNumberGenerator` e verifica che la lunghezza consenta di includere ogni classe selezionata. Le opzioni disponibili comprendono maiuscole, minuscole, cifre, simboli, parentesi, esclusione dei caratteri ambigui e un insieme personalizzato.
+Il generatore usa `RandomNumberGenerator` e offre due modalità. La modalità a classi campiona dall'unione deduplicata dei caratteri selezionati. Un'opzione consente di richiedere almeno un carattere da ogni classe selezionata. È attiva per impostazione iniziale per mantenere il comportamento delle versioni precedenti, mentre KeePass usa il set deduplicato come pool e può esprimere regole obbligatorie tramite i pattern. Le opzioni includono maiuscole, minuscole, cifre, simboli, parentesi, esclusione dei caratteri ambigui e caratteri personalizzati.
 
 ## Profili
 
-Il dialogo consente di salvare, caricare e rimuovere profili nominati. Un profilo conserva la lunghezza, le classi abilitate, l'opzione per escludere caratteri ambigui e l'insieme personalizzato. I nomi sono univoci senza distinzione tra maiuscole e minuscole.
+Il dialogo consente di salvare, caricare e rimuovere profili nominati. Un profilo conserva la lunghezza, le classi abilitate, l'esclusione dei caratteri ambigui, il requisito di ogni classe, l'insieme personalizzato, la modalità pattern e la permutazione. I nomi sono univoci senza distinzione tra maiuscole e minuscole.
 
 I profili sono preferenze dell'applicazione nel file locale `appsettings.json`. Non contengono password generate, segreti del vault o dati delle voci. Il limite è di 50 profili, con lunghezze da 6 a 64, nomi fino a 64 caratteri e insiemi personalizzati fino a 256 unità UTF-16. Le impostazioni precedenti, prive della proprietà dei profili, continuano a essere lette senza migrazione del vault.
 
@@ -18,8 +18,20 @@ Per le lunghezze selezionabili nell'interfaccia, da 6 a 64, il generatore conta 
 
 I test verificano conteggi combinatori di insiemi sovrapposti, presenza di ogni classe, Unicode supplementare e lunghezza massima. Questi controlli verificano la logica della distribuzione, mentre la qualità del generatore crittografico resta affidata alle primitive .NET e al sistema operativo.
 
+## Pattern KeePass
+
+La modalità pattern supporta i placeholder documentati da KeePass 2.x `a`, `A`, `U`, `d`, `h`, `H`, `l`, `L`, `u`, `v`, `V`, `Z`, `c`, `C`, `z`, `p`, `b`, `s`, `S` e `x`. Supporta caratteri letterali con `\`, ripetizione del placeholder precedente con `{n}` e set personalizzati `[...]`. Nei set personalizzati `^` rimuove l'elemento che segue dal set accumulato. I duplicati nel set vengono rimossi. La permutazione casuale finale è facoltativa e permette di usare i pattern per requisiti di composizione senza mantenere l'ordine dei blocchi.
+
+Esempi
+
+- `d{4}` produce quattro cifre.
+- `\H\e\x\:\ H{4}` produce `Hex: ` seguito da quattro cifre esadecimali maiuscole.
+- `[d\m\@^\3]{5}` produce cinque caratteri scelti tra le cifre, `m` e `@`, escludendo `3`.
+
+La lunghezza del risultato pattern è determinata dai placeholder e dalle ripetizioni, con un limite di 1024 caratteri Unicode. Il valore della lunghezza e gli insiemi della modalità a classi restano salvati nel profilo e sono ignorati durante la generazione del pattern. I caratteri Unicode supplementari sono gestiti come valori scalari, con una rappresentazione più ampia di quella indicata nella guida KeePass.
+
 ## Limiti rispetto a KeePass
 
-La documentazione KeePass descrive anche profili, pattern con regole e passphrase nel [generatore KeePass](https://keepass.info/help/base/pwgenerator.html). SQLitePass implementa profili, insiemi personalizzati e campionamento uniforme condizionato alle classi selezionate. Pattern avanzati, regole configurabili indipendenti dai gruppi di caratteri e passphrase restano da realizzare.
+La documentazione KeePass descrive profili, pattern e passphrase nel [generatore KeePass](https://keepass.info/help/base/pwgenerator.html). SQLitePass implementa profili, set deduplicati, campionamento uniforme, i placeholder e gli operatori pattern sopra elencati. Restano da implementare passphrase, generazione automatica per nuove voci, il profilo derivato dalla password precedente e alcune opzioni avanzate come l'unicità dei caratteri e un elenco di caratteri vietati.
 
 La barra di qualità è un indicatore euristico e non una misura dell'entropia effettiva di una password scelta dall'utente.

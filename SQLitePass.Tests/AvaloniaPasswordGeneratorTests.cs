@@ -30,12 +30,20 @@ public sealed partial class AvaloniaVaultTests
             dialog.FindControl<TextBox>("ProfileName")!.Text = "Work";
             dialog.FindControl<NumericUpDown>("Length")!.Value = 32;
             dialog.FindControl<TextBox>("CustomCharacters")!.Text = "@é";
+            dialog.FindControl<CheckBox>("RequireEachClass")!.IsChecked = false;
+            dialog.FindControl<CheckBox>("UsePattern")!.IsChecked = true;
+            dialog.FindControl<TextBox>("PatternText")!.Text = "d{4}";
+            dialog.FindControl<CheckBox>("PermutePattern")!.IsChecked = true;
             dialog.FindControl<Button>("SaveProfile")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             var saved = Assert.Single(profiles);
             Assert.Equal("Work", saved.Name);
             Assert.Equal(32, saved.Options.Length);
             Assert.Equal("@é", saved.Options.CustomCharacters);
+            Assert.False(saved.Options.RequireEachClass);
+            Assert.True(saved.Options.UsePattern);
+            Assert.Equal("d{4}", saved.Options.Pattern);
+            Assert.True(saved.Options.RandomlyPermutePattern);
 
             dialog.FindControl<TextBox>("CustomCharacters")!.Text = "#";
             var selector = dialog.FindControl<ComboBox>("ProfileSelector")!;
@@ -43,6 +51,10 @@ public sealed partial class AvaloniaVaultTests
             selector.SelectedItem = "Work";
             Assert.Equal(32m, dialog.FindControl<NumericUpDown>("Length")!.Value);
             Assert.Equal("@é", dialog.FindControl<TextBox>("CustomCharacters")!.Text);
+            Assert.False(dialog.FindControl<CheckBox>("RequireEachClass")!.IsChecked);
+            Assert.True(dialog.FindControl<CheckBox>("UsePattern")!.IsChecked);
+            Assert.Equal("d{4}", dialog.FindControl<TextBox>("PatternText")!.Text);
+            Assert.True(dialog.FindControl<CheckBox>("PermutePattern")!.IsChecked);
 
             dialog.FindControl<Button>("DeleteProfile")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Empty(profiles);
