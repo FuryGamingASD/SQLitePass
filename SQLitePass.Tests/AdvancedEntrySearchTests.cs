@@ -1,0 +1,72 @@
+using SQLitePass.Core.Models;
+using SQLitePass.Core.Services;
+using SQLitePass.Core.Database;
+
+namespace SQLitePass.Tests;
+
+public partial class VaultSecurityTests
+{
+    [Fact]
+    public async Task AdvancedSearchCombinesTermsExclusionsFieldsAndScope()
+    {
+        using var vault = await TestVault.Create();
+        var folder = new PwGroup { Name = "Other", ParentId = vault.Root.Id };
+        await vault.Storage.SaveGroupAsync(folder, vault.Crypto);
+        var a = new PwEntry { GroupId = vault.Root.Id, Title = "Web Server", Notes = "production" };
+        var b = new PwEntry { GroupId = folder.Id, Title = "Web Server", Notes = "production" };
+        var c = new PwEntry { GroupId = vault.Root.Id, Title = "Web Server", Notes = "production test" };
+        await vault.Storage.SaveEntriesBatchAsync([a, b, c], vault.Crypto);
+        var options = new EntrySearchOptions(EntrySearchFields.Title | EntrySearchFields.Notes);
+        var query = new EntryPageQuery(SearchText: "\"Web Server\" production -test", PageSize: 1, AdvancedSearch: options);
+        var first = await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, query);
+        Assert.Equal(2, first.MatchedCount); Assert.NotNull(first.NextCursor);
+        var next = await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, query, first.NextCursor);
+        Assert.Equal(new[] { a.Id, b.Id }.Order(), first.Entries.Concat(next.Entries).Select(e => e.Id).Order());
+        var scoped = await vault.Storage.LoadEntryGridPageAsync(vault.Crypto,
+            query with { GroupId = vault.Root.Id, AdvancedSearch = options with { Scope = EntrySearchScope.CurrentGroup } });
+        Assert.Equal(a.Id, Assert.Single(scoped.Entries).Id);
+        await Assert.ThrowsAsync<VaultPageChangedException>(() => vault.Storage.LoadEntryGridPageAsync(vault.Crypto,
+            query with { AdvancedSearch = options with { MatchCase = true } }, first.NextCursor));
+    }
+
+    [Fact]
+    public async Task AdvancedSearchRequiresExplicitSecretFieldsAndNeverReturnsSearchOnlyValues()
+    {
+        using var vault = await TestVault.Create();
+        var entry = new PwEntry { GroupId = vault.Root.Id, Title = "A", Password = "secret password" };
+        entry.CustomFields.Add(new PwCustomField { Key = "public", Value = "public value" });
+        entry.CustomFields.Add(new PwCustomField { Key = "private", Value = "protected value", IsProtected = true });
+        await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
+        var query = new EntryPageQuery(SearchText: "secret", AdvancedSearch: new());
+        Assert.Empty((await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, query)).Entries);
+        var password = await vault.Storage.LoadEntryGridPageAsync(vault.Crypto,
+            query with { AdvancedSearch = new(EntrySearchFields.Password) });
+        var result = Assert.Single(password.Entries);
+        Assert.Empty(result.Password); Assert.True(result.HasPassword); Assert.Empty(result.CustomFields);
+        var custom = query with { SearchText = "value", AdvancedSearch = new(EntrySearchFields.CustomValues) };
+        Assert.Single((await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, custom)).Entries);
+        custom = custom with { SearchText = "protected value" };
+        Assert.Empty((await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, custom)).Entries);
+        var protectedPage = await vault.Storage.LoadEntryGridPageAsync(vault.Crypto,
+            custom with { AdvancedSearch = new(EntrySearchFields.ProtectedCustomValues) });
+        Assert.Empty(Assert.Single(protectedPage.Entries).CustomFields);
+        Assert.Empty(Assert.Single((await vault.Storage.LoadEntryPageAsync(vault.Crypto,
+            custom with { AdvancedSearch = new(EntrySearchFields.ProtectedCustomValues) })).Entries).CustomFields);
+    }
+
+    [Fact]
+    public async Task AdvancedRegexAndInvalidInputDoNotDamageTheVault()
+    {
+        using var vault = await TestVault.Create();
+        await vault.Add("Alpha42");
+        var options = new EntrySearchOptions(EntrySearchFields.Title, EntrySearchMode.RegularExpression);
+        var query = new EntryPageQuery(SearchText: "^alpha[0-9]+$", AdvancedSearch: options);
+        Assert.Single((await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, query)).Entries);
+        await Assert.ThrowsAsync<ArgumentException>(() => vault.Storage.LoadEntryGridPageAsync(vault.Crypto, query with { SearchText = "[" }));
+        await Assert.ThrowsAsync<ArgumentException>(() => vault.Storage.LoadEntryGridPageAsync(vault.Crypto, query with { SearchText = "(?=a)" }));
+        Assert.Throws<ArgumentException>(() => EntrySearchValidation.Validate("\"unclosed", new()));
+        Assert.Throws<ArgumentException>(() => EntrySearchValidation.Validate("x", new(EntrySearchFields.None)));
+        Assert.False(vault.Storage.IsReadOnly);
+        Assert.Single((await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, query)).Entries);
+    }
+}

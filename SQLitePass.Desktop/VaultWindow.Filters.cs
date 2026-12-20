@@ -42,6 +42,7 @@ public sealed partial class VaultWindow
         ToolTip.SetTip(TagFilter, Text("TagFilterHint"));
         SortDescending.Content = Text("SortEntriesDescending");
         ResetFilters.Content = Text("ResetEntryFilters");
+        AdvancedSearch.Content = Text("AdvancedSearchTitle");
         ResetBrowseOptions();
         SearchBox.TextChanged += QueueLiveSearch;
         TagFilter.TextChanged += QueueLiveSearch;
@@ -88,13 +89,31 @@ public sealed partial class VaultWindow
 
     private EntryPageQuery ReadBrowseOptions(EntryPageQuery query) => query with
     {
-        SearchText = SearchBox.Text?.Trim() ?? "",
+        SearchText = query.AdvancedSearch != null ? query.SearchText : SearchBox.Text?.Trim() ?? "",
         Tag = TagFilter.Text?.Trim() ?? "",
         Expiry = (ExpiryFilter.SelectedItem as BrowseOption<EntryExpiryFilter>)?.Value ?? EntryExpiryFilter.All,
         ExpiryReferenceDate = DateOnly.FromDateTime(DateTime.Today),
         SortBy = (SortField.SelectedItem as BrowseOption<EntrySortField>)?.Value ?? EntrySortField.Title,
         Descending = SortDescending.IsChecked == true
     };
+
+    private async void AdvancedSearch_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_session == null || _operation != null || _systemLocked || _closing) return;
+        var dialog = new AdvancedSearchDialog(_query.AdvancedSearch != null ? _query.SearchText : SearchBox.Text ?? "",
+            _query.AdvancedSearch ?? new(), key => Text(key));
+        if (!await ShowOwnedAsync(dialog) || dialog.Result is not { } result || _session == null) return;
+        _changingBrowseControls = true;
+        try
+        {
+            _query = _query with { SearchText = result.Text, AdvancedSearch = result.Options,
+                GroupId = result.Options.Scope == EntrySearchScope.CurrentGroup ? _query.GroupId ?? RootFolderId : _query.GroupId };
+            SearchBox.Text = Text("AdvancedSearchActive"); SearchBox.IsReadOnly = true;
+            ToolTip.SetTip(SearchBox, Text("AdvancedSearchActive"));
+        }
+        finally { _changingBrowseControls = false; }
+        await SearchAsync();
+    }
 
     private async Task RefreshEntryQueryAsync(VaultSession session, EntryPageQuery query, CancellationToken token)
     {
@@ -134,6 +153,9 @@ public sealed partial class VaultWindow
         try
         {
             SearchBox.Clear();
+            SearchBox.IsReadOnly = false;
+            ToolTip.SetTip(SearchBox, null);
+            _query = _query with { SearchText = "", AdvancedSearch = null };
             TagFilter.Clear();
             ExpiryFilter.SelectedIndex = 0;
         }

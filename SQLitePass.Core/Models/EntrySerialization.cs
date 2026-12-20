@@ -24,6 +24,10 @@ public static class EntrySerialization
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.History));
     internal static readonly JsonSerializerOptions GridOptions = GridProjection(sortByPassword: false);
     internal static readonly JsonSerializerOptions PasswordSortedGridOptions = GridProjection(sortByPassword: true);
+    internal static readonly JsonSerializerOptions SearchGridOptions = GridProjection(sortByPassword: true, includeCustomFields: true);
+    internal static readonly JsonSerializerOptions CustomSearchGridOptions = GridProjection(sortByPassword: false, includeCustomFields: true);
+    internal static readonly JsonSerializerOptions SearchOverviewOptions = WithProperties(
+        name => name is not (nameof(PwEntry.Attachments) or nameof(PwEntry.History)));
     internal static readonly JsonSerializerOptions UserNameOptions = Only(
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.UserName));
     internal static readonly JsonSerializerOptions PasswordOptions = Only(
@@ -57,7 +61,8 @@ public static class EntrySerialization
         return new(Options) { TypeInfoResolver = resolver };
     }
 
-    private static JsonSerializerOptions GridProjection(bool sortByPassword) => WithProperties(IsOverviewProperty, info =>
+    private static JsonSerializerOptions GridProjection(bool sortByPassword, bool includeCustomFields = false) => WithProperties(
+        name => IsOverviewProperty(name) || includeCustomFields && name == nameof(PwEntry.CustomFields), info =>
         {
             if (!sortByPassword)
                 ReplaceWithLength(info, nameof(PwEntry.Password), (entry, length) => entry.GridPasswordLength = length);

@@ -368,7 +368,8 @@ public sealed partial class VaultWindow : Window
 
     private async Task LoadPageAsync(VaultSession session, EntryPageQuery query, EntryPageCursor? cursor, CancellationToken token)
     {
-        var storageQuery = query.GroupId.HasValue && query.GroupId == RootFolderId ? query with { GroupId = null } : query;
+        var storageQuery = query.GroupId.HasValue && query.GroupId == RootFolderId &&
+            query.AdvancedSearch?.Scope != EntrySearchScope.CurrentGroup ? query with { GroupId = null } : query;
         var page = await session.Storage.LoadEntryGridPageAsync(session.Crypto, storageQuery, cursor, token);
         try
         {
