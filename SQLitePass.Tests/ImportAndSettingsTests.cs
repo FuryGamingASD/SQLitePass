@@ -504,13 +504,21 @@ public class ImportAndSettingsTests
         Assert.True(PasswordGenerator.TryDeriveOptionsFromPreviousPassword(previousPassword, out PasswordGeneratorOptions options));
 
         Assert.Equal(11, options.Length);
-        Assert.False(options.IncludeUpperCase);
-        Assert.False(options.IncludeLowerCase);
-        Assert.False(options.IncludeDigits);
+        Assert.True(options.IncludeUpperCase);
+        Assert.True(options.IncludeLowerCase);
+        Assert.True(options.IncludeDigits);
         Assert.False(options.IncludeSpecial);
-        Assert.False(options.IncludeBrackets);
+        Assert.True(options.IncludeKeePassSpecial);
+        Assert.True(options.IncludeBrackets);
+        Assert.True(options.IncludeMinus);
+        Assert.True(options.IncludeUnderline);
+        Assert.True(options.IncludeSpace);
+        Assert.True(options.IncludeLatin1Supplement);
         Assert.False(options.RequireEachClass);
-        HashSet<Rune> derived = options.CustomCharacters.EnumerateRunes().ToHashSet();
+        Assert.Equal("🙂", options.CustomCharacters);
+        HashSet<Rune> derived = (PasswordGenerator.UpperCaseChars + PasswordGenerator.LowerCaseChars +
+            PasswordGenerator.DigitChars + PasswordGenerator.KeePassSpecialChars + PasswordGenerator.BracketChars +
+            "-_ " + PasswordGenerator.Latin1SupplementChars + options.CustomCharacters).EnumerateRunes().ToHashSet();
         Assert.Contains(new Rune('A'), derived);
         Assert.Contains(new Rune('Z'), derived);
         Assert.Contains(new Rune('a'), derived);
@@ -536,6 +544,54 @@ public class ImportAndSettingsTests
     }
 
     [Fact]
+    public void GeneratorSupportsKeePassSpecialAndAdditionalCharacterRanges()
+    {
+        Assert.Equal("!@#$%^&*_-+=~|:;,.?", PasswordGenerator.SpecialChars);
+        Assert.Equal("!\"#$%&'*+,./:;=?@\\^`|~", PasswordGenerator.KeePassSpecialChars);
+        Assert.Equal(94, PasswordGenerator.Latin1SupplementChars.EnumerateRunes().Count());
+        Assert.DoesNotContain('\u00A0', PasswordGenerator.Latin1SupplementChars);
+        Assert.DoesNotContain('\u00AD', PasswordGenerator.Latin1SupplementChars);
+
+        Assert.Equal("-", PasswordGenerator.Generate(new PasswordGeneratorOptions
+        {
+            Length = 1,
+            IncludeUpperCase = false, IncludeLowerCase = false, IncludeDigits = false,
+            IncludeSpecial = false, IncludeMinus = true
+        }));
+        Assert.Equal("_", PasswordGenerator.Generate(new PasswordGeneratorOptions
+        {
+            Length = 1,
+            IncludeUpperCase = false, IncludeLowerCase = false, IncludeDigits = false,
+            IncludeSpecial = false, IncludeUnderline = true
+        }));
+        Assert.Equal(" ", PasswordGenerator.Generate(new PasswordGeneratorOptions
+        {
+            Length = 1,
+            IncludeUpperCase = false, IncludeLowerCase = false, IncludeDigits = false,
+            IncludeSpecial = false, IncludeSpace = true
+        }));
+        string latin1 = PasswordGenerator.Generate(new PasswordGeneratorOptions
+        {
+            IncludeUpperCase = false, IncludeLowerCase = false, IncludeDigits = false,
+            IncludeSpecial = false, IncludeLatin1Supplement = true
+        });
+        Assert.All(latin1, character => Assert.Contains(character, PasswordGenerator.Latin1SupplementChars));
+
+        string special = PasswordGenerator.Generate(new PasswordGeneratorOptions
+        {
+            Length = 128,
+            IncludeUpperCase = false,
+            IncludeLowerCase = false,
+            IncludeDigits = false,
+            IncludeSpecial = false,
+            IncludeKeePassSpecial = true,
+            RequireEachClass = false,
+            ExcludeLookAlike = false
+        });
+        Assert.All(special, character => Assert.Contains(character, PasswordGenerator.KeePassSpecialChars));
+    }
+
+    [Fact]
     public void GeneratorDerivesAndGeneratesShortPreviousPasswords()
     {
         Assert.False(PasswordGenerator.TryDeriveOptionsFromPreviousPassword(string.Empty, out _));
@@ -554,8 +610,14 @@ public class ImportAndSettingsTests
             "{\"Revision\":0,\"PasswordGeneratorProfiles\":[{\"Name\":\"Legacy\",\"Options\":{\"Length\":20,\"IncludeUpperCase\":true}}]}");
 
         var profile = Assert.Single(fixture.Store.Load().PasswordGeneratorProfiles);
+        Assert.True(profile.Options.IncludeSpecial);
+        Assert.False(profile.Options.IncludeKeePassSpecial);
         Assert.True(profile.Options.RequireEachClass);
         Assert.False(profile.Options.UsePattern);
+        Assert.False(profile.Options.IncludeMinus);
+        Assert.False(profile.Options.IncludeUnderline);
+        Assert.False(profile.Options.IncludeSpace);
+        Assert.False(profile.Options.IncludeLatin1Supplement);
         Assert.Empty(profile.Options.Pattern);
         Assert.False(profile.UseForNewEntries);
         Assert.Empty(profile.Options.ExcludedCharacters);

@@ -14,7 +14,12 @@ namespace SQLitePass.Core.Services
         public bool IncludeLowerCase { get; set; } = true;
         public bool IncludeDigits { get; set; } = true;
         public bool IncludeSpecial { get; set; } = true;
+        public bool IncludeKeePassSpecial { get; set; }
         public bool IncludeBrackets { get; set; } = false;
+        public bool IncludeMinus { get; set; }
+        public bool IncludeUnderline { get; set; }
+        public bool IncludeSpace { get; set; }
+        public bool IncludeLatin1Supplement { get; set; }
         public bool ExcludeLookAlike { get; set; } = true;
         public bool RequireEachClass { get; set; } = true;
         public bool EachCharacterAtMostOnce { get; set; }
@@ -31,7 +36,12 @@ namespace SQLitePass.Core.Services
             IncludeLowerCase = IncludeLowerCase,
             IncludeDigits = IncludeDigits,
             IncludeSpecial = IncludeSpecial,
+            IncludeKeePassSpecial = IncludeKeePassSpecial,
             IncludeBrackets = IncludeBrackets,
+            IncludeMinus = IncludeMinus,
+            IncludeUnderline = IncludeUnderline,
+            IncludeSpace = IncludeSpace,
+            IncludeLatin1Supplement = IncludeLatin1Supplement,
             ExcludeLookAlike = ExcludeLookAlike,
             RequireEachClass = RequireEachClass,
             EachCharacterAtMostOnce = EachCharacterAtMostOnce,
@@ -87,9 +97,11 @@ namespace SQLitePass.Core.Services
         public const string LowerCaseChars = "abcdefghijklmnopqrstuvwxyz";
         public const string DigitChars = "0123456789";
         public const string SpecialChars = "!@#$%^&*_-+=~|:;,.?";
+        public const string KeePassSpecialChars = "!\"#$%&'*+,./:;=?@\\^`|~";
         public const string BracketChars = "()[]{}<>";
         public const string LookAlikeChars = "Il1O0|";
-        private const string KeePassDerivedSpecialChars = "!\"#$%&'*+,./:;=?@\\^`|~";
+        public static readonly string Latin1SupplementChars = string.Concat(Enumerable.Range(0x00A1, 0x00FF - 0x00A1 + 1)
+            .Where(value => value != 0x00AD).Select(value => new Rune(value).ToString()));
         private static readonly string[] CommonPasswordFragments =
             ["password", "qwerty", "123456", "abcdef", "letmein", "admin", "welcome", "ciao", "iloveyou"];
 
@@ -111,7 +123,12 @@ namespace SQLitePass.Core.Services
             if (options.IncludeLowerCase) charSets.Add(ToUniqueRunes(FilterLookAlike(LowerCaseChars, options.ExcludeLookAlike)));
             if (options.IncludeDigits) charSets.Add(ToUniqueRunes(FilterLookAlike(DigitChars, options.ExcludeLookAlike)));
             if (options.IncludeSpecial) charSets.Add(ToUniqueRunes(FilterLookAlike(SpecialChars, options.ExcludeLookAlike)));
+            if (options.IncludeKeePassSpecial) charSets.Add(ToUniqueRunes(FilterLookAlike(KeePassSpecialChars, options.ExcludeLookAlike)));
             if (options.IncludeBrackets) charSets.Add(ToUniqueRunes(FilterLookAlike(BracketChars, options.ExcludeLookAlike)));
+            if (options.IncludeMinus) charSets.Add([new Rune('-')]);
+            if (options.IncludeUnderline) charSets.Add([new Rune('_')]);
+            if (options.IncludeSpace) charSets.Add([new Rune(' ')]);
+            if (options.IncludeLatin1Supplement) charSets.Add(ToUniqueRunes(Latin1SupplementChars));
 
             if (!string.IsNullOrEmpty(options.CustomCharacters))
             {
@@ -162,50 +179,49 @@ namespace SQLitePass.Core.Services
             foreach (Rune _ in previousPassword.EnumerateRunes()) previousLength++;
             if (previousLength is < 1 or > 1024) return false;
 
+            options = new PasswordGeneratorOptions
+            {
+                IncludeUpperCase = false,
+                IncludeLowerCase = false,
+                IncludeDigits = false,
+                IncludeSpecial = false,
+                IncludeKeePassSpecial = false,
+                IncludeBrackets = false,
+                IncludeMinus = false,
+                IncludeUnderline = false,
+                IncludeSpace = false,
+                IncludeLatin1Supplement = false
+            };
             var derivedCharacters = new List<Rune>();
             var addedCharacters = new HashSet<Rune>();
             HashSet<Rune> upperCase = UpperCaseChars.EnumerateRunes().ToHashSet();
             HashSet<Rune> lowerCase = LowerCaseChars.EnumerateRunes().ToHashSet();
             HashSet<Rune> digits = DigitChars.EnumerateRunes().ToHashSet();
-            HashSet<Rune> special = KeePassDerivedSpecialChars.EnumerateRunes().ToHashSet();
+            HashSet<Rune> special = KeePassSpecialChars.EnumerateRunes().ToHashSet();
             HashSet<Rune> brackets = "[]{}()<>".EnumerateRunes().ToHashSet();
 
             foreach (Rune character in previousPassword.EnumerateRunes())
             {
-                if (upperCase.Contains(character)) AddRunes(UpperCaseChars);
-                else if (lowerCase.Contains(character)) AddRunes(LowerCaseChars);
-                else if (digits.Contains(character)) AddRunes(DigitChars);
-                else if (special.Contains(character)) AddRunes(KeePassDerivedSpecialChars);
-                else if (character.Value == ' ') AddRunes(" ");
-                else if (character.Value == '-') AddRunes("-");
-                else if (character.Value == '_') AddRunes("_");
-                else if (brackets.Contains(character)) AddRunes("[]{}()<>");
+                if (upperCase.Contains(character)) options.IncludeUpperCase = true;
+                else if (lowerCase.Contains(character)) options.IncludeLowerCase = true;
+                else if (digits.Contains(character)) options.IncludeDigits = true;
+                else if (special.Contains(character)) options.IncludeKeePassSpecial = true;
+                else if (character.Value == ' ') options.IncludeSpace = true;
+                else if (character.Value == '-') options.IncludeMinus = true;
+                else if (character.Value == '_') options.IncludeUnderline = true;
+                else if (brackets.Contains(character)) options.IncludeBrackets = true;
                 else if (character.Value is >= 0x00A1 and <= 0x00FF && character.Value != 0x00AD)
-                {
-                    for (int value = 0x00A1; value <= 0x00FF; value++)
-                        if (value != 0x00AD) Add(new Rune(value));
-                }
+                    options.IncludeLatin1Supplement = true;
                 else Add(character);
             }
 
-            options = new PasswordGeneratorOptions
-            {
-                Length = previousLength,
-                IncludeUpperCase = false,
-                IncludeLowerCase = false,
-                IncludeDigits = false,
-                IncludeSpecial = false,
-                IncludeBrackets = false,
-                ExcludeLookAlike = false,
-                RequireEachClass = false,
-                CustomCharacters = string.Concat(derivedCharacters.Select(character => character.ToString()))
-            };
-            return derivedCharacters.Count > 0;
-
-            void AddRunes(string characters)
-            {
-                foreach (Rune character in characters.EnumerateRunes()) Add(character);
-            }
+            options.Length = previousLength;
+            options.ExcludeLookAlike = false;
+            options.RequireEachClass = false;
+            options.CustomCharacters = string.Concat(derivedCharacters.Select(character => character.ToString()));
+            return derivedCharacters.Count > 0 || options.IncludeUpperCase || options.IncludeLowerCase || options.IncludeDigits ||
+                options.IncludeSpecial || options.IncludeKeePassSpecial || options.IncludeBrackets || options.IncludeMinus ||
+                options.IncludeUnderline || options.IncludeSpace || options.IncludeLatin1Supplement;
 
             void Add(Rune character)
             {
