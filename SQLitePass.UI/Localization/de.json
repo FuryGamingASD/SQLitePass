@@ -214,6 +214,8 @@
   "GenDigits": "Ziffern (0-9)",
   "GenSymbols": "Sonderzeichen (!@#$%^&*)",
   "GenExcludeAmbiguous": "Mehrdeutige Zeichen ausschließen (0, O, 1, l, I)",
+  "GenEachCharacterAtMostOnce": "Jedes Zeichen höchstens einmal verwenden",
+  "GenEachCharacterAtMostOnceInvalid": "Mit diesen Einstellungen kann kein Passwort mit eindeutigen Zeichen erzeugt werden.",
   "GenRequireEachClass": "Mindestens ein Zeichen aus jeder gewählten Klasse einfügen",
   "GenResult": "Generiertes Passwort:",
   "GenRegenerate": "Neu generieren",

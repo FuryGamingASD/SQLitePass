@@ -65,6 +65,15 @@ public sealed partial class AvaloniaVaultTests
             dialog.FindControl<Button>("DeleteProfile")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Empty(profiles);
             Assert.False(dialog.FindControl<CheckBox>("UseForNewEntries")!.IsChecked);
+
+            dialog.FindControl<CheckBox>("UsePattern")!.IsChecked = false;
+            dialog.FindControl<CheckBox>("EachCharacterAtMostOnce")!.IsChecked = true;
+            dialog.FindControl<TextBox>("ProfileName")!.Text = "Unique";
+            dialog.FindControl<Button>("SaveProfile")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.True(Assert.Single(profiles).Options.EachCharacterAtMostOnce);
+            dialog.FindControl<CheckBox>("UsePattern")!.IsChecked = true;
+            Assert.True(dialog.FindControl<CheckBox>("EachCharacterAtMostOnce")!.IsEnabled);
+            Assert.True(dialog.FindControl<CheckBox>("EachCharacterAtMostOnce")!.IsChecked);
             dialog.Close(false);
             Assert.False(await operation);
             owner.Close();

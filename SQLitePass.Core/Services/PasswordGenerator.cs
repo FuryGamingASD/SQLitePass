@@ -17,6 +17,7 @@ namespace SQLitePass.Core.Services
         public bool IncludeBrackets { get; set; } = false;
         public bool ExcludeLookAlike { get; set; } = true;
         public bool RequireEachClass { get; set; } = true;
+        public bool EachCharacterAtMostOnce { get; set; }
         public string CustomCharacters { get; set; } = string.Empty;
         public string ExcludedCharacters { get; set; } = string.Empty;
         public bool UsePattern { get; set; }
@@ -33,6 +34,7 @@ namespace SQLitePass.Core.Services
             IncludeBrackets = IncludeBrackets,
             ExcludeLookAlike = ExcludeLookAlike,
             RequireEachClass = RequireEachClass,
+            EachCharacterAtMostOnce = EachCharacterAtMostOnce,
             CustomCharacters = CustomCharacters ?? string.Empty,
             ExcludedCharacters = ExcludedCharacters ?? string.Empty,
             UsePattern = UsePattern,
@@ -97,7 +99,8 @@ namespace SQLitePass.Core.Services
             if (excludedCharacters.Length > 256 || !IsValidCustomCharacterSet(excludedCharacters))
                 throw new ArgumentException("L'insieme dei caratteri da escludere non è valido o supera 256 unità UTF-16.", nameof(options));
             if (options.UsePattern)
-                return PasswordPatternGenerator.Generate(options.Pattern, options.ExcludeLookAlike, options.RandomlyPermutePattern, excludedCharacters);
+                return PasswordPatternGenerator.Generate(options.Pattern, options.ExcludeLookAlike,
+                    options.RandomlyPermutePattern, excludedCharacters, options.EachCharacterAtMostOnce);
             if (options.Length is < 4 or > 1024) throw new ArgumentOutOfRangeException(nameof(options), "La lunghezza deve essere tra 4 e 1024 caratteri.");
             if (!IsValidCustomCharacterSet(options.CustomCharacters)) throw new ArgumentException("L'insieme personalizzato contiene caratteri di controllo o Unicode non valido.", nameof(options));
 
@@ -128,9 +131,13 @@ namespace SQLitePass.Core.Services
             Rune[][] requiredSets = RequiredSets(charSets, pool, options.RequireEachClass);
             CharacterGroup[] groups = BuildCharacterGroups(requiredSets, pool);
             int requiredMask = (1 << requiredSets.Length) - 1;
-            Rune[] resultChars = options.Length <= ExactSamplingMaximumLength
-                ? GenerateExactlyUniform(options.Length, groups, requiredMask)
-                : GenerateByRejection(options.Length, pool, groups, requiredMask);
+            Rune[] resultChars;
+            if (options.EachCharacterAtMostOnce)
+                resultChars = GenerateUniqueUniform(options.Length, groups, requiredMask);
+            else
+                resultChars = options.Length <= ExactSamplingMaximumLength
+                    ? GenerateExactlyUniform(options.Length, groups, requiredMask)
+                    : GenerateByRejection(options.Length, pool, groups, requiredMask);
 
             var result = new StringBuilder();
             foreach (Rune rune in resultChars) result.Append(rune.ToString());
@@ -194,6 +201,69 @@ namespace SQLitePass.Core.Services
             }
         }
 
+        private static Rune[] GenerateUniqueUniform(int length, CharacterGroup[] groups, int requiredMask)
+        {
+            int[] availableCounts = groups.Select(group => group.Characters.Length).ToArray();
+            int poolSize = availableCounts.Sum();
+            if (length > poolSize)
+                throw new ArgumentException("La lunghezza supera il numero di caratteri distinti disponibili.");
+
+            BigInteger[,] permutations = BuildPermutationCounts(poolSize, length);
+            var availableCharacters = groups.Select(group => new List<Rune>(group.Characters)).ToArray();
+            var result = new Rune[length];
+            int coveredMask = 0;
+
+            for (int position = 0; position < length; position++)
+            {
+                int remaining = length - position - 1;
+                int requiredAfterSelection = requiredMask & ~coveredMask;
+                Dictionary<int, int> allowedCounts = BuildAllowedCounts(groups, availableCounts, requiredAfterSelection);
+                var candidateGroups = new List<(int Index, BigInteger Weight)>();
+                BigInteger totalWeight = BigInteger.Zero;
+
+                for (int groupIndex = 0; groupIndex < groups.Length; groupIndex++)
+                {
+                    int groupCount = availableCounts[groupIndex];
+                    if (groupCount == 0) continue;
+
+                    int nextCovered = coveredMask | groups[groupIndex].MembershipMask;
+                    int stillRequired = requiredMask & ~nextCovered;
+                    BigInteger completions = CountUniqueCompletions(
+                        remaining, groups, stillRequired, groupIndex, allowedCounts, permutations);
+                    BigInteger weight = completions * groupCount;
+                    if (weight.IsZero) continue;
+                    candidateGroups.Add((groupIndex, weight));
+                    totalWeight += weight;
+                }
+
+                if (totalWeight.IsZero)
+                    throw new ArgumentException("Non esiste una password univoca che soddisfi le classi selezionate.");
+
+                BigInteger choice = GetRandomBelow(totalWeight);
+                int selectedGroup = -1;
+                foreach ((int groupIndex, BigInteger weight) in candidateGroups)
+                {
+                    if (choice < weight)
+                    {
+                        selectedGroup = groupIndex;
+                        break;
+                    }
+                    choice -= weight;
+                }
+                if (selectedGroup < 0) throw new InvalidOperationException("The password generator could not select a unique character group.");
+
+                List<Rune> characters = availableCharacters[selectedGroup];
+                int selectedCharacter = RandomNumberGenerator.GetInt32(characters.Count);
+                result[position] = characters[selectedCharacter];
+                characters.RemoveAt(selectedCharacter);
+                availableCounts[selectedGroup]--;
+                coveredMask |= groups[selectedGroup].MembershipMask;
+            }
+
+            if (coveredMask != requiredMask) throw new InvalidOperationException("The password generator returned an incomplete character set.");
+            return result;
+        }
+
         private static CharacterGroup[] BuildCharacterGroups(IReadOnlyList<Rune[]> charSets, IReadOnlyList<Rune> pool)
         {
             var grouped = new Dictionary<int, List<Rune>>();
@@ -235,6 +305,57 @@ namespace SQLitePass.Core.Services
             return completions;
         }
 
+        private static BigInteger[,] BuildPermutationCounts(int maximumCharacters, int maximumLength)
+        {
+            var permutations = new BigInteger[maximumCharacters + 1, maximumLength + 1];
+            for (int available = 0; available <= maximumCharacters; available++)
+            {
+                permutations[available, 0] = BigInteger.One;
+                for (int length = 1; length <= Math.Min(available, maximumLength); length++)
+                    permutations[available, length] = permutations[available, length - 1] * (available - length + 1);
+            }
+            return permutations;
+        }
+
+        private static Dictionary<int, int> BuildAllowedCounts(CharacterGroup[] groups, int[] availableCounts, int requiredMask)
+        {
+            var result = new Dictionary<int, int>();
+            foreach (int missingMask in EnumerateSubsets(requiredMask))
+            {
+                int allowed = 0;
+                for (int groupIndex = 0; groupIndex < groups.Length; groupIndex++)
+                    if ((groups[groupIndex].MembershipMask & missingMask) == 0) allowed += availableCounts[groupIndex];
+                result.Add(missingMask, allowed);
+            }
+            return result;
+        }
+
+        private static BigInteger CountUniqueCompletions(int length, CharacterGroup[] groups,
+            int requiredMask, int removedGroupIndex, IReadOnlyDictionary<int, int> allowedCounts, BigInteger[,] permutations)
+        {
+            BigInteger total = BigInteger.Zero;
+            foreach (int missingMask in EnumerateSubsets(requiredMask))
+            {
+                int allowed = allowedCounts[missingMask];
+                if (removedGroupIndex >= 0 && (groups[removedGroupIndex].MembershipMask & missingMask) == 0)
+                    allowed--;
+                if (allowed < length) continue;
+                BigInteger count = permutations[allowed, length];
+                total += (System.Numerics.BitOperations.PopCount((uint)missingMask) & 1) == 0 ? count : -count;
+            }
+            return total;
+        }
+
+        private static int[] EnumerateSubsets(int mask)
+        {
+            var result = new List<int>();
+            for (int subset = mask; ; subset = (subset - 1) & mask)
+            {
+                result.Add(subset);
+                if (subset == 0) return result.ToArray();
+            }
+        }
+
         private static BigInteger GetRandomBelow(BigInteger exclusiveUpperBound)
         {
             if (exclusiveUpperBound <= BigInteger.Zero) throw new ArgumentOutOfRangeException(nameof(exclusiveUpperBound));
@@ -257,7 +378,8 @@ namespace SQLitePass.Core.Services
             finally { CryptographicOperations.ZeroMemory(bytes); }
         }
 
-        internal static BigInteger CountValidStrings(IReadOnlyList<string> charSets, int length, bool requireEachSet = true)
+        internal static BigInteger CountValidStrings(IReadOnlyList<string> charSets, int length, bool requireEachSet = true,
+            bool uniqueCharacters = false)
         {
             ArgumentNullException.ThrowIfNull(charSets);
             if (length is < 0 or > 1024) throw new ArgumentOutOfRangeException(nameof(length));
@@ -267,7 +389,18 @@ namespace SQLitePass.Core.Services
             Rune[][] requiredSets = RequiredSets(sets, pool, requireEachSet);
             int requiredMask = (1 << requiredSets.Length) - 1;
             CharacterGroup[] groups = BuildCharacterGroups(requiredSets, pool);
+            if (uniqueCharacters) return CountUniqueValidStrings(length, groups, requiredMask);
             return BuildCompletionCounts(length, groups, requiredMask)[length, 0];
+        }
+
+        private static BigInteger CountUniqueValidStrings(int length, CharacterGroup[] groups, int requiredMask)
+        {
+            int poolSize = groups.Sum(group => group.Characters.Length);
+            if (length > poolSize) return BigInteger.Zero;
+            int[] availableCounts = groups.Select(group => group.Characters.Length).ToArray();
+            BigInteger[,] permutations = BuildPermutationCounts(poolSize, length);
+            Dictionary<int, int> allowedCounts = BuildAllowedCounts(groups, availableCounts, requiredMask);
+            return CountUniqueCompletions(length, groups, requiredMask, -1, allowedCounts, permutations);
         }
 
         private static Rune[][] RequiredSets(IReadOnlyList<Rune[]> charSets, Rune[] pool, bool requireEachSet) =>

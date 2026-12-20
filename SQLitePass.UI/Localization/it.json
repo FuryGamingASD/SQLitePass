@@ -214,6 +214,8 @@
   "GenDigits": "Numeri (0-9)",
   "GenSymbols": "Simboli speciali (!@#$%^&*)",
   "GenExcludeAmbiguous": "Escludi caratteri ambigui (0, O, 1, l, I)",
+  "GenEachCharacterAtMostOnce": "Usa ogni carattere al massimo una volta",
+  "GenEachCharacterAtMostOnceInvalid": "Queste impostazioni non possono generare una password senza caratteri ripetuti.",
   "GenRequireEachClass": "Includi almeno un carattere da ogni classe selezionata",
   "GenResult": "Password Generata:",
   "GenRegenerate": "Rigenera",
