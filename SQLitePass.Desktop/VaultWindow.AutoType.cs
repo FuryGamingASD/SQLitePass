@@ -3,6 +3,7 @@ using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using SQLitePass.Core.Database;
 using SQLitePass.Core.Services;
 using SQLitePass.Desktop.Services;
 
@@ -106,12 +107,30 @@ public sealed partial class VaultWindow
             await WaitForAutoTypeTargetAsync(input, target, token);
 
             var confirmed = await session.Storage.LoadAutoTypeEntryAsync(entry.Id, entry.Revision, session.Crypto, token);
+            long currentRevision = confirmed.Revision;
             try
             {
-                await AutoTypeService.ExecuteAutoTypeAsync(confirmed, target.Handle, 250, token, input, target.Title, target.ProcessId);
+                if (session.Storage.IsReadOnly && confirmed.AutoTypeSequence.Contains("{HMACOTP}", StringComparison.OrdinalIgnoreCase))
+                {
+                    StatusText.Text = Text("HmacOtpCounterUnavailable");
+                    return;
+                }
+                await AutoTypeService.ExecuteAutoTypeAsync(confirmed, target.Handle, 250, token, input, target.Title,
+                    target.ProcessId, async generationToken =>
+                    {
+                        HmacOtpStoredCode generated = await session.Storage.GenerateHmacOtpAsync(
+                            confirmed.Id, currentRevision, session.Crypto, generationToken);
+                        currentRevision = generated.Revision;
+                        return generated.Value;
+                    });
                 StatusText.Text = "";
             }
-            finally { confirmed.ClearSecrets(); }
+            finally
+            {
+                confirmed.ClearSecrets();
+                if (currentRevision != confirmed.Revision && ReferenceEquals(_session, session))
+                    await RefreshEntryQueryAsync(session, _query, CancellationToken.None);
+            }
         }
         catch (Exception ex) when ((ex is OperationCanceledException && !token.IsCancellationRequested) ||
             ex is Win32Exception or ArgumentException or TimeoutException or AutoTypeLayoutException)

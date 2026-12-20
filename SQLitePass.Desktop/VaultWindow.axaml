@@ -261,6 +261,8 @@
                             <MenuItem x:Name="CopyPassword" Click="CopyPassword_Click" />
                             <MenuItem x:Name="ShowTimeOtp" Click="ShowTimeOtp_Click" />
                             <MenuItem x:Name="CopyTimeOtp" Click="CopyTimeOtp_Click" />
+                            <MenuItem x:Name="ShowHmacOtp" Click="ShowHmacOtp_Click" />
+                            <MenuItem x:Name="CopyHmacOtp" Click="CopyHmacOtp_Click" />
                             <MenuItem x:Name="OpenUrlCommand" Click="OpenUrl_Click" />
                             <MenuItem x:Name="AutoTypeEntry" Click="AutoTypeEntry_Click" />
                             <Separator />

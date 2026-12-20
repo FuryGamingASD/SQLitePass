@@ -1,4 +1,5 @@
 using Avalonia.Interactivity;
+using SQLitePass.Core.Database;
 using SQLitePass.Core.Services;
 using SQLitePass.Desktop.Services;
 
@@ -25,6 +26,8 @@ public sealed partial class VaultWindow
     private async void CopyPassword_Click(object? sender, RoutedEventArgs e) => await CopyEntryFieldAsync(password: true);
     private async void ShowTimeOtp_Click(object? sender, RoutedEventArgs e) => await ShowTimeOtpAsync();
     private async void CopyTimeOtp_Click(object? sender, RoutedEventArgs e) => await CopyTimeOtpAsync();
+    private async void ShowHmacOtp_Click(object? sender, RoutedEventArgs e) => await ShowHmacOtpAsync();
+    private async void CopyHmacOtp_Click(object? sender, RoutedEventArgs e) => await CopyHmacOtpAsync();
 
     private Task ShowTimeOtpAsync() => RunOperationAsync(async token =>
     {
@@ -67,6 +70,54 @@ public sealed partial class VaultWindow
         token.ThrowIfCancellationRequested();
         int seconds = Math.Max(1, (int)Math.Ceiling(timeout.TotalSeconds));
         return copied ? Text("ClipboardCopiedFor", Text("TimeOtpCodeLabel"), seconds) : ClipboardCopyFailureText(clipboard);
+    }
+
+    private Task ShowHmacOtpAsync() => RunOperationAsync(async token =>
+    {
+        if (_session is not { } session || _query.OnlyRecycleBin || Entries.SelectedItem is not EntryRow row) return;
+        if (session.Storage.IsReadOnly) { StatusText.Text = Text("HmacOtpCounterUnavailable"); return; }
+        HmacOtpStoredCode generated;
+        try { generated = await session.Storage.GenerateHmacOtpAsync(row.Id, row.Revision, session.Crypto, token); }
+        catch (InvalidDataException) { StatusText.Text = Text("HmacOtpUnavailable"); return; }
+        string code = generated.Value;
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(_session, session)) return;
+            await RefreshEntryQueryAsync(session, _query, token);
+            if (!ReferenceEquals(_session, session)) return;
+            await ShowOwnedAsync(new HmacOtpDisplayDialog(code, Text, CopyHmacOtpCodeAsync));
+        }
+        finally { code = string.Empty; }
+    });
+
+    private Task CopyHmacOtpAsync() => RunOperationAsync(async token =>
+    {
+        if (_session is not { } session || _clipboard == null || _query.OnlyRecycleBin ||
+            Entries.SelectedItem is not EntryRow row) return;
+        if (session.Storage.IsReadOnly) { StatusText.Text = Text("HmacOtpCounterUnavailable"); return; }
+        HmacOtpStoredCode generated;
+        try { generated = await session.Storage.GenerateHmacOtpAsync(row.Id, row.Revision, session.Crypto, token); }
+        catch (InvalidDataException) { StatusText.Text = Text("HmacOtpUnavailable"); return; }
+        string code = generated.Value;
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(_session, session)) return;
+            await RefreshEntryQueryAsync(session, _query, token);
+            if (!ReferenceEquals(_session, session)) return;
+            ClipboardStatus.Text = await CopyHmacOtpCodeAsync(code, token);
+        }
+        finally { code = string.Empty; }
+    });
+
+    private async Task<string> CopyHmacOtpCodeAsync(string code, CancellationToken token)
+    {
+        if (_clipboard is not { } clipboard) return Text("ClipboardBusy");
+        int seconds = Math.Clamp(_settings.ClipboardClearSeconds, 3, 300);
+        bool copied = await clipboard.CopyAsync(code, TimeSpan.FromSeconds(seconds), token);
+        token.ThrowIfCancellationRequested();
+        return copied ? Text("ClipboardCopiedFor", Text("HmacOtpCodeLabel"), seconds) : ClipboardCopyFailureText(clipboard);
     }
 
     private Task CopyEntryFieldAsync(bool password, EntryRow? target = null) => RunOperationAsync(async token =>

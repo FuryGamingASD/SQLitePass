@@ -191,6 +191,8 @@ When the editor closes, its text controls clear credentials, custom fields and t
 
 The TOTP settings dialog masks the seed by default, clears its secret input and preview when it closes, and transfers accepted KeePass custom fields to the editor draft. Cancelling, invalid configuration and vault lock clear any pending accepted fields. The live TOTP display holds the loaded custom-field projection for the lifetime of the dialog, refreshes the code and countdown, and clears that projection on close. The editor draft retains the configured seed until it is saved or disposed. These controls drop references to managed strings but cannot zero the strings in place.
 
+HOTP generation must increment the counter without losing concurrent edits. Vault Format 2 encrypts each entry as one authenticated record, so the counter transaction decrypts the complete entry, changes the counter and rewrites that record under an expected-revision check. The loaded password, attachments and history are cleared after the transaction. This preserves existing entry data and prevents a stale counter update, although those values are present in managed memory during the operation. HOTP code strings are immutable managed strings and their references are released after display or clipboard handling.
+
 Saving an existing entry rereads its authenticated revision to compare changes, fill unvisited collections and, when needed, append a complete history snapshot. The draft keeps no second serialized original while the editor is open. The save path can temporarily materialize both versions and their details. Closing or locking before Save disposes the draft without a save-time read. Cancellation during save preparation clears any original model already reloaded.
 
 ---

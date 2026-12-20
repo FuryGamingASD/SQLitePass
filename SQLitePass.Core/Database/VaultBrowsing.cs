@@ -9,6 +9,8 @@ using SQLitePass.Core.Services;
 
 namespace SQLitePass.Core.Database;
 
+public readonly record struct HmacOtpStoredCode(string Value, ulong UsedCounter, long Revision);
+
 public sealed partial class SqliteStorageProvider
 {
     private const int MaximumEntryPageSize = 500;
@@ -282,6 +284,65 @@ public sealed partial class SqliteStorageProvider
             }
             return entry;
         }, cancellationToken);
+    }
+
+    public Task<PwEntry> LoadHmacOtpEntryAsync(Guid entryId, long expectedRevision, CryptoEngine crypto,
+        CancellationToken cancellationToken = default)
+    {
+        CheckCrypto(crypto);
+        return ReadAsync((connection, transaction, key, metadata) =>
+        {
+            var entry = ReadEntries(connection, transaction, key, metadata, entryId: entryId,
+                cancellationToken: cancellationToken, projection: EntrySerialization.HmacOtpOptions).SingleOrDefault()
+                ?? throw new VaultConflictException("The HOTP entry no longer exists.");
+            if (entry.Revision != expectedRevision || entry.GroupId == metadata.RecycleBinGroupId)
+            {
+                entry.ClearSecrets();
+                throw new VaultConflictException("The HOTP entry changed or is unavailable.");
+            }
+            return entry;
+        }, cancellationToken);
+    }
+
+    public async Task<HmacOtpStoredCode> GenerateHmacOtpAsync(Guid entryId, long expectedRevision, CryptoEngine crypto,
+        CancellationToken cancellationToken = default)
+    {
+        CheckCrypto(crypto);
+        HmacOtpStoredCode stored = default;
+        await WriteAsync((connection, transaction, key, metadata) =>
+        {
+            var entry = ReadEntries(connection, transaction, key, metadata, entryId: entryId,
+                cancellationToken: cancellationToken).SingleOrDefault()
+                ?? throw new VaultConflictException("The HOTP entry no longer exists.");
+            if (entry.Revision != expectedRevision || entry.GroupId == metadata.RecycleBinGroupId)
+            {
+                entry.ClearSecrets();
+                throw new VaultConflictException("The HOTP entry changed or is unavailable.");
+            }
+
+            try
+            {
+                HmacOtpGeneration generated = HmacOtpService.GenerateNext(entry);
+                var counter = entry.CustomFields.FirstOrDefault(field =>
+                    field.Key.Equals("HmacOtp-Counter", StringComparison.OrdinalIgnoreCase));
+                if (counter == null)
+                {
+                    counter = new PwCustomField
+                    {
+                        EntryId = entry.Id,
+                        Key = "HmacOtp-Counter",
+                        IsProtected = false
+                    };
+                    entry.CustomFields.Add(counter);
+                }
+                counter.Value = generated.NextCounter.ToString(CultureInfo.InvariantCulture);
+                entry.UpdatedAt = DateTime.UtcNow;
+                WriteEntry(connection, transaction, entry, key, metadata);
+                stored = new HmacOtpStoredCode(generated.Value, generated.UsedCounter, entry.Revision + 1);
+            }
+            finally { entry.ClearSecrets(); }
+        }, cancellationToken).ConfigureAwait(false);
+        return stored;
     }
 
     public Task<IReadOnlyDictionary<Guid, long>> LoadEntryRevisionsAsync(Guid groupId, CryptoEngine crypto,

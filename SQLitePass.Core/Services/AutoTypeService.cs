@@ -29,6 +29,7 @@ public sealed record AutoTypeStep
     public ushort Key { get; init; }
     public int DelayMilliseconds { get; init; }
     internal bool GenerateTimeOtpOnExecution { get; init; }
+    internal bool GenerateHmacOtpOnExecution { get; init; }
 
     internal void ClearSensitiveText() => _text = string.Empty;
     internal void SetSensitiveText(string text) => _text = text;
@@ -87,6 +88,11 @@ public static class AutoTypeService
                     steps.Add(deferTimeOtp
                         ? new AutoTypeStep(Text: "0123456789") { GenerateTimeOtpOnExecution = true }
                         : new(Text: TimeOtpService.Generate(entry).Value));
+                else if (token.Equals("{HMACOTP}", StringComparison.OrdinalIgnoreCase))
+                {
+                    HmacOtpService.ValidateConfiguration(entry);
+                    steps.Add(new AutoTypeStep(Text: "0123456789") { GenerateHmacOtpOnExecution = true });
+                }
                 else if (token.Equals("{TAB}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Key: 9));
                 else if (token.Equals("{ENTER}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Key: 13));
                 else if (token.Equals("{SPACE}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Key: 32));
@@ -142,7 +148,7 @@ public static class AutoTypeService
 
     public static async Task ExecuteAutoTypeAsync(PwEntry? entry, IntPtr targetWindow, int initialDelayMs = 500,
         CancellationToken cancellationToken = default, IAutoTypeInput? input = null, string? expectedTitle = null,
-        uint? expectedProcessId = null)
+        uint? expectedProcessId = null, Func<CancellationToken, Task<string>>? generateHmacOtp = null)
     {
         ArgumentNullException.ThrowIfNull(entry);
         if (targetWindow == IntPtr.Zero) throw new InvalidOperationException("Selezionare esplicitamente una finestra destinataria.");
@@ -169,6 +175,13 @@ public static class AutoTypeService
             }
             foreach (var step in steps)
             {
+                VerifyTarget();
+                if (step.GenerateHmacOtpOnExecution)
+                {
+                    if (generateHmacOtp == null)
+                        throw new InvalidOperationException("HMAC-based OTP generation requires an atomic counter store.");
+                    step.SetSensitiveText(await generateHmacOtp(cancellationToken).ConfigureAwait(false));
+                }
                 if (step.GenerateTimeOtpOnExecution) step.SetSensitiveText(TimeOtpService.Generate(entry).Value);
                 VerifyTarget();
                 for (int index = 0; index < step.Text.Length; index++)
