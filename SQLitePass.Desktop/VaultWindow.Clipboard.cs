@@ -23,6 +23,35 @@ public sealed partial class VaultWindow
 
     private async void CopyUser_Click(object? sender, RoutedEventArgs e) => await CopyEntryFieldAsync(password: false);
     private async void CopyPassword_Click(object? sender, RoutedEventArgs e) => await CopyEntryFieldAsync(password: true);
+    private async void CopyTimeOtp_Click(object? sender, RoutedEventArgs e) => await CopyTimeOtpAsync();
+
+    private Task CopyTimeOtpAsync() => RunOperationAsync(async token =>
+    {
+        if (_session is not { } session || _clipboard is not { } clipboard || _query.OnlyRecycleBin ||
+            Entries.SelectedItem is not EntryRow row) return;
+        var entry = await session.Storage.LoadTimeOtpEntryAsync(row.Id, row.Revision, session.Crypto, token);
+        TimeOtpCode otp;
+        try { otp = TimeOtpService.Generate(entry); }
+        catch (InvalidDataException)
+        {
+            StatusText.Text = Text("TimeOtpUnavailable");
+            return;
+        }
+        finally { entry.ClearSecrets(); }
+        string code = otp.Value;
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(_session, session)) return;
+            int configuredSeconds = Math.Clamp(_settings.ClipboardClearSeconds, 3, 300);
+            TimeSpan timeout = TimeSpan.FromSeconds(Math.Min(configuredSeconds, otp.TimeUntilExpiry.TotalSeconds));
+            bool copied = await clipboard.CopyAsync(code, timeout, token);
+            token.ThrowIfCancellationRequested();
+            int seconds = Math.Max(1, (int)Math.Ceiling(timeout.TotalSeconds));
+            ClipboardStatus.Text = copied ? Text("ClipboardCopiedFor", Text("TimeOtpCodeLabel"), seconds) : ClipboardCopyFailureText(clipboard);
+        }
+        finally { code = string.Empty; }
+    });
 
     private Task CopyEntryFieldAsync(bool password, EntryRow? target = null) => RunOperationAsync(async token =>
     {

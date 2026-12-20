@@ -259,6 +259,7 @@
                             <MenuItem x:Name="EditEntryCommand" Click="EditEntry_Click" InputGesture="Enter" />
                             <MenuItem x:Name="CopyUser" Click="CopyUser_Click" />
                             <MenuItem x:Name="CopyPassword" Click="CopyPassword_Click" />
+                            <MenuItem x:Name="CopyTimeOtp" Click="CopyTimeOtp_Click" />
                             <MenuItem x:Name="OpenUrlCommand" Click="OpenUrl_Click" />
                             <MenuItem x:Name="AutoTypeEntry" Click="AutoTypeEntry_Click" />
                             <Separator />

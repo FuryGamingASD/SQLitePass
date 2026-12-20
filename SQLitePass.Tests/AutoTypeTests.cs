@@ -21,11 +21,13 @@ public class AutoTypeTests
         public List<ushort> Keys { get; } = [];
         public IReadOnlyList<AutoTypeStep>? PreparedSteps { get; private set; }
         public AutoTypeStep[] PreparedSnapshot { get; private set; } = [];
+        public string[] PreparedTexts { get; private set; } = [];
         public uint ProcessId(IntPtr window) => CurrentProcessId;
         public void Prepare(IReadOnlyList<AutoTypeStep> steps)
         {
             PreparedSteps = steps;
             PreparedSnapshot = steps.ToArray();
+            PreparedTexts = steps.Select(step => step.Text).ToArray();
         }
         public bool Activate(IntPtr window)
         {
@@ -138,6 +140,25 @@ public class AutoTypeTests
 
         Assert.Equal("headalicesynthetic-tokensynthetic-passwordtail", new string(input.Characters.ToArray()));
         Assert.Equal(new ushort[] { 9 }, input.Keys);
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
+    public async Task AutoTypeGeneratesTimeOtpImmediatelyBeforeTypingIt()
+    {
+        var input = new FakeInput();
+        var entry = new PwEntry { AutoTypeSequence = "{DELAY 50}{TIMEOTP}" };
+        entry.CustomFields.Add(new PwCustomField
+        {
+            Key = "TimeOtp-Secret-Base32", Value = "GEZDGNBVGY3TQOJQ", IsProtected = true
+        });
+
+        await AutoTypeService.ExecuteAutoTypeAsync(entry, new(123), 0, input: input);
+
+        string generated = new(input.Characters.ToArray());
+        Assert.Matches("^\\d{6}$", generated);
+        Assert.Contains("0123456789", input.PreparedTexts);
+        Assert.Contains(input.PreparedSnapshot, step => step.GenerateTimeOtpOnExecution);
         AssertAutoTypeStepsCleared(input);
     }
 

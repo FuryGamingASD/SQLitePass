@@ -35,6 +35,10 @@ public sealed partial class AvaloniaVaultTests
                 var nested = new PwGroup { ParentId = parent.Id, Name = "Nested group" };
                 await seed.Storage.SaveGroupAsync(nested, seed.Crypto);
                 var item = new PwEntry { GroupId = nested.Id, Title = "Synthetic entry", UserName = "demo-user", Password = entrySecret };
+                item.CustomFields.Add(new PwCustomField
+                {
+                    Key = "TimeOtp-Secret-Base32", Value = "GEZDGNBVGY3TQOJQ", IsProtected = true
+                });
                 try { await seed.Storage.SaveEntryAsync(item, seed.Crypto); }
                 finally { item.ClearSecrets(); }
             }
@@ -115,6 +119,13 @@ public sealed partial class AvaloniaVaultTests
                     var row = Assert.IsType<EntryRow>(Assert.Single(entries.Items));
                     Assert.Equal("••••••••", row.DisplayPassword);
                     entries.SelectedItem = row;
+                    var copyTimeOtp = window.FindControl<MenuItem>("CopyTimeOtp")!;
+                    Assert.True(copyTimeOtp.IsEnabled);
+                    Assert.Contains(entries.ContextMenu!.Items.OfType<MenuItem>(), item => Equals(item.Header, copyTimeOtp.Header));
+                    copyTimeOtp.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                    await WaitAsync(() => backend.Text is { } code && System.Text.RegularExpressions.Regex.IsMatch(code, "^\\d{6}$"), timeout.Token);
+                    window.FindControl<MenuItem>("ClearClipboard")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                    await WaitAsync(() => backend.Text == null, timeout.Token);
                     var quality = window.FindControl<ProgressBar>("PreviewQuality")!;
                     var estimate = window.FindControl<Button>("PreviewEstimateQuality")!;
                     Assert.False(quality.IsVisible);

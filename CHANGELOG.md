@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Add KeePass-compatible RFC 6238 TOTP from protected `TimeOtp-*` custom fields, support `{TIMEOTP}` in Auto-Type and add timed code copying. Document that setup UI, OTP display/countdown and HOTP remain outstanding.
 - Add encrypted KDBX 4.1 export from the active desktop app, with password and key-file credentials, atomic output, and preservation of groups, entries, attachments, history, custom fields and Recycle Bin contents.
 - Correct the KDBX Argon2id identifier to the value in the KeePass file format specification. A synthetic export was opened with KeePass 2.62 and its password and protected custom field were recovered.
 - Reject encrypted source payloads above 128 MiB before entry materialization, apply the 96 MiB conservative content estimate, and cap KDBX output at 128 MiB. Compatibility with additional KeePass releases remains an open check.

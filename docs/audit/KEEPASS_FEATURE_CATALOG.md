@@ -4,6 +4,8 @@ Checklist delle funzioni integrate in KeePass 2.x confrontate con SQLitePass. Ri
 
 **Baseline verificata il 20 dicembre 2026.** Il codice di partenza è SQLitePass 1.3.1, commit locale `594ed41`. Gli incrementi del 20 dicembre aggiungono export cifrato KDBX 4.1 e import KDBX 3.x. La fixture di import KDBX 3.1 è stata generata da KeePass 2.62. Un export sintetico è stato aperto dallo stesso KeePass 2.62 e ha conservato password e campo personalizzato protetto. Import ed export restano parziali perché mancano verifiche su altre versioni, fixture più ricche e alcuni campi o algoritmi. La checklist descrive una funzione alla volta e non certifica la compatibilità complessiva con KeePass.
 
+**Aggiornamento TOTP del 20 dicembre 2026.** SQLitePass legge i campi personalizzati KeePass `TimeOtp-Secret`, `TimeOtp-Secret-Hex`, `TimeOtp-Secret-Base32` e `TimeOtp-Secret-Base64`, richiede che il segreto sia protetto, genera RFC 6238 con SHA-1/SHA-256/SHA-512 e supporta `{TIMEOTP}` e la copia temporizzata del codice. Il formato del vault resta invariato. La funzione è parziale perché mancano la finestra di configurazione e anteprima OTP, la visualizzazione con timer e HOTP. Le prove automatiche verificano i vettori RFC 6238, le codifiche KeePass, la configurazione e la proiezione dati SQLite.
+
 ## Legenda
 
 - `[x] Completa` significa che il flusso principale è presente e verificato.
@@ -15,14 +17,14 @@ La verifica è stata fatta su sorgenti, test, documentazione e release notes. I 
 
 ## Riepilogo dell’audit
 
-Le 48 unità tracciate si distribuiscono in **15 complete, 17 parziali, 15 mancanti e 1 fuori ambito**. Il conteggio non pesa la complessità delle funzioni e non rappresenta una percentuale di parità.
+Le 48 unità tracciate si distribuiscono in **15 complete, 18 parziali, 14 mancanti e 1 fuori ambito**. Il conteggio non pesa la complessità delle funzioni e non rappresenta una percentuale di parità.
 
 | Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Database e protezione | 4 | 3 | 2 | 0 | 9 |
 | Voci, gruppi e organizzazione | 4 | 3 | 2 | 0 | 9 |
 | Navigazione e uso quotidiano | 2 | 3 | 2 | 0 | 7 |
-| Password, codici e Auto-Type | 1 | 3 | 4 | 0 | 8 |
+| Password, codici e Auto-Type | 1 | 4 | 3 | 0 | 8 |
 | Importazione, esportazione e portabilità | 2 | 4 | 2 | 0 | 8 |
 | Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
 
@@ -67,7 +69,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 17 parziali, 15 manca
 - [~] **Parziale** — Auto-Type con sequenza configurabile, campi personalizzati, destinazione selezionata e conferma esplicita. Mancano associazioni per finestra e copertura completa dei placeholder KeePass.
 - [~] **Parziale** — Invocazione globale di Auto-Type. Il collegamento è disponibile nell’esperienza Windows. Il comportamento multipiattaforma e la ricerca fra più vault richiedono parità aggiuntiva.
 - [ ] **Mancante** — Offuscamento Auto-Type a due canali.
-- [ ] **Mancante** — Generazione e visualizzazione integrata di TOTP e altri codici temporanei.
+- [~] **Parziale** — TOTP RFC 6238 tramite campi KeePass `TimeOtp-*`, placeholder `{TIMEOTP}` e copia temporizzata. Mancano HOTP, una finestra di configurazione e anteprima e la visualizzazione con conto alla rovescia.
 - [ ] **Mancante** — Integrazione browser con riempimento diretto e associazione verificabile all’origine.
 - [ ] **Mancante** — Sostituzioni URL configurabili, variabili e sistema di placeholder compatibile con KeePass.
 

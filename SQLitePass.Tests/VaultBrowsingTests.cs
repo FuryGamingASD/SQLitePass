@@ -372,4 +372,43 @@ public partial class VaultSecurityTests
         long revision = await vault.Storage.MoveEntryAsync(entry.Id, entry.Revision, vault.Trash.Id, vault.Crypto);
         await Assert.ThrowsAsync<VaultConflictException>(() => vault.Storage.LoadAutoTypeEntryAsync(entry.Id, revision, vault.Crypto));
     }
+
+    [Fact]
+    public async Task TimeOtpReadLoadsOnlyCustomFieldsAndRechecksRevisionAndRecycleBin()
+    {
+        using var vault = await TestVault.Create();
+        var entry = await vault.Add();
+        entry.Title = "Synthetic OTP entry";
+        entry.UserName = "synthetic-user";
+        entry.Password = "synthetic-password";
+        entry.Notes = "synthetic notes";
+        entry.CustomFields.Add(new PwCustomField
+        {
+            Key = "TimeOtp-Secret-Base32", Value = "GEZDGNBVGY3TQOJQ", IsProtected = true
+        });
+        entry.Attachments.Add(new PwAttachment { EntryId = entry.Id, FileName = "fixture.bin", FileSize = 1, Data = [1] });
+        entry.History.Add(entry.CreateHistorySnapshot());
+        await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
+
+        var loaded = await vault.Storage.LoadTimeOtpEntryAsync(entry.Id, entry.Revision, vault.Crypto);
+        Assert.Equal(entry.Revision, loaded.Revision);
+        Assert.Equal("GEZDGNBVGY3TQOJQ", Assert.Single(loaded.CustomFields).Value);
+        Assert.True(loaded.CustomFields[0].IsProtected);
+        Assert.Empty(loaded.Title);
+        Assert.Empty(loaded.UserName);
+        Assert.Empty(loaded.Password);
+        Assert.Empty(loaded.Notes);
+        Assert.Empty(loaded.Attachments);
+        Assert.Empty(loaded.History);
+        loaded.ClearSecrets();
+
+        long previousRevision = entry.Revision;
+        entry.Password = "updated-synthetic-password";
+        await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
+        await Assert.ThrowsAsync<VaultConflictException>(() =>
+            vault.Storage.LoadTimeOtpEntryAsync(entry.Id, previousRevision, vault.Crypto));
+        long trashedRevision = await vault.Storage.MoveEntryAsync(entry.Id, entry.Revision, vault.Trash.Id, vault.Crypto);
+        await Assert.ThrowsAsync<VaultConflictException>(() =>
+            vault.Storage.LoadTimeOtpEntryAsync(entry.Id, trashedRevision, vault.Crypto));
+    }
 }

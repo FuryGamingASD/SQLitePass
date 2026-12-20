@@ -382,6 +382,8 @@ The vault-copy caller and clipboard coordinator now drop their local string refe
 
 Clipboard lifetime review covers selected-username and selected-password copies, revealed-password column values, generated passwords, clipboard coordinator callbacks, Windows native formats and the X11 `DataTransfer` lease. SQLitePass can release its references after the clipboard call and clear its own clipboard entry while it still owns the selection. The managed source strings cannot be overwritten. Windows clipboard internals, clipboard history/sync, X11 managers, observing applications and later paste targets can retain copies; SQLitePass cannot inspect or erase those external copies. The application blocks credential copies whenever roaming is enabled, and on Windows build 26300 while clipboard history is enabled or cannot be checked. On X11 it blocks when the tested clipboard manager is detected. Unknown managers and the time-of-check race remain residual limits.
 
+TOTP copying uses the same clipboard ownership checks and chooses a clearing timeout no later than the code's next expiry. The interval is based on the UTC timestamp used to generate the code, including its fractional-second position. The clipboard backend and receiving applications can retain the code outside SQLitePass control.
+
 ---
 
 # Auto-Type Memory Considerations
@@ -394,7 +396,7 @@ Auto-Type requires temporary access to:
 
 Candidate matching authenticates the vault and reads the title, URL, eligibility and identity from each inspected record. It returns the title, ID and revision for confirmation. The confirmed read checks that revision and loads the fields supported by the Auto-Type sequence, including custom fields. Attachments and entry history are outside that read. Decryption still produces a temporary record buffer, which is zeroed after reading.
 
-Parsed Auto-Type steps release their text references after validation or execution, including cancellation and failure. Parsing avoids duplicating literal text fragments, and validation does not retain the parsed steps. These are reference releases, not in-place zeroization of immutable .NET strings.
+Parsed Auto-Type steps release their text references after validation or execution, including cancellation and failure. `{TIMEOTP}` is generated when execution reaches that step so earlier Auto-Type delays do not consume its validity window. Parsing avoids duplicating literal text fragments, and validation does not retain the parsed steps. These are reference releases, not in-place zeroization of immutable .NET strings.
 
 SQLitePass attempts to:
 
