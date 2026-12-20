@@ -7,7 +7,7 @@ using System.Text;
 
 namespace DgNet.Keepass;
 
-public class KdbxHeader : IHeader {
+public class KdbxHeader : IHeader, IDisposable {
 	private const int MaxHeaderFieldBytes = 16 * 1024 * 1024;
 
 	public static readonly Signature ValidSignature = new(0x9AA2D903, 0xB54BFB67);
@@ -209,6 +209,8 @@ public class KdbxHeader : IHeader {
 		if (StreamStartBytes != null) CryptographicOperations.ZeroMemory(StreamStartBytes);
 		KdfParameters?.ZeroizeByteArrays();
 	}
+
+	public void Dispose() => ZeroizeSensitiveData();
 
 	public SymmetricCipher CreateCipher(byte[] key)
 		=> new SymmetricCipher(SymmetricCipher.FromUuid(CipherId), key, EncryptionIV);

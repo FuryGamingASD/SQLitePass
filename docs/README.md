@@ -23,6 +23,8 @@ The root [README](../README.md), [security policy](../SECURITY.md), [changelog](
 
 ## Audit evidence and findings
 
+- [KeePass feature checklist](audit/KEEPASS_FEATURE_CATALOG.md)
+- [KeePass parity matrix and development roadmap](audit/KEEPASS_PARITY.md)
 - [SQLitePass hardening and KeePass migration roadmap](audit/KEEPASS_GAP_ROADMAP.md).
 - [Feature parity from 1.0.0 through 1.2.0](audit/FEATURE_PARITY_1.2.0.md).
 - [Initial technical audit](audit/AUDIT_2026-11-16.md) — findings against the identified 1.0.2 commit.

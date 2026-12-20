@@ -12,6 +12,8 @@ using System.Xml.Linq;
 namespace DgNet.Keepass;
 
 public class KdbxXmlReader {
+	private const int MaxBinaryPoolBytes = 128 * 1024 * 1024;
+	private const int MaxBinaryItems = 65536;
 
 	private readonly Database             _db;
 	private readonly ProtectedStream      _ps;
@@ -102,23 +104,45 @@ public class KdbxXmlReader {
 		var pool = new List<(bool IsProtected, byte[] Data)>();
 		var binariesEl = metaEl?.Element("Binaries");
 		if (binariesEl == null) return pool;
+		long totalBytes = 0;
+		try {
+			foreach (var el in binariesEl.Elements("Binary")) {
+				var idAttr = el.Attribute("ID");
+				if (idAttr == null || !int.TryParse(idAttr.Value, out int id)) continue;
+				if (id < 0 || id >= MaxBinaryItems)
+					throw new InvalidDataException("KDBX binary-pool ID exceeds the supported limit.");
 
-		foreach (var el in binariesEl.Elements("Binary")) {
-			var idAttr = el.Attribute("ID");
-			if (idAttr == null || !int.TryParse(idAttr.Value, out int id)) continue;
+				byte[] data = Convert.FromBase64String(el.Value);
+				bool retained = false;
+				try {
+					bool compressed = el.Attribute("Compressed")?.Value
+						.Equals("True", StringComparison.OrdinalIgnoreCase) ?? false;
+					if (compressed) {
+						byte[] compressedData = data;
+						try { data = Decompress(compressedData, MaxBinaryPoolBytes - checked((int)totalBytes)); }
+						finally { CryptographicOperations.ZeroMemory(compressedData); }
+					}
+					if (data.Length > MaxBinaryPoolBytes - totalBytes)
+						throw new InvalidDataException("KDBX binary pool exceeds the supported 128 MiB limit.");
 
-			byte[] data = Convert.FromBase64String(el.Value);
-
-			bool compressed = el.Attribute("Compressed")?.Value
-				.Equals("True", StringComparison.OrdinalIgnoreCase) ?? false;
-			if (compressed) data = Decompress(data);
-
-			// Ensure pool has enough slots (IDs may not be contiguous in theory)
-			while (pool.Count <= id) pool.Add((false, []));
-			pool[id] = (false, data);
+					// Ensure pool has enough slots (IDs may not be contiguous in theory).
+					while (pool.Count <= id) pool.Add((false, []));
+					if (pool[id].Data.Length != 0) {
+						totalBytes -= pool[id].Data.Length;
+						CryptographicOperations.ZeroMemory(pool[id].Data);
+					}
+					pool[id] = (false, data);
+					retained = true;
+					totalBytes += data.Length;
+				} finally {
+					if (!retained) CryptographicOperations.ZeroMemory(data);
+				}
+			}
+			return pool;
+		} catch {
+			foreach (var binary in pool) CryptographicOperations.ZeroMemory(binary.Data);
+			throw;
 		}
-
-		return pool;
 	}
 
 	// ── Group (recursive, document order) ────────────────────────────────────
@@ -292,11 +316,23 @@ public class KdbxXmlReader {
 	private static long ParseLong(string? value, long defaultValue) =>
 		long.TryParse(value, out long n) ? n : defaultValue;
 
-	private static byte[] Decompress(byte[] data) {
+	private static byte[] Decompress(byte[] data, int maximumBytes) {
 		using var input  = new MemoryStream(data);
 		using var gzip   = new GZipStream(input, CompressionMode.Decompress);
 		using var output = new MemoryStream();
-		gzip.CopyTo(output);
-		return output.ToArray();
+		byte[] buffer = new byte[81920];
+		try {
+			int read;
+			while ((read = gzip.Read(buffer, 0, buffer.Length)) != 0) {
+				if (output.Length > maximumBytes - read)
+					throw new InvalidDataException("KDBX binary decompression exceeds the supported 128 MiB aggregate limit.");
+				output.Write(buffer, 0, read);
+			}
+			return output.ToArray();
+		} finally {
+			CryptographicOperations.ZeroMemory(buffer);
+			if (output.TryGetBuffer(out var outputBuffer))
+				CryptographicOperations.ZeroMemory(outputBuffer.AsSpan(0, checked((int)output.Length)));
+		}
 	}
 }

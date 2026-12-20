@@ -341,12 +341,14 @@ public sealed partial class AvaloniaVaultTests
     }
 
     [Fact]
-    public async Task SharedDesktopImportsAllSupportedFormatsAndExportsOnlyActiveEntries()
+    public async Task SharedDesktopImportsAllSupportedFormatsAndExportsCsvAndKdbx()
     {
         const string password = "Synthetic-transfer-workflow!";
         var directory = Directory.CreateTempSubdirectory("SQLitePass-Avalonia-");
         string path = Path.Combine(directory.FullName, "transfer.kpd");
         string export = Path.Combine(directory.FullName, "export.csv");
+        string kdbxExport = Path.Combine(directory.FullName, "export.kdbx");
+        const string kdbxPassword = "Synthetic-KDBX-export-password!";
         var settings = new AppSettings { Language = "en", LastOpenedVaultPath = path, EnableDualFileBackup = false };
         try
         {
@@ -402,6 +404,22 @@ public sealed partial class AvaloniaVaultTests
                         Assert.DoesNotContain(decoded, item => item.Title == "Trashed fixture");
                     }
                     finally { foreach (var item in decoded) item.ClearSecrets(); }
+
+                    var rejectedKdbxExport = window.ExportKdbxVaultAsync(
+                        () => Task.FromResult<string?>(kdbxExport),
+                        () => Task.FromResult<KdbxCredentialResult?>(new KdbxCredentialResult(kdbxPassword, null)));
+                    await ConfirmAsync(window, rejectedKdbxExport, false, timeout.Token);
+                    Assert.False(File.Exists(kdbxExport));
+
+                    var acceptedKdbxExport = window.ExportKdbxVaultAsync(
+                        () => Task.FromResult<string?>(kdbxExport),
+                        () => Task.FromResult<KdbxCredentialResult?>(new KdbxCredentialResult(kdbxPassword, null)));
+                    await ConfirmAsync(window, acceptedKdbxExport, true, timeout.Token);
+                    Assert.Contains("export.kdbx", window.FindControl<TextBlock>("StatusText")!.Text, StringComparison.Ordinal);
+                    using var exported = new DgNet.Keepass.Database(kdbxExport, kdbxPassword);
+                    exported.Open();
+                    Assert.Equal("4.1", exported.Version.ToString());
+                    Assert.Equal("excluded", exported.FindEntry("Trashed fixture")!.Password);
                 }
                 finally
                 {
@@ -414,6 +432,46 @@ public sealed partial class AvaloniaVaultTests
             }, timeout.Token);
         }
         finally { directory.Delete(recursive: true); }
+    }
+
+    [Fact]
+    public async Task KdbxExportCredentialsRequireMatchingPasswordConfirmation()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            var window = new VaultWindow(new AppSettings { Language = "en" });
+            window.Show();
+            KdbxCredentialDialog? dialog = null;
+            try
+            {
+                var operation = window.CollectKdbxExportCredentialsAsync();
+                dialog = await FindDialogAsync<KdbxCredentialDialog>(window, operation, timeout.Token);
+                var password = dialog.GetLogicalDescendants().OfType<TextBox>().Single(control => control.Name == "KdbxCredentialPassword");
+                var confirmation = dialog.GetLogicalDescendants().OfType<TextBox>().Single(control => control.Name == "KdbxCredentialPasswordConfirmation");
+                var validation = dialog.GetLogicalDescendants().OfType<TextBlock>().Single(control => control.Name == "KdbxCredentialValidation");
+                password.Text = "synthetic-export-password";
+                confirmation.Text = "mismatched-password";
+                var accept = dialog.GetLogicalDescendants().OfType<Button>().Single(button => Equals(button.Content, "Continue"));
+                accept.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.True(validation.IsVisible);
+                Assert.False(operation.IsCompleted);
+
+                confirmation.Text = "synthetic-export-password";
+                accept.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var credentials = await operation.WaitAsync(timeout.Token);
+                Assert.NotNull(credentials);
+                Assert.Equal("synthetic-export-password", credentials!.Password);
+                Assert.Null(credentials.KeyFilePath);
+            }
+            finally
+            {
+                dialog?.Close();
+                window.Close();
+            }
+            return true;
+        }, timeout.Token);
     }
 
     private static async Task ChooseFolderAsync(VaultWindow window, Task operation, string name, CancellationToken token)

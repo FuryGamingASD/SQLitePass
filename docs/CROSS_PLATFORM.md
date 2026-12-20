@@ -41,7 +41,7 @@ The vault toolbar and browse filters stay on one row; the window enforces a mini
 
 ## Importing data
 
-From the unlock screen, choose **Import KDBX**. Enter the KeePass source password or key file, review the migration report, choose a destination path, then set the new SQLitePass vault password and optional key file in the import dialog. The source database is read-only and remains unchanged. Keep it until the new vault has been opened, checked and backed up. KDBX 4.0 and 4.1 are supported; KDBX 3.x is not.
+From the unlock screen, choose **Import KDBX**. Enter the KeePass source password or key file, review the migration report, choose a destination path, then set the new SQLitePass vault password and optional key file in the import dialog. The source database is read-only and remains unchanged. Keep it until the new vault has been opened, checked and backed up. KDBX 3.x and 4.0/4.1 are supported within the documented input and KDF limits.
 
 CSV and Bitwarden JSON imports are available in an unlocked vault. CSV import requires a recognized header layout; KeePass 1.x CSV and the SQLitePass grouped CSV variant are supported along with the documented browser exports. Review the import summary and preserve the source file until the result is verified. CSV and JSON exports/import files may contain plaintext credentials. [Import and export privacy](DATA_PROTECTION.md#import-and-export-privacy)
 

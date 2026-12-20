@@ -6,6 +6,31 @@ namespace SQLitePass.Core.Database;
 
 public sealed partial class SqliteStorageProvider
 {
+    public async Task ExportKdbxAsync(string path, CryptoEngine crypto, string password, string? keyFilePath = null,
+        CancellationToken cancellationToken = default, IProgress<VaultReadProgress>? progress = null)
+    {
+        CheckCrypto(crypto);
+        string destination = Path.GetFullPath(path);
+        if (destination.Equals(FilePath, StringComparison.OrdinalIgnoreCase) ||
+            destination.StartsWith(FilePath + ".", StringComparison.OrdinalIgnoreCase) ||
+            destination.Equals(FilePath + "-wal", StringComparison.OrdinalIgnoreCase) ||
+            destination.Equals(FilePath + "-shm", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Il vault e i file di recupero non possono essere sostituiti dall’esportazione.", nameof(path));
+
+        var snapshot = await LoadSnapshotForKdbxExportAsync(crypto, KdbxExportService.MaximumSnapshotPayloadBytes,
+            cancellationToken, progress).ConfigureAwait(false);
+        try
+        {
+            await KdbxExportService.ExportAsync(destination, snapshot, password, keyFilePath, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            foreach (var entry in snapshot.Entries) entry.ClearSecrets();
+            snapshot.Entries.Clear();
+            snapshot.Groups.Clear();
+        }
+    }
+
     public async Task ExportCsvAsync(string path, CryptoEngine crypto, CancellationToken cancellationToken = default,
         IProgress<int>? progress = null)
     {

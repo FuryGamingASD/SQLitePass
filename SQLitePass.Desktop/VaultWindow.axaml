@@ -249,7 +249,8 @@
                             <MenuItem x:Name="ImportKeePass" Click="ImportKeePass_Click" />
                             <MenuItem x:Name="ImportBitwarden" Click="ImportBitwarden_Click" />
                             <MenuItem x:Name="ImportBrowser" Click="ImportBrowser_Click" />
-                            <MenuItem x:Name="ExportKeePass" Click="ExportKeePass_Click" />
+                            <MenuItem x:Name="ExportCsv" Click="ExportKeePass_Click" />
+                            <MenuItem x:Name="ExportKdbx" Click="ExportKdbx_Click" />
                             <Separator />
                             <MenuItem x:Name="SettingsCommand" Click="Settings_Click" />
                             <MenuItem x:Name="ExitApplication" Click="ExitApplication_Click" />

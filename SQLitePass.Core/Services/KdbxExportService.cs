@@ -1,0 +1,368 @@
+using System.Security.Cryptography;
+using System.Text;
+using DgNet.Keepass;
+using SQLitePass.Core.Models;
+using KdbxDatabase = DgNet.Keepass.Database;
+using KdbxEntry = DgNet.Keepass.Entry;
+using KdbxGroup = DgNet.Keepass.Group;
+
+namespace SQLitePass.Core.Services;
+
+/// <summary>Writes an authenticated SQLitePass snapshot as an encrypted KDBX 4.1 database.</summary>
+public static class KdbxExportService
+{
+    private const int MaximumKeyFileBytes = 4 * 1024 * 1024;
+    private const int MaximumEntries = 100_000;
+    private const int MaximumGroups = 10_000;
+    private const int MaximumDepth = 63;
+    private const long MaximumEstimatedPayloadBytes = 96L * 1024 * 1024;
+    internal const long MaximumSnapshotPayloadBytes = 128L * 1024 * 1024;
+    private const long MaximumOutputBytes = 128L * 1024 * 1024;
+    private const int MaximumHistoryEntries = 50;
+
+    internal static void ValidateSnapshotPayloadSize(long encryptedPayloadBytes, long maximumPayloadBytes = MaximumSnapshotPayloadBytes)
+    {
+        if (encryptedPayloadBytes is < 0 || encryptedPayloadBytes > maximumPayloadBytes)
+            throw new InvalidDataException("Il contenuto del vault supera il limite di lettura KDBX di 128 MiB.");
+    }
+
+    public static Task ExportAsync(string destinationPath, VaultSnapshot snapshot, string password,
+        string? keyFilePath = null, CancellationToken cancellationToken = default) =>
+        Task.Run(() => Export(destinationPath, snapshot, password, keyFilePath, cancellationToken), cancellationToken);
+
+    private static void Export(string destinationPath, VaultSnapshot snapshot, string password,
+        string? keyFilePath, CancellationToken token)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        ArgumentNullException.ThrowIfNull(password);
+        token.ThrowIfCancellationRequested();
+        if (password.Length == 0 && string.IsNullOrWhiteSpace(keyFilePath))
+            throw new ArgumentException("Specificare una password o un file chiave per proteggere il database KDBX.", nameof(password));
+
+        string destination = Path.GetFullPath(destinationPath);
+        string? fullKeyFilePath = string.IsNullOrWhiteSpace(keyFilePath) ? null : Path.GetFullPath(keyFilePath);
+        if (fullKeyFilePath != null && destination.Equals(fullKeyFilePath, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Il file chiave non può essere usato anche come destinazione dell’esportazione.", nameof(destinationPath));
+        FileExportSafety.RejectDatabaseDestination(destination);
+        ValidateSnapshot(snapshot);
+
+        byte[]? keyFileBytes = null;
+        KdbxDatabase? database = null;
+        string temporary = Path.Combine(Path.GetDirectoryName(destination)!, ".SQLitePass-kdbx-export-" + Guid.NewGuid().ToString("N") + ".tmp");
+        try
+        {
+            if (fullKeyFilePath != null) keyFileBytes = ReadKeyFileSnapshot(fullKeyFilePath);
+            var compositeKey = new CompositeKey();
+            try
+            {
+                if (password.Length != 0) compositeKey.AddPassword(password);
+                if (keyFileBytes != null) compositeKey.AddKeyFile(keyFileBytes);
+                database = KdbxDatabase.CreateWithKey(compositeKey, new Settings
+                {
+                    Format = KdbxFormat.Kdbx4,
+                    Cipher = CipherAlgorithm.ChaCha20,
+                    IsCompressed = true,
+                    InnerStreamAlgorithm = ProtectedStreamAlgorithm.ChaCha20
+                });
+            }
+            catch
+            {
+                compositeKey.Dispose();
+                throw;
+            }
+
+            PopulateDatabase(database, snapshot, token);
+            token.ThrowIfCancellationRequested();
+            using (var stream = new FileStream(temporary, FileExportSafety.PrivateFileOptions(FileOptions.WriteThrough)))
+            using (var output = new BoundedCancellationStream(stream, MaximumOutputBytes, token))
+            {
+                new KdbxWriter(database).WriteTo(output);
+                output.Flush();
+                stream.Flush(flushToDisk: true);
+            }
+
+            token.ThrowIfCancellationRequested();
+            FileExportSafety.RejectDatabaseDestination(destination);
+            if (File.Exists(destination)) File.Replace(temporary, destination, null);
+            else File.Move(temporary, destination);
+        }
+        finally
+        {
+            if (database != null)
+            {
+                try { ClearKdbxDatabase(database); }
+                finally { database.Dispose(); }
+            }
+            if (keyFileBytes != null) CryptographicOperations.ZeroMemory(keyFileBytes);
+            if (File.Exists(temporary)) File.Delete(temporary);
+        }
+    }
+
+    private static void ValidateSnapshot(VaultSnapshot snapshot)
+    {
+        if (snapshot.Entries.Count > MaximumEntries)
+            throw new InvalidDataException("L’esportazione KDBX supporta al massimo 100.000 voci.");
+        if (snapshot.Groups.Count is < 1 or > MaximumGroups + 1)
+            throw new InvalidDataException("L’esportazione KDBX supporta al massimo 10.000 gruppi più la radice.");
+
+        long estimatedBytes = 0;
+        foreach (var group in snapshot.Groups)
+        {
+            AddEstimate(ref estimatedBytes, TextBytes(group.Name) * 4L + 256);
+            CheckEstimate(estimatedBytes);
+        }
+        foreach (var entry in snapshot.Entries)
+        {
+            AddEntryEstimate(ref estimatedBytes, entry, includeHistory: true);
+            CheckEstimate(estimatedBytes);
+        }
+    }
+
+    private static void AddEntryEstimate(ref long total, PwEntry entry, bool includeHistory)
+    {
+        long textBytes = TextBytes(entry.Title) + (long)TextBytes(entry.UserName) + TextBytes(entry.Password) +
+            TextBytes(entry.Url) + TextBytes(entry.Notes) + TextBytes(entry.Tags) + TextBytes(entry.AutoTypeSequence);
+        AddEstimate(ref total, 1024 + textBytes * 4L);
+        foreach (var field in entry.CustomFields)
+            AddEstimate(ref total, 128 + ((long)TextBytes(field.Key) + TextBytes(field.Value)) * 4L);
+        foreach (var attachment in entry.Attachments)
+            AddEstimate(ref total, 128 + ((attachment.Data.LongLength + 2) / 3) * 4);
+        if (!includeHistory) return;
+        foreach (var history in entry.History.TakeLast(MaximumHistoryEntries))
+        {
+            AddEstimate(ref total, 256 + TextBytes(history.SnapshotJson) * 4L);
+            CheckEstimate(total);
+        }
+    }
+
+    private static int TextBytes(string value) => Encoding.UTF8.GetByteCount(value ?? string.Empty);
+
+    private static void AddEstimate(ref long total, long amount)
+    {
+        try { total = checked(total + amount); }
+        catch (OverflowException) { throw new InvalidDataException("Il vault supera i limiti sicuri di esportazione KDBX."); }
+    }
+
+    private static void CheckEstimate(long total)
+    {
+        if (total > MaximumEstimatedPayloadBytes)
+            throw new InvalidDataException("Il contenuto stimato supera il limite di esportazione KDBX di 96 MiB.");
+    }
+
+    private static void PopulateDatabase(KdbxDatabase database, VaultSnapshot snapshot, CancellationToken token)
+    {
+        Guid rootId = snapshot.Metadata.RootGroupId ?? throw new InvalidDataException("Il vault non contiene l’identificatore della radice.");
+        var sourceGroups = snapshot.Groups.ToDictionary(group => group.Id);
+        if (!sourceGroups.TryGetValue(rootId, out var sourceRoot) || sourceRoot.ParentId.HasValue || !sourceRoot.IsRoot)
+            throw new InvalidDataException("La gerarchia del vault non contiene una radice valida.");
+
+        database.Metadata.Name = snapshot.Metadata.VaultName;
+        database.Metadata.RecycleBinEnabled = snapshot.Metadata.RecycleBinGroupId.HasValue;
+        database.Metadata.RecycleBinUuid = snapshot.Metadata.RecycleBinGroupId ?? Guid.Empty;
+        database.Metadata.HistoryMaxItems = MaximumHistoryEntries;
+        database.Metadata.HistoryMaxSize = MaximumEstimatedPayloadBytes;
+        CopyGroup(sourceRoot, database.RootGroup);
+        var groupsById = new Dictionary<Guid, KdbxGroup> { [rootId] = database.RootGroup };
+        var childrenByParent = snapshot.Groups.Where(group => group.ParentId.HasValue)
+            .GroupBy(group => group.ParentId!.Value).ToDictionary(group => group.Key,
+                group => group.OrderBy(child => child.SortOrder).ThenBy(child => child.Name, StringComparer.OrdinalIgnoreCase).ToArray());
+
+        void AddChildren(Guid parentId, KdbxGroup targetParent, int depth)
+        {
+            token.ThrowIfCancellationRequested();
+            if (depth > MaximumDepth) throw new InvalidDataException("La gerarchia supera i 63 livelli supportati.");
+            if (!childrenByParent.TryGetValue(parentId, out var children)) return;
+            foreach (var child in children)
+            {
+                if (groupsById.ContainsKey(child.Id)) throw new InvalidDataException("Il vault contiene gruppi duplicati o ciclici.");
+                var target = new KdbxGroup();
+                CopyGroup(child, target);
+                targetParent.AddGroup(target);
+                groupsById.Add(child.Id, target);
+                AddChildren(child.Id, target, depth + 1);
+            }
+        }
+
+        AddChildren(rootId, database.RootGroup, 0);
+        if (groupsById.Count != snapshot.Groups.Count)
+            throw new InvalidDataException("Il vault contiene gruppi orfani o non raggiungibili dalla radice.");
+
+        foreach (var entry in snapshot.Entries)
+        {
+            token.ThrowIfCancellationRequested();
+            if (!groupsById.TryGetValue(entry.GroupId, out var destinationGroup))
+                throw new InvalidDataException("Una voce del vault non appartiene a un gruppo esportabile.");
+            var converted = ConvertEntry(entry, includeHistory: true);
+            try { destinationGroup.AddEntry(converted); }
+            catch
+            {
+                ClearKdbxEntry(converted);
+                throw;
+            }
+        }
+    }
+
+    private static void CopyGroup(PwGroup source, KdbxGroup destination)
+    {
+        destination.Uuid = source.Id;
+        destination.Name = source.Name;
+        destination.IconId = Math.Max(0, source.IconIndex);
+        destination.IsExpanded = source.IsExpanded;
+        destination.Times = new Times
+        {
+            CreationTime = Utc(source.CreatedAt),
+            LastModificationTime = Utc(source.UpdatedAt),
+            LastAccessTime = Utc(source.UpdatedAt),
+            ExpiryTime = Utc(source.UpdatedAt),
+            LocationChanged = Utc(source.UpdatedAt)
+        };
+    }
+
+    private static KdbxEntry ConvertEntry(PwEntry source, bool includeHistory)
+    {
+        var destination = new KdbxEntry
+        {
+            Uuid = source.Id,
+            IconId = Math.Max(0, source.IconIndex),
+            Tags = source.Tags,
+            Times = new Times
+            {
+                CreationTime = Utc(source.CreatedAt),
+                LastModificationTime = Utc(source.UpdatedAt),
+                LastAccessTime = Utc(source.LastAccessAt),
+                ExpiryTime = Utc(source.ExpiryDate ?? source.UpdatedAt),
+                Expires = source.ExpiryDate.HasValue,
+                LocationChanged = Utc(source.UpdatedAt)
+            },
+            AutoType = new AutoType { Enabled = source.AutoTypeEnabled, DefaultSequence = source.AutoTypeSequence }
+        };
+        try
+        {
+            destination.Title = source.Title;
+            destination.UserName = source.UserName;
+            destination.Password = source.Password;
+            destination.Url = source.Url;
+            destination.Notes = source.Notes;
+
+            var keys = new HashSet<string>(destination.Strings.Keys, StringComparer.OrdinalIgnoreCase);
+            foreach (var field in source.CustomFields)
+            {
+                if (string.IsNullOrWhiteSpace(field.Key) || !keys.Add(field.Key))
+                    throw new InvalidDataException("Una voce contiene un nome di campo personalizzato vuoto o duplicato.");
+                destination.Strings.Add(field.Key, new EntryString { Value = field.Value, Protected = field.IsProtected });
+            }
+
+            foreach (var attachment in source.Attachments)
+                destination.Binaries.Add(new EntryBinary { Name = attachment.FileName, Data = attachment.Data.ToArray() });
+
+            if (includeHistory)
+            {
+                foreach (var history in source.History.TakeLast(MaximumHistoryEntries))
+                {
+                    if (string.IsNullOrWhiteSpace(history.SnapshotJson))
+                        throw new InvalidDataException("Una revisione dello storico non contiene una copia dati valida.");
+                    var previous = EntrySerialization.Deserialize(history.SnapshotJson);
+                    try
+                    {
+                        var snapshot = ConvertEntry(previous, includeHistory: false);
+                        snapshot.Uuid = source.Id;
+                        snapshot.Times.LastModificationTime = Utc(history.SavedAt);
+                        destination.History.Add(snapshot);
+                    }
+                    finally { previous.ClearSecrets(); }
+                }
+            }
+
+            return destination;
+        }
+        catch
+        {
+            ClearKdbxEntry(destination);
+            throw;
+        }
+    }
+
+    private static DateTime Utc(DateTime value) => value.Kind switch
+    {
+        DateTimeKind.Utc => value,
+        DateTimeKind.Local => value.ToUniversalTime(),
+        _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
+    };
+
+    private static byte[] ReadKeyFileSnapshot(string path)
+    {
+        using var keyFile = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        if (keyFile.Length is < 1 or > MaximumKeyFileBytes)
+            throw new InvalidDataException("Il file chiave è vuoto o supera il limite supportato di 4 MiB.");
+        byte[] snapshot = new byte[(int)keyFile.Length];
+        try
+        {
+            keyFile.ReadExactly(snapshot);
+            if (keyFile.ReadByte() != -1) throw new InvalidDataException("Il file chiave è cambiato durante la lettura.");
+            return snapshot;
+        }
+        catch
+        {
+            CryptographicOperations.ZeroMemory(snapshot);
+            throw;
+        }
+    }
+
+    private static void ClearKdbxDatabase(KdbxDatabase database)
+    {
+        void ClearGroup(KdbxGroup group)
+        {
+            group.Name = group.Notes = string.Empty;
+            foreach (var entry in group.Entries) ClearKdbxEntry(entry);
+            foreach (var child in group.Groups) ClearGroup(child);
+        }
+        try
+        {
+            ClearGroup(database.RootGroup);
+            database.Metadata.Name = database.Metadata.Description = database.Metadata.DefaultUserName = string.Empty;
+            foreach (var icon in database.Metadata.CustomIcons) CryptographicOperations.ZeroMemory(icon.Data);
+            database.Metadata.CustomIcons.Clear();
+        }
+        catch (InvalidOperationException) { }
+    }
+
+    private static void ClearKdbxEntry(KdbxEntry entry)
+    {
+        foreach (var field in entry.Strings.Values) field.Value = string.Empty;
+        entry.Strings.Clear();
+        foreach (var binary in entry.Binaries)
+        {
+            CryptographicOperations.ZeroMemory(binary.Data);
+            binary.Name = string.Empty;
+        }
+        entry.Binaries.Clear();
+        foreach (var history in entry.History) ClearKdbxEntry(history);
+        entry.History.Clear();
+        entry.Tags = entry.OverrideUrl = entry.ForegroundColor = entry.BackgroundColor = string.Empty;
+        entry.AutoType.DefaultSequence = string.Empty;
+        entry.AutoType.Associations.Clear();
+    }
+
+    private sealed class BoundedCancellationStream(Stream inner, long maximumBytes, CancellationToken token) : Stream
+    {
+        private long _written;
+        public override bool CanRead => false;
+        public override bool CanSeek => false;
+        public override bool CanWrite => true;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() { token.ThrowIfCancellationRequested(); inner.Flush(); }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
+        public override void Write(ReadOnlySpan<byte> buffer)
+        {
+            token.ThrowIfCancellationRequested();
+            if (buffer.Length > maximumBytes - _written)
+                throw new InvalidDataException("Il file KDBX supera il limite di esportazione di 128 MiB.");
+            inner.Write(buffer);
+            _written += buffer.Length;
+        }
+    }
+}

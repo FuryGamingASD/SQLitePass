@@ -12,9 +12,10 @@ namespace DgNet.Keepass;
 // Each component is 32 bytes:
 //   password  → SHA256(UTF8(password))
 //   key file  → 32-byte key extracted from the file (XML, hex, raw, or SHA256 fallback)
-public class CompositeKey {
+public class CompositeKey : IDisposable {
 
 	private readonly List<byte[]> _components = [];
+	private bool _disposed;
 
 	public CompositeKey() {}
 
@@ -28,6 +29,7 @@ public class CompositeKey {
 	}
 
 	public CompositeKey AddPassword(string password) {
+		ThrowIfDisposed();
 		byte[] passwordBytes = Encoding.UTF8.GetBytes(password);
 		try { _components.Add(SHA256.HashData(passwordBytes)); }
 		finally { CryptographicOperations.ZeroMemory(passwordBytes); }
@@ -35,6 +37,7 @@ public class CompositeKey {
 	}
 
 	public CompositeKey AddKeyFile(string path) {
+		ThrowIfDisposed();
 		byte[] data = File.ReadAllBytes(path);
 		try { _components.Add(ReadKeyFile(data)); }
 		finally { CryptographicOperations.ZeroMemory(data); }
@@ -42,17 +45,23 @@ public class CompositeKey {
 	}
 
 	public CompositeKey AddKeyFile(ReadOnlySpan<byte> contents) {
+		ThrowIfDisposed();
 		_components.Add(ReadKeyFile(contents));
 		return this;
 	}
 
 	internal void Zeroize() {
+		if (_disposed) return;
 		foreach (var c in _components)
 			CryptographicOperations.ZeroMemory(c);
 		_components.Clear();
+		_disposed = true;
 	}
 
+	public void Dispose() => Zeroize();
+
 	public byte[] GetRawKey() {
+		ThrowIfDisposed();
 		if (_components.Count == 0)
 			throw new InvalidOperationException("CompositeKey has no components.");
 
@@ -66,6 +75,10 @@ public class CompositeKey {
 			return SHA256.HashData(buffer);
 		}
 		finally { CryptographicOperations.ZeroMemory(buffer); }
+	}
+
+	private void ThrowIfDisposed() {
+		if (_disposed) throw new ObjectDisposedException(nameof(CompositeKey));
 	}
 
 	private static byte[] ReadKeyFile(ReadOnlySpan<byte> data) {

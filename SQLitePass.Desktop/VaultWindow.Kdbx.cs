@@ -10,6 +10,76 @@ public sealed partial class VaultWindow
 {
     private static readonly FilePickerFileType KdbxFileType = new("KeePass KDBX") { Patterns = ["*.kdbx"] };
 
+    private async void ExportKdbx_Click(object? sender, RoutedEventArgs e) =>
+        await ExportKdbxVaultAsync(PickKdbxExportPathAsync, CollectKdbxExportCredentialsAsync);
+
+    internal Task ExportKdbxVaultAsync(Func<Task<string?>> chooseDestination,
+        Func<Task<KdbxCredentialResult?>> collectCredentials) => RunOperationAsync(async token =>
+    {
+        if (_machinePolicy.DisableExport)
+        {
+            StatusText.Text = Text(_machinePolicy.IsValid ? "MachinePolicyExportDisabled" : "MachinePolicyInvalid");
+            return;
+        }
+        if (_session is not { } session) return;
+        if (!await ConfirmAsync(Text("KdbxExportTitle"), Text("KdbxExportWarning"))) return;
+        token.ThrowIfCancellationRequested();
+        string? destination = await chooseDestination();
+        token.ThrowIfCancellationRequested();
+        if (destination == null) return;
+        if (!string.Equals(Path.GetExtension(destination), ".kdbx", StringComparison.OrdinalIgnoreCase))
+        {
+            StatusText.Text = Text("KdbxExportChooseFile");
+            return;
+        }
+
+        var credentials = await collectCredentials();
+        token.ThrowIfCancellationRequested();
+        if (credentials == null) return;
+        string password = credentials.Password;
+        string? keyFilePath = credentials.KeyFilePath;
+        credentials = null;
+        try
+        {
+            if (string.IsNullOrEmpty(password) && string.IsNullOrWhiteSpace(keyFilePath))
+            {
+                StatusText.Text = Text("KdbxExportCredentialRequired");
+                return;
+            }
+            StatusText.Text = Text("KdbxExportWriting");
+            await session.Storage.ExportKdbxAsync(destination, session.Crypto, password, keyFilePath, token);
+            if (ReferenceEquals(_session, session)) StatusText.Text = Text("KdbxExportCompleted", Path.GetFileName(destination));
+        }
+        finally
+        {
+            password = string.Empty;
+            keyFilePath = null;
+        }
+    }, canCancel: true);
+
+    private async Task<string?> PickKdbxExportPathAsync()
+    {
+        string suggestedName = _session == null ? "SQLitePass_Export.kdbx" :
+            Path.GetFileNameWithoutExtension(_session.Storage.FilePath) + ".kdbx";
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = Text("KdbxExportDestination"),
+            SuggestedFileName = suggestedName,
+            DefaultExtension = "kdbx",
+            FileTypeChoices = [KdbxFileType]
+        });
+        return file == null ? null : RequireLocalFile(file);
+    }
+
+    internal async Task<KdbxCredentialResult?> CollectKdbxExportCredentialsAsync()
+    {
+        var dialog = new KdbxCredentialDialog(Text("KdbxExportCredentials"), Text("KdbxExportPassword"),
+            Text("KdbxExportKeyFile"), Text("Browse"), Text("KdbxContinue"), Text("Cancel"),
+            Text("KdbxKeyFileOnlyNote"), Text("KdbxExportPasswordConfirmation"), Text("KdbxExportPasswordMismatch"));
+        ProtectDialog(dialog);
+        return await dialog.ShowDialog<KdbxCredentialResult?>(this);
+    }
+
     private async void ImportKdbx_Click(object? sender, RoutedEventArgs e) => await RunOperationAsync(async token =>
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions

@@ -1,0 +1,168 @@
+using System.Security.Cryptography;
+using System.Text;
+using SQLitePass.Core.Crypto;
+using SQLitePass.Core.Models;
+using SQLitePass.Core.Services;
+using DgNet.Keepass;
+using KdbxDatabase = DgNet.Keepass.Database;
+
+namespace SQLitePass.Tests;
+
+public sealed class KdbxExportTests
+{
+    private sealed class Scratch : IDisposable
+    {
+        public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "SQLitePass-kdbx-export-" + Guid.NewGuid().ToString("N"));
+        public Scratch() => Directory.CreateDirectory(Path);
+        public void Dispose()
+        {
+            string root = System.IO.Path.GetFullPath(Path);
+            if (!root.StartsWith(System.IO.Path.GetFullPath(System.IO.Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) ||
+                !System.IO.Path.GetFileName(root).StartsWith("SQLitePass-kdbx-export-", StringComparison.Ordinal))
+                throw new InvalidOperationException("Refusing to remove an unexpected test directory.");
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void UsesTheKeePassArgon2idKdfIdentifier()
+    {
+        Assert.Equal(new Guid("9e298b19-56db-4773-b23d-fc3ec6f0a1e6"), Argon2Kdf.Argon2idUuid);
+    }
+
+    [Fact]
+    public async Task RejectsOversizedEncryptedSnapshotBeforeLoadingItsEntries()
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("SQLitePass bounded export read source");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "bounded.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            session.Storage.LoadSnapshotForKdbxExportAsync(session.Crypto, maximumEncryptedPayloadBytes: 0));
+    }
+
+    [Fact]
+    public async Task ExportsAnEmptyVaultWithItsRootAndRecycleBin()
+    {
+        using var scratch = new Scratch();
+        string vaultPath = System.IO.Path.Combine(scratch.Path, "empty.kpd");
+        using var master = new MasterKey("SQLitePass empty KDBX export source");
+        await using var session = await VaultSession.CreateAsync(vaultPath, master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        string destination = System.IO.Path.Combine(scratch.Path, "empty.kdbx");
+
+        await session.Storage.ExportKdbxAsync(destination, session.Crypto, "empty KDBX export password");
+
+        using var exported = new KdbxDatabase(destination, "empty KDBX export password");
+        exported.Open();
+        Assert.Equal("4.1", exported.Version.ToString());
+        Assert.Empty(exported.RootGroup.Entries);
+        Assert.Equal(2, exported.RootGroup.Groups.Count);
+        Assert.True(exported.Metadata.RecycleBinEnabled);
+    }
+
+    [Fact]
+    public async Task ExportsEncryptedKdbx41WithGroupsAttachmentsHistoryAndRecycleBin()
+    {
+        using var scratch = new Scratch();
+        string vaultPath = System.IO.Path.Combine(scratch.Path, "vault.kpd");
+        const string vaultPassword = "SQLitePass synthetic export source";
+        const string exportPassword = "KDBX synthetic export password";
+        using var vaultMaster = new MasterKey(vaultPassword);
+        await using var session = await VaultSession.CreateAsync(vaultPath, vaultMaster,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+
+        var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
+        var general = groups.Single(group => group.Name == "General");
+        var recycleBin = groups.Single(group => group.IsRecycleBin);
+        var nested = new PwGroup { ParentId = general.Id, Name = "Accounts Ω", IconIndex = 42, SortOrder = 3 };
+        await session.Storage.SaveGroupAsync(nested, session.Crypto);
+
+        var current = new PwEntry
+        {
+            GroupId = nested.Id,
+            Title = "KeePass export Ω",
+            UserName = "synthetic-user",
+            Password = "synthetic-secret",
+            Url = "https://example.invalid/export",
+            Notes = "Encrypted KDBX export fixture",
+            Tags = "synthetic;roundtrip",
+            IconIndex = 4,
+            AutoTypeSequence = "{USERNAME}{TAB}{S:pin}{TAB}{PASSWORD}{ENTER}"
+        };
+        current.CustomFields.Add(new PwCustomField { Key = "pin", Value = "123456", IsProtected = true });
+        current.Attachments.Add(new PwAttachment { FileName = "fixture.bin", Data = [0x00, 0x11, 0x22, 0xFF], FileSize = 4 });
+        current.History.Add(current.CreateHistorySnapshot());
+        try { await session.Storage.SaveEntryAsync(current, session.Crypto); }
+        finally { current.ClearSecrets(); }
+
+        var deleted = new PwEntry { GroupId = recycleBin.Id, Title = "Recycle fixture", Password = "synthetic-deleted-secret" };
+        try { await session.Storage.SaveEntryAsync(deleted, session.Crypto); }
+        finally { deleted.ClearSecrets(); }
+
+        string destination = System.IO.Path.Combine(scratch.Path, "export.kdbx");
+        await session.Storage.ExportKdbxAsync(destination, session.Crypto, exportPassword);
+        Assert.True(File.Exists(destination));
+        Assert.DoesNotContain("synthetic-secret", Encoding.Latin1.GetString(await File.ReadAllBytesAsync(destination)));
+
+        using var exported = new KdbxDatabase(destination, exportPassword);
+        exported.Open();
+        Assert.Equal("4.1", exported.Version.ToString());
+        Assert.Equal("vault", exported.Metadata.Name);
+        Assert.Equal(recycleBin.Id, exported.Metadata.RecycleBinUuid);
+        var exportedEntry = exported.FindEntry("KeePass export Ω");
+        Assert.NotNull(exportedEntry);
+        var validExportedEntry = exportedEntry!;
+        Assert.Equal("synthetic-user", validExportedEntry.UserName);
+        Assert.Equal("synthetic-secret", validExportedEntry.Password);
+        Assert.Equal("https://example.invalid/export", validExportedEntry.Url);
+        Assert.Equal("Encrypted KDBX export fixture", validExportedEntry.Notes);
+        Assert.Equal("synthetic;roundtrip", validExportedEntry.Tags);
+        Assert.Equal("{USERNAME}{TAB}{S:pin}{TAB}{PASSWORD}{ENTER}", validExportedEntry.AutoType.DefaultSequence);
+        Assert.Equal("123456", validExportedEntry.Strings["pin"].Value);
+        Assert.True(validExportedEntry.Strings["pin"].Protected);
+        Assert.Equal(new byte[] { 0x00, 0x11, 0x22, 0xFF }, Assert.Single(validExportedEntry.Binaries).Data);
+        Assert.Single(validExportedEntry.History);
+        Assert.Equal("synthetic-secret", validExportedEntry.History[0].Password);
+        var exportedRecycleEntry = exported.FindEntry("Recycle fixture");
+        Assert.NotNull(exportedRecycleEntry);
+        Assert.Equal("synthetic-deleted-secret", exportedRecycleEntry!.Password);
+        Assert.Contains(exported.RootGroup.Groups, group => group.Uuid == general.Id);
+        Assert.Contains(exported.FindGroup("Accounts Ω")!.Entries, entry => entry.Uuid == validExportedEntry.Uuid);
+    }
+
+    [Fact]
+    public async Task ExportsUsingOnlyAKeyFileAndRejectsReplacingSqliteVaults()
+    {
+        using var scratch = new Scratch();
+        string vaultPath = System.IO.Path.Combine(scratch.Path, "vault.kpd");
+        using var master = new MasterKey("SQLitePass key-file export source");
+        await using var session = await VaultSession.CreateAsync(vaultPath, master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
+        var entry = new PwEntry { GroupId = groups.Single(group => group.Name == "General").Id, Title = "Key file export", Password = "synthetic-keyfile-secret" };
+        try { await session.Storage.SaveEntryAsync(entry, session.Crypto); }
+        finally { entry.ClearSecrets(); }
+
+        string keyFile = System.IO.Path.Combine(scratch.Path, "export.keyx");
+        KeyFile.Generate(keyFile);
+        string destination = System.IO.Path.Combine(scratch.Path, "key-only.kdbx");
+        await session.Storage.ExportKdbxAsync(destination, session.Crypto, string.Empty, keyFile);
+        using var exported = new KdbxDatabase(destination, string.Empty, keyFile);
+        exported.Open();
+        var exportedEntry = exported.FindEntry("Key file export");
+        Assert.NotNull(exportedEntry);
+        Assert.Equal("synthetic-keyfile-secret", exportedEntry!.Password);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => session.Storage.ExportKdbxAsync(vaultPath, session.Crypto, "another export password"));
+        string cancelledPath = System.IO.Path.Combine(scratch.Path, "cancelled.kdbx");
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => session.Storage.ExportKdbxAsync(
+            cancelledPath, session.Crypto, "another export password", cancellationToken: cancellation.Token));
+        Assert.False(File.Exists(cancelledPath));
+        byte[] vaultBytes = await File.ReadAllBytesAsync(vaultPath);
+        Assert.Equal("SQLite format 3\0", Encoding.ASCII.GetString(vaultBytes[..16]));
+    }
+}

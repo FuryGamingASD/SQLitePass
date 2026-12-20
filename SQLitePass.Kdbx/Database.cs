@@ -72,6 +72,17 @@ public class Database : IDisposable {
 		return db;
 	}
 
+	/// <summary>Creates a new database and takes ownership of the supplied composite key.</summary>
+	public static Database CreateWithKey(CompositeKey key, Settings? settings = null) {
+		ArgumentNullException.ThrowIfNull(key);
+		var db = new Database(key);
+		db.Settings = settings ?? new Settings();
+		db.Version  = db.Settings.Format == KdbxFormat.Kdbx4 ? new Version(4, 1) : new Version(3, 1);
+		db._data    = new DatabaseData(new Metadata(), new Group { Name = "Root" });
+		db.RootGroup.SetDatabase(db);
+		return db;
+	}
+
 	// ── Read / Write ──────────────────────────────────────────────────────────
 
 	public static Database Open(string path, string password, string? keyFile = null) {
@@ -131,7 +142,7 @@ public class Database : IDisposable {
 
 	protected virtual void Dispose(bool disposing) {
 		if (disposing) {
-			_key.Zeroize();
+			_key.Dispose();
 			_data = null;
 		}
 	}

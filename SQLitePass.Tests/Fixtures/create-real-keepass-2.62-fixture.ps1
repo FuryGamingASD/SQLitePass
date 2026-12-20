@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$KeePassExePath,
-    [Parameter(Mandatory)][string]$OutputPath
+    [Parameter(Mandatory)][string]$OutputPath,
+    [ValidateSet('4.0', '3.1')][string]$FormatVersion = '4.0'
 )
 
 Set-StrictMode -Version Latest
@@ -29,10 +30,27 @@ try {
     $entry.Strings.Set('UserName', (New-Object KeePassLib.Security.ProtectedString($false, 'synthetic-user')))
     $entry.Strings.Set('Password', (New-Object KeePassLib.Security.ProtectedString($true, 'synthetic-password-2.62')))
     $entry.Strings.Set('URL', (New-Object KeePassLib.Security.ProtectedString($false, 'https://example.invalid/keepass-2.62')))
-    $entry.Strings.Set('Notes', (New-Object KeePassLib.Security.ProtectedString($false, 'Synthetic independent KDBX 4.0 producer fixture')))
+    $notes = if ($FormatVersion -eq '3.1') { 'Synthetic independent KDBX 3.1 producer fixture' } else { 'Synthetic independent KDBX 4.0 producer fixture' }
+    $entry.Strings.Set('Notes', (New-Object KeePassLib.Security.ProtectedString($false, $notes)))
     $entry.Tags.Add('synthetic')
     $group.AddEntry($entry, $true)
-    $database.Save($null)
+    if ($FormatVersion -eq '3.1') {
+        $aes = New-Object KeePassLib.Cryptography.KeyDerivation.AesKdf
+        $database.KdfParameters = $aes.GetDefaultParameters()
+        $writer = New-Object KeePassLib.Serialization.KdbxFile($database)
+        $writer.GetType().GetProperty('ForceVersion', [Reflection.BindingFlags]'Public,NonPublic,Instance').SetValue(
+            $writer, [uint32]196609, $null)
+        $stream = [IO.File]::Create($output)
+        try {
+            $writer.Save($stream, $database.RootGroup, [KeePassLib.Serialization.KdbxFormat]::Default, $null)
+        }
+        finally {
+            $stream.Dispose()
+        }
+    }
+    else {
+        $database.Save($null)
+    }
 }
 finally {
     $database.Close()

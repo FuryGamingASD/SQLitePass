@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using SQLitePass.Core.Crypto;
 using SQLitePass.Core.Models;
+using SQLitePass.Core.Services;
 
 namespace SQLitePass.Core.Database;
 
@@ -477,6 +478,28 @@ public sealed partial class SqliteStorageProvider : IDisposable
         {
             var groups = ReadGroups(c, tx, key, metadata);
             var entries = ReadEntries(c, tx, key, metadata, includeDetails: includeDetails, cancellationToken: cancellationToken, progress: progress);
+            try { ValidateTree(groups, entries); ValidateSystemGroups(groups, metadata); return new VaultSnapshot(metadata, groups, entries); }
+            catch { foreach (var entry in entries) entry.ClearSecrets(); throw; }
+        }, cancellationToken, progress);
+    }
+
+    internal Task<VaultSnapshot> LoadSnapshotForKdbxExportAsync(CryptoEngine crypto, long maximumEncryptedPayloadBytes,
+        CancellationToken cancellationToken = default, IProgress<VaultReadProgress>? progress = null)
+    {
+        CheckCrypto(crypto);
+        if (maximumEncryptedPayloadBytes < 0) throw new ArgumentOutOfRangeException(nameof(maximumEncryptedPayloadBytes));
+        return ReadAsync((c, tx, key, metadata) =>
+        {
+            using (var size = c.CreateCommand())
+            {
+                size.Transaction = tx;
+                size.CommandText = "SELECT COALESCE((SELECT SUM(length(payload)) FROM sp_entries),0) + COALESCE((SELECT SUM(length(payload)) FROM sp_groups),0)";
+                long encryptedPayloadBytes = Convert.ToInt64(size.ExecuteScalar(), CultureInfo.InvariantCulture);
+                KdbxExportService.ValidateSnapshotPayloadSize(encryptedPayloadBytes, maximumEncryptedPayloadBytes);
+            }
+
+            var groups = ReadGroups(c, tx, key, metadata);
+            var entries = ReadEntries(c, tx, key, metadata, includeDetails: true, cancellationToken: cancellationToken, progress: progress);
             try { ValidateTree(groups, entries); ValidateSystemGroups(groups, metadata); return new VaultSnapshot(metadata, groups, entries); }
             catch { foreach (var entry in entries) entry.ClearSecrets(); throw; }
         }, cancellationToken, progress);
