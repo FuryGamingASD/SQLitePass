@@ -14,6 +14,7 @@ public sealed partial class EntryEditor
         AddField.Content = _text("AddField", []);
         SaveField.Content = _text("SaveField", []);
         RemoveField.Content = _text("RemoveField", []);
+        ConfigureTimeOtp.Content = _text("ConfigureTimeOtp", []);
         CustomFields.ItemsSource = _draft.CustomFields;
         RemoveField.IsEnabled = false;
     }
@@ -85,4 +86,47 @@ public sealed partial class EntryEditor
         FieldName.Clear();
         FieldValue.Clear();
     }
+
+    private async void ConfigureTimeOtp_Click(object? sender, RoutedEventArgs e) => await ConfigureTimeOtpAsync();
+
+    internal async Task ConfigureTimeOtpAsync()
+    {
+        if (_closed || _readOnly || _busy || _confirmation != null || !CommitField()) return;
+        var dialog = new TimeOtpSettingsDialog(_draft, _text);
+        if (Owner is VaultWindow window) window.ProtectDialog(dialog);
+        _confirmation = dialog;
+        bool transferred = false;
+        try
+        {
+            if (!await dialog.ShowDialog<bool>(this) || _closed) return;
+            PwCustomField[] configured = dialog.TakeFields();
+            transferred = true;
+            foreach (var existing in _draft.CustomFields.Where(IsTimeOtpField).ToArray())
+            {
+                existing.Value = "";
+                _draft.CustomFields.Remove(existing);
+            }
+            foreach (var field in configured)
+            {
+                field.EntryId = _draft.Id;
+                _draft.CustomFields.Add(field);
+            }
+            MarkEdited();
+            CustomFields.SelectedItem = configured[0];
+        }
+        finally
+        {
+            if (!transferred) dialog.DiscardFields();
+            _confirmation = null;
+        }
+    }
+
+    private static bool IsTimeOtpField(PwCustomField field) =>
+        field.Key.Equals("TimeOtp-Secret", StringComparison.OrdinalIgnoreCase) ||
+        field.Key.Equals("TimeOtp-Secret-Hex", StringComparison.OrdinalIgnoreCase) ||
+        field.Key.Equals("TimeOtp-Secret-Base32", StringComparison.OrdinalIgnoreCase) ||
+        field.Key.Equals("TimeOtp-Secret-Base64", StringComparison.OrdinalIgnoreCase) ||
+        field.Key.Equals("TimeOtp-Length", StringComparison.OrdinalIgnoreCase) ||
+        field.Key.Equals("TimeOtp-Period", StringComparison.OrdinalIgnoreCase) ||
+        field.Key.Equals("TimeOtp-Algorithm", StringComparison.OrdinalIgnoreCase);
 }

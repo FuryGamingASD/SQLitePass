@@ -6,6 +6,8 @@ Checklist delle funzioni integrate in KeePass 2.x confrontate con SQLitePass. Ri
 
 **Aggiornamento TOTP del 20 dicembre 2026.** SQLitePass legge i campi personalizzati KeePass `TimeOtp-Secret`, `TimeOtp-Secret-Hex`, `TimeOtp-Secret-Base32` e `TimeOtp-Secret-Base64`, richiede che il segreto sia protetto, genera RFC 6238 con SHA-1/SHA-256/SHA-512 e supporta `{TIMEOTP}` e la copia temporizzata del codice. Il formato del vault resta invariato. La funzione è parziale perché mancano la finestra di configurazione e anteprima OTP, la visualizzazione con timer e HOTP. Le prove automatiche verificano i vettori RFC 6238, le codifiche KeePass, la configurazione e la proiezione dati SQLite.
 
+**Aggiornamento interfaccia OTP del 20 dicembre 2026.** La scheda dei campi personalizzati include la configurazione guidata con anteprima, codifica, algoritmo, durata e numero di cifre. La finestra del codice mostra il TOTP corrente e il conto alla rovescia, con azione di copia protetta. I test headless coprono editor, finestre, preview, copia e pulizia dei controlli. La build Release ha completato con zero avvisi o errori e la suite completa ha superato **258 test su 258**. La funzione resta parziale per HOTP, import QR/`otpauth://` e verifica dello scostamento orologio.
+
 ## Legenda
 
 - `[x] Completa` significa che il flusso principale è presente e verificato.
@@ -69,7 +71,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 18 parziali, 14 manca
 - [~] **Parziale** — Auto-Type con sequenza configurabile, campi personalizzati, destinazione selezionata e conferma esplicita. Mancano associazioni per finestra e copertura completa dei placeholder KeePass.
 - [~] **Parziale** — Invocazione globale di Auto-Type. Il collegamento è disponibile nell’esperienza Windows. Il comportamento multipiattaforma e la ricerca fra più vault richiedono parità aggiuntiva.
 - [ ] **Mancante** — Offuscamento Auto-Type a due canali.
-- [~] **Parziale** — TOTP RFC 6238 tramite campi KeePass `TimeOtp-*`, placeholder `{TIMEOTP}` e copia temporizzata. Mancano HOTP, una finestra di configurazione e anteprima e la visualizzazione con conto alla rovescia.
+- [~] **Parziale** — TOTP RFC 6238 tramite campi KeePass `TimeOtp-*`, configurazione guidata con anteprima, visualizzazione con conto alla rovescia, placeholder `{TIMEOTP}` e copia temporizzata. Mancano HOTP, import QR/`otpauth://` e avviso per lo scostamento orologio.
 - [ ] **Mancante** — Integrazione browser con riempimento diretto e associazione verificabile all’origine.
 - [ ] **Mancante** — Sostituzioni URL configurabili, variabili e sistema di placeholder compatibile con KeePass.
 

@@ -47,6 +47,7 @@ public sealed partial class VaultWindow
         OpenUrlCommand.Header = Text("TbOpenUrl");
         CopyUser.Header = Text("TbCopyUser");
         CopyPassword.Header = Text("TbCopyPassword");
+        ShowTimeOtp.Header = Text("ShowTimeOtp");
         CopyTimeOtp.Header = Text("CopyTimeOtp");
         AutoTypeEntry.Header = Text("MenuAutoType");
         DuplicateEntry.Header = Text("MenuDuplicateEntry");
@@ -67,6 +68,7 @@ public sealed partial class VaultWindow
         bool canCopy = _clipboard != null && hasEntry && !_query.OnlyRecycleBin;
         CopyUser.IsEnabled = ToolbarCopyUser.IsEnabled = canCopy && !string.IsNullOrEmpty(selected?.UserName);
         CopyPassword.IsEnabled = ToolbarCopyPassword.IsEnabled = PreviewCopyPassword.IsEnabled = canCopy && selected!.HasPassword;
+        ShowTimeOtp.IsEnabled = _session != null && hasEntry && !_query.OnlyRecycleBin;
         CopyTimeOtp.IsEnabled = canCopy;
         AutoTypeEntry.IsEnabled = ToolbarAutoType.IsEnabled = _autoTypeAvailable && !_machinePolicy.DisableAutoType && hasEntry && !_query.OnlyRecycleBin;
         OpenUrlCommand.IsEnabled = ToolbarOpenUrl.IsEnabled = selected != null && EntryUri(selected.Url) != null && !_query.OnlyRecycleBin;
