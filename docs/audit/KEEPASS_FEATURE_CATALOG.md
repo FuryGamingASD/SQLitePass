@@ -45,7 +45,7 @@ La verifica è stata fatta su sorgenti, test, documentazione e release notes. I 
 
 ## Riepilogo dell’audit
 
-Le 48 unità tracciate si distribuiscono in **15 complete, 18 parziali, 14 mancanti e 1 fuori ambito**. Il conteggio non pesa la complessità delle funzioni e non rappresenta una percentuale di parità.
+Le 48 unità tracciate si distribuiscono in **15 complete, 19 parziali, 13 mancanti e 1 fuori ambito**. Il conteggio non pesa la complessità delle funzioni e non rappresenta una percentuale di parità.
 
 | Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -53,7 +53,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 18 parziali, 14 manca
 | Voci, gruppi e organizzazione | 4 | 3 | 2 | 0 | 9 |
 | Navigazione e uso quotidiano | 2 | 3 | 2 | 0 | 7 |
 | Password, codici e Auto-Type | 1 | 4 | 3 | 0 | 8 |
-| Importazione, esportazione e portabilità | 2 | 4 | 2 | 0 | 8 |
+| Importazione, esportazione e portabilità | 2 | 5 | 1 | 0 | 8 |
 | Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
 
 ## Database e protezione
@@ -107,7 +107,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 18 parziali, 14 manca
 - [~] **Parziale** — Esportazione KDBX 4.1 cifrata da password/file chiave. Round-trip testato con il lettore incluso e un export sintetico aperto da KeePass 2.62. Mancano prove con più versioni e set dati più ampi.
 - [~] **Parziale** — Importazione KeePass CSV, Bitwarden JSON e CSV browser. Non c’è copertura degli altri formati integrati in KeePass.
 - [~] **Parziale** — Esportazione CSV KeePass. Il flusso è atomico e protetto da conferma, ma non include allegati e storico e offre poche opzioni di selezione e campi.
-- [ ] **Mancante** — Importazione ed esportazione KeePass XML, HTML, TXT e altri formati general-purpose.
+- [~] **Parziale** — Importazione KeePass 2.x XML non cifrato di percorsi, campi, tag, icone standard, date, allegati, fino a 50 elementi di cronologia e sequenza Auto-Type predefinita. Il parser applica limiti, rifiuta i valori protetti cifrati dal flusso interno KDBX e disattiva DTD/entità esterne. Manca l’export XML, l’XML KeePass 1.x e l’import/export HTML, TXT o formati general-purpose aggiuntivi. Gruppi vuoti, metadati dei gruppi, icone personalizzate, associazioni di finestre e dati cancellati non sono conservati.
 - [ ] **Mancante** — Libreria di adapter per la copertura degli ulteriori formati di importazione documentati da KeePass.
 - [x] **Completa** — Distribuzione desktop Windows x64 e Linux x64 con aggiornamenti autenticati.
 - [x] **Completa** — Trasferimento del vault ad applicazione chiusa tra installazioni Windows/Linux. Le copie a caldo e la sincronizzazione hanno requisiti aggiuntivi per WAL, checkpoint, backup e lock.

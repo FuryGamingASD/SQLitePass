@@ -9,9 +9,13 @@ public sealed partial class VaultWindow
 {
     private static readonly FilePickerFileType CsvFormat = new("CSV") { Patterns = ["*.csv"] };
     private static readonly FilePickerFileType JsonFormat = new("JSON") { Patterns = ["*.json"] };
+    private static readonly FilePickerFileType XmlFormat = new("KeePass XML 2.x") { Patterns = ["*.xml"] };
 
     private async void ImportKeePass_Click(object? sender, RoutedEventArgs e) =>
         await ImportVaultFileAsync(VaultImportFormat.KeePassCsv, PickImportPathAsync);
+
+    private async void ImportKeePassXml_Click(object? sender, RoutedEventArgs e) =>
+        await ImportVaultFileAsync(VaultImportFormat.KeePassXml, PickImportPathAsync);
 
     private async void ImportBitwarden_Click(object? sender, RoutedEventArgs e) =>
         await ImportVaultFileAsync(VaultImportFormat.BitwardenJson, PickImportPathAsync);
@@ -41,6 +45,7 @@ public sealed partial class VaultWindow
             {
                 VaultImportFormat.BitwardenJson => "ImportBitwardenNote",
                 VaultImportFormat.KeePassCsv => "ImportKeePassCsvNote",
+                VaultImportFormat.KeePassXml => "ImportKeePassXmlNote",
                 _ => "ImportBrowserCsvNote"
             });
             if (format == VaultImportFormat.BitwardenJson)
@@ -70,10 +75,16 @@ public sealed partial class VaultWindow
             Title = Text(format switch
             {
                 VaultImportFormat.KeePassCsv => "ImportKeePassTitle",
+                VaultImportFormat.KeePassXml => "ImportKeePassXmlTitle",
                 VaultImportFormat.BitwardenJson => "ImportBitwardenTitle",
                 _ => "ImportBrowserTitle"
             }),
-            FileTypeFilter = [format == VaultImportFormat.BitwardenJson ? JsonFormat : CsvFormat]
+            FileTypeFilter = [format switch
+            {
+                VaultImportFormat.BitwardenJson => JsonFormat,
+                VaultImportFormat.KeePassXml => XmlFormat,
+                _ => CsvFormat
+            }]
         });
         return files.Count == 0 ? null : RequireLocalFile(files[0]);
     }

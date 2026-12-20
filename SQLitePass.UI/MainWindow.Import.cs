@@ -12,6 +12,7 @@ public partial class MainWindow
 {
     private CancellationTokenSource? _importCancellation;
     private async void MenuImportCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.KeePassCsv);
+    private async void MenuImportKeePassXml_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.KeePassXml);
     private async void MenuImportBitwardenJson_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.BitwardenJson);
     private async void MenuImportBrowserCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.BrowserCsv);
 
@@ -20,8 +21,19 @@ public partial class MainWindow
         if (_isLocked || _isLocking || _importCancellation != null) return;
         var dialog = new OpenFileDialog
         {
-            Title = LocalizationManager.GetString(format switch { VaultImportFormat.KeePassCsv => "ImportKeePassTitle", VaultImportFormat.BitwardenJson => "ImportBitwardenTitle", _ => "ImportBrowserTitle" }),
-            Filter = format == VaultImportFormat.BitwardenJson ? "JSON (*.json)|*.json" : "CSV (*.csv)|*.csv"
+            Title = LocalizationManager.GetString(format switch
+            {
+                VaultImportFormat.KeePassCsv => "ImportKeePassTitle",
+                VaultImportFormat.KeePassXml => "ImportKeePassXmlTitle",
+                VaultImportFormat.BitwardenJson => "ImportBitwardenTitle",
+                _ => "ImportBrowserTitle"
+            }),
+            Filter = format switch
+            {
+                VaultImportFormat.BitwardenJson => "JSON (*.json)|*.json",
+                VaultImportFormat.KeePassXml => "XML (*.xml)|*.xml",
+                _ => "CSV (*.csv)|*.csv"
+            }
         };
         if (dialog.ShowDialog(this) != true || _isLocked) return;
         int generation = _sessionGeneration;
@@ -36,7 +48,12 @@ public partial class MainWindow
             cancellation.Token.ThrowIfCancellationRequested();
             if (_isLocked || generation != _sessionGeneration) return;
             if (imported.Count == 0) throw new UserInputException("ImportNoEntries");
-            string note = LocalizationManager.GetString(format == VaultImportFormat.BitwardenJson ? "ImportBitwardenNote" : "ImportCsvNote");
+            string note = LocalizationManager.GetString(format switch
+            {
+                VaultImportFormat.BitwardenJson => "ImportBitwardenNote",
+                VaultImportFormat.KeePassXml => "ImportKeePassXmlNote",
+                _ => "ImportCsvNote"
+            });
             if (format == VaultImportFormat.BitwardenJson)
                 note += "\n\n" + LocalizationManager.GetString("ImportTypesSummary", imported.Count(entry => entry.SourceItemType == 1), imported.Count(entry => entry.SourceItemType == 2), imported.Count(entry => entry.SourceItemType is not (1 or 2)));
             if (MessageBox.Show(this, LocalizationManager.GetString("ImportConfirm", imported.Count, note),
