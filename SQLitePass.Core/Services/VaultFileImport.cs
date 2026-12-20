@@ -1,9 +1,11 @@
 using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
 using SQLitePass.Core.Models;
 
 namespace SQLitePass.Core.Services;
 
-public enum VaultImportFormat { KeePassCsv, BitwardenJson, BrowserCsv }
+public enum VaultImportFormat { KeePassCsv, KeePassXml, BitwardenJson, BrowserCsv }
 
 public static partial class ImportExportService
 {
@@ -21,12 +23,36 @@ public static partial class ImportExportService
             stream.ReadExactly(bytes);
             if (stream.ReadByte() != -1) throw new InvalidDataException("The import file changed while reading it.");
             token.ThrowIfCancellationRequested();
-            using var data = new MemoryStream(bytes, writable: false);
-            using var reader = new StreamReader(data);
-            string content = reader.ReadToEnd();
+            string content;
+            if (format == VaultImportFormat.KeePassXml)
+            {
+                ReadOnlySpan<byte> prefix = bytes.AsSpan();
+                bool utf16Or32 = prefix.Length >= 2 &&
+                    (prefix[0] == 0xFF && prefix[1] == 0xFE || prefix[0] == 0xFE && prefix[1] == 0xFF ||
+                     prefix.Length >= 4 && prefix[0] == 0x00 && prefix[1] == 0x00 && prefix[2] == 0xFE && prefix[3] == 0xFF ||
+                     prefix.Length >= 4 && prefix[0] == 0xFF && prefix[1] == 0xFE && prefix[2] == 0x00 && prefix[3] == 0x00);
+                if (utf16Or32)
+                    throw new InvalidDataException("I file XML KeePass devono usare UTF-8.");
+                int offset = prefix.Length >= 3 && prefix[0] == 0xEF && prefix[1] == 0xBB && prefix[2] == 0xBF ? 3 : 0;
+                try { content = new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset); }
+                catch (DecoderFallbackException exception)
+                {
+                    throw new InvalidDataException("Il file XML KeePass contiene byte UTF-8 non validi.", exception);
+                }
+                Match declaration = Regex.Match(content, "^<\\?xml\\s+[^?]*?\\bencoding\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+                if (declaration.Success && !declaration.Groups[1].Value.Equals("utf-8", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("I file XML KeePass devono dichiarare la codifica UTF-8.");
+            }
+            else
+            {
+                using var data = new MemoryStream(bytes, writable: false);
+                using var reader = new StreamReader(data);
+                content = reader.ReadToEnd();
+            }
             items = format switch
             {
                 VaultImportFormat.KeePassCsv => ImportFromKeePassCsv(content, destination),
+                VaultImportFormat.KeePassXml => ImportFromKeePassXml(content, destination, token),
                 VaultImportFormat.BitwardenJson => ImportFromBitwardenJson(content, destination),
                 VaultImportFormat.BrowserCsv => ImportFromBrowserCsv(content, destination),
                 _ => throw new ArgumentOutOfRangeException(nameof(format))

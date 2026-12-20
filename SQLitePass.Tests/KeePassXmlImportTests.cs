@@ -1,0 +1,202 @@
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text;
+using DgNet.Keepass;
+using SQLitePass.Core.Models;
+using SQLitePass.Core.Services;
+
+namespace SQLitePass.Tests;
+
+public partial class VaultSecurityTests
+{
+    [Fact]
+    public async Task KeePassXmlImportPreservesSupportedEntryDataAndGroupPaths()
+    {
+        using var vault = await TestVault.Create();
+        byte[] attachment = Encoding.UTF8.GetBytes("kept in encrypted vault");
+        byte[] compressedAttachment = Gzip(attachment);
+        string xml = KeePassXml($$"""
+            <Group>
+              <UUID>{{Uuid(Guid.NewGuid())}}</UUID><Name>Root</Name>
+              <Group>
+                <UUID>{{Uuid(Guid.NewGuid())}}</UUID><Name>Accounts</Name>
+                <Entry>
+                  <UUID>{{Uuid(Guid.NewGuid())}}</UUID><IconID>12</IconID><Tags>work; shared</Tags>
+                  <Times><CreationTime>2025-01-02T03:04:05Z</CreationTime><LastModificationTime>2025-02-03T04:05:06Z</LastModificationTime><LastAccessTime>2025-02-04T05:06:07Z</LastAccessTime><Expires>True</Expires><ExpiryTime>2026-03-04T05:06:07Z</ExpiryTime></Times>
+                  <String><Key>Title</Key><Value>Mail &amp; identity</Value></String>
+                  <String><Key>UserName</Key><Value>alice@example.test</Value></String>
+                  <String><Key>Password</Key><Value>correct horse battery staple</Value></String>
+                  <String><Key>URL</Key><Value>https://example.test</Value></String>
+                  <String><Key>Notes</Key><Value>primary</Value></String>
+                  <String><Key>RecoveryCode</Key><Value ProtectInMemory="True">secret-code</Value></String>
+                  <AutoType><Enabled>True</Enabled><DefaultSequence>{USERNAME}{TAB}{PASSWORD}</DefaultSequence></AutoType>
+                  <Binary><Key>recovery.txt</Key><Value Ref="7" /></Binary>
+                  <History><Entry><String><Key>Title</Key><Value>Old title</Value></String><String><Key>Password</Key><Value>old-password</Value></String><Times><LastModificationTime>2024-12-01T00:00:00Z</LastModificationTime></Times></Entry></History>
+                </Entry>
+              </Group>
+              <Group><UUID>{{Uuid(vault.Trash.Id)}}</UUID><Name>Recycle Bin</Name><Entry><String><Key>Title</Key><Value>deleted item</Value></String></Entry></Group>
+            </Group>
+            """, $"<RecycleBinUUID>{Uuid(vault.Trash.Id)}</RecycleBinUUID><Binaries><Binary ID=\"7\" Compressed=\"True\">{Convert.ToBase64String(compressedAttachment)}</Binary></Binaries>");
+
+        List<PwEntry> imported = ImportExportService.ImportFromKeePassXml(xml, vault.Root.Id);
+        try
+        {
+            PwEntry entry = Assert.Single(imported);
+            Assert.Equal("Mail & identity", entry.Title);
+            Assert.Equal("correct horse battery staple", entry.Password);
+            Assert.Equal("work; shared", entry.Tags);
+            Assert.Equal(12, entry.IconIndex);
+            Assert.Equal(new DateTime(2025, 1, 2, 3, 4, 5, DateTimeKind.Utc), entry.CreatedAt);
+            Assert.Equal((DateTime?)new DateTime(2026, 3, 4, 5, 6, 7, DateTimeKind.Utc), entry.ExpiryDate);
+            Assert.Equal("{USERNAME}{TAB}{PASSWORD}", entry.AutoTypeSequence);
+            Assert.Equal(new[] { "Accounts" }, entry.SourceGroupSegments);
+            Assert.Equal("secret-code", Assert.Single(entry.CustomFields).Value);
+            Assert.True(entry.CustomFields.Single().IsProtected);
+            Assert.Equal("recovery.txt", Assert.Single(entry.Attachments).FileName);
+            Assert.Equal(attachment, entry.Attachments.Single().Data);
+            Assert.Equal("Old title", Assert.Single(entry.History).Title);
+
+            var result = await vault.Storage.ImportEntriesAsync(imported, vault.Root.Id, vault.Crypto);
+            Assert.Equal(1, result.EntriesImported);
+            Assert.Equal(1, result.GroupsCreated);
+            var page = await vault.Storage.LoadEntryPageAsync(vault.Crypto, new(SearchText: "Mail & identity"));
+            PwEntry stored = Assert.Single(page.Entries);
+            Assert.Equal("Accounts", page.Groups.Single(group => group.Id == stored.GroupId).Name);
+            stored.ClearSecrets();
+        }
+        finally
+        {
+            foreach (PwEntry entry in imported) entry.ClearSecrets();
+            CryptographicOperations.ZeroMemory(attachment);
+            CryptographicOperations.ZeroMemory(compressedAttachment);
+        }
+    }
+
+    [Fact]
+    public void KeePassXmlImportAcceptsExportProducedByKeePass()
+    {
+        using Stream stream = typeof(VaultSecurityTests).Assembly.GetManifestResourceStream(
+            "SQLitePass.Tests.Fixtures.keepass-2.61.1-xml-export.xml")!;
+        using var reader = new StreamReader(stream, new UTF8Encoding(false, true));
+        List<PwEntry> imported = ImportExportService.ImportFromKeePassXml(reader.ReadToEnd(), Guid.NewGuid());
+        try
+        {
+            PwEntry entry = Assert.Single(imported);
+            Assert.Equal("KeePass 2.62 Ω fixture", entry.Title);
+            Assert.Equal("synthetic-user", entry.UserName);
+            Assert.Equal("synthetic-password-2.62", entry.Password);
+            Assert.Equal("https://example.invalid/keepass-2.62", entry.Url);
+            Assert.Equal("synthetic", entry.Tags);
+            Assert.Equal("Accounts Ω", Assert.Single(entry.SourceGroupSegments!));
+        }
+        finally { foreach (PwEntry entry in imported) entry.ClearSecrets(); }
+    }
+
+    [Fact]
+    public void KeePassXmlImportRejectsDtd()
+    {
+        string xml = "<!DOCTYPE KeePassFile [<!ENTITY x SYSTEM 'file:///secret'>]><KeePassFile><Root><Group><Name>&x;</Name></Group></Root></KeePassFile>";
+        Assert.Throws<System.Xml.XmlException>(() => ImportExportService.ImportFromKeePassXml(xml, Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void KeePassXmlImportRejectsUnrecognizedDocuments()
+    {
+        Assert.Throws<InvalidDataException>(() => ImportExportService.ImportFromKeePassXml("<NotKeePass />", Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void KeePassXmlImportRejectsEncryptedProtectedValuesAndDuplicateGroups()
+    {
+        string encrypted = KeePassXml("<Group><Name>Root</Name><Entry><String><Key>Password</Key><Value Protected=\"True\">AAAA</Value></String></Entry></Group>");
+        Assert.Throws<InvalidDataException>(() => ImportExportService.ImportFromKeePassXml(encrypted, Guid.NewGuid()));
+
+        string duplicates = KeePassXml("<Group><Name>Root</Name><Group><Name>same</Name></Group><Group><Name>same</Name></Group></Group>");
+        Assert.Throws<InvalidDataException>(() => ImportExportService.ImportFromKeePassXml(duplicates, Guid.NewGuid()));
+    }
+
+    [Fact]
+    public async Task KeePassXmlFileImportUsesStrictBoundedImportPipeline()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"sqlitepass-keepass-{Guid.NewGuid():N}.xml");
+        try
+        {
+            await File.WriteAllTextAsync(path, KeePassXml("<Group><Name>Root</Name><Entry><String><Key>Title</Key><Value>one</Value></String></Entry></Group>"), new UTF8Encoding(false));
+            List<PwEntry> imported = await ImportExportService.ImportFromFileAsync(path, VaultImportFormat.KeePassXml, Guid.NewGuid());
+            try { Assert.Equal("one", Assert.Single(imported).Title); }
+            finally { foreach (PwEntry entry in imported) entry.ClearSecrets(); }
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
+    public async Task KeePassXmlFileImportRejectsNonUtf8BytesAndDeclarations()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"sqlitepass-keepass-{Guid.NewGuid():N}.xml");
+        try
+        {
+            await File.WriteAllBytesAsync(path, [0xFF, 0xFE, 0x3C, 0x00]);
+            await Assert.ThrowsAsync<InvalidDataException>(() =>
+                ImportExportService.ImportFromFileAsync(path, VaultImportFormat.KeePassXml, Guid.NewGuid()));
+
+            await File.WriteAllTextAsync(path, "<?xml version=\"1.0\" encoding=\"UTF-16\"?><KeePassFile />", new UTF8Encoding(false));
+            await Assert.ThrowsAsync<InvalidDataException>(() =>
+                ImportExportService.ImportFromFileAsync(path, VaultImportFormat.KeePassXml, Guid.NewGuid()));
+
+            await File.WriteAllBytesAsync(path, [0xC3, 0x28]);
+            await Assert.ThrowsAsync<InvalidDataException>(() =>
+                ImportExportService.ImportFromFileAsync(path, VaultImportFormat.KeePassXml, Guid.NewGuid()));
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
+    public void KeePassXmlImportRejectsExcessiveGroupDepthAndInvalidIconIds()
+    {
+        string nested = "<Group><Name>root</Name>";
+        for (int index = 0; index < 64; index++) nested += $"<Group><Name>g{index}</Name>";
+        for (int index = 0; index < 65; index++) nested += "</Group>";
+        Assert.Throws<InvalidDataException>(() => ImportExportService.ImportFromKeePassXml(KeePassXml(nested), Guid.NewGuid()));
+
+        string invalidIcon = KeePassXml("<Group><Name>Root</Name><Entry><IconID>69</IconID></Entry></Group>");
+        Assert.Throws<InvalidDataException>(() => ImportExportService.ImportFromKeePassXml(invalidIcon, Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void KeePassXmlImportRejectsMissingAttachmentReferences()
+    {
+        string xml = KeePassXml("<Group><Name>Root</Name><Entry><Binary><Key>missing.bin</Key><Value Ref=\"91\" /></Binary></Entry></Group>");
+        Assert.Throws<InvalidDataException>(() => ImportExportService.ImportFromKeePassXml(xml, Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void KeePassXmlImportCapsRepeatedReferencesToLargeAttachments()
+    {
+        byte[] source = new byte[20 * 1024 * 1024];
+        byte[] compressed = Gzip(source);
+        try
+        {
+            string entries = string.Concat(Enumerable.Range(0, 4).Select(index =>
+                $"<Entry><String><Key>Title</Key><Value>{index}</Value></String><Binary><Key>large.bin</Key><Value Ref=\"1\" /></Binary></Entry>"));
+            string xml = KeePassXml($"<Group><Name>Root</Name>{entries}</Group>",
+                $"<Binaries><Binary ID=\"1\" Compressed=\"True\">{Convert.ToBase64String(compressed)}</Binary></Binaries>");
+            Assert.Throws<InvalidDataException>(() => ImportExportService.ImportFromKeePassXml(xml, Guid.NewGuid()));
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(source);
+            CryptographicOperations.ZeroMemory(compressed);
+        }
+    }
+
+    private static string KeePassXml(string rootContent, string metaContent = "") =>
+        $"<KeePassFile><Meta>{metaContent}</Meta><Root>{rootContent}</Root></KeePassFile>";
+    private static string Uuid(Guid value) => Convert.ToBase64String(GuidRfc4122.ToBytes(value));
+
+    private static byte[] Gzip(byte[] bytes)
+    {
+        using var result = new MemoryStream();
+        using (var gzip = new GZipStream(result, CompressionLevel.SmallestSize, leaveOpen: true)) gzip.Write(bytes);
+        return result.ToArray();
+    }
+}

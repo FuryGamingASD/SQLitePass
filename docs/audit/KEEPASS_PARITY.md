@@ -36,6 +36,8 @@ Decimo incremento del 20 dicembre 2026: il limite fisso dell'anteprima sale da c
 
 Undicesimo incremento del 20 dicembre 2026: il generatore, la modifica delle voci e il cambio della master password mostrano la forza stimata in bit con l'algoritmo KeePass 2.62. Il valutatore riconosce pattern, password popolari con variazioni di maiuscole e leet, ripetizioni, sequenze numeriche e sequenze a differenza costante. I test confrontano i valori con esempi pubblicati da KeePass. Per contenere il lavoro sincrono durante la modifica dei campi, le stime SQLitePass si fermano a 256 unità UTF-16. Candidati più lunghi restano generabili ma non mostrano stima o media, quindi il generatore resta parziale per questa differenza. Il sorgente KeePass conserva la licenza GPL-2.0-or-later e la lista di Mark Burnett è distribuita come file separato CC BY-SA 3.0 con attribuzione. Build Release senza avvisi o errori e suite completa superata, **365 test su 365**. Il vault non cambia. Dettagli nella [README](../../README.md#recent-development-progress), nella [guida del generatore](../PASSWORD_GENERATOR.md#anteprima-e-qualità-stimata) e nelle [note dei componenti terzi](../THIRD_PARTY_NOTICES.md).
 
+Dodicesimo incremento del 20 dicembre 2026: il menu File in WPF e Avalonia importa XML KeePass 2.x in chiaro nella cartella selezionata. Conserva percorsi dei gruppi, campi standard e personalizzati, tag, icone standard delle voci, date, allegati, fino a 50 revisioni storiche e la sequenza Auto-Type predefinita senza cambiare il formato SQLite. Il parser applica limiti di 32 MiB al file, 100.000 voci, 10.000 gruppi, 63 livelli e 64 MiB di allegati materializzati. DTD ed entità esterne sono disabilitate; UTF-8 è obbligatorio e i valori cifrati da un flusso interno KDBX vengono rifiutati. La fixture di test è stata prodotta dal provider XML KeePass 2.61.1 e contiene solo dati sintetici. Non c’è ancora l’export XML. L’import ignora gruppi vuoti, proprietà dei gruppi, icone personalizzate, associazioni Auto-Type, oggetti cancellati e storico oltre gli ultimi 50 elementi. L’XML in chiaro richiede conservazione sicura e cancellazione sicura dopo l’import. La build Release non ha avvisi o errori e la suite passa con 375 test. Coverlet segnala ancora un problema di serializzazione Cobertura per U+0001, ma lo script CI termina correttamente e trova 110 report. XML passa da mancante a parziale; l’export XML e gli altri formati general-purpose restano aperti.
+
 ## Sintesi dello stato
 
 SQLitePass possiede già fondamenta solide per sicurezza, recupero, sessione, gruppi, allegati, campi personalizzati, ricerca di base e migrazione KDBX 3/4. Le lacune che impediscono la parità sono principalmente trasferimento completo e bidirezionale, automazioni KeePass avanzate, funzioni di produttività e accesso multiplo ai database.
@@ -46,7 +48,7 @@ SQLitePass possiede già fondamenta solide per sicurezza, recupero, sessione, gr
 | Voci, gruppi e cronologia | Ampia copertura | Modelli, metadati avanzati, icone personalizzate, manutenzione configurabile dello storico |
 | Ricerca e trasferimento credenziali | Copertura di base buona | Ricerca avanzata, copia di più campi e drag-and-drop verso altre applicazioni |
 | Generatore e Auto-Type | Copertura parziale | Valutazione della qualità KeePass, associazioni di finestra, altri placeholder, offuscamento a due canali e avviso verificato sullo scostamento orologio |
-| Interoperabilità | Import KDBX 3/4, export KDBX 4.1 e alcuni CSV/JSON | Verifiche più ampie con KeePass, XML/HTML/TXT, formati import aggiuntivi e stampa |
+| Interoperabilità | Import KDBX 3/4, export KDBX 4.1, XML KeePass 2.x in ingresso e alcuni CSV/JSON | Verifiche più ampie con KeePass, export XML, HTML/TXT, formati import aggiuntivi e stampa |
 | Database e più postazioni | Vault SQLite locale con backup atomici | Tab multipli, rilevamento modifiche esterne, merge e sync per oggetto |
 | Estensioni e automazione | Non implementate | Plugin API, trigger, scripting e CLI pubblica |
 | Desktop | Windows x64 e Linux x64, cinque lingue | Accessibilità e verifica piattaforma più ampie, protezione cattura Linux |
@@ -59,9 +61,9 @@ Conteggio delle voci atomiche del catalogo, senza pesi per complessità o impatt
 | Voci, gruppi e organizzazione | 4 | 3 | 2 | 0 | 9 |
 | Navigazione e uso quotidiano | 2 | 3 | 2 | 0 | 7 |
 | Password, codici e Auto-Type | 1 | 4 | 3 | 0 | 8 |
-| Importazione, esportazione e portabilità | 2 | 4 | 2 | 0 | 8 |
+| Importazione, esportazione e portabilità | 2 | 5 | 1 | 0 | 8 |
 | Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
-| **Totale** | **15** | **18** | **14** | **1** | **48** |
+| **Totale** | **15** | **19** | **13** | **1** | **48** |
 
 ## Matrice tecnica
 
@@ -80,7 +82,7 @@ Conteggio delle voci atomiche del catalogo, senza pesi per complessità o impatt
 | Clipboard e drag-and-drop | Copia password/utente con scadenza e controlli specifici di Windows e Linux. | Aggiungere selezione esplicita dei campi da copiare e modalità drag-and-drop soltanto dopo analisi delle copie trattenute da OS e applicazioni destinatarie. |
 | Import KDBX | Import read-only KDBX 3.x e 4.0/4.1 in un vault nuovo, report e staging. Fixture KeePass 2.62 per KDBX 3.1 e 4.0. | Coprire algoritmi e proprietà residue, associazioni, icone e impostazioni. Testare più produttori, dati non supportati, allegati/storico e limiti KDF. |
 | Export e backup interoperabili | CSV KeePass atomico e export cifrato KDBX 4.1 con password/file chiave, gruppi, allegati, storico, cestino e campi personalizzati. Test round-trip con il lettore incluso. Backup SQLite verificati. | Verificare l’output con KeePass reale su più versioni. Aggiungere report di compatibilità e poi XML/HTML/TXT/CSV configurabile. Non confondere backup SQLite con export per KeePass. |
-| Import da altri prodotti | KeePass CSV, Bitwarden JSON e CSV browser. | Aggiungere un registro di adapter e mappature verificabili. Ordinare i formati per uso e disponibilità di specifiche/fixture. Mantenere generic CSV configurabile per formati semplici. |
+| Import da altri prodotti | KeePass 2.x XML in chiaro, KeePass CSV, Bitwarden JSON e CSV browser. | Aggiungere un registro di adapter e mappature verificabili. Restano XML KeePass 1.x, XML in uscita e altri formati documentati. Ordinare i formati per uso e disponibilità di specifiche/fixture. |
 | Stampa | Non presente. | Aggiungere anteprima, scelta dei campi e modalità tabellare/dettagliata. Richiedere avviso per password in chiaro e usare file temporanei sicuri. |
 | Configurazione, lingue e accessibilità | Preferenze persistenti, temi, cinque lingue, auto-lock e policy macchina opzionale. | Verificare tastiera completa, screen reader, alto contrasto, DPI e traduzioni. Documentare le differenze tra API native Windows/Linux. |
 | Plugin, trigger, scripting | Nessun contratto pubblico per estensioni o automazioni. | Stabilire confini e permessi prima di caricare codice esterno. Tracciare eventi e azioni dichiarativi e negare accesso ai segreti per impostazione predefinita. Compatibilità binaria con plugin KeePass non è un requisito realistico. |
@@ -120,7 +122,7 @@ Le fasi sono incrementali. L’ordine può essere riordinato in base alla priori
 - [ ] Aprire KDBX esportati con KeePass reale su più versioni e verificare gruppi, campi protetti, allegati, storico, cestino, tag, date e Auto-Type.
 - [x] Aggiungere import KDBX 3.x con limiti AES-KDF e decompressione e fixture indipendente KeePass 2.62.
 - [ ] Completare algoritmi e proprietà residue KDBX 3/4, con report per ogni oggetto escluso.
-- [ ] Aggiungere KeePass XML import/export e CSV configurabile.
+- [~] Importare KeePass 2.x XML in chiaro con fixture prodotta da KeePass e limiti di parsing. Restano export XML, KeePass 1.x XML, CSV configurabile e verifica su ulteriori fixture.
 - [ ] Aggiungere HTML/TXT e stampa con selezione dei campi, avvisi per l’output in chiaro e test sui file temporanei.
 - [ ] Introdurre adapter riusabili e aggiungere i formati esterni documentati in base a priorità e fixture disponibili.
 

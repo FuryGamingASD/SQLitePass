@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<KeePassFile>
+	<Meta>
+		<Generator></Generator>
+		<SettingsChanged>2026-11-23T21:44:58Z</SettingsChanged>
+		<DatabaseName></DatabaseName>
+		<DatabaseNameChanged>2026-11-23T21:44:58Z</DatabaseNameChanged>
+		<DatabaseDescription></DatabaseDescription>
+		<DatabaseDescriptionChanged>2026-11-23T21:44:58Z</DatabaseDescriptionChanged>
+		<DefaultUserName></DefaultUserName>
+		<DefaultUserNameChanged>2026-11-23T21:44:58Z</DefaultUserNameChanged>
+		<MaintenanceHistoryDays>365</MaintenanceHistoryDays>
+		<Color></Color>
+		<MasterKeyChanged>2026-11-23T21:44:58Z</MasterKeyChanged>
+		<MasterKeyChangeRec>-1</MasterKeyChangeRec>
+		<MasterKeyChangeForce>-1</MasterKeyChangeForce>
+		<MemoryProtection>
+			<ProtectTitle>False</ProtectTitle>
+			<ProtectUserName>False</ProtectUserName>
+			<ProtectPassword>True</ProtectPassword>
+			<ProtectURL>False</ProtectURL>
+			<ProtectNotes>False</ProtectNotes>
+		</MemoryProtection>
+		<RecycleBinEnabled>True</RecycleBinEnabled>
+		<RecycleBinUUID>AAAAAAAAAAAAAAAAAAAAAA==</RecycleBinUUID>
+		<RecycleBinChanged>2026-11-23T21:44:58Z</RecycleBinChanged>
+		<EntryTemplatesGroup>AAAAAAAAAAAAAAAAAAAAAA==</EntryTemplatesGroup>
+		<EntryTemplatesGroupChanged>2026-11-23T21:44:58Z</EntryTemplatesGroupChanged>
+		<HistoryMaxItems>10</HistoryMaxItems>
+		<HistoryMaxSize>6291456</HistoryMaxSize>
+		<LastSelectedGroup>AAAAAAAAAAAAAAAAAAAAAA==</LastSelectedGroup>
+		<LastTopVisibleGroup>AAAAAAAAAAAAAAAAAAAAAA==</LastTopVisibleGroup>
+		<Binaries />
+		<CustomData />
+	</Meta>
+	<Root>
+		<Group>
+			<UUID>3ErtjMM+t0+F1KIbFEO1JA==</UUID>
+			<Name>SQLitePass independent KDBX fixture</Name>
+			<Notes></Notes>
+			<IconID>49</IconID>
+			<Times>
+				<CreationTime>2026-11-23T21:44:58Z</CreationTime>
+				<LastModificationTime>2026-11-23T21:44:58Z</LastModificationTime>
+				<LastAccessTime>2026-11-23T21:44:58Z</LastAccessTime>
+				<ExpiryTime>2026-11-23T21:44:58Z</ExpiryTime>
+				<Expires>False</Expires>
+				<UsageCount>0</UsageCount>
+				<LocationChanged>2026-11-23T21:44:58Z</LocationChanged>
+			</Times>
+			<IsExpanded>True</IsExpanded>
+			<DefaultAutoTypeSequence></DefaultAutoTypeSequence>
+			<EnableAutoType>Null</EnableAutoType>
+			<EnableSearching>Null</EnableSearching>
+			<LastTopVisibleEntry>AAAAAAAAAAAAAAAAAAAAAA==</LastTopVisibleEntry>
+			<Group>
+				<UUID>wftVZjMJMkmsOgJrQJ2x+w==</UUID>
+				<Name>Accounts Ω</Name>
+				<Notes></Notes>
+				<IconID>49</IconID>
+				<Times>
+					<CreationTime>2026-11-23T21:44:58Z</CreationTime>
+					<LastModificationTime>2026-11-23T21:44:58Z</LastModificationTime>
+					<LastAccessTime>2026-11-23T21:44:58Z</LastAccessTime>
+					<ExpiryTime>2026-11-23T21:44:58Z</ExpiryTime>
+					<Expires>False</Expires>
+					<UsageCount>0</UsageCount>
+					<LocationChanged>2026-11-23T21:44:58Z</LocationChanged>
+				</Times>
+				<IsExpanded>True</IsExpanded>
+				<DefaultAutoTypeSequence></DefaultAutoTypeSequence>
+				<EnableAutoType>Null</EnableAutoType>
+				<EnableSearching>Null</EnableSearching>
+				<LastTopVisibleEntry>AAAAAAAAAAAAAAAAAAAAAA==</LastTopVisibleEntry>
+				<Entry>
+					<UUID>5Ozn0td33ESFWuZdYIGdVw==</UUID>
+					<IconID>0</IconID>
+					<ForegroundColor></ForegroundColor>
+					<BackgroundColor></BackgroundColor>
+					<OverrideURL></OverrideURL>
+					<Tags>synthetic</Tags>
+					<Times>
+						<CreationTime>2026-11-23T21:44:58Z</CreationTime>
+						<LastModificationTime>2026-11-23T21:44:58Z</LastModificationTime>
+						<LastAccessTime>2026-11-23T21:44:58Z</LastAccessTime>
+						<ExpiryTime>2026-11-23T21:44:58Z</ExpiryTime>
+						<Expires>False</Expires>
+						<UsageCount>0</UsageCount>
+						<LocationChanged>2026-11-23T21:44:58Z</LocationChanged>
+					</Times>
+					<String>
+						<Key>Notes</Key>
+						<Value>Synthetic independent KDBX 4.1 producer fixture</Value>
+					</String>
+					<String>
+						<Key>Password</Key>
+						<Value ProtectInMemory="True">synthetic-password-2.62</Value>
+					</String>
+					<String>
+						<Key>Title</Key>
+						<Value>KeePass 2.62 Ω fixture</Value>
+					</String>
+					<String>
+						<Key>URL</Key>
+						<Value>https://example.invalid/keepass-2.62</Value>
+					</String>
+					<String>
+						<Key>UserName</Key>
+						<Value>synthetic-user</Value>
+					</String>
+					<AutoType>
+						<Enabled>True</Enabled>
+						<DataTransferObfuscation>0</DataTransferObfuscation>
+					</AutoType>
+					<History />
+				</Entry>
+			</Group>
+		</Group>
+		<DeletedObjects />
+	</Root>
+</KeePassFile>
