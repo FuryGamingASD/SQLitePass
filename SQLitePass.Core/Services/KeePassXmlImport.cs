@@ -170,6 +170,18 @@ public static partial class ImportExportService
 
             try
             {
+                if (autoType != null)
+                {
+                    var associations = Children(autoType, "Association").ToArray();
+                    if (associations.Length > AutoTypeWindowMatcher.MaximumAssociations)
+                        throw new InvalidDataException("Troppe associazioni Auto-Type nell’XML KeePass.");
+                    foreach (var association in associations)
+                        result.AutoTypeAssociations.Add(new AutoTypeWindowAssociation
+                        {
+                            Window = ReadText(association, "Window", required: false) ?? "",
+                            Sequence = ReadText(association, "KeystrokeSequence", required: false) ?? ""
+                        });
+                }
                 foreach (PwCustomField field in customFields)
                 {
                     field.EntryId = result.Id;

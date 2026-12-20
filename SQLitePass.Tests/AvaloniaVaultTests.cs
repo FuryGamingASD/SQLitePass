@@ -582,6 +582,39 @@ public sealed partial class AvaloniaVaultTests
     }
 
     [Fact]
+    public async Task AutoTypeAssociationDialogValidatesAndPreservesOrder()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            var owner = new Window(); owner.Show();
+            var dialog = new AutoTypeAssociationsDialog([new() { Window = "First*", Sequence = "{USERNAME}" }], key => key);
+            try
+            {
+                var operation = dialog.ShowDialog<bool>(owner);
+                var buttons = dialog.GetLogicalDescendants().OfType<Button>().ToArray();
+                buttons.Single(b => Equals(b.Content, "AutoTypeAddAssociation")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var filters = dialog.GetLogicalDescendants().OfType<TextBox>().Where(box => box.Name == "WindowPattern").ToArray();
+                var sequences = dialog.GetLogicalDescendants().OfType<TextBox>().Where(box => box.Name == "WindowSequence").ToArray();
+                Assert.Equal(2, filters.Length);
+                var apply = buttons.Single(b => Equals(b.Content, "Ok"));
+                apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.False(operation.IsCompleted);
+                filters[1].Text = "Second*"; sequences[1].Text = "{PASSWORD}";
+                var ups = dialog.GetLogicalDescendants().OfType<Button>().Where(b => Equals(b.Content, "AutoTypeMoveUp")).ToArray();
+                ups[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.True(await operation.WaitAsync(timeout.Token));
+                Assert.Equal(new[] { "Second*", "First*" }, dialog.Result!.Select(a => a.Window));
+                Assert.Equal("{PASSWORD}", dialog.Result![0].Sequence);
+            }
+            finally { dialog.Close(); owner.Close(); }
+            return true;
+        }, timeout.Token);
+    }
+
+    [Fact]
     public async Task GenericCsvDialogSuggestsSettingsMasksSamplesAndReturnsMapping()
     {
         string path = Path.Combine(Path.GetTempPath(), $"sqlitepass-generic-ui-{Guid.NewGuid():N}.csv");

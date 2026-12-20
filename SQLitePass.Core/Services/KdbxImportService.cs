@@ -211,7 +211,7 @@ public static class KdbxImportService
                     AddUnsupported("KdbxUnsupportedCustomIcons", entry.CustomIconUuid == Guid.Empty ? 0 : 1);
                     AddUnsupported("KdbxUnsupportedAlternateColorsAndUrls", string.IsNullOrEmpty(entry.ForegroundColor) &&
                         string.IsNullOrEmpty(entry.BackgroundColor) && string.IsNullOrEmpty(entry.OverrideUrl) ? 0 : 1);
-                    AddUnsupported("KdbxUnsupportedAutoTypeAssociations", entry.AutoType.Associations.Count);
+                    AddUnsupported("KdbxUnsupportedAutoTypeAssociations", Math.Max(0, entry.AutoType.Associations.Count - AutoTypeWindowMatcher.MaximumAssociations));
                     AddUnsupported("KdbxUnsupportedAdvancedAutoType", entry.AutoType.DataTransferObfuscation == 0 ? 0 : 1);
                     AddUnsupported("KdbxUnsupportedAttachmentProtectionFlags", entry.Binaries.Count(binary => binary.IsProtected));
                     AddUnsupported("KdbxUnsupportedAttachmentDates", entry.Binaries.Count);
@@ -295,8 +295,10 @@ public static class KdbxImportService
             Notes = source.Notes,
             Tags = source.Tags,
             IconIndex = Math.Max(0, source.IconId),
-            AutoTypeEnabled = source.AutoType.Enabled,
+            AutoTypeEnabled = source.AutoType.Enabled && source.AutoType.Associations.Count <= AutoTypeWindowMatcher.MaximumAssociations,
             AutoTypeSequence = source.AutoType.DefaultSequence,
+            AutoTypeAssociations = source.AutoType.Associations.Take(AutoTypeWindowMatcher.MaximumAssociations)
+                .Select(a => new AutoTypeWindowAssociation { Window = a.Window, Sequence = a.Sequence }).ToList(),
             CreatedAt = Utc(source.Times.CreationTime),
             UpdatedAt = Utc(source.Times.LastModificationTime),
             LastAccessAt = Utc(source.Times.LastAccessTime),

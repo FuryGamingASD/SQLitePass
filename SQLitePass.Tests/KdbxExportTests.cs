@@ -92,6 +92,7 @@ public sealed class KdbxExportTests
             AutoTypeSequence = "{USERNAME}{TAB}{S:pin}{TAB}{PASSWORD}{ENTER}"
         };
         current.CustomFields.Add(new PwCustomField { Key = "pin", Value = "123456", IsProtected = true });
+        current.AutoTypeAssociations.Add(new() { Window = "Sign in*Browser", Sequence = "{PASSWORD}{ENTER}" });
         current.Attachments.Add(new PwAttachment { FileName = "fixture.bin", Data = [0x00, 0x11, 0x22, 0xFF], FileSize = 4 });
         current.History.Add(current.CreateHistorySnapshot());
         try { await session.Storage.SaveEntryAsync(current, session.Crypto); }
@@ -120,6 +121,13 @@ public sealed class KdbxExportTests
         Assert.Equal("Encrypted KDBX export fixture", validExportedEntry.Notes);
         Assert.Equal("synthetic;roundtrip", validExportedEntry.Tags);
         Assert.Equal("{USERNAME}{TAB}{S:pin}{TAB}{PASSWORD}{ENTER}", validExportedEntry.AutoType.DefaultSequence);
+        Assert.Equal("Sign in*Browser", Assert.Single(validExportedEntry.AutoType.Associations).Window);
+        using (var imported = await KdbxImportService.ReadAsync(destination, exportPassword))
+        {
+            var association = Assert.Single(imported.Entries.Single(entry => entry.Title == "KeePass export Ω").AutoTypeAssociations);
+            Assert.Equal("Sign in*Browser", association.Window);
+            Assert.Equal("{PASSWORD}{ENTER}", association.Sequence);
+        }
         Assert.Equal("123456", validExportedEntry.Strings["pin"].Value);
         Assert.True(validExportedEntry.Strings["pin"].Protected);
         Assert.Equal(new byte[] { 0x00, 0x11, 0x22, 0xFF }, Assert.Single(validExportedEntry.Binaries).Data);

@@ -53,12 +53,25 @@ public static class AutoTypeService
     {
         var steps = ParseSteps(entry);
         ClearSteps(steps);
+        new AutoTypeWindowMatcher().Validate(entry.AutoTypeAssociations);
+        foreach (var association in entry.AutoTypeAssociations)
+        {
+            steps = ParseSteps(entry, sequenceOverride: association.Sequence);
+            ClearSteps(steps);
+        }
     }
 
-    private static List<AutoTypeStep> ParseSteps(PwEntry entry, bool deferTimeOtp = false)
+    public static string ResolveSequence(PwEntry entry, string windowTitle)
+    {
+        string? sequence = new AutoTypeWindowMatcher().FirstMatch(entry.AutoTypeAssociations, windowTitle)?.Sequence;
+        return string.IsNullOrWhiteSpace(sequence) ? entry.AutoTypeSequence : sequence;
+    }
+
+    private static List<AutoTypeStep> ParseSteps(PwEntry entry, bool deferTimeOtp = false, string? sequenceOverride = null)
     {
         if (!entry.AutoTypeEnabled) throw new InvalidOperationException("Auto-Type disabilitato per questa voce.");
-        string sequence = string.IsNullOrWhiteSpace(entry.AutoTypeSequence) ? "{USERNAME}{TAB}{PASSWORD}{ENTER}" : entry.AutoTypeSequence;
+        string configured = sequenceOverride ?? entry.AutoTypeSequence;
+        string sequence = string.IsNullOrWhiteSpace(configured) ? "{USERNAME}{TAB}{PASSWORD}{ENTER}" : configured;
         if (sequence.Length > 4096) throw new InvalidDataException("Sequenza Auto-Type troppo lunga.");
         var steps = new List<AutoTypeStep>();
         try
@@ -159,7 +172,7 @@ public static class AutoTypeService
         if (expectedProcessId == 0) throw new InvalidOperationException("La finestra destinataria non è più disponibile.");
         if (input.ProcessId(targetWindow) != expectedProcessId || input.WindowTitle(targetWindow) != expectedTitle)
             throw new OperationCanceledException("Auto-Type interrotto: il destinatario è cambiato.");
-        var steps = ParseSteps(entry, deferTimeOtp: true);
+        var steps = ParseSteps(entry, deferTimeOtp: true, sequenceOverride: ResolveSequence(entry, expectedTitle));
         try
         {
             input.Prepare(steps);

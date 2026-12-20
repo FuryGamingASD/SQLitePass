@@ -34,11 +34,11 @@ public static class EntrySerialization
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.Password));
     internal static readonly JsonSerializerOptions AutoTypeMatchOptions = Only(
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision),
-        nameof(PwEntry.Title), nameof(PwEntry.Url), nameof(PwEntry.AutoTypeEnabled));
+        nameof(PwEntry.Title), nameof(PwEntry.Url), nameof(PwEntry.AutoTypeEnabled), nameof(PwEntry.AutoTypeAssociations));
     internal static readonly JsonSerializerOptions AutoTypeExecutionOptions = Only(
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.Title), nameof(PwEntry.UserName),
         nameof(PwEntry.Password), nameof(PwEntry.Url), nameof(PwEntry.Notes), nameof(PwEntry.AutoTypeEnabled),
-        nameof(PwEntry.AutoTypeSequence), nameof(PwEntry.CustomFields));
+        nameof(PwEntry.AutoTypeSequence), nameof(PwEntry.CustomFields), nameof(PwEntry.AutoTypeAssociations));
     internal static readonly JsonSerializerOptions TimeOtpOptions = Only(
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.CustomFields));
     internal static readonly JsonSerializerOptions HmacOtpOptions = Only(
@@ -46,7 +46,7 @@ public static class EntrySerialization
     private static readonly JsonSerializerOptions SnapshotOptions = WithProperties(name => name != nameof(PwEntry.History));
 
     private static bool IsOverviewProperty(string name) =>
-        name is not (nameof(PwEntry.Attachments) or nameof(PwEntry.History) or nameof(PwEntry.CustomFields));
+        name is not (nameof(PwEntry.Attachments) or nameof(PwEntry.History) or nameof(PwEntry.CustomFields) or nameof(PwEntry.AutoTypeAssociations));
     private static JsonSerializerOptions Only(params string[] properties) => WithProperties(properties.Contains);
 
     private static JsonSerializerOptions WithProperties(Func<string, bool> include, Action<JsonTypeInfo>? configure = null)

@@ -119,6 +119,7 @@ namespace SQLitePass.Core.Models
         }
 
         public ObservableCollection<PwCustomField> CustomFields { get; } = new();
+        public List<AutoTypeWindowAssociation> AutoTypeAssociations { get; set; } = [];
         public ObservableCollection<PwAttachment> Attachments { get; } = new();
         public ObservableCollection<PwEntryHistory> History { get; } = new();
 
@@ -173,6 +174,7 @@ namespace SQLitePass.Core.Models
             if (!HasLoadedDetails) throw new InvalidOperationException("Caricare i dettagli completi prima del salvataggio.");
             var copy = CreateOverview(); copy.HasLoadedDetails = true;
             foreach (var field in CustomFields) copy.CustomFields.Add(field);
+            copy.AutoTypeAssociations = AutoTypeAssociations;
             foreach (var file in Attachments) copy.Attachments.Add(file);
             foreach (var history in History.TakeLast(50)) copy.History.Add(history);
             return copy;
@@ -182,6 +184,8 @@ namespace SQLitePass.Core.Models
         {
             GridPasswordLength = GridAutoTypeSequenceLength = null;
             UserName = Password = Url = Notes = Tags = Title = AutoTypeSequence = string.Empty;
+            foreach (var association in AutoTypeAssociations) association.Window = association.Sequence = string.Empty;
+            AutoTypeAssociations.Clear();
             foreach (var field in CustomFields) field.Value = string.Empty;
             foreach (var file in Attachments) System.Security.Cryptography.CryptographicOperations.ZeroMemory(file.Data);
             foreach (var history in History) history.ClearSensitiveValues();

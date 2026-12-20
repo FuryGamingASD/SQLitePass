@@ -272,6 +272,8 @@ namespace SQLitePass.UI.Dialogs
                         {
                             TxtTags.Text = snapshot.Tags; ChkExpires.IsChecked = snapshot.ExpiryDate.HasValue; DpExpiry.SelectedDate = snapshot.ExpiryDate;
                             ChkAutoTypeEnabled.IsChecked = snapshot.AutoTypeEnabled; TxtAutoTypeSeq.Text = snapshot.AutoTypeSequence;
+                            _entry.AutoTypeAssociations = snapshot.AutoTypeAssociations.Select(a =>
+                                new AutoTypeWindowAssociation { Window = a.Window, Sequence = a.Sequence }).ToList();
                             _entry.CustomFields.Clear(); foreach (var field in snapshot.CustomFields) _entry.CustomFields.Add(field);
                             foreach (var file in _entry.Attachments) System.Security.Cryptography.CryptographicOperations.ZeroMemory(file.Data);
                             _entry.Attachments.Clear(); foreach (var file in snapshot.Attachments) _entry.Attachments.Add(file);
@@ -284,6 +286,16 @@ namespace SQLitePass.UI.Dialogs
                     finally { snapshot?.ClearSecrets(); SetFileOperationBusy(false); }
                 }
             }
+        }
+
+        private void AutoTypeAssociations_Click(object sender, RoutedEventArgs e)
+        {
+            if (_closed || _fileOperationBusy) return;
+            var dialog = new AutoTypeAssociationsDialog(_entry.AutoTypeAssociations) { Owner = this };
+            if (dialog.ShowDialog() != true || dialog.Result == null || _closed) return;
+            foreach (var old in _entry.AutoTypeAssociations) old.Window = old.Sequence = "";
+            _entry.AutoTypeAssociations = dialog.Result;
+            MarkEdited();
         }
 
         private async void BtnSave_Click(object sender, RoutedEventArgs e)

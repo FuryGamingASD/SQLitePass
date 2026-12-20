@@ -54,6 +54,7 @@ public sealed class KeePassXmlExportTests
             AutoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}"
         };
         entry.CustomFields.Add(new PwCustomField { Key = "RecoveryCode", Value = "synthetic-recovery", IsProtected = true });
+        entry.AutoTypeAssociations.Add(new() { Window = "*Sign in*", Sequence = "{PASSWORD}{ENTER}" });
         entry.Attachments.Add(new PwAttachment { FileName = "recovery.txt", Data = attachment.ToArray(), FileSize = attachment.Length });
         entry.History.Add(entry.CreateHistorySnapshot());
         try { await session.Storage.SaveEntryAsync(entry, session.Crypto); }
@@ -81,6 +82,8 @@ public sealed class KeePassXmlExportTests
             Assert.Equal(new[] { "General", "Accounts Ω" }, roundTrip.SourceGroupSegments);
             Assert.Contains("<IconID>42</IconID>", xml, StringComparison.Ordinal);
             Assert.Equal("synthetic-recovery", Assert.Single(roundTrip.CustomFields).Value);
+            Assert.Equal("*Sign in*", Assert.Single(roundTrip.AutoTypeAssociations).Window);
+            Assert.Equal("{PASSWORD}{ENTER}", roundTrip.AutoTypeAssociations[0].Sequence);
             Assert.True(roundTrip.CustomFields.Single().IsProtected);
             Assert.Equal(attachment, Assert.Single(roundTrip.Attachments).Data);
             Assert.Single(roundTrip.History);

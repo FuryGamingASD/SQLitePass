@@ -115,6 +115,35 @@ public class AutoTypeTests
         Assert.Empty(input.Characters);
     }
     [Fact]
+    public async Task WindowAssociationsUseFirstMatchAndKeepTheDefaultForOtherWindows()
+    {
+        var entry = new PwEntry { UserName = "alice", Password = "synthetic", AutoTypeSequence = "{USERNAME}" };
+        entry.AutoTypeAssociations.Add(new() { Window = "Sign in*Browser", Sequence = "{PASSWORD}" });
+        entry.AutoTypeAssociations.Add(new() { Window = "//Browser$//", Sequence = "{USERNAME}{ENTER}" });
+        AutoTypeService.ValidateSequence(entry);
+        Assert.Equal("{PASSWORD}", AutoTypeService.ResolveSequence(entry, "Sign in to account - Browser"));
+        Assert.Equal("{USERNAME}{ENTER}", AutoTypeService.ResolveSequence(entry, "Other - Browser"));
+        Assert.Equal("{USERNAME}", AutoTypeService.ResolveSequence(entry, "Other application"));
+        var input = new FakeInput { Title = "Sign in to account - Browser" };
+        await AutoTypeService.ExecuteAutoTypeAsync(entry, new(123), 0, input: input);
+        Assert.Equal("synthetic", new string(input.Characters.ToArray()));
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
+    public void WindowAssociationsRejectUnsupportedPatternsAndSequences()
+    {
+        var entry = new PwEntry { AutoTypeSequence = "{USERNAME}" };
+        entry.AutoTypeAssociations.Add(new() { Window = "{TITLE}", Sequence = "{PASSWORD}" });
+        Assert.Throws<InvalidDataException>(() => AutoTypeService.ValidateSequence(entry));
+        entry.AutoTypeAssociations[0].Window = "//(?=login)//";
+        Assert.Throws<InvalidDataException>(() => AutoTypeService.ValidateSequence(entry));
+        entry.AutoTypeAssociations[0].Window = "Login*";
+        entry.AutoTypeAssociations[0].Sequence = "{UNKNOWN}";
+        Assert.Throws<InvalidDataException>(() => AutoTypeService.ValidateSequence(entry));
+    }
+
+    [Fact]
     public async Task PasswordBracesAreLiteralCharacters()
     {
         var input = new FakeInput();

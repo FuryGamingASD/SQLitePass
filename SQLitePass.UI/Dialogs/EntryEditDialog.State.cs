@@ -75,6 +75,8 @@ public partial class EntryEditDialog
             Notes = _entry.Notes, AutoTypeSequence = _entry.AutoTypeSequence
         };
         foreach (var field in _entry.CustomFields) validation.CustomFields.Add(new PwCustomField { Key = field.Key, Value = field.Value });
+        validation.AutoTypeAssociations = _entry.AutoTypeAssociations.Select(a =>
+            new AutoTypeWindowAssociation { Window = a.Window, Sequence = a.Sequence }).ToList();
         SetFileOperationBusy(true); UpdateEditingStatus();
         try
         {
