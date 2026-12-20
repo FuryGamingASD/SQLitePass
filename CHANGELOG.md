@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add encrypted KDBX 4.1 export from the active desktop app, with password and key-file credentials, atomic output, and preservation of groups, entries, attachments, history, custom fields and Recycle Bin contents.
+- Correct the KDBX Argon2id identifier to the value in the KeePass file format specification. A synthetic export was opened with KeePass 2.62 and its password and protected custom field were recovered.
+- Reject encrypted source payloads above 128 MiB before entry materialization, apply the 96 MiB conservative content estimate, and cap KDBX output at 128 MiB. Compatibility with additional KeePass releases remains an open check.
+- Import KDBX 3.x alongside KDBX 4. Validate AES-KDF rounds and hashed blocks, cap decompressed KDBX 3 binaries at 128 MiB total, and add an encrypted KeePass 2.62 KDBX 3.1 fixture. Release solution tests pass 239/239.
 
 ## [1.3.1] - 2026-11-26
 

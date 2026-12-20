@@ -1,0 +1,135 @@
+# Parità KeePass e scaletta di SQLitePass
+
+Questo documento misura il divario tra KeePass 2.x e SQLitePass e propone un percorso incrementale. La checklist atomica è nel [catalogo KeePass](KEEPASS_FEATURE_CATALOG.md). La precedente [roadmap di hardening e migrazione](KEEPASS_GAP_ROADMAP.md) conserva la cronologia degli interventi di sicurezza e dell’import KDBX.
+
+## Baseline verificata
+
+Audit del 20 dicembre 2026, versione SQLitePass 1.3.1, commit locale `594ed41`. La solution Release è stata compilata con SDK .NET 10.0.404 senza avvisi o errori. Dopo `dotnet restore SQLitePass.slnx --locked-mode`, la suite `SQLitePass.Tests` ha superato **232 test su 232**. La prima esecuzione senza restore ha usato asset Avalonia preesistenti non allineati e si è fermata con CS1705. Il restore vincolato ha risolto il problema senza modifiche al codice.
+
+La working copy era tre commit dietro `origin/main` dopo il fetch. I commit remoti rilevati riguardano il workflow CodeQL e il file FUNDING. Questa baseline descrive il codice applicativo locale 1.3.1. I test automatizzati Windows non verificano da soli ogni comportamento nativo Linux, l’interazione con i provider di clipboard, l’accessibilità o l’interoperabilità di ogni file KeePass.
+
+Aggiornamento del 20 dicembre 2026: l’export cifrato KDBX 4.1 è disponibile nel Core e nel menu File. Conserva gruppi e voci, campi personalizzati protetti, allegati, cronologia e cestino. Accetta password, file chiave o entrambi, conferma la password, applica staging e pubblicazione atomica e lascia invariato il formato SQLite. Rifiuta payload cifrati sorgente oltre 128 MiB prima di materializzare le voci, limita la stima del contenuto a 96 MiB e il file prodotto a 128 MiB. I test coprono round-trip, chiave soltanto, contenuto cifrato, cancellazione e protezione del sorgente. L’identificatore Argon2id è stato corretto secondo la specifica KDBX. KeePass 2.62 ha aperto un export sintetico e recuperato password e campo personalizzato protetto.
+
+Il secondo incremento aggiunge import read-only KDBX 3.x riutilizzando il lettore esistente. Applica un limite di 20 milioni di round ad AES-KDF, verifica gli indici dei blocchi hash e limita a 128 MiB il binary pool dopo la decompressione. Test sintetici verificano l’import in un nuovo vault con allegato, credenziali errate e KDF oltre il limite. Una fixture cifrata creata dal writer KeePass 2.62 verifica un database KDBX 3.1 indipendente. L’import KDBX 3 e KDBX 4 resta parziale per proprietà e algoritmi non supportati. Le prove sull’export si limitano ancora a una versione KeePass e a un set sintetico. La solution Release ha superato **239 test su 239**.
+
+## Sintesi dello stato
+
+SQLitePass possiede già fondamenta solide per sicurezza, recupero, sessione, gruppi, allegati, campi personalizzati, ricerca di base e migrazione KDBX 3/4. Le lacune che impediscono la parità sono principalmente trasferimento completo e bidirezionale, automazioni KeePass avanzate, funzioni di produttività e accesso multiplo ai database.
+
+| Area | Stato osservato | Principali lacune |
+| --- | --- | --- |
+| Sicurezza del vault e recupero | Ampia copertura, con limiti documentati | Interfaccia per KDF e impostazioni database più estese |
+| Voci, gruppi e cronologia | Ampia copertura | Modelli, metadati avanzati, icone personalizzate, manutenzione configurabile dello storico |
+| Ricerca e trasferimento credenziali | Copertura di base buona | Ricerca avanzata, copia di più campi e drag-and-drop verso altre applicazioni |
+| Generatore e Auto-Type | Copertura parziale | Profili e regole, associazioni di finestra, placeholder, offuscamento a due canali, OTP |
+| Interoperabilità | Import KDBX 3/4, export KDBX 4.1 e alcuni CSV/JSON | Verifiche più ampie con KeePass, XML/HTML/TXT, formati import aggiuntivi e stampa |
+| Database e più postazioni | Vault SQLite locale con backup atomici | Tab multipli, rilevamento modifiche esterne, merge e sync per oggetto |
+| Estensioni e automazione | Non implementate | Plugin API, trigger, scripting e CLI pubblica |
+| Desktop | Windows x64 e Linux x64, cinque lingue | Accessibilità e verifica piattaforma più ampie, protezione cattura Linux |
+
+Conteggio delle voci atomiche del catalogo, senza pesi per complessità o impatto.
+
+| Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Database e protezione | 4 | 3 | 2 | 0 | 9 |
+| Voci, gruppi e organizzazione | 4 | 3 | 2 | 0 | 9 |
+| Navigazione e uso quotidiano | 2 | 3 | 2 | 0 | 7 |
+| Password, codici e Auto-Type | 1 | 3 | 4 | 0 | 8 |
+| Importazione, esportazione e portabilità | 2 | 4 | 2 | 0 | 8 |
+| Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
+| **Totale** | **15** | **17** | **15** | **1** | **48** |
+
+## Matrice tecnica
+
+| Funzione KeePass | Implementazione SQLitePass | Divario e criterio per dichiarare la parità |
+| --- | --- | --- |
+| Database cifrato, master key e file chiave | Vault Format 2, AES-256-GCM, Argon2id, chiave composta e manifest autenticato. Ci sono test di apertura, modifica credenziali e integrità. | Esporre opzioni sicure di derivazione e proprietà del database senza indebolire i default. Verificare che upgrade, backup e recupero preservino le impostazioni. |
+| Più file aperti, accesso remoto e sincronizzazione | Un vault attivo alla volta, lock file e storage SQLite. Backup e restore usano staging e snapshot verificati. La guida raccomanda file system locale. | Aggiungere gestione multi-vault e sincronizzazione solo dopo un disegno di merge per ID e revisione. Copiare direttamente un file SQLite attivo non è un protocollo di sync. Checkpoint, WAL, lock, crash e conflitti devono avere test dedicati. |
+| Voci e gruppi | Voci, gruppi annidati, modifica, copia, spostamento, ordinamento, cestino e scadenza. | Aggiungere proprietà mancanti e garantire migrazioni additive del payload cifrato. Nessun campo importato deve essere perso in silenzio. |
+| Campi personalizzati, allegati e storico | Campi personalizzati, protezione selezionabile dei campi personalizzati, allegati cifrati, cronologia e ripristino sono presenti con caricamento differito. | Aggiungere protezione equivalente per i campi standard, limiti e impostazioni di mantenimento della cronologia e trattamento dei conflitti. Confrontare round-trip di allegati e storico con KDBX. |
+| Modelli, tag, icone e colori | Tag e filtro esatto disponibili. Modello voce e gruppo usa indice icona. | Modelli di voce, gruppi di modelli, set icone personalizzate e colori/descrizioni richiedono modello, editor, import e export coerenti. |
+| Elenco, filtri e ricerca | Paging, ordinamento colonne, ricerca, scadenza, cestino e tag. I test verificano paginazione e revisioni. | Definire ricerca per campo, filtri combinati, case sensitivity, regex e ricerca su storico/allegati. Conservare query e prestazioni su vault grandi. |
+| Generatore password | Generatore con classi di caratteri e lunghezza. Valutazione password esplicita. | Implementare profili nominati, set Unicode e regole obbligatorie senza bias, passphrase e scelta di password generata dall’editor. Testare la casualità e la logica di composizione. |
+| Auto-Type | Sequenza per voce, campi utente/password/personalizzati, controllo processo/titolo, conferma e annullamento su variazione del focus. | Espandere token, associazioni titolo/URL per voce, selezione di match multipli, configurazione dei ritardi e scorciatoie multipiattaforma. Le nuove funzioni devono rispettare l’attuale gate di conferma. |
+| Browser e placeholder | L’Auto-Type desktop non autentica l’origine di una pagina. Il disegno browser è stato valutato, l’estensione non esiste. | Realizzare un’estensione separata con permessi temporanei, origine esatta, recheck, native messaging limitato e senza auto-submit. Valutare Chrome/Edge e poi le altre piattaforme. Implementare placeholder solo con una specifica versionata. |
+| OTP | Nessun modello o generatore TOTP dedicato. | Aggiungere segreti OTP cifrati, schermata e timer di codice con verifica RFC e test temporali. Evitare che la seed sia esposta nella griglia o nei log. |
+| Clipboard e drag-and-drop | Copia password/utente con scadenza e controlli specifici di Windows e Linux. | Aggiungere selezione esplicita dei campi da copiare e modalità drag-and-drop soltanto dopo analisi delle copie trattenute da OS e applicazioni destinatarie. |
+| Import KDBX | Import read-only KDBX 3.x e 4.0/4.1 in un vault nuovo, report e staging. Fixture KeePass 2.62 per KDBX 3.1 e 4.0. | Coprire algoritmi e proprietà residue, associazioni, icone e impostazioni. Testare più produttori, dati non supportati, allegati/storico e limiti KDF. |
+| Export e backup interoperabili | CSV KeePass atomico e export cifrato KDBX 4.1 con password/file chiave, gruppi, allegati, storico, cestino e campi personalizzati. Test round-trip con il lettore incluso. Backup SQLite verificati. | Verificare l’output con KeePass reale su più versioni. Aggiungere report di compatibilità e poi XML/HTML/TXT/CSV configurabile. Non confondere backup SQLite con export per KeePass. |
+| Import da altri prodotti | KeePass CSV, Bitwarden JSON e CSV browser. | Aggiungere un registro di adapter e mappature verificabili. Ordinare i formati per uso e disponibilità di specifiche/fixture. Mantenere generic CSV configurabile per formati semplici. |
+| Stampa | Non presente. | Aggiungere anteprima, scelta dei campi e modalità tabellare/dettagliata. Richiedere avviso per password in chiaro e usare file temporanei sicuri. |
+| Configurazione, lingue e accessibilità | Preferenze persistenti, temi, cinque lingue, auto-lock e policy macchina opzionale. | Verificare tastiera completa, screen reader, alto contrasto, DPI e traduzioni. Documentare le differenze tra API native Windows/Linux. |
+| Plugin, trigger, scripting | Nessun contratto pubblico per estensioni o automazioni. | Stabilire confini e permessi prima di caricare codice esterno. Tracciare eventi e azioni dichiarativi e negare accesso ai segreti per impostazione predefinita. Compatibilità binaria con plugin KeePass non è un requisito realistico. |
+
+## Principi di implementazione
+
+1. Conservare `SQLitePass.Core` come nucleo di dominio e SQLite come formato nativo. Aggiungere adapter nei confini `SQLitePass.Kdbx` e `SQLitePass.Core.Services` senza sostituire i flussi già verificati.
+2. Preservare i vault Format 2. Ogni nuova proprietà deve avere serializzazione retrocompatibile, migrazione testata e strategia di rollback. Le modifiche distruttive al database non sono il percorso predefinito.
+3. Rendere esplicita la perdita di dati. Import ed export producono un riepilogo di elementi conservati, convertiti e non supportati. Le operazioni usano staging, cancellazione e sostituzione atomica.
+4. Separare interoperabilità KDBX e storage SQLite. SQLitePass non deve imitare il layout fisico KDBX. Deve leggere e generare KDBX ai confini quando serve scambiare dati con KeePass.
+5. Mantenere limiti espliciti per dati in chiaro. I test coprono lock, cancellazione, log, clipboard, buffer allegati e fallimenti a metà operazione.
+6. Non dichiarare una funzione completa sulla base della UI sola. Servono test del Core, test UI, fixture interoperabili e verifica nativa dove il comportamento dipende dal sistema operativo.
+
+## Scaletta di sviluppo proposta
+
+Le fasi sono incrementali. L’ordine può essere riordinato in base alla priorità prodotto, mantenendo la Fase 0 come prerequisito per cambi di formato e interoperabilità.
+
+### Fase 0 — Inventario e contratti dati
+
+- [x] Fotografare il baseline 1.3.1 e verificare build e test locali.
+- [x] Creare un inventario di funzioni KeePass con stato e criterio di completamento.
+- [ ] Definire una matrice formale `PwEntry`/`PwGroup`/metadata ↔ KDBX, inclusi campi sconosciuti e perdita controllata.
+- [x] Aggiungere fixture cifrate KeePass 2.62 per KDBX 3.1 e 4.0 con campi Unicode e gruppi.
+- [ ] Aggiungere fixture più ricche per KDBX 3.x, KDBX 4.0 e 4.1 con storico, allegati, icone, tag, Auto-Type e proprietà gruppo.
+- [ ] Aggiungere test di round-trip SQLitePass → KDBX → KeePass e KeePass → KDBX → SQLitePass.
+
+### Fase 1 — Modello di dominio e produttività
+
+- [ ] Completare tag, icone personalizzate, metadati dei gruppi e gestione della cronologia.
+- [ ] Implementare template di voce e valori predefiniti per database e gruppo.
+- [ ] Completare ricerca per campo, filtri combinati e selezione multipla, conservando paging e protezione della memoria.
+- [ ] Migliorare navigazione da tastiera, accessibilità e impostazioni di colonne mantenendo l’esperienza attuale.
+
+### Fase 2 — Interoperabilità bidirezionale
+
+- [x] Implementare export KDBX 4.1 con password e file chiave, staging atomico, preservazione dei dati disponibili e round-trip automatico con il lettore incluso.
+- [ ] Aprire KDBX esportati con KeePass reale su più versioni e verificare gruppi, campi protetti, allegati, storico, cestino, tag, date e Auto-Type.
+- [x] Aggiungere import KDBX 3.x con limiti AES-KDF e decompressione e fixture indipendente KeePass 2.62.
+- [ ] Completare algoritmi e proprietà residue KDBX 3/4, con report per ogni oggetto escluso.
+- [ ] Aggiungere KeePass XML import/export e CSV configurabile.
+- [ ] Aggiungere HTML/TXT e stampa con selezione dei campi, avvisi per l’output in chiaro e test sui file temporanei.
+- [ ] Introdurre adapter riusabili e aggiungere i formati esterni documentati in base a priorità e fixture disponibili.
+
+### Fase 3 — Generatore e automazioni di accesso
+
+- [ ] Aggiungere profili generatore, regole e pattern con controlli del campionamento casuale.
+- [ ] Estendere Auto-Type con associazioni per finestra, token e gestione dei match ambigui.
+- [ ] Aggiungere TOTP con seed cifrate, sincronizzazione orologio visibile e test standard.
+- [ ] Prototipare integrazione browser con verifica dell’origine e permessi minimi, mantenendola separata dall’Auto-Type desktop.
+
+### Fase 4 — Database multipli e sincronizzazione SQLite
+
+- [ ] Supportare più vault aperti con lock e UI per vault indipendenti.
+- [ ] Rilevare modifiche esterne e offrire reload, copia di sicurezza o merge senza sovrascrittura silenziosa.
+- [ ] Progettare merge per UUID/revisione, storico dei conflitti e cancellazioni, dopo autenticazione completa dei due vault.
+- [ ] Usare SQLite online backup, checkpoint e staging per trasferimenti. Copie di file attivi con WAL non devono diventare un percorso supportato.
+- [ ] Definire prima protocolli e file system supportati, poi aggiungere eventuali provider remoti come adapter.
+
+### Fase 5 — Estensioni, trigger e CLI
+
+- [ ] Definire API versionata con permessi e isolamento prima di caricare estensioni.
+- [ ] Implementare trigger evento-condizione-azione con allowlist di azioni e audit visibile.
+- [ ] Pubblicare CLI/API per operazioni senza UI con autenticazione esplicita, stdout sicuro e nessun segreto nei log.
+- [ ] Valutare un modello di compatibilità d’uso per estensioni KeePass senza promettere compatibilità binaria dei plugin.
+
+### Fase 6 — Parità di release e verifica
+
+- [ ] Eseguire matrice Windows/Linux su build, test, accessibilità, clipboard, lock di sessione e Auto-Type.
+- [ ] Completare prove native di database grandi, crash durante WAL/checkpoint, lock concorrenti e recupero.
+- [ ] Verificare KDBX esportati con KeePass reale e importati da più versioni, mantenendo fixture e report di provenienza.
+- [ ] Commissionare revisione indipendente di storage, import/export e superfici di estensione.
+- [ ] Aggiornare conteggi e cronologia del catalogo solo quando i test associati sono archiviati.
+
+## Gate di completamento
+
+Una voce passa a **Completa** dopo test automatici mirati, test regressivi, aggiornamento della documentazione, verifica della sicurezza pertinente e, per formati o API native, prova d’interoperabilità o su entrambe le piattaforme. Il report del catalogo va aggiornato nello stesso cambiamento. La parità complessiva richiede che tutte le funzioni integrate nel perimetro KeePass 2.x siano complete oppure motivate come fuori ambito.

@@ -161,6 +161,29 @@ public sealed class KdbxImportTests
     }
 
     [Fact]
+    public async Task ImportsKeePass262ProducerKdbx3Fixture()
+    {
+        using var scratch = new Scratch();
+        string source = System.IO.Path.Combine(scratch.Path, "keepass-2.62-kdbx3.kdbx");
+        string resource = typeof(KdbxImportTests).Assembly.GetManifestResourceNames()
+            .Single(name => name.EndsWith(".real-keepass-2.62-kdbx3-fixture.kdbx", StringComparison.Ordinal));
+        using (var fixture = typeof(KdbxImportTests).Assembly.GetManifestResourceStream(resource)!)
+        using (var output = File.Create(source))
+            await fixture.CopyToAsync(output);
+
+        byte[] encryptedSource = File.ReadAllBytes(source);
+        Assert.DoesNotContain("synthetic-password-2.62", Encoding.Latin1.GetString(encryptedSource));
+
+        using var plan = await KdbxImportService.ReadAsync(source, "synthetic KeePass 2.62 fixture only");
+        Assert.Equal("3.1", plan.Report.FormatVersion);
+        Assert.Equal(1, plan.Report.EntriesImported);
+        Assert.Equal(1, plan.Report.GroupsImported);
+        Assert.Equal("KeePass 2.62 Ω fixture", Assert.Single(plan.Entries).Title);
+        Assert.Equal("synthetic-password-2.62", plan.Entries[0].Password);
+        Assert.Equal("https://example.invalid/keepass-2.62", plan.Entries[0].Url);
+    }
+
+    [Fact]
     public async Task SupportsKeyFileOnlyAndDoesNotModifyTheSource()
     {
         using var scratch = new Scratch();
@@ -189,14 +212,35 @@ public sealed class KdbxImportTests
     }
 
     [Fact]
-    public async Task RejectsWrongCredentialsKdbx3AndUnsafeKdfBeforeImport()
+    public async Task ImportsKdbx3AndRejectsWrongCredentialsAndUnsafeKdfBeforeImport()
     {
         using var scratch = new Scratch();
         string kdbx4 = CreateKdbx4(scratch.Path, entryCount: 1);
         await Assert.ThrowsAsync<InvalidDataException>(() => KdbxImportService.ReadAsync(kdbx4, "wrong password"));
 
         string kdbx3 = CreateKdbx3(scratch.Path);
-        await Assert.ThrowsAsync<NotSupportedException>(() => KdbxImportService.ReadAsync(kdbx3, SourcePassword));
+        await Assert.ThrowsAsync<InvalidDataException>(() => KdbxImportService.ReadAsync(kdbx3, "wrong password"));
+        using var plan = await KdbxImportService.ReadAsync(kdbx3, SourcePassword);
+        Assert.Equal("3.1", plan.Report.FormatVersion);
+        Assert.Equal(1, plan.Report.EntriesImported);
+        Assert.Equal(1, plan.Report.GroupsImported);
+        Assert.Contains("KdbxPreservedAttachments", plan.Report.PreservedData);
+
+        using var destinationMaster = new MasterKey("new synthetic SQLitePass password");
+        var created = await KdbxImportService.CreateNewVaultAsync(plan, System.IO.Path.Combine(scratch.Path, "imported-v3.kpd"),
+            destinationMaster, new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        await using (created.Session)
+        {
+            var imported = Assert.Single((await created.Session.Storage.LoadSnapshotAsync(created.Session.Crypto)).Entries);
+            Assert.Equal("Synthetic KDBX3 fixture", imported.Title);
+            Assert.Equal("synthetic-password-v3", imported.Password);
+            Assert.Equal(new byte[] { 0x31, 0x32, 0x33 }, Assert.Single(imported.Attachments).Data);
+        }
+
+        string unsafeKdbx3 = System.IO.Path.Combine(scratch.Path, "unsafe-kdbx3.kdbx");
+        File.Copy(kdbx3, unsafeKdbx3);
+        SetKdbx3TransformRounds(unsafeKdbx3, 20_000_001);
+        await Assert.ThrowsAsync<InvalidDataException>(() => KdbxImportService.ReadAsync(unsafeKdbx3, SourcePassword));
 
         string unsafeKdf = System.IO.Path.Combine(scratch.Path, "unsafe-kdf.kdbx");
         File.Copy(kdbx4, unsafeKdf);
@@ -375,9 +419,40 @@ public sealed class KdbxImportTests
             Kdf = new AesKdf(RandomNumberGenerator.GetBytes(32), 10)
         };
         using var database = KdbxDatabase.Create(SourcePassword, settings);
-        database.RootGroup.AddEntry(new KdbxEntry { Title = "Synthetic KDBX3 fixture" });
+        var group = new KdbxGroup { Name = "Legacy accounts" };
+        database.RootGroup.AddGroup(group);
+        group.AddEntry(new KdbxEntry
+        {
+            Title = "Synthetic KDBX3 fixture",
+            UserName = "synthetic-user-v3",
+            Password = "synthetic-password-v3",
+            Binaries = { new EntryBinary { Name = "fixture-v3.bin", Data = [0x31, 0x32, 0x33] } }
+        });
         database.SaveAs(path);
         return path;
+    }
+
+    private static void SetKdbx3TransformRounds(string path, ulong rounds)
+    {
+        byte[] file = File.ReadAllBytes(path);
+        int offset = 12;
+        while (offset < file.Length)
+        {
+            byte fieldId = file[offset++];
+            ushort fieldLength = BinaryPrimitives.ReadUInt16LittleEndian(file.AsSpan(offset, 2));
+            offset += 2;
+            if (fieldLength > file.Length - offset) throw new InvalidDataException("Bad KDBX 3 test fixture header.");
+            if (fieldId == 0x06)
+            {
+                Assert.Equal(8, fieldLength);
+                BinaryPrimitives.WriteUInt64LittleEndian(file.AsSpan(offset, 8), rounds);
+                File.WriteAllBytes(path, file);
+                return;
+            }
+            offset += fieldLength;
+            if (fieldId == 0) break;
+        }
+        throw new InvalidDataException("KDBX 3 transform-rounds field is missing from test fixture.");
     }
 
     private static void SetArgon2MemoryBytes(string path, ulong memoryBytes)

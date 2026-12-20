@@ -9,7 +9,7 @@ using KdbxGroup = DgNet.Keepass.Group;
 
 namespace SQLitePass.Core.Services;
 
-/// <summary>Reads authenticated KDBX 4 files and imports them only into a new SQLitePass vault.</summary>
+/// <summary>Reads bounded KDBX 3/4 files and imports them only into a new SQLitePass vault.</summary>
 public static class KdbxImportService
 {
     private const long MaximumSourceBytes = 128L * 1024 * 1024;
@@ -131,7 +131,7 @@ public static class KdbxImportService
         using var sourceStream = new FileStream(fullSourcePath, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (sourceStream.Length < 16 || sourceStream.Length > MaximumSourceBytes)
             throw new InvalidDataException("Il file KDBX è vuoto, incompleto o supera il limite di importazione di 128 MiB.");
-        ValidateKdbx4Header(sourceStream);
+        ValidateKdbxHeader(sourceStream);
         token.ThrowIfCancellationRequested();
         if (sourcePassword.Length == 0 && keyFileBytes is null)
             throw new ArgumentException("Inserire la password KeePass o selezionare un file chiave.", nameof(sourcePassword));
@@ -397,23 +397,53 @@ public static class KdbxImportService
         }
     }
 
-    private static void ValidateKdbx4Header(Stream stream)
+    private static void ValidateKdbxHeader(Stream stream)
     {
         stream.Position = 0;
         using var reader = new BinaryReader(stream, System.Text.Encoding.UTF8, leaveOpen: true);
         var header = KdbxHeader.Read(reader);
-        if (header.Version.Major != 4)
-            throw new NotSupportedException("L’importazione supporta i database KDBX 4.x; KDBX 3.x non viene importato.");
+        try
+        {
+            if (header.Version.Major == 3)
+            {
+                ValidateKdbx3Header(header);
+                return;
+            }
+            if (header.Version.Major != 4)
+                throw new NotSupportedException("Sono supportati i database KeePass KDBX 3.x e 4.x.");
 
-        if (header.KdfParameters == null || !header.KdfParameters.TryGetValue("$UUID", out object? kdfUuidValue) ||
-            kdfUuidValue is not byte[] kdfUuidBytes || kdfUuidBytes.Length != 16)
-            throw new InvalidDataException("Il file KDBX non contiene un identificatore KDF valido.");
-        Guid kdfUuid = GuidRfc4122.FromBytes(kdfUuidBytes);
-        if ((kdfUuid == Argon2Kdf.Argon2dUuid || kdfUuid == Argon2Kdf.Argon2idUuid) &&
-            (!header.KdfParameters.TryGetValue("V", out object? version) || version is not uint formatVersion || formatVersion != 0x13))
-            throw new NotSupportedException("Il file KDBX deve specificare Argon2 versione 1.3 nel campo V.");
+            if (header.KdfParameters == null || !header.KdfParameters.TryGetValue("$UUID", out object? kdfUuidValue) ||
+                kdfUuidValue is not byte[] kdfUuidBytes || kdfUuidBytes.Length != 16)
+                throw new InvalidDataException("Il file KDBX non contiene un identificatore KDF valido.");
+            Guid kdfUuid = GuidRfc4122.FromBytes(kdfUuidBytes);
+            if ((kdfUuid == Argon2Kdf.Argon2dUuid || kdfUuid == Argon2Kdf.Argon2idUuid) &&
+                (!header.KdfParameters.TryGetValue("V", out object? version) || version is not uint formatVersion || formatVersion != 0x13))
+                throw new NotSupportedException("Il file KDBX deve specificare Argon2 versione 1.3 nel campo V.");
 
-        IKdf kdf = header.CreateKdf();
+            ValidateKdf(header.CreateKdf());
+        }
+        finally { header.Dispose(); }
+    }
+
+    private static void ValidateKdbx3Header(KdbxHeader header)
+    {
+        if (header.MasterSeed.Length != 32 || header.TransformSeed is not { Length: 32 } ||
+            header.StreamStartBytes is not { Length: 32 } || header.ProtectedStreamKey is not { Length: 32 or 64 })
+            throw new InvalidDataException("L’header KDBX 3 contiene un seme o una chiave di lunghezza non valida.");
+
+        CipherAlgorithm cipher = SymmetricCipher.FromUuid(header.CipherId);
+        int expectedIvLength = ProtectedStream.GetIvSize(cipher);
+        if (header.EncryptionIV.Length != expectedIvLength)
+            throw new InvalidDataException("L’IV del database KDBX 3 ha una lunghezza non valida.");
+        if (header.InnerRandomStreamId is not (ProtectedStreamAlgorithm.Salsa20 or ProtectedStreamAlgorithm.ChaCha20))
+            throw new NotSupportedException("Il flusso protetto del database KDBX 3 usa un algoritmo non supportato.");
+
+        ValidateKdf(header.CreateKdf());
+    }
+
+    private static void ValidateKdf(IKdf kdf)
+    {
+        using var lifetime = kdf as IDisposable;
         switch (kdf)
         {
             case Argon2Kdf argon:

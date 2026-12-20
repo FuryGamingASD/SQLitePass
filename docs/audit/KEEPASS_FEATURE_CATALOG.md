@@ -1,0 +1,93 @@
+# Catalogo di compatibilità KeePass
+
+Checklist delle funzioni integrate in KeePass 2.x confrontate con SQLitePass. Riferimenti principali all’[help ufficiale KeePass](https://keepass.info/help/base/), alle [funzioni](https://keepass.info/features.html), alla [finestra di inserimento voci](https://keepass.info/help/v2/entry.html), ai [placeholder e codici OTP](https://keepass.info/help/base/placeholders.html), all’[importazione ed esportazione](https://keepass.info/help/base/importexport.html), alla [sincronizzazione](https://keepass.info/help/v2/sync.html), ai [trigger](https://keepass.info/help/v2/triggers.html) e al [confronto delle edizioni](https://keepass.info/compare.html).
+
+**Baseline verificata il 20 dicembre 2026.** Il codice di partenza è SQLitePass 1.3.1, commit locale `594ed41`. Gli incrementi del 20 dicembre aggiungono export cifrato KDBX 4.1 e import KDBX 3.x. La fixture di import KDBX 3.1 è stata generata da KeePass 2.62. Un export sintetico è stato aperto dallo stesso KeePass 2.62 e ha conservato password e campo personalizzato protetto. Import ed export restano parziali perché mancano verifiche su altre versioni, fixture più ricche e alcuni campi o algoritmi. La checklist descrive una funzione alla volta e non certifica la compatibilità complessiva con KeePass.
+
+## Legenda
+
+- `[x] Completa` significa che il flusso principale è presente e verificato.
+- `[~] Parziale` significa che esiste una parte utile, ma mancano capacità o verifiche per la parità.
+- `[ ] Mancante` significa che non è stata trovata un’implementazione nel prodotto.
+- `[—] Fuori ambito` significa che la voce dipende da un’estensione o da un servizio terzo specifico non distribuito con KeePass.
+
+La verifica è stata fatta su sorgenti, test, documentazione e release notes. I riferimenti di progetto e i criteri di completamento sono nella [matrice tecnica e scaletta](KEEPASS_PARITY.md). Le prove automatiche e native non sono equivalenti.
+
+## Riepilogo dell’audit
+
+Le 48 unità tracciate si distribuiscono in **15 complete, 17 parziali, 15 mancanti e 1 fuori ambito**. Il conteggio non pesa la complessità delle funzioni e non rappresenta una percentuale di parità.
+
+| Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Database e protezione | 4 | 3 | 2 | 0 | 9 |
+| Voci, gruppi e organizzazione | 4 | 3 | 2 | 0 | 9 |
+| Navigazione e uso quotidiano | 2 | 3 | 2 | 0 | 7 |
+| Password, codici e Auto-Type | 1 | 3 | 4 | 0 | 8 |
+| Importazione, esportazione e portabilità | 2 | 4 | 2 | 0 | 8 |
+| Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
+
+## Database e protezione
+
+- [x] **Completa** — Creazione e apertura di un vault protetto da credenziali con verifica autenticata dei dati.
+- [x] **Completa** — Protezione tramite password principale, file chiave e file chiave senza password.
+- [~] **Parziale** — Configurazione della derivazione della chiave. Il formato contiene parametri Argon2id, mentre scelta e calibrazione dall’interfaccia sono da completare.
+- [x] **Completa** — Rilevamento di alterazioni e stato protetto in caso di errori d’integrità.
+- [x] **Completa** — Backup verificati, rotazione, snapshot atomici e recupero verso una nuova destinazione.
+- [~] **Parziale** — Impostazioni specifiche del database. Sono presenti nome, impostazioni di sicurezza e preferenze per vault. Mancano descrizione, valori predefiniti e opzioni di manutenzione equivalenti a KeePass.
+- [~] **Parziale** — Gestione dei database recenti e passaggio tra vault. SQLitePass gestisce un vault attivo per volta.
+- [ ] **Mancante** — Sincronizzazione di modifiche tra copie e risoluzione dei conflitti a livello di voce.
+- [ ] **Mancante** — Apertura e salvataggio del vault direttamente tramite URL o protocolli remoti.
+
+## Voci, gruppi e organizzazione
+
+- [x] **Completa** — Voci con titolo, nome utente, password, URL, note, date e sequenza Auto-Type.
+- [x] **Completa** — Campi personalizzati, allegati e scadenza delle credenziali.
+- [x] **Completa** — Gruppi annidati, riordino, spostamento e operazioni sulle voci.
+- [x] **Completa** — Cestino con ripristino e svuotamento.
+- [~] **Parziale** — Cronologia della voce e ripristino di revisioni. Esiste una scheda dedicata, mentre limiti e politiche di conservazione non equivalgono alle opzioni KeePass.
+- [~] **Parziale** — Tag, icone e identificazione visiva. I tag sono conservati e filtrabili, mentre icone personalizzate e proprietà avanzate di gruppo non sono disponibili.
+- [ ] **Mancante** — Modelli riutilizzabili per creare voci con valori e campi precompilati.
+- [~] **Parziale** — Protezione selezionabile dei campi personalizzati. Manca la configurazione equivalente per i campi standard e per gli altri oggetti.
+- [ ] **Mancante** — Selezione multipla completa con operazioni batch e modifica di più voci.
+
+## Navigazione e uso quotidiano
+
+- [x] **Completa** — Elenco paginato, ordinamento, colonne configurabili e larghezze salvate per vault.
+- [~] **Parziale** — Ricerca globale e filtri. Ci sono ricerca, scadenza, cestino e filtro per tag, ma manca la ricerca avanzata con opzioni equivalenti per campi, espressioni e ambito.
+- [x] **Completa** — Copia protetta di credenziali e apertura dell’URL della voce.
+- [~] **Parziale** — Clipboard multi-campo, limitazioni e pulizia temporizzata. Le protezioni sono estese, ma modalità e impostazioni non coprono tutte le azioni KeePass.
+- [ ] **Mancante** — Trascinamento di campi delle voci verso applicazioni esterne.
+- [ ] **Mancante** — Stampa di voci, gruppi e database in modalità tabellare o dettagliata.
+- [~] **Parziale** — Lingue e accessibilità. Sono presenti cinque lingue e supporto desktop Windows/Linux. La matrice di accessibilità, scorciatoie e localizzazioni non è completa.
+
+## Password, codici e Auto-Type
+
+- [~] **Parziale** — Generatore casuale basato su classi di caratteri e lunghezza. Mancano profili e regole/pattern avanzati.
+- [x] **Completa** — Indicazione della qualità della password su richiesta nell’interfaccia Avalonia.
+- [~] **Parziale** — Auto-Type con sequenza configurabile, campi personalizzati, destinazione selezionata e conferma esplicita. Mancano associazioni per finestra e copertura completa dei placeholder KeePass.
+- [~] **Parziale** — Invocazione globale di Auto-Type. Il collegamento è disponibile nell’esperienza Windows. Il comportamento multipiattaforma e la ricerca fra più vault richiedono parità aggiuntiva.
+- [ ] **Mancante** — Offuscamento Auto-Type a due canali.
+- [ ] **Mancante** — Generazione e visualizzazione integrata di TOTP e altri codici temporanei.
+- [ ] **Mancante** — Integrazione browser con riempimento diretto e associazione verificabile all’origine.
+- [ ] **Mancante** — Sostituzioni URL configurabili, variabili e sistema di placeholder compatibile con KeePass.
+
+## Importazione, esportazione e portabilità
+
+- [~] **Parziale** — Importazione read-only KDBX 3.x e 4.0/4.1 in un vault nuovo con report, staging e gestione delle cancellazioni. Fixture KeePass 2.62 per KDBX 3.1 e 4.0. Restano proprietà e algoritmi non coperti.
+- [~] **Parziale** — Esportazione KDBX 4.1 cifrata da password/file chiave. Round-trip testato con il lettore incluso e un export sintetico aperto da KeePass 2.62. Mancano prove con più versioni e set dati più ampi.
+- [~] **Parziale** — Importazione KeePass CSV, Bitwarden JSON e CSV browser. Non c’è copertura degli altri formati integrati in KeePass.
+- [~] **Parziale** — Esportazione CSV KeePass. Il flusso è atomico e protetto da conferma, ma non include allegati e storico e offre poche opzioni di selezione e campi.
+- [ ] **Mancante** — Importazione ed esportazione KeePass XML, HTML, TXT e altri formati general-purpose.
+- [ ] **Mancante** — Libreria di adapter per la copertura degli ulteriori formati di importazione documentati da KeePass.
+- [x] **Completa** — Distribuzione desktop Windows x64 e Linux x64 con aggiornamenti autenticati.
+- [x] **Completa** — Trasferimento del vault ad applicazione chiusa tra installazioni Windows/Linux. Le copie a caldo e la sincronizzazione hanno requisiti aggiuntivi per WAL, checkpoint, backup e lock.
+
+## Configurazione, automazione ed estensioni
+
+- [x] **Completa** — Preferenze persistenti per sessione e interfaccia, con temi e impostazioni per vault.
+- [x] **Completa** — Auto-lock, lock della sessione e impostazioni amministrative facoltative per limitare export e Auto-Type.
+- [~] **Parziale** — Protezione dalla cattura dello schermo. È implementata come protezione best-effort su Windows e non ha un equivalente Linux.
+- [ ] **Mancante** — Architettura pubblica per plugin.
+- [ ] **Mancante** — Sistema di trigger evento-condizione-azione e automazioni configurabili.
+- [ ] **Mancante** — API o interfaccia a riga di comando documentata per automazioni esterne.
+- [—] **Fuori ambito** — Compatibilità con ogni plugin di terze parti KeePass e con i servizi specifici offerti da quei plugin. Non è un obiettivo misurabile del pacchetto base.

@@ -151,9 +151,12 @@ public class KdbxReader {
 		using var result = new MemoryStream();
 		try {
 			int blockCount = 0;
+			uint expectedIndex = 0;
 			while (true) {
 				if (++blockCount > MaxKdbxBlocks) throw new InvalidDataException("KDBX block count exceeds the supported limit.");
-				reader.ReadUInt32();           // block index (sequential, not verified here)
+				uint blockIndex = reader.ReadUInt32();
+				if (blockIndex != expectedIndex)
+					throw new InvalidDataException("KDBX block indices are not sequential.");
 				byte[] hash = ReadExactBytes(reader, 32, "KDBX block hash");
 				try {
 					uint encodedSize = reader.ReadUInt32();
@@ -162,12 +165,17 @@ public class KdbxReader {
 					int size = (int)encodedSize;
 					byte[] data = ReadExactBytes(reader, size, "KDBX block");
 					try {
-						if (size == 0) break;
+						if (size == 0) {
+							if (hash.Any(value => value != 0))
+								throw new InvalidDataException("KDBX terminator block hash is invalid.");
+							break;
+						}
 						byte[] expectedHash = SHA256.HashData(data);
 						try {
 							if (!expectedHash.SequenceEqual(hash)) throw new InvalidDataException("Block hash verification failed.");
 						} finally { CryptographicOperations.ZeroMemory(expectedHash); }
 						result.Write(data);
+						expectedIndex++;
 					} finally { CryptographicOperations.ZeroMemory(data); }
 				} finally { CryptographicOperations.ZeroMemory(hash); }
 			}
