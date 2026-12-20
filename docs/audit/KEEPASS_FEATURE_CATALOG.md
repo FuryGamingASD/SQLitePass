@@ -12,6 +12,8 @@ Checklist delle funzioni integrate in KeePass 2.x confrontate con SQLitePass. Ri
 
 **Aggiornamento scansione QR OTP del 20 dicembre 2026.** Entrambi i wizard TOTP e HOTP possono scegliere un’immagine locale e decodificare un solo QR con `otpauth://`. Il contenuto passa attraverso il parser rigoroso già usato per il testo. La lettura non carica immagini in rete e impone limiti di 16 MiB sul file, 8192 pixel per dimensione e 8 milioni di pixel totali. Le immagini temporanee e i buffer RGB/scala di grigi vengono azzerati dopo la lettura; il controllo URI viene pulito dopo il tentativo. Test con immagini sintetiche coprono URI TOTP e HOTP, oltre al rifiuto di immagini senza QR o con più codici. Build Release senza avvisi o errori e suite completa superata, **302 test su 302**. TOTP e HOTP restano parziali per l’assenza di un avviso verificato sullo scostamento orologio.
 
+**Aggiornamento generatore del 20 dicembre 2026.** Il dialogo salva, carica ed elimina profili nelle preferenze locali e consente di inserire caratteri personalizzati. I profili vengono limitati, normalizzati e salvati senza modificare il vault. Test coprono persistenza, flussi UI e caratteri Unicode supplementari. Build Release senza avvisi o errori e suite completa superata, **306 test su 306**. La parità del generatore resta parziale per pattern, regole avanzate, passphrase e distribuzione dei risultati sotto vincoli di classe.
+
 ## Legenda
 
 - `[x] Completa` significa che il flusso principale è presente e verificato.
@@ -70,7 +72,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 18 parziali, 14 manca
 
 ## Password, codici e Auto-Type
 
-- [~] **Parziale** — Generatore casuale basato su classi di caratteri e lunghezza. Mancano profili e regole/pattern avanzati.
+- [~] **Parziale** — Generatore casuale con classi, set personalizzato, profili nominati e lunghezza. Mancano regole/pattern avanzati e passphrase.
 - [x] **Completa** — Indicazione della qualità della password su richiesta nell’interfaccia Avalonia.
 - [~] **Parziale** — Auto-Type con sequenza configurabile, campi personalizzati, destinazione selezionata e conferma esplicita. Mancano associazioni per finestra e copertura completa dei placeholder KeePass.
 - [~] **Parziale** — Invocazione globale di Auto-Type. Il collegamento è disponibile nell’esperienza Windows. Il comportamento multipiattaforma e la ricerca fra più vault richiedono parità aggiuntiva.

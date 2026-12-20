@@ -8,16 +8,26 @@ public sealed partial class PasswordGeneratorDialog : Window
 {
     private readonly Func<string, object[], string> _text;
     private readonly Func<string, Task<string>>? _copy;
+    private readonly Func<IReadOnlyList<PasswordGeneratorProfile>> _loadProfiles;
+    private readonly Action<PasswordGeneratorProfile> _saveProfile;
+    private readonly Func<string, bool> _deleteProfile;
+    private IReadOnlyList<PasswordGeneratorProfile> _profiles = [];
     private bool _initializing = true;
     private bool _copying;
     private string _accepted = "";
 
     public PasswordGeneratorDialog() : this((key, _) => key, null, false) { }
 
-    internal PasswordGeneratorDialog(Func<string, object[], string> text, Func<string, Task<string>>? copy, bool allowUse)
+    internal PasswordGeneratorDialog(Func<string, object[], string> text, Func<string, Task<string>>? copy, bool allowUse,
+        Func<IReadOnlyList<PasswordGeneratorProfile>>? loadProfiles = null,
+        Action<PasswordGeneratorProfile>? saveProfile = null,
+        Func<string, bool>? deleteProfile = null)
     {
         _text = text;
         _copy = copy;
+        _loadProfiles = loadProfiles ?? AppSettingsManager.GetPasswordGeneratorProfiles;
+        _saveProfile = saveProfile ?? AppSettingsManager.SavePasswordGeneratorProfile;
+        _deleteProfile = deleteProfile ?? AppSettingsManager.DeletePasswordGeneratorProfile;
         InitializeComponent();
         Title = text("GeneratorTitle", []);
         ResultLabel.Text = text("GenResult", []);
@@ -28,14 +38,29 @@ public sealed partial class PasswordGeneratorDialog : Window
         Symbols.Content = text("GenSymbols", []);
         Brackets.Content = text("GenBrackets", []);
         ExcludeAmbiguous.Content = text("GenExcludeAmbiguous", []);
+        CustomCharactersLabel.Text = text("GenCustomCharacters", []);
+        CustomCharacters.PlaceholderText = text("GenCustomCharactersHint", []);
+        ProfileLabel.Text = text("GenProfiles", []);
+        ProfileName.PlaceholderText = text("GenProfileNameHint", []);
+        SaveProfile.Content = text("GenSaveProfile", []);
+        DeleteProfile.Content = text("GenDeleteProfile", []);
         Regenerate.Content = text("GenRegenerate", []);
         CopyPassword.Content = text("Copy", []);
         CopyPassword.IsVisible = copy != null;
         UsePassword.Content = text("GenUse", []);
         UsePassword.IsVisible = allowUse;
         Dismiss.Content = text(allowUse ? "Cancel" : "Close", []);
-        Closed += (_, _) => Result.Text = "";
+        Closed += (_, _) =>
+        {
+            _initializing = true;
+            Result.Text = "";
+            CustomCharacters.Clear();
+            ProfileName.Clear();
+            ProfileSelector.ItemsSource = null;
+            _profiles = [];
+        };
         _initializing = false;
+        RefreshProfiles();
         Generate();
     }
 
@@ -51,27 +76,118 @@ public sealed partial class PasswordGeneratorDialog : Window
         if (!_initializing) Generate();
     }
 
+    private void CustomCharacters_Changed(object? sender, TextChangedEventArgs e)
+    {
+        if (!_initializing) Generate();
+    }
+
+    private void Profile_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        DeleteProfile.IsEnabled = ProfileSelector.SelectedItem is string;
+        if (_initializing || ProfileSelector.SelectedItem is not string name) return;
+        PasswordGeneratorProfile? selected = _profiles.FirstOrDefault(profile => string.Equals(profile.Name, name, StringComparison.Ordinal));
+        if (selected is null) return;
+        _initializing = true;
+        try
+        {
+            ProfileName.Text = selected.Name;
+            Length.Value = selected.Options.Length;
+            Upper.IsChecked = selected.Options.IncludeUpperCase;
+            Lower.IsChecked = selected.Options.IncludeLowerCase;
+            Digits.IsChecked = selected.Options.IncludeDigits;
+            Symbols.IsChecked = selected.Options.IncludeSpecial;
+            Brackets.IsChecked = selected.Options.IncludeBrackets;
+            ExcludeAmbiguous.IsChecked = selected.Options.ExcludeLookAlike;
+            CustomCharacters.Text = selected.Options.CustomCharacters;
+            ProfileStatus.IsVisible = false;
+        }
+        finally { _initializing = false; }
+        Generate();
+    }
+
+    private void SaveProfile_Click(object? sender, RoutedEventArgs e)
+    {
+        var profile = new PasswordGeneratorProfile
+        {
+            Name = ProfileName.Text?.Trim() ?? string.Empty,
+            Options = CurrentOptions()
+        };
+        if (!PasswordGeneratorProfile.TryNormalize(profile, out var normalized))
+        {
+            ShowProfileStatus(_text("GenProfileInvalid", []));
+            return;
+        }
+
+        try
+        {
+            _saveProfile(normalized);
+            RefreshProfiles(normalized.Name);
+            ShowProfileStatus(_text("GenProfileSaved", []));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            AppLogger.LogError("Unable to save a password generator profile", error);
+            ShowProfileStatus(_text("GenProfileSaveFailed", []));
+        }
+    }
+
+    private void DeleteProfile_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ProfileSelector.SelectedItem is not string selected ||
+            !string.Equals(ProfileName.Text?.Trim(), selected, StringComparison.OrdinalIgnoreCase)) return;
+        try
+        {
+            if (!_deleteProfile(selected)) return;
+            ProfileName.Clear();
+            RefreshProfiles();
+            ShowProfileStatus(_text("GenProfileDeleted", []));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            AppLogger.LogError("Unable to delete a password generator profile", error);
+            ShowProfileStatus(_text("GenProfileSaveFailed", []));
+        }
+    }
+
+    private PasswordGeneratorOptions CurrentOptions() => new()
+    {
+        Length = (int)(Length.Value ?? 20),
+        IncludeUpperCase = Upper.IsChecked == true,
+        IncludeLowerCase = Lower.IsChecked == true,
+        IncludeDigits = Digits.IsChecked == true,
+        IncludeSpecial = Symbols.IsChecked == true,
+        IncludeBrackets = Brackets.IsChecked == true,
+        ExcludeLookAlike = ExcludeAmbiguous.IsChecked == true,
+        CustomCharacters = CustomCharacters.Text ?? string.Empty
+    };
+
+    private void RefreshProfiles(string? select = null)
+    {
+        _profiles = _loadProfiles().Select(profile => profile.Copy()).ToArray();
+        ProfileSelector.ItemsSource = _profiles.Select(profile => profile.Name).ToArray();
+        ProfileSelector.SelectedItem = select is not null && _profiles.Any(profile => profile.Name == select) ? select : null;
+        DeleteProfile.IsEnabled = ProfileSelector.SelectedItem is string;
+    }
+
+    private void ShowProfileStatus(string message)
+    {
+        ProfileStatus.Text = message;
+        ProfileStatus.IsVisible = true;
+    }
+
     private void Generate()
     {
         string password = "";
+        bool validCustomCharacters = PasswordGenerator.IsValidCustomCharacterSet(CustomCharacters.Text);
         try
         {
-            password = PasswordGenerator.Generate(new PasswordGeneratorOptions
-            {
-                Length = (int)(Length.Value ?? 20),
-                IncludeUpperCase = Upper.IsChecked == true,
-                IncludeLowerCase = Lower.IsChecked == true,
-                IncludeDigits = Digits.IsChecked == true,
-                IncludeSpecial = Symbols.IsChecked == true,
-                IncludeBrackets = Brackets.IsChecked == true,
-                ExcludeLookAlike = ExcludeAmbiguous.IsChecked == true
-            });
+            if (validCustomCharacters) password = PasswordGenerator.Generate(CurrentOptions());
         }
         catch (ArgumentException) { }
         Result.Text = password;
         bool generated = password.Length > 0;
         double score = PasswordGenerator.CalculateEntropy(password);
-        Quality.Text = generated ? _text("QualityScore", [score]) : _text("GeneratorChooseClass", []);
+        Quality.Text = generated ? _text("QualityScore", [score]) : _text(validCustomCharacters ? "GeneratorChooseClass" : "GenCustomCharactersInvalid", []);
         QualityBar.Value = score;
         ClipboardStatus.IsVisible = false;
         CopyPassword.IsEnabled = generated && !_copying;

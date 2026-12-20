@@ -149,6 +149,14 @@ public sealed class AppSettingsStore(string directory)
             Guid.TryParseExact(pair.Key, "N", out _) && pair.Value is { Length: 6 } widths &&
             widths.All(width => double.IsFinite(width) && width is > 0 and <= 1000))
             .TakeLast(20).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        var profiles = new List<PasswordGeneratorProfile>();
+        var profileNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var candidate in (settings.PasswordGeneratorProfiles ?? []).TakeLast(50))
+        {
+            if (PasswordGeneratorProfile.TryNormalize(candidate, out var profile) && profileNames.Add(profile.Name))
+                profiles.Add(profile);
+        }
+        settings.PasswordGeneratorProfiles = profiles;
         if (!new[] { "", "it", "en", "fr", "de", "es" }.Contains(settings.Language)) settings.Language = "";
         if (string.IsNullOrWhiteSpace(settings.SecondaryBackupDir)) settings.SecondaryBackupDir = null;
     }

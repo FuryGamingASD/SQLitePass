@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
@@ -15,6 +16,48 @@ namespace SQLitePass.Core.Services
         public bool IncludeBrackets { get; set; } = false;
         public bool ExcludeLookAlike { get; set; } = true;
         public string CustomCharacters { get; set; } = string.Empty;
+
+        public PasswordGeneratorOptions Copy() => new()
+        {
+            Length = Length,
+            IncludeUpperCase = IncludeUpperCase,
+            IncludeLowerCase = IncludeLowerCase,
+            IncludeDigits = IncludeDigits,
+            IncludeSpecial = IncludeSpecial,
+            IncludeBrackets = IncludeBrackets,
+            ExcludeLookAlike = ExcludeLookAlike,
+            CustomCharacters = CustomCharacters ?? string.Empty
+        };
+    }
+
+    public sealed class PasswordGeneratorProfile
+    {
+        public string Name { get; set; } = string.Empty;
+        public PasswordGeneratorOptions Options { get; set; } = new();
+
+        public PasswordGeneratorProfile Copy() => new()
+        {
+            Name = Name,
+            Options = (Options ?? new PasswordGeneratorOptions()).Copy()
+        };
+
+        public static bool TryNormalize(PasswordGeneratorProfile? source, out PasswordGeneratorProfile profile)
+        {
+            profile = new PasswordGeneratorProfile();
+            if (source is null || source.Options is null) return false;
+            string name = (source.Name ?? string.Empty).Trim();
+            string customCharacters = source.Options.CustomCharacters ?? string.Empty;
+            if (name.Length is < 1 or > 64 || name.Any(char.IsControl) ||
+                source.Options.Length is < 4 or > 1024 || customCharacters.Length > 256 || !PasswordGenerator.IsValidCustomCharacterSet(customCharacters))
+                return false;
+
+            profile = new PasswordGeneratorProfile
+            {
+                Name = name,
+                Options = source.Options.Copy()
+            };
+            return true;
+        }
     }
 
     public static class PasswordGenerator
@@ -32,33 +75,28 @@ namespace SQLitePass.Core.Services
         {
             ArgumentNullException.ThrowIfNull(options);
             if (options.Length is < 4 or > 1024) throw new ArgumentOutOfRangeException(nameof(options), "La lunghezza deve essere tra 4 e 1024 caratteri.");
+            if (!IsValidCustomCharacterSet(options.CustomCharacters)) throw new ArgumentException("L'insieme personalizzato contiene caratteri di controllo o Unicode non valido.", nameof(options));
 
-            var charSets = new List<string>();
+            var charSets = new List<Rune[]>();
 
-            if (options.IncludeUpperCase) charSets.Add(FilterLookAlike(UpperCaseChars, options.ExcludeLookAlike));
-            if (options.IncludeLowerCase) charSets.Add(FilterLookAlike(LowerCaseChars, options.ExcludeLookAlike));
-            if (options.IncludeDigits) charSets.Add(FilterLookAlike(DigitChars, options.ExcludeLookAlike));
-            if (options.IncludeSpecial) charSets.Add(FilterLookAlike(SpecialChars, options.ExcludeLookAlike));
-            if (options.IncludeBrackets) charSets.Add(FilterLookAlike(BracketChars, options.ExcludeLookAlike));
+            if (options.IncludeUpperCase) charSets.Add(ToUniqueRunes(FilterLookAlike(UpperCaseChars, options.ExcludeLookAlike)));
+            if (options.IncludeLowerCase) charSets.Add(ToUniqueRunes(FilterLookAlike(LowerCaseChars, options.ExcludeLookAlike)));
+            if (options.IncludeDigits) charSets.Add(ToUniqueRunes(FilterLookAlike(DigitChars, options.ExcludeLookAlike)));
+            if (options.IncludeSpecial) charSets.Add(ToUniqueRunes(FilterLookAlike(SpecialChars, options.ExcludeLookAlike)));
+            if (options.IncludeBrackets) charSets.Add(ToUniqueRunes(FilterLookAlike(BracketChars, options.ExcludeLookAlike)));
 
             if (!string.IsNullOrEmpty(options.CustomCharacters))
             {
-                charSets.Add(new string(FilterLookAlike(options.CustomCharacters, options.ExcludeLookAlike).Distinct().ToArray()));
+                charSets.Add(ToUniqueRunes(FilterLookAlike(options.CustomCharacters, options.ExcludeLookAlike)));
             }
 
             charSets.RemoveAll(set => set.Length == 0);
             if (charSets.Count == 0) throw new ArgumentException("Selezionare almeno un insieme di caratteri.");
             if (options.Length < charSets.Count) throw new ArgumentException("La lunghezza non permette di includere tutte le classi selezionate.");
 
-            var fullPool = new StringBuilder();
-            foreach (var set in charSets)
-            {
-                fullPool.Append(set);
-            }
+            Rune[] pool = charSets.SelectMany(set => set).Distinct().ToArray();
 
-            string pool = new(fullPool.ToString().Distinct().ToArray());
-
-            var resultChars = new List<char>(options.Length);
+            var resultChars = new List<Rune>(options.Length);
 
             // Ensure at least one character from each active charset
             foreach (var set in charSets)
@@ -84,8 +122,25 @@ namespace SQLitePass.Core.Services
                 (resultChars[i], resultChars[j]) = (resultChars[j], resultChars[i]);
             }
 
-            return new string(resultChars.ToArray());
+            var result = new StringBuilder();
+            foreach (Rune rune in resultChars) result.Append(rune.ToString());
+            return result.ToString();
         }
+
+        public static bool IsValidCustomCharacterSet(string? characters)
+        {
+            if (characters is null) return true;
+            ReadOnlySpan<char> remaining = characters.AsSpan();
+            while (!remaining.IsEmpty)
+            {
+                OperationStatus status = Rune.DecodeFromUtf16(remaining, out Rune rune, out int consumed);
+                if (status != OperationStatus.Done || Rune.IsControl(rune)) return false;
+                remaining = remaining[consumed..];
+            }
+            return true;
+        }
+
+        private static Rune[] ToUniqueRunes(string characters) => characters.EnumerateRunes().Distinct().ToArray();
 
         public static double CalculateEntropy(string password)
         {
