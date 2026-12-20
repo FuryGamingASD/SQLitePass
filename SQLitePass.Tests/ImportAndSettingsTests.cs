@@ -163,6 +163,88 @@ public class ImportAndSettingsTests
     }
 
     [Fact]
+    public void GeneratorUniformSamplerCountsCompositionsWithOverlappingClasses()
+    {
+        Assert.Equal(new System.Numerics.BigInteger(1), PasswordGenerator.CountValidStrings(["ab", "bc"], 1));
+        Assert.Equal(new System.Numerics.BigInteger(7), PasswordGenerator.CountValidStrings(["ab", "bc"], 2));
+        Assert.Equal(new System.Numerics.BigInteger(25), PasswordGenerator.CountValidStrings(["ab", "bc"], 3));
+        Assert.Equal(System.Numerics.BigInteger.Zero, PasswordGenerator.CountValidStrings(["a", "b", "c"], 2));
+    }
+
+    [Fact]
+    public void GeneratorAlwaysSatisfiesEverySelectedClassWithCustomUnicode()
+    {
+        var options = new PasswordGeneratorOptions
+        {
+            Length = 8,
+            IncludeUpperCase = true,
+            IncludeLowerCase = false,
+            IncludeDigits = true,
+            IncludeSpecial = false,
+            IncludeBrackets = false,
+            ExcludeLookAlike = false,
+            CustomCharacters = "🔑"
+        };
+        for (int attempt = 0; attempt < 50; attempt++)
+        {
+            string generated = PasswordGenerator.Generate(options);
+            Assert.Equal(8, generated.EnumerateRunes().Count());
+            Assert.Contains(generated, PasswordGenerator.UpperCaseChars.Contains);
+            Assert.Contains(generated, PasswordGenerator.DigitChars.Contains);
+            Assert.Contains("🔑", generated, StringComparison.Ordinal);
+            Assert.True(PasswordGenerator.IsValidCustomCharacterSet(generated));
+        }
+    }
+
+    [Fact]
+    public void GeneratorHandlesMaximumSupportedLengthWithAllClassesSelected()
+    {
+        string generated = PasswordGenerator.Generate(new PasswordGeneratorOptions { Length = 1024, IncludeBrackets = true });
+        Assert.Equal(1024, generated.EnumerateRunes().Count());
+        Assert.Contains(generated, PasswordGenerator.UpperCaseChars.Contains);
+        Assert.Contains(generated, PasswordGenerator.LowerCaseChars.Contains);
+        Assert.Contains(generated, PasswordGenerator.DigitChars.Contains);
+        Assert.Contains(generated, PasswordGenerator.SpecialChars.Contains);
+        Assert.Contains(generated, PasswordGenerator.BracketChars.Contains);
+    }
+
+    [Fact]
+    public void GeneratorExactlySamplesUiMaximumLengthWithAllClassesAndCustomUnicode()
+    {
+        string generated = PasswordGenerator.Generate(new PasswordGeneratorOptions
+        {
+            Length = 64,
+            IncludeBrackets = true,
+            CustomCharacters = "🔑"
+        });
+        Assert.Equal(64, generated.EnumerateRunes().Count());
+        Assert.Contains(generated, PasswordGenerator.UpperCaseChars.Contains);
+        Assert.Contains(generated, PasswordGenerator.LowerCaseChars.Contains);
+        Assert.Contains(generated, PasswordGenerator.DigitChars.Contains);
+        Assert.Contains(generated, PasswordGenerator.SpecialChars.Contains);
+        Assert.Contains(generated, PasswordGenerator.BracketChars.Contains);
+        Assert.Contains("🔑", generated, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GeneratorAllowsOverlappingClassesToSatisfyShortLength()
+    {
+        string generated = PasswordGenerator.Generate(new PasswordGeneratorOptions
+        {
+            Length = 5,
+            IncludeBrackets = true,
+            CustomCharacters = PasswordGenerator.UpperCaseChars + PasswordGenerator.LowerCaseChars +
+                PasswordGenerator.DigitChars + PasswordGenerator.SpecialChars + PasswordGenerator.BracketChars
+        });
+        Assert.Equal(5, generated.EnumerateRunes().Count());
+        Assert.Contains(generated, PasswordGenerator.UpperCaseChars.Contains);
+        Assert.Contains(generated, PasswordGenerator.LowerCaseChars.Contains);
+        Assert.Contains(generated, PasswordGenerator.DigitChars.Contains);
+        Assert.Contains(generated, PasswordGenerator.SpecialChars.Contains);
+        Assert.Contains(generated, PasswordGenerator.BracketChars.Contains);
+    }
+
+    [Fact]
     public void GeneratorProfilesAreNormalizedAndPersistedWithSettings()
     {
         using var fixture = new SettingsFixture();
@@ -176,7 +258,9 @@ public class ImportAndSettingsTests
             },
             new PasswordGeneratorProfile { Name = "work", Options = new PasswordGeneratorOptions { Length = 12 } },
             new PasswordGeneratorProfile { Name = "ba\td", Options = new PasswordGeneratorOptions() },
-            new PasswordGeneratorProfile { Name = "too-many", Options = new PasswordGeneratorOptions { CustomCharacters = new string('x', 257) } }
+            new PasswordGeneratorProfile { Name = "too-many", Options = new PasswordGeneratorOptions { CustomCharacters = new string('x', 257) } },
+            new PasswordGeneratorProfile { Name = "too-short", Options = new PasswordGeneratorOptions { Length = 5 } },
+            new PasswordGeneratorProfile { Name = "too-long", Options = new PasswordGeneratorOptions { Length = 65 } }
         ];
         fixture.Store.Save(settings);
 

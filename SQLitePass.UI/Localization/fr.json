@@ -226,7 +226,7 @@
   "GenProfileNameHint": "Nom du profil",
   "GenSaveProfile": "Enregistrer",
   "GenDeleteProfile": "Supprimer",
-  "GenProfileInvalid": "Saisissez un nom valide et un ensemble de 256 caractères au maximum.",
+  "GenProfileInvalid": "Saisissez un nom valide, une longueur de 6 à 64 et un ensemble de 256 caractères au maximum.",
   "GenProfileSaved": "Profil enregistré.",
   "GenProfileSaveFailed": "Impossible de modifier le profil.",
   "GenProfileDeleted": "Profil supprimé.",
