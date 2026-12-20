@@ -1,0 +1,54 @@
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Interactivity;
+using SQLitePass.Core.Services;
+using SQLitePass.Desktop;
+
+namespace SQLitePass.Tests;
+
+public sealed partial class AvaloniaVaultTests
+{
+    [Fact]
+    public async Task GeneratorDialogSavesLoadsAndDeletesNamedProfiles()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            var profiles = new List<PasswordGeneratorProfile>();
+            var owner = new Window();
+            owner.Show();
+            var dialog = new PasswordGeneratorDialog((key, _) => key, null, false,
+                () => profiles.Select(profile => profile.Copy()).ToArray(),
+                profile =>
+                {
+                    profiles.RemoveAll(existing => string.Equals(existing.Name, profile.Name, StringComparison.OrdinalIgnoreCase));
+                    profiles.Add(profile.Copy());
+                },
+                name => profiles.RemoveAll(profile => profile.Name == name) > 0);
+            Task<bool> operation = dialog.ShowDialog<bool>(owner);
+            dialog.FindControl<TextBox>("ProfileName")!.Text = "Work";
+            dialog.FindControl<NumericUpDown>("Length")!.Value = 32;
+            dialog.FindControl<TextBox>("CustomCharacters")!.Text = "@é";
+            dialog.FindControl<Button>("SaveProfile")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            var saved = Assert.Single(profiles);
+            Assert.Equal("Work", saved.Name);
+            Assert.Equal(32, saved.Options.Length);
+            Assert.Equal("@é", saved.Options.CustomCharacters);
+
+            dialog.FindControl<TextBox>("CustomCharacters")!.Text = "#";
+            var selector = dialog.FindControl<ComboBox>("ProfileSelector")!;
+            selector.SelectedItem = null;
+            selector.SelectedItem = "Work";
+            Assert.Equal(32m, dialog.FindControl<NumericUpDown>("Length")!.Value);
+            Assert.Equal("@é", dialog.FindControl<TextBox>("CustomCharacters")!.Text);
+
+            dialog.FindControl<Button>("DeleteProfile")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Empty(profiles);
+            dialog.Close(false);
+            Assert.False(await operation);
+            owner.Close();
+        }, timeout.Token);
+    }
+}

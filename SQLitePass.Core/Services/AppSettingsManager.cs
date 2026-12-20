@@ -15,6 +15,7 @@ namespace SQLitePass.Core.Services
         public Dictionary<string, bool> GroupExpansion { get; set; } = new();
         public Dictionary<string, WindowSizePreference> WindowSizes { get; set; } = new();
         public Dictionary<string, double[]> EntryColumnWidths { get; set; } = new();
+        public List<PasswordGeneratorProfile> PasswordGeneratorProfiles { get; set; } = new();
         public bool EnableDiagnosticLogging { get; set; }
 
         // Clipboard
@@ -56,6 +57,31 @@ namespace SQLitePass.Core.Services
         private static readonly AppSettingsStore Store = new(AppDataFolder);
         public static AppSettings Load() => Store.Load();
         public static AppSettings Update(Action<AppSettings> change) => Store.Update(change);
+
+        public static IReadOnlyList<PasswordGeneratorProfile> GetPasswordGeneratorProfiles() =>
+            Store.Load().PasswordGeneratorProfiles.Select(profile => profile.Copy()).ToArray();
+
+        public static void SavePasswordGeneratorProfile(PasswordGeneratorProfile profile)
+        {
+            if (!PasswordGeneratorProfile.TryNormalize(profile, out var normalized))
+                throw new ArgumentException("Il profilo del generatore non è valido.", nameof(profile));
+
+            Store.Update(settings =>
+            {
+                settings.PasswordGeneratorProfiles.RemoveAll(existing =>
+                    string.Equals(existing.Name, normalized.Name, StringComparison.OrdinalIgnoreCase));
+                settings.PasswordGeneratorProfiles.Add(normalized.Copy());
+            });
+        }
+
+        public static bool DeletePasswordGeneratorProfile(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return false;
+            bool removed = false;
+            Store.Update(settings => removed = settings.PasswordGeneratorProfiles.RemoveAll(profile =>
+                string.Equals(profile.Name, name.Trim(), StringComparison.OrdinalIgnoreCase)) > 0);
+            return removed;
+        }
 
         public static string? Save(AppSettings settings)
             => Save(settings, applyWindowsStartup: true);

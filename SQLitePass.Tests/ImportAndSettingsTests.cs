@@ -131,6 +131,64 @@ public class ImportAndSettingsTests
         Assert.InRange(PasswordGenerator.CalculateEntropy("Ab1!Ab1!Ab1!Ab1!"), 0, 30);
     }
     [Fact]
+    public void GeneratorCustomCharacterSetIsIncludedAndDeduplicated()
+    {
+        string generated = PasswordGenerator.Generate(new PasswordGeneratorOptions
+        {
+            Length = 32,
+            IncludeUpperCase = false,
+            IncludeLowerCase = false,
+            IncludeDigits = false,
+            IncludeSpecial = false,
+            CustomCharacters = "aaéé"
+        });
+        Assert.Equal(32, generated.Length);
+        Assert.All(generated, character => Assert.Contains(character, "aé"));
+    }
+
+    [Fact]
+    public void GeneratorCustomCharacterSetKeepsSupplementaryUnicodeScalarsIntact()
+    {
+        string generated = PasswordGenerator.Generate(new PasswordGeneratorOptions
+        {
+            Length = 32,
+            IncludeUpperCase = false,
+            IncludeLowerCase = false,
+            IncludeDigits = false,
+            IncludeSpecial = false,
+            CustomCharacters = "🔑"
+        });
+        Assert.Equal(string.Concat(Enumerable.Repeat("🔑", 32)), generated);
+        Assert.True(PasswordGenerator.IsValidCustomCharacterSet(generated));
+    }
+
+    [Fact]
+    public void GeneratorProfilesAreNormalizedAndPersistedWithSettings()
+    {
+        using var fixture = new SettingsFixture();
+        var settings = fixture.Store.Load();
+        settings.PasswordGeneratorProfiles =
+        [
+            new PasswordGeneratorProfile
+            {
+                Name = " Work ",
+                Options = new PasswordGeneratorOptions { Length = 28, IncludeSpecial = false, CustomCharacters = "@é" }
+            },
+            new PasswordGeneratorProfile { Name = "work", Options = new PasswordGeneratorOptions { Length = 12 } },
+            new PasswordGeneratorProfile { Name = "ba\td", Options = new PasswordGeneratorOptions() },
+            new PasswordGeneratorProfile { Name = "too-many", Options = new PasswordGeneratorOptions { CustomCharacters = new string('x', 257) } }
+        ];
+        fixture.Store.Save(settings);
+
+        var saved = Assert.Single(fixture.Store.Load().PasswordGeneratorProfiles);
+        Assert.Equal("Work", saved.Name);
+        Assert.Equal(28, saved.Options.Length);
+        Assert.Equal("@é", saved.Options.CustomCharacters);
+
+        saved.Options.Length = 64;
+        Assert.Equal(28, fixture.Store.Load().PasswordGeneratorProfiles.Single().Options.Length);
+    }
+    [Fact]
     public void EmptyCharacterSelectionIsRejected() => Assert.Throws<ArgumentException>(() => PasswordGenerator.Generate(new PasswordGeneratorOptions
     { IncludeUpperCase = false, IncludeLowerCase = false, IncludeDigits = false, IncludeSpecial = false }));
     [Fact]
