@@ -42,6 +42,8 @@ Tredicesimo incremento del 20 dicembre 2026: il menu File in WPF e Avalonia espo
 
 Quattordicesimo incremento del 20 dicembre 2026: il menu File offre un importatore CSV generico con suggerimenti di codifica e sintassi, separatori e qualificatori configurabili, escape con barra inversa e associazione delle colonne. L’anteprima maschera i valori per impostazione iniziale. Il file viene verificato tramite impronta prima dell’importazione. I campi personalizzati sono protetti e i percorsi dei gruppi vengono mappati sotto la cartella selezionata. Il vault resta nel formato SQLite esistente. Build Release senza avvisi o errori e **385 test su 385**. Coverlet segnala ancora U+0001, mentre CI termina e trova 110 report. Dettagli e limiti nella [guida CSV](../GENERIC_CSV.md).
 
+Una verifica Windows ha rilevato una gara tra l’avvio dell’interfaccia, che modifica la preferenza globale del logger, e il test del logger. Il test ora usa un processo separato con directory temporanea sintetica e conserva le verifiche di livello e riservatezza. La suite locale completa passa con 385 test.
+
 ## Sintesi dello stato
 
 SQLitePass possiede già fondamenta solide per sicurezza, recupero, sessione, gruppi, allegati, campi personalizzati, ricerca di base e migrazione KDBX 3/4. Le lacune che impediscono la parità sono principalmente trasferimento completo e bidirezionale, automazioni KeePass avanzate, funzioni di produttività e accesso multiplo ai database.
