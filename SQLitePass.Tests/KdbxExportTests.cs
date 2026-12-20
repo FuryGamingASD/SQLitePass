@@ -39,7 +39,7 @@ public sealed class KdbxExportTests
             new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
 
         await Assert.ThrowsAsync<InvalidDataException>(() =>
-            session.Storage.LoadSnapshotForKdbxExportAsync(session.Crypto, maximumEncryptedPayloadBytes: 0));
+            session.Storage.LoadSnapshotForExportAsync(session.Crypto, maximumEncryptedPayloadBytes: 0));
     }
 
     [Fact]

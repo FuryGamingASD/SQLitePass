@@ -1,0 +1,149 @@
+using System.Security.Cryptography;
+using System.Text;
+using SQLitePass.Core.Crypto;
+using SQLitePass.Core.Models;
+using SQLitePass.Core.Services;
+
+namespace SQLitePass.Tests;
+
+public sealed class KeePassXmlExportTests
+{
+    private sealed class Scratch : IDisposable
+    {
+        public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "SQLitePass-keepass-xml-export-" + Guid.NewGuid().ToString("N"));
+        public Scratch() => Directory.CreateDirectory(Path);
+        public void Dispose()
+        {
+            string root = System.IO.Path.GetFullPath(Path);
+            if (!root.StartsWith(System.IO.Path.GetFullPath(System.IO.Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) ||
+                !System.IO.Path.GetFileName(root).StartsWith("SQLitePass-keepass-xml-export-", StringComparison.Ordinal))
+                throw new InvalidOperationException("Refusing to remove an unexpected test directory.");
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ExportsKeePassXmlWithSupportedDataAndOmitsRecycleBinEntries()
+    {
+        using var scratch = new Scratch();
+        string vaultPath = System.IO.Path.Combine(scratch.Path, "vault.kpd");
+        using var master = new MasterKey("SQLitePass synthetic XML export source");
+        await using var session = await VaultSession.CreateAsync(vaultPath, master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        List<PwGroup> groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
+        PwGroup general = groups.Single(group => group.Name == "General");
+        PwGroup trash = groups.Single(group => group.IsRecycleBin);
+        var nested = new PwGroup { ParentId = general.Id, Name = "Accounts Ω", IconIndex = 42, SortOrder = 3 };
+        await session.Storage.SaveGroupAsync(nested, session.Crypto);
+
+        byte[] attachment = Encoding.UTF8.GetBytes("synthetic XML attachment");
+        var entry = new PwEntry
+        {
+            GroupId = nested.Id,
+            Title = "XML export Ω",
+            UserName = "synthetic-user",
+            Password = "synthetic-xml-secret",
+            Url = "https://example.invalid/xml-export",
+            Notes = "KeePass XML exchange fixture",
+            Tags = "synthetic;roundtrip",
+            IconIndex = 4,
+            CreatedAt = new DateTime(2025, 1, 2, 3, 4, 5, DateTimeKind.Utc),
+            UpdatedAt = new DateTime(2025, 2, 3, 4, 5, 6, DateTimeKind.Utc),
+            LastAccessAt = new DateTime(2025, 2, 4, 5, 6, 7, DateTimeKind.Utc),
+            ExpiryDate = new DateTime(2026, 3, 4, 5, 6, 7, DateTimeKind.Utc),
+            AutoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}"
+        };
+        entry.CustomFields.Add(new PwCustomField { Key = "RecoveryCode", Value = "synthetic-recovery", IsProtected = true });
+        entry.Attachments.Add(new PwAttachment { FileName = "recovery.txt", Data = attachment.ToArray(), FileSize = attachment.Length });
+        entry.History.Add(entry.CreateHistorySnapshot());
+        try { await session.Storage.SaveEntryAsync(entry, session.Crypto); }
+        finally { entry.ClearSecrets(); }
+
+        var deleted = new PwEntry { GroupId = trash.Id, Title = "Trashed fixture", Password = "synthetic-trash-secret" };
+        try { await session.Storage.SaveEntryAsync(deleted, session.Crypto); }
+        finally { deleted.ClearSecrets(); }
+
+        string destination = System.IO.Path.Combine(scratch.Path, "export.xml");
+        await session.Storage.ExportKeePassXmlAsync(destination, session.Crypto);
+        string xml = await File.ReadAllTextAsync(destination, new UTF8Encoding(false, true));
+        Assert.Contains("synthetic-xml-secret", xml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Protected=\"True\"", xml, StringComparison.Ordinal);
+        Assert.Contains("ProtectInMemory=\"True\"", xml, StringComparison.Ordinal);
+        Assert.DoesNotContain("synthetic-trash-secret", xml, StringComparison.Ordinal);
+
+        List<PwEntry> imported = await ImportExportService.ImportFromFileAsync(destination, VaultImportFormat.KeePassXml, Guid.NewGuid());
+        try
+        {
+            PwEntry roundTrip = Assert.Single(imported);
+            Assert.Equal("XML export Ω", roundTrip.Title);
+            Assert.Equal("synthetic-xml-secret", roundTrip.Password);
+            Assert.Equal("synthetic;roundtrip", roundTrip.Tags);
+            Assert.Equal(new[] { "General", "Accounts Ω" }, roundTrip.SourceGroupSegments);
+            Assert.Contains("<IconID>42</IconID>", xml, StringComparison.Ordinal);
+            Assert.Equal("synthetic-recovery", Assert.Single(roundTrip.CustomFields).Value);
+            Assert.True(roundTrip.CustomFields.Single().IsProtected);
+            Assert.Equal(attachment, Assert.Single(roundTrip.Attachments).Data);
+            Assert.Single(roundTrip.History);
+            Assert.Equal("synthetic-xml-secret", roundTrip.History.Single().Password);
+            Assert.Equal(new DateTime(2026, 3, 4, 5, 6, 7, DateTimeKind.Utc), roundTrip.ExpiryDate);
+        }
+        finally
+        {
+            foreach (PwEntry importedEntry in imported) importedEntry.ClearSecrets();
+            CryptographicOperations.ZeroMemory(attachment);
+        }
+    }
+
+    [Fact]
+    public async Task ExportRejectsReplacingVaultAndPreservesExistingDestinationOnFailure()
+    {
+        using var scratch = new Scratch();
+        string vaultPath = System.IO.Path.Combine(scratch.Path, "vault.kpd");
+        using var master = new MasterKey("SQLitePass synthetic XML export safety source");
+        await using var session = await VaultSession.CreateAsync(vaultPath, master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        byte[] vaultBefore = await File.ReadAllBytesAsync(vaultPath);
+        await Assert.ThrowsAsync<ArgumentException>(() => session.Storage.ExportKeePassXmlAsync(vaultPath, session.Crypto));
+        Assert.Equal(vaultBefore, await File.ReadAllBytesAsync(vaultPath));
+
+        string destination = System.IO.Path.Combine(scratch.Path, "existing.xml");
+        await File.WriteAllTextAsync(destination, "previous destination");
+        var root = new PwGroup { Name = "Root", IsRoot = true };
+        var entry = new PwEntry { GroupId = root.Id, Title = "Invalid XML character \u0001" };
+        var snapshot = new VaultSnapshot(new VaultMetadata { RootGroupId = root.Id }, [root], [entry]);
+        await Assert.ThrowsAnyAsync<Exception>(() => KeePassXmlExportService.ExportAsync(destination, snapshot));
+        Assert.Equal("previous destination", await File.ReadAllTextAsync(destination));
+        Assert.Empty(Directory.GetFiles(scratch.Path, ".SQLitePass-keepass-xml-export-*.tmp"));
+    }
+
+    [Fact]
+    public async Task CancelledExportDoesNotCreateDestinationOrTemporaryFiles()
+    {
+        using var scratch = new Scratch();
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        var root = new PwGroup { Name = "Root", IsRoot = true };
+        var snapshot = new VaultSnapshot(new VaultMetadata { RootGroupId = root.Id }, [root], []);
+        string destination = System.IO.Path.Combine(scratch.Path, "cancelled.xml");
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            KeePassXmlExportService.ExportAsync(destination, snapshot, cancellation.Token));
+        Assert.False(File.Exists(destination));
+        Assert.Empty(Directory.GetFiles(scratch.Path, ".SQLitePass-keepass-xml-export-*.tmp"));
+    }
+
+    [Fact]
+    public async Task OversizedXmlDoesNotReplaceAnExistingDestination()
+    {
+        using var scratch = new Scratch();
+        string destination = System.IO.Path.Combine(scratch.Path, "bounded.xml");
+        await File.WriteAllTextAsync(destination, "previous destination");
+        var root = new PwGroup { Name = "Root", IsRoot = true };
+        var entry = new PwEntry { GroupId = root.Id, Title = "Large synthetic note", Notes = new string('x', 32 * 1024 * 1024) };
+        var snapshot = new VaultSnapshot(new VaultMetadata { RootGroupId = root.Id }, [root], [entry]);
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => KeePassXmlExportService.ExportAsync(destination, snapshot));
+        Assert.Equal("previous destination", await File.ReadAllTextAsync(destination));
+        Assert.Empty(Directory.GetFiles(scratch.Path, ".SQLitePass-keepass-xml-export-*.tmp"));
+        entry.Notes = string.Empty;
+    }
+}

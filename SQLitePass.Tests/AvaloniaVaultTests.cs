@@ -402,12 +402,13 @@ public sealed partial class AvaloniaVaultTests
     }
 
     [Fact]
-    public async Task SharedDesktopImportsAllSupportedFormatsAndExportsCsvAndKdbx()
+    public async Task SharedDesktopImportsSupportedFormatsAndExportsCsvXmlAndKdbx()
     {
         const string password = "Synthetic-transfer-workflow!";
         var directory = Directory.CreateTempSubdirectory("SQLitePass-Avalonia-");
         string path = Path.Combine(directory.FullName, "transfer.kpd");
         string export = Path.Combine(directory.FullName, "export.csv");
+        string xmlExport = Path.Combine(directory.FullName, "export.xml");
         string kdbxExport = Path.Combine(directory.FullName, "export.kdbx");
         const string kdbxPassword = "Synthetic-KDBX-export-password!";
         var settings = new AppSettings { Language = "en", LastOpenedVaultPath = path, EnableDualFileBackup = false };
@@ -465,6 +466,20 @@ public sealed partial class AvaloniaVaultTests
                         Assert.DoesNotContain(decoded, item => item.Title == "Trashed fixture");
                     }
                     finally { foreach (var item in decoded) item.ClearSecrets(); }
+
+                    var rejectedXmlExport = window.ExportKeePassXmlVaultAsync(() => Task.FromResult<string?>(xmlExport));
+                    await ConfirmAsync(window, rejectedXmlExport, false, timeout.Token);
+                    Assert.False(File.Exists(xmlExport));
+                    var acceptedXmlExport = window.ExportKeePassXmlVaultAsync(() => Task.FromResult<string?>(xmlExport));
+                    await ConfirmAsync(window, acceptedXmlExport, true, timeout.Token);
+                    Assert.Contains("export.xml", window.FindControl<TextBlock>("StatusText")!.Text, StringComparison.Ordinal);
+                    var decodedXml = await ImportExportService.ImportFromFileAsync(xmlExport, VaultImportFormat.KeePassXml, Guid.NewGuid(), timeout.Token);
+                    try
+                    {
+                        Assert.Equal(3, decodedXml.Count);
+                        Assert.DoesNotContain(decodedXml, item => item.Title == "Trashed fixture");
+                    }
+                    finally { foreach (var item in decodedXml) item.ClearSecrets(); }
 
                     var rejectedKdbxExport = window.ExportKdbxVaultAsync(
                         () => Task.FromResult<string?>(kdbxExport),
