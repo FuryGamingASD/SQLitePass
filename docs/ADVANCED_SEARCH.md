@@ -1,0 +1,17 @@
+# Ricerca avanzata
+
+In WPF e Avalonia, aprire **Ricerca avanzata** dalla barra dei filtri. Selezionare i campi, la modalità, l’ambito e l’opzione per distinguere le maiuscole. La ricerca si combina con i filtri esistenti per tag e scadenza. **Ripristina filtri** torna alla ricerca rapida.
+
+## Espressioni
+
+- L’espressione semplice richiede tutti i termini inclusi. Le virgolette raggruppano le parole e il prefisso `-` esclude un termine. Per esempio, `"Web Server" produzione -test` cerca una frase e una parola, escludendo le voci che contengono “test” nei campi selezionati.
+- La modalità regolare cerca una corrispondenza in almeno un campo selezionato. Per esempio, `^alpha[0-9]+$` trova il valore completo. Usa il motore .NET con `NonBacktracking` e un timeout di 200 ms. Lookaround e riferimenti all’indietro vengono rifiutati.
+- L’ambito comprende tutte le voci della vista corrente oppure soltanto quelle direttamente nel gruppo selezionato. Il cestino rimane separato dalle voci attive. I sottogruppi non sono inclusi nell’ambito del singolo gruppo.
+
+## Riservatezza e limiti
+
+Password e valori dei campi personalizzati protetti sono esclusi per impostazione iniziale. Occorre selezionarli esplicitamente. I termini avanzati rimangono nella memoria della sessione e il campo principale mostra soltanto lo stato della ricerca. Il dialogo disabilita la cronologia di annullamento del testo. Le stringhe gestite possono comunque restare in memoria fino alla raccolta da parte del runtime.
+
+La scansione usa le pagine e la verifica d’integrità esistenti. I valori personalizzati usati per cercare vengono rimossi dalle righe restituite. Le password cercate vengono rimosse dalla griglia dopo il confronto, salvo il temporaneo necessario all’ordinamento per password. I cursori sono legati alla query e allo snapshot autenticato mediante un codice di autenticazione con chiave effimera di processo. Una modifica al vault o alla query invalida il cursore.
+
+Il limite è di 4.096 unità UTF-16 e 64 termini semplici. La ricerca comprende le voci correnti, senza storico, contenuto degli allegati o espressioni XPath. I profili di ricerca persistenti restano da implementare. Il comportamento di riferimento è documentato nella [guida KeePass](https://keepass.info/help/base/search.html).

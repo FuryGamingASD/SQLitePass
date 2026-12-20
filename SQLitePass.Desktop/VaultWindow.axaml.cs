@@ -338,7 +338,9 @@ public sealed partial class VaultWindow : Window
     internal Task SelectGroupAsync(GroupChoice group) => RunOperationAsync(async token =>
     {
         if (_session == null) return;
-        var query = ReadBrowseOptions(_query with { GroupId = group.Id, OnlyRecycleBin = group.IsRecycleBin });
+        var advanced = group.Id == null && _query.AdvancedSearch != null
+            ? _query.AdvancedSearch with { Scope = EntrySearchScope.AllActive } : _query.AdvancedSearch;
+        var query = ReadBrowseOptions(_query with { GroupId = group.Id, OnlyRecycleBin = group.IsRecycleBin, AdvancedSearch = advanced });
         try
         {
             await LoadPageAsync(_session, query, null, token);
@@ -368,7 +370,8 @@ public sealed partial class VaultWindow : Window
 
     private async Task LoadPageAsync(VaultSession session, EntryPageQuery query, EntryPageCursor? cursor, CancellationToken token)
     {
-        var storageQuery = query.GroupId.HasValue && query.GroupId == RootFolderId ? query with { GroupId = null } : query;
+        var storageQuery = query.GroupId.HasValue && query.GroupId == RootFolderId &&
+            query.AdvancedSearch?.Scope != EntrySearchScope.CurrentGroup ? query with { GroupId = null } : query;
         var page = await session.Storage.LoadEntryGridPageAsync(session.Crypto, storageQuery, cursor, token);
         try
         {

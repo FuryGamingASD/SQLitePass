@@ -3,6 +3,19 @@ namespace SQLitePass.Core.Models;
 public enum EntrySortField { Title, UserName, Password, Url, Notes, UpdatedAt }
 public enum EntryExpiryFilter { All, Expired, NextThirtyDays }
 
+[Flags]
+public enum EntrySearchFields
+{
+    None = 0, Title = 1, UserName = 2, Url = 4, Notes = 8, Tags = 16,
+    Password = 32, CustomNames = 64, CustomValues = 128, ProtectedCustomValues = 256,
+    Default = Title | UserName | Url | Notes | Tags
+}
+public enum EntrySearchMode { Simple, RegularExpression }
+public enum EntrySearchScope { AllActive, CurrentGroup }
+public sealed record EntrySearchOptions(EntrySearchFields Fields = EntrySearchFields.Default,
+    EntrySearchMode Mode = EntrySearchMode.Simple, EntrySearchScope Scope = EntrySearchScope.AllActive,
+    bool MatchCase = false);
+
 public sealed record EntryPageQuery(
     Guid? GroupId = null,
     string SearchText = "",
@@ -13,7 +26,8 @@ public sealed record EntryPageQuery(
     long MaximumPageBytes = 8L * 1024 * 1024,
     EntryExpiryFilter Expiry = EntryExpiryFilter.All,
     string Tag = "",
-    DateOnly? ExpiryReferenceDate = null);
+    DateOnly? ExpiryReferenceDate = null,
+    EntrySearchOptions? AdvancedSearch = null);
 
 // Cursors identify a boundary in one authenticated snapshot and query without retaining its sort value.
 public sealed record EntryPageCursor(Guid EntryId, string SnapshotStamp,

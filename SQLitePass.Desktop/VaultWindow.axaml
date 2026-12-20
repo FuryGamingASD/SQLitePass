@@ -408,6 +408,7 @@
                             </Button>
                         </Grid>
                         <StackPanel x:Name="BrowseFiltersToolbar" Orientation="Horizontal">
+                            <Button x:Name="AdvancedSearch" Margin="0,0,7,4" Click="AdvancedSearch_Click" />
                             <ComboBox x:Name="ExpiryFilter" Margin="0,0,7,4" SelectionChanged="BrowseOption_Changed" />
                             <TextBox x:Name="TagFilter" MinWidth="110" MaxLength="256" Margin="0,0,7,4" KeyDown="SearchBox_KeyDown" />
                             <ComboBox x:Name="SortField" Margin="0,0,7,4" SelectionChanged="BrowseOption_Changed" />

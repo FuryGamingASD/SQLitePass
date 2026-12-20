@@ -25,6 +25,8 @@ public partial class MainWindow
     private bool _verificationPage;
     private bool _suppressFilters;
     private DateOnly _expiryReferenceDate = DateOnly.FromDateTime(DateTime.Today);
+    private EntrySearchOptions? _advancedSearch;
+    private string _advancedText = "";
 
     private void InitializeEntryBrowsing()
     {
@@ -38,12 +40,38 @@ public partial class MainWindow
     }
 
     private EntryPageQuery CurrentEntryQuery() => new(
-        GroupId: _selectedGroup?.IsRoot == false && !_selectedGroup.IsRecycleBin ? _selectedGroup.Id : null,
-        SearchText: TxtSearch.Text?.Trim() ?? "",
+        GroupId: _advancedSearch?.Scope == EntrySearchScope.CurrentGroup
+            ? _selectedGroup?.Id ?? _rootGroups.FirstOrDefault(g => g.IsRoot)?.Id
+            : _selectedGroup?.IsRoot == false && !_selectedGroup.IsRecycleBin ? _selectedGroup.Id : null,
+        SearchText: _advancedSearch != null ? _advancedText : TxtSearch.Text?.Trim() ?? "",
         OnlyRecycleBin: _selectedGroup?.IsRecycleBin == true,
         SortBy: _pageSort, Descending: _pageDescending, PageSize: EntryPageSize,
         Expiry: Enum.TryParse<EntryExpiryFilter>(CmbExpiryFilter.SelectedValue?.ToString(), out var expiry) ? expiry : EntryExpiryFilter.All,
-        Tag: TxtTagFilter.Text?.Trim() ?? "", ExpiryReferenceDate: _expiryReferenceDate);
+        Tag: TxtTagFilter.Text?.Trim() ?? "", ExpiryReferenceDate: _expiryReferenceDate, AdvancedSearch: _advancedSearch);
+
+    private void AdvancedSearch_Click(object sender, RoutedEventArgs args)
+    {
+        if (_isLocked || _isLocking) return;
+        var dialog = new SQLitePass.UI.Dialogs.AdvancedSearchDialog(_advancedSearch != null ? _advancedText : TxtSearch.Text,
+            _advancedSearch ?? new()) { Owner = this };
+        if (dialog.ShowDialog() != true || dialog.Result is not { } result || _isLocked) return;
+        _suppressFilters = true;
+        try
+        {
+            _advancedSearch = result.Options; _advancedText = result.Text;
+            TxtSearch.Text = LocalizationManager.GetString("AdvancedSearchActive"); TxtSearch.IsReadOnly = true;
+            TxtSearch.ToolTip = LocalizationManager.GetString("AdvancedSearchActive");
+        }
+        finally { _suppressFilters = false; }
+        ScheduleEntryQuery(debounce: false);
+    }
+
+    private void ClearAdvancedSearch()
+    {
+        _advancedSearch = null; _advancedText = "";
+        if (TxtSearch.IsReadOnly) TxtSearch.Clear();
+        TxtSearch.IsReadOnly = false; TxtSearch.ToolTip = null;
+    }
 
     private void EntryFilter_Changed(object sender, RoutedEventArgs args)
     { if (!_suppressFilters) ScheduleEntryQuery(debounce: sender is TextBox); }
@@ -51,7 +79,7 @@ public partial class MainWindow
     private void ClearEntryFilters_Click(object sender, RoutedEventArgs args)
     {
         _suppressFilters = true;
-        try { TxtTagFilter.Clear(); TxtSearch.Clear(); CmbExpiryFilter.SelectedIndex = 0; }
+        try { ClearAdvancedSearch(); TxtTagFilter.Clear(); TxtSearch.Clear(); CmbExpiryFilter.SelectedIndex = 0; }
         finally { _suppressFilters = false; }
         ScheduleEntryQuery(debounce: false);
     }
@@ -60,7 +88,12 @@ public partial class MainWindow
     {
         if (_isLocked) return;
         _suppressFilters = true;
-        try { _selectedGroup = _rootGroups.FirstOrDefault(group => group.IsRoot); if (_selectedGroup != null) _selectedGroup.IsSelected = true; }
+        try
+        {
+            if (_advancedSearch != null) _advancedSearch = _advancedSearch with { Scope = EntrySearchScope.AllActive };
+            _selectedGroup = _rootGroups.FirstOrDefault(group => group.IsRoot);
+            if (_selectedGroup != null) _selectedGroup.IsSelected = true;
+        }
         finally { _suppressFilters = false; }
         ScheduleEntryQuery(debounce: false);
     }
@@ -68,7 +101,8 @@ public partial class MainWindow
     private void UpdateEntryScope(IReadOnlyDictionary<Guid, PwGroup> groups)
     {
         string scope = LocalizationManager.GetString("AllActiveEntries");
-        if (_selectedGroup != null && !_selectedGroup.IsRoot && (_selectedGroup.IsRecycleBin || string.IsNullOrWhiteSpace(TxtSearch.Text)))
+        if (_selectedGroup != null && !_selectedGroup.IsRoot && (_selectedGroup.IsRecycleBin ||
+            _advancedSearch?.Scope == EntrySearchScope.CurrentGroup || _advancedSearch == null && string.IsNullOrWhiteSpace(TxtSearch.Text)))
         {
             var parts = new List<string>();
             PwGroup? current = _selectedGroup; int characters = 0;
@@ -98,6 +132,7 @@ public partial class MainWindow
 
     private void ResetEntryBrowsing()
     {
+        ClearAdvancedSearch();
         _entrySearchTimer.Stop(); _browseGeneration++;
         _pageCursor = _nextPageCursor = _previousPageCursor = null;
         _pageMatchedCount = _pageFirstIndex = 0; _queuedPageReset = false;

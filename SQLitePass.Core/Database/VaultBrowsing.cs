@@ -42,15 +42,20 @@ public sealed partial class SqliteStorageProvider
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes((string)command.ExecuteScalar()!)));
     }
 
-    private static string QueryStamp(EntryPageQuery query) =>
-        Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(query)));
+    private static readonly byte[] QueryStampKey = RandomNumberGenerator.GetBytes(32);
+    private static string QueryStamp(EntryPageQuery query)
+    {
+        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(query);
+        try { return Convert.ToHexString(HMACSHA256.HashData(QueryStampKey, bytes)); }
+        finally { CryptographicOperations.ZeroMemory(bytes); }
+    }
 
     private static long EstimatedEntryBytes(PwEntry entry) => 1024L + 2L *
         ((long)(entry.Title?.Length ?? 0) + (entry.UserName?.Length ?? 0) + (entry.GridPasswordLength ?? entry.Password?.Length ?? 0) +
         (entry.Url?.Length ?? 0) + (entry.Notes?.Length ?? 0) + (entry.Tags?.Length ?? 0) +
         (entry.GridAutoTypeSequenceLength ?? entry.AutoTypeSequence?.Length ?? 0));
 
-    private static bool Matches(PwEntry entry, EntryPageQuery query, VaultMetadata metadata)
+    private static bool Matches(PwEntry entry, EntryPageQuery query, VaultMetadata metadata, EntrySearchMatcher? matcher)
     {
         bool trash = entry.GroupId == metadata.RecycleBinGroupId;
         if (query.OnlyRecycleBin ? !trash : trash) return false;
@@ -64,6 +69,11 @@ public sealed partial class SqliteStorageProvider
         if (query.Tag.Trim() is { Length: > 0 } tag &&
             !(entry.Tags ?? "").Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Contains(tag, StringComparer.OrdinalIgnoreCase)) return false;
+        if (matcher != null)
+        {
+            if (query.AdvancedSearch!.Scope == EntrySearchScope.CurrentGroup && entry.GroupId != query.GroupId) return false;
+            return matcher.Matches(entry);
+        }
         string search = query.SearchText.Trim();
         if (search.Length == 0) return !query.GroupId.HasValue || entry.GroupId == query.GroupId;
         // Searching from a normal folder remains a global search of active entries.
@@ -94,9 +104,16 @@ public sealed partial class SqliteStorageProvider
             throw new ArgumentException("Unsupported entry query.", nameof(query));
         if (query.Expiry != EntryExpiryFilter.All && query.ExpiryReferenceDate == null)
             query = query with { ExpiryReferenceDate = DateOnly.FromDateTime(DateTime.Today) };
+        if (query.AdvancedSearch?.Scope == EntrySearchScope.CurrentGroup && !query.GroupId.HasValue)
+            throw new ArgumentException("Current-group search requires a group identity.", nameof(query));
+        var matcher = query.AdvancedSearch == null ? null : new EntrySearchMatcher(query.SearchText, query.AdvancedSearch);
         JsonSerializerOptions? projection = null;
         if (forGrid)
-            projection = query.SortBy == EntrySortField.Password ? EntrySerialization.PasswordSortedGridOptions : EntrySerialization.GridOptions;
+            projection = matcher?.NeedsCustomFields == true
+                ? (query.SortBy == EntrySortField.Password || matcher.NeedsPassword ? EntrySerialization.SearchGridOptions : EntrySerialization.CustomSearchGridOptions)
+                : query.SortBy == EntrySortField.Password || matcher?.NeedsPassword == true
+                    ? EntrySerialization.PasswordSortedGridOptions : EntrySerialization.GridOptions;
+        else if (matcher?.NeedsCustomFields == true) projection = EntrySerialization.SearchOverviewOptions;
         CheckCrypto(crypto);
         return ReadAsync((connection, transaction, key, metadata) =>
         {
@@ -120,7 +137,7 @@ public sealed partial class SqliteStorageProvider
                     cancellationToken: cancellationToken, projection: projection).SingleOrDefault();
                 try
                 {
-                    if (anchor != null && Matches(anchor, query, metadata))
+                    if (anchor != null && Matches(anchor, query, metadata, matcher))
                     {
                         startKey = OrderKey(anchor, query.SortBy);
                         start ??= new(anchor.Id, stamp, queryStamp, IncludeBoundary: true);
@@ -144,7 +161,15 @@ public sealed partial class SqliteStorageProvider
                     {
                         total++;
                         if (!groupIds.Contains(entry.GroupId)) throw new InvalidDataException("Entry without a group.");
-                        if (!Matches(entry, query, metadata)) continue;
+                        if (!Matches(entry, query, metadata, matcher)) continue;
+                        // Search-only fields never leave the scan. Preserve only the password needed for sorting.
+                        foreach (var field in entry.CustomFields) field.Value = string.Empty;
+                        entry.CustomFields.Clear();
+                        if (forGrid && query.SortBy != EntrySortField.Password && matcher?.NeedsPassword == true)
+                        {
+                            entry.GridPasswordLength = entry.Password?.Length ?? 0;
+                            entry.Password = string.Empty;
+                        }
                         matched++;
                         var entryKey = OrderKey(entry, query.SortBy);
                         if (startKey is { } boundaryKey)

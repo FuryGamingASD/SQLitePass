@@ -171,6 +171,7 @@ public sealed partial class VaultWindow
                 case EntryRow row:
                     await session.Storage.MoveEntryAsync(row.Id, row.Revision, drop.Target.Id, session.Crypto);
                     token.ThrowIfCancellationRequested();
+                    ClearAdvancedSearch();
                     await RefreshEntryQueryAsync(session, _query with
                     {
                         GroupId = drop.Target.Id,

@@ -1,0 +1,104 @@
+using System.Text;
+using System.Text.RegularExpressions;
+using SQLitePass.Core.Models;
+
+namespace SQLitePass.Core.Services;
+
+public static class EntrySearchValidation
+{
+    public static void Validate(string text, EntrySearchOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(options);
+        if (text.Length > 4096) throw new ArgumentException("Search text is too long.", nameof(text));
+        _ = new EntrySearchMatcher(text, options);
+    }
+}
+
+// Compiled once per page request. Passwords and protected custom values require explicit field selection.
+internal sealed class EntrySearchMatcher
+{
+    private readonly EntrySearchOptions _options;
+    private readonly List<(string Text, bool Excluded)> _terms = [];
+    private readonly Regex? _regex;
+    public bool NeedsCustomFields => (_options.Fields & (EntrySearchFields.CustomNames |
+        EntrySearchFields.CustomValues | EntrySearchFields.ProtectedCustomValues)) != 0;
+    public bool NeedsPassword => _options.Fields.HasFlag(EntrySearchFields.Password);
+
+    public EntrySearchMatcher(string text, EntrySearchOptions options)
+    {
+        const EntrySearchFields allowed = EntrySearchFields.Default | EntrySearchFields.Password |
+            EntrySearchFields.CustomNames | EntrySearchFields.CustomValues | EntrySearchFields.ProtectedCustomValues;
+        if (options.Fields == EntrySearchFields.None || (options.Fields & ~allowed) != 0 ||
+            !Enum.IsDefined(options.Mode) || !Enum.IsDefined(options.Scope))
+            throw new ArgumentException("Unsupported search options.", nameof(options));
+        _options = options;
+        if (text.Length == 0 || options.Mode == EntrySearchMode.Simple && string.IsNullOrWhiteSpace(text)) return;
+        if (options.Mode == EntrySearchMode.RegularExpression)
+        {
+            try
+            {
+                var flags = RegexOptions.CultureInvariant | RegexOptions.NonBacktracking;
+                if (!options.MatchCase) flags |= RegexOptions.IgnoreCase;
+                _regex = new Regex(text, flags, TimeSpan.FromMilliseconds(200));
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
+            { throw new ArgumentException("Invalid or unsupported regular expression.", nameof(text), ex); }
+            return;
+        }
+
+        int i = 0;
+        while (i < text.Length)
+        {
+            while (i < text.Length && char.IsWhiteSpace(text[i])) i++;
+            if (i == text.Length) break;
+            bool excluded = text[i] == '-' && i + 1 < text.Length && !char.IsWhiteSpace(text[i + 1]);
+            if (excluded) i++;
+            var term = new StringBuilder(); bool quoted = false;
+            while (i < text.Length && (quoted || !char.IsWhiteSpace(text[i])))
+            {
+                char ch = text[i++];
+                if (ch == '"') { quoted = !quoted; continue; }
+                term.Append(ch);
+            }
+            if (quoted) throw new ArgumentException("Unclosed quotation mark in search.", nameof(text));
+            if (term.Length > 0) _terms.Add((term.ToString(), excluded));
+            if (_terms.Count > 64) throw new ArgumentException("Search supports at most 64 terms.", nameof(text));
+        }
+    }
+
+    public bool Matches(PwEntry entry)
+    {
+        if (_regex == null && _terms.Count == 0) return true;
+        IEnumerable<string> values = Values(entry);
+        if (_regex != null)
+        {
+            try { return values.Any(value => _regex.IsMatch(value)); }
+            catch (RegexMatchTimeoutException ex) { throw new ArgumentException("Regular expression search timed out.", ex); }
+        }
+        var comparison = _options.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        foreach (var (term, excluded) in _terms)
+        {
+            bool found = values.Any(value => value.Contains(term, comparison));
+            if (found == excluded) return false;
+        }
+        return true;
+    }
+
+    private IEnumerable<string> Values(PwEntry entry)
+    {
+        var fields = _options.Fields;
+        if (fields.HasFlag(EntrySearchFields.Title)) yield return entry.Title ?? "";
+        if (fields.HasFlag(EntrySearchFields.UserName)) yield return entry.UserName ?? "";
+        if (fields.HasFlag(EntrySearchFields.Url)) yield return entry.Url ?? "";
+        if (fields.HasFlag(EntrySearchFields.Notes)) yield return entry.Notes ?? "";
+        if (fields.HasFlag(EntrySearchFields.Tags)) yield return entry.Tags ?? "";
+        if (fields.HasFlag(EntrySearchFields.Password)) yield return entry.Password ?? "";
+        foreach (var field in entry.CustomFields)
+        {
+            if (fields.HasFlag(EntrySearchFields.CustomNames)) yield return field.Key ?? "";
+            if (field.IsProtected ? fields.HasFlag(EntrySearchFields.ProtectedCustomValues) :
+                fields.HasFlag(EntrySearchFields.CustomValues)) yield return field.Value ?? "";
+        }
+    }
+}
