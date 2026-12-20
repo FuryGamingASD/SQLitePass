@@ -42,11 +42,13 @@ namespace SQLitePass.Core.Services
     public sealed class PasswordGeneratorProfile
     {
         public string Name { get; set; } = string.Empty;
+        public bool UseForNewEntries { get; set; }
         public PasswordGeneratorOptions Options { get; set; } = new();
 
         public PasswordGeneratorProfile Copy() => new()
         {
             Name = Name,
+            UseForNewEntries = UseForNewEntries,
             Options = (Options ?? new PasswordGeneratorOptions()).Copy()
         };
 
@@ -65,6 +67,7 @@ namespace SQLitePass.Core.Services
             profile = new PasswordGeneratorProfile
             {
                 Name = name,
+                UseForNewEntries = source.UseForNewEntries,
                 Options = source.Options.Copy()
             };
             return true;
@@ -116,6 +119,13 @@ namespace SQLitePass.Core.Services
             var result = new StringBuilder();
             foreach (Rune rune in resultChars) result.Append(rune.ToString());
             return result.ToString();
+        }
+
+        public static string? GenerateForNewEntry(IEnumerable<PasswordGeneratorProfile> profiles)
+        {
+            ArgumentNullException.ThrowIfNull(profiles);
+            PasswordGeneratorProfile? profile = profiles.LastOrDefault(candidate => candidate.UseForNewEntries);
+            return profile is null ? null : Generate(profile.Options);
         }
 
         private static Rune[] GenerateExactlyUniform(int length, CharacterGroup[] groups, int requiredMask)

@@ -93,6 +93,7 @@ public sealed partial class VaultWindow : Window
     private readonly string _language;
     private readonly DispatcherTimer _idleTimer;
     private readonly IDesktopSession? _desktopSession;
+    private readonly Func<IReadOnlyList<PasswordGeneratorProfile>> _loadPasswordGeneratorProfiles;
     private VaultSession? _session;
     private CancellationTokenSource? _operation;
     private TaskCompletionSource? _operationFinished;
@@ -111,13 +112,15 @@ public sealed partial class VaultWindow : Window
 
     public VaultWindow() : this(new AppSettings()) { }
 
-    public VaultWindow(AppSettings settings, bool useNativeSession = false) : this(settings, useNativeSession, null, null) { }
+    public VaultWindow(AppSettings settings, bool useNativeSession = false) : this(settings, useNativeSession, null, null, null) { }
 
     internal VaultWindow(AppSettings settings, bool useNativeSession, SessionClipboard? clipboard,
-        MachinePolicyState? machinePolicy = null)
+        MachinePolicyState? machinePolicy = null,
+        Func<IReadOnlyList<PasswordGeneratorProfile>>? loadPasswordGeneratorProfiles = null)
     {
         _clipboard = clipboard;
         _machinePolicy = machinePolicy ?? MachinePolicyState.Unmanaged;
+        _loadPasswordGeneratorProfiles = loadPasswordGeneratorProfiles ?? AppSettingsManager.GetPasswordGeneratorProfiles;
         _settings = settings;
         _language = TranslationCatalog.ResolveLanguage(settings.Language, CultureInfo.CurrentUICulture);
         InitializeComponent();
@@ -414,6 +417,14 @@ public sealed partial class VaultWindow : Window
         {
             var groupId = _query.GroupId ?? RootFolderId ?? throw new VaultConflictException("A vault root is required.");
             draft = EntryEditDraft.Create(new PwEntry { GroupId = groupId });
+            try
+            {
+                draft.Current.Password = PasswordGenerator.GenerateForNewEntry(_loadPasswordGeneratorProfiles()) ?? string.Empty;
+            }
+            catch (ArgumentException error)
+            {
+                AppLogger.LogWarning("Ignored an invalid automatic password generator profile: " + error.GetType().Name);
+            }
         }
         else
             draft = await session.Storage.OpenEntryDraftAsync(row.Id, session.Crypto, row.Revision, token);

@@ -229,6 +229,8 @@
   "GenPermutePattern": "Mélanger aléatoirement les caractères",
   "GenPatternInvalid": "Le motif est invalide ou trop long.",
   "GenProfiles": "Profils du générateur",
+  "GenUseForNewEntries": "Générer automatiquement les mots de passe des nouvelles entrées",
+  "GenAutomaticProfileInvalid": "Générez d’abord un mot de passe valide avant d’activer ce profil pour les nouvelles entrées.",
   "GenProfileNameHint": "Nom du profil",
   "GenSaveProfile": "Enregistrer",
   "GenDeleteProfile": "Supprimer",

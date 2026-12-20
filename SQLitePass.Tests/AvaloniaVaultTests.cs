@@ -18,6 +18,67 @@ public sealed partial class AvaloniaVaultTests
     }
 
     [Fact]
+    public async Task NewEntryUsesTheConfiguredAutomaticPasswordProfileWithoutSavingIt()
+    {
+        const string password = "Synthetic-auto-entry-profile!";
+        var directory = Directory.CreateTempSubdirectory("SQLitePass-auto-entry-");
+        string path = Path.Combine(directory.FullName, "automatic.kpd");
+        var settings = new AppSettings { Language = "en", LastOpenedVaultPath = path, EnableDualFileBackup = false };
+        using var master = new MasterKey(password);
+        try
+        {
+            await using (var vault = await VaultSession.CreateAsync(path, master, settings, "General", "Recycle bin")) { }
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+            await desktop.Dispatch(async () =>
+            {
+                var profile = new PasswordGeneratorProfile
+                {
+                    Name = "Automatic",
+                    UseForNewEntries = true,
+                    Options = new PasswordGeneratorOptions { UsePattern = true, Pattern = "H{12}" }
+                };
+                var window = new VaultWindow(settings, useNativeSession: false, clipboard: null,
+                    loadPasswordGeneratorProfiles: () => [profile]);
+                window.Show();
+                try
+                {
+                    window.FindControl<TextBox>("MasterPassword")!.Text = password;
+                    await window.OpenVaultAsync();
+                    Task creating = window.OpenEditorAsync(null);
+                    var editor = await FindDialogAsync<EntryEditor>(window, creating, timeout.Token);
+                    string generated = editor.FindControl<TextBox>("Password")!.Text!;
+                    Assert.Equal(12, generated.Length);
+                    Assert.All(generated, character => Assert.Contains(character, "0123456789ABCDEF"));
+                    editor.FindControl<Button>("Cancel")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    await creating;
+                }
+                finally
+                {
+                    var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    window.Closed += (_, _) => closed.TrySetResult();
+                    window.Close();
+                    await closed.Task.WaitAsync(timeout.Token);
+                }
+            }, timeout.Token);
+
+            await using var reopened = await VaultSession.OpenAsync(path, master, settings, () => Task.FromResult(false));
+            Assert.NotNull(reopened);
+            var group = (await reopened.Storage.LoadAllGroupsAsync(reopened.Crypto)).Single(item => item.Name == "General");
+            Assert.Empty(await reopened.Storage.LoadEntriesAsync(group.Id, reopened.Crypto));
+        }
+        finally
+        {
+            string resolved = Path.GetFullPath(directory.FullName);
+            if (!resolved.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) ||
+                !Path.GetFileName(resolved).StartsWith("SQLitePass-auto-entry-", StringComparison.Ordinal))
+                throw new InvalidOperationException("Invalid test cleanup path.");
+            if (Directory.Exists(resolved)) Directory.Delete(resolved, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task SharedDesktopRejectsBadCredentialsAndClearsThePageOnLock()
     {
         const string password = "Synthetic-only-Passphrase-2026!";

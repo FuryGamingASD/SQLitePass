@@ -18,6 +18,8 @@ Checklist delle funzioni integrate in KeePass 2.x confrontate con SQLitePass. Ri
 
 **Aggiornamento pattern del generatore del 20 dicembre 2026.** La modalità pattern implementa tutti i placeholder elencati nella guida KeePass, escape, ripetizione, set personalizzati con esclusione tramite `^` e permutazione facoltativa. La modalità a classi può pescare dall'unione deduplicata compatibile con KeePass. Il requisito di una presenza per ogni classe resta selezionabile per conservare il comportamento preesistente. Build Release senza avvisi o errori e suite completa superata, **348 test su 348**. Restano parziali passphrase, generazione automatica per nuove voci e alcune opzioni avanzate.
 
+**Aggiornamento generazione automatica del 20 dicembre 2026.** Un profilo nominato può essere impostato per generare una password quando si apre l'editor di una nuova voce. La scelta è unica e facoltativa, persiste nelle preferenze locali ed è retrocompatibile. La password rimane nel draft e viene salvata nel vault solo con la voce. Build Release senza avvisi o errori e suite completa superata, **350 test su 350**. Restano passphrase, il profilo derivato da una password precedente e alcune opzioni avanzate.
+
 ## Legenda
 
 - `[x] Completa` significa che il flusso principale è presente e verificato.
@@ -76,7 +78,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 18 parziali, 14 manca
 
 ## Password, codici e Auto-Type
 
-- [~] **Parziale** — Generatore con classi, set deduplicati, profili, campionamento uniforme e pattern KeePass. Mancano passphrase, generazione automatica delle nuove voci e alcuni controlli avanzati.
+- [~] **Parziale** — Generatore con classi, set deduplicati, profili, campionamento uniforme, pattern KeePass e generazione facoltativa per nuove voci. Mancano passphrase, profilo derivato da una password precedente e alcuni controlli avanzati.
 - [x] **Completa** — Indicazione della qualità della password su richiesta nell’interfaccia Avalonia.
 - [~] **Parziale** — Auto-Type con sequenza configurabile, campi personalizzati, destinazione selezionata e conferma esplicita. Mancano associazioni per finestra e copertura completa dei placeholder KeePass.
 - [~] **Parziale** — Invocazione globale di Auto-Type. Il collegamento è disponibile nell’esperienza Windows. Il comportamento multipiattaforma e la ricerca fra più vault richiedono parità aggiuntiva.

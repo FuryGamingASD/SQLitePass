@@ -42,6 +42,7 @@ public sealed partial class PasswordGeneratorDialog : Window
         CustomCharactersLabel.Text = text("GenCustomCharacters", []);
         CustomCharacters.PlaceholderText = text("GenCustomCharactersHint", []);
         ProfileLabel.Text = text("GenProfiles", []);
+        UseForNewEntries.Content = text("GenUseForNewEntries", []);
         ProfileName.PlaceholderText = text("GenProfileNameHint", []);
         SaveProfile.Content = text("GenSaveProfile", []);
         DeleteProfile.Content = text("GenDeleteProfile", []);
@@ -105,6 +106,7 @@ public sealed partial class PasswordGeneratorDialog : Window
         try
         {
             ProfileName.Text = selected.Name;
+            UseForNewEntries.IsChecked = selected.UseForNewEntries;
             Length.Value = selected.Options.Length;
             Upper.IsChecked = selected.Options.IncludeUpperCase;
             Lower.IsChecked = selected.Options.IncludeLowerCase;
@@ -129,11 +131,17 @@ public sealed partial class PasswordGeneratorDialog : Window
         var profile = new PasswordGeneratorProfile
         {
             Name = ProfileName.Text?.Trim() ?? string.Empty,
+            UseForNewEntries = UseForNewEntries.IsChecked == true,
             Options = CurrentOptions()
         };
         if (!PasswordGeneratorProfile.TryNormalize(profile, out var normalized))
         {
             ShowProfileStatus(_text("GenProfileInvalid", []));
+            return;
+        }
+        if (profile.UseForNewEntries && string.IsNullOrEmpty(Result.Text))
+        {
+            ShowProfileStatus(_text("GenAutomaticProfileInvalid", []));
             return;
         }
 
@@ -158,6 +166,7 @@ public sealed partial class PasswordGeneratorDialog : Window
         {
             if (!_deleteProfile(selected)) return;
             ProfileName.Clear();
+            UseForNewEntries.IsChecked = false;
             RefreshProfiles();
             ShowProfileStatus(_text("GenProfileDeleted", []));
         }
