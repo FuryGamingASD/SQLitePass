@@ -432,7 +432,7 @@ public sealed partial class VaultWindow : Window
         {
             token.ThrowIfCancellationRequested();
             var editor = new EntryEditor(draft, Text, session.Storage.FilePath,
-                () => CreatePasswordGenerator(token, allowUse: true), machinePolicy: _machinePolicy);
+                previousPassword => CreatePasswordGenerator(token, allowUse: true, previousPassword), machinePolicy: _machinePolicy);
             var saved = await ShowOwnedAsync(editor);
             await editor.WaitForOperationsAsync();
             token.ThrowIfCancellationRequested();

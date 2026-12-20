@@ -12,6 +12,8 @@ public sealed partial class PasswordGeneratorDialog : Window
     private readonly Action<PasswordGeneratorProfile> _saveProfile;
     private readonly Func<string, bool> _deleteProfile;
     private IReadOnlyList<PasswordGeneratorProfile> _profiles = [];
+    private PasswordGeneratorOptions? _derivedPreviousOptions;
+    private string _derivedPreviousProfileName = string.Empty;
     private bool _initializing = true;
     private bool _copying;
     private string _accepted = "";
@@ -21,13 +23,19 @@ public sealed partial class PasswordGeneratorDialog : Window
     internal PasswordGeneratorDialog(Func<string, object[], string> text, Func<string, Task<string>>? copy, bool allowUse,
         Func<IReadOnlyList<PasswordGeneratorProfile>>? loadProfiles = null,
         Action<PasswordGeneratorProfile>? saveProfile = null,
-        Func<string, bool>? deleteProfile = null)
+        Func<string, bool>? deleteProfile = null,
+        string? previousPassword = null)
     {
         _text = text;
         _copy = copy;
         _loadProfiles = loadProfiles ?? AppSettingsManager.GetPasswordGeneratorProfiles;
         _saveProfile = saveProfile ?? AppSettingsManager.SavePasswordGeneratorProfile;
         _deleteProfile = deleteProfile ?? AppSettingsManager.DeletePasswordGeneratorProfile;
+        if (PasswordGenerator.TryDeriveOptionsFromPreviousPassword(previousPassword, out PasswordGeneratorOptions derivedOptions))
+        {
+            _derivedPreviousOptions = derivedOptions;
+            _derivedPreviousProfileName = text("GenDeriveFromPrevious", []);
+        }
         InitializeComponent();
         Title = text("GeneratorTitle", []);
         ResultLabel.Text = text("GenResult", []);
@@ -69,9 +77,12 @@ public sealed partial class PasswordGeneratorDialog : Window
             ProfileName.Clear();
             ProfileSelector.ItemsSource = null;
             _profiles = [];
+            if (_derivedPreviousOptions is not null) _derivedPreviousOptions.CustomCharacters = string.Empty;
+            _derivedPreviousOptions = null;
+            _derivedPreviousProfileName = string.Empty;
         };
         _initializing = false;
-        RefreshProfiles();
+        RefreshProfiles(_derivedPreviousOptions is null ? null : _derivedPreviousProfileName);
         UpdateModeState();
         Generate();
     }
@@ -107,33 +118,43 @@ public sealed partial class PasswordGeneratorDialog : Window
 
     private void Profile_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        DeleteProfile.IsEnabled = ProfileSelector.SelectedItem is string;
-        if (_initializing || ProfileSelector.SelectedItem is not string name) return;
-        PasswordGeneratorProfile? selected = _profiles.FirstOrDefault(profile => string.Equals(profile.Name, name, StringComparison.Ordinal));
-        if (selected is null) return;
+        if (_initializing) return;
+        if (ProfileSelector.SelectedItem is not string name)
+        {
+            UpdateProfileActions();
+            return;
+        }
+        bool deriving = _derivedPreviousOptions is not null && string.Equals(name, _derivedPreviousProfileName, StringComparison.Ordinal);
+        PasswordGeneratorProfile? selected = deriving ? null : _profiles.FirstOrDefault(profile => string.Equals(profile.Name, name, StringComparison.Ordinal));
+        if (!deriving && selected is null) return;
         _initializing = true;
         try
         {
-            ProfileName.Text = selected.Name;
-            UseForNewEntries.IsChecked = selected.UseForNewEntries;
-            Length.Value = selected.Options.Length;
-            Upper.IsChecked = selected.Options.IncludeUpperCase;
-            Lower.IsChecked = selected.Options.IncludeLowerCase;
-            Digits.IsChecked = selected.Options.IncludeDigits;
-            Symbols.IsChecked = selected.Options.IncludeSpecial;
-            Brackets.IsChecked = selected.Options.IncludeBrackets;
-            ExcludeAmbiguous.IsChecked = selected.Options.ExcludeLookAlike;
-            EachCharacterAtMostOnce.IsChecked = selected.Options.EachCharacterAtMostOnce;
-            RequireEachClass.IsChecked = selected.Options.RequireEachClass;
-            CustomCharacters.Text = selected.Options.CustomCharacters;
-            ExcludedCharacters.Text = selected.Options.ExcludedCharacters;
-            UsePattern.IsChecked = selected.Options.UsePattern;
-            PatternText.Text = selected.Options.Pattern;
-            PermutePattern.IsChecked = selected.Options.RandomlyPermutePattern;
+            PasswordGeneratorOptions options = deriving ? _derivedPreviousOptions! : selected!.Options;
+            ProfileName.Text = deriving ? string.Empty : selected!.Name;
+            UseForNewEntries.IsChecked = !deriving && selected!.UseForNewEntries;
+            Length.Minimum = deriving ? 1 : 6;
+            Length.Maximum = deriving ? Math.Max(64, options.Length) : 64;
+            Length.Value = options.Length;
+            Upper.IsChecked = options.IncludeUpperCase;
+            Lower.IsChecked = options.IncludeLowerCase;
+            Digits.IsChecked = options.IncludeDigits;
+            Symbols.IsChecked = options.IncludeSpecial;
+            Brackets.IsChecked = options.IncludeBrackets;
+            ExcludeAmbiguous.IsChecked = options.ExcludeLookAlike;
+            EachCharacterAtMostOnce.IsChecked = options.EachCharacterAtMostOnce;
+            RequireEachClass.IsChecked = options.RequireEachClass;
+            CustomCharacters.MaxLength = deriving ? Math.Max(256, options.CustomCharacters.Length) : 256;
+            CustomCharacters.Text = options.CustomCharacters;
+            ExcludedCharacters.Text = options.ExcludedCharacters;
+            UsePattern.IsChecked = options.UsePattern;
+            PatternText.Text = options.Pattern;
+            PermutePattern.IsChecked = options.RandomlyPermutePattern;
             UpdateModeState();
             ProfileStatus.IsVisible = false;
         }
         finally { _initializing = false; }
+        UpdateProfileActions();
         Generate();
     }
 
@@ -146,6 +167,12 @@ public sealed partial class PasswordGeneratorDialog : Window
             Options = CurrentOptions()
         };
         if (!PasswordGeneratorProfile.TryNormalize(profile, out var normalized))
+        {
+            ShowProfileStatus(_text("GenProfileInvalid", []));
+            return;
+        }
+        if (_derivedPreviousOptions is not null &&
+            string.Equals(normalized.Name, _derivedPreviousProfileName, StringComparison.OrdinalIgnoreCase))
         {
             ShowProfileStatus(_text("GenProfileInvalid", []));
             return;
@@ -172,6 +199,7 @@ public sealed partial class PasswordGeneratorDialog : Window
     private void DeleteProfile_Click(object? sender, RoutedEventArgs e)
     {
         if (ProfileSelector.SelectedItem is not string selected ||
+            string.Equals(selected, _derivedPreviousProfileName, StringComparison.Ordinal) ||
             !string.Equals(ProfileName.Text?.Trim(), selected, StringComparison.OrdinalIgnoreCase)) return;
         try
         {
@@ -227,10 +255,26 @@ public sealed partial class PasswordGeneratorDialog : Window
     private void RefreshProfiles(string? select = null)
     {
         _profiles = _loadProfiles().Select(profile => profile.Copy()).ToArray();
-        ProfileSelector.ItemsSource = _profiles.Select(profile => profile.Name).ToArray();
-        ProfileSelector.SelectedItem = select is not null && _profiles.Any(profile => profile.Name == select) ? select : null;
-        DeleteProfile.IsEnabled = ProfileSelector.SelectedItem is string;
+        if (_derivedPreviousOptions is not null)
+        {
+            string baseName = _text("GenDeriveFromPrevious", []);
+            string candidate = baseName;
+            int suffix = 2;
+            while (_profiles.Any(profile => string.Equals(profile.Name, candidate, StringComparison.OrdinalIgnoreCase)))
+                candidate = $"{baseName} ({suffix++})";
+            _derivedPreviousProfileName = candidate;
+        }
+        var names = new List<string>();
+        if (_derivedPreviousOptions is not null) names.Add(_derivedPreviousProfileName);
+        names.AddRange(_profiles.Select(profile => profile.Name));
+        ProfileSelector.ItemsSource = names.ToArray();
+        select ??= _derivedPreviousOptions is null ? null : _derivedPreviousProfileName;
+        ProfileSelector.SelectedItem = select is not null && names.Any(name => name == select) ? select : null;
+        UpdateProfileActions();
     }
+
+    private void UpdateProfileActions() => DeleteProfile.IsEnabled = ProfileSelector.SelectedItem is string selected &&
+        !string.Equals(selected, _derivedPreviousProfileName, StringComparison.Ordinal);
 
     private void ShowProfileStatus(string message)
     {

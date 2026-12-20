@@ -498,6 +498,54 @@ public class ImportAndSettingsTests
     }
 
     [Fact]
+    public void GeneratorDerivesACharacterPoolFromKeePassPasswordSubsets()
+    {
+        const string previousPassword = "Aa9! -_[]é🙂";
+        Assert.True(PasswordGenerator.TryDeriveOptionsFromPreviousPassword(previousPassword, out PasswordGeneratorOptions options));
+
+        Assert.Equal(11, options.Length);
+        Assert.False(options.IncludeUpperCase);
+        Assert.False(options.IncludeLowerCase);
+        Assert.False(options.IncludeDigits);
+        Assert.False(options.IncludeSpecial);
+        Assert.False(options.IncludeBrackets);
+        Assert.False(options.RequireEachClass);
+        HashSet<Rune> derived = options.CustomCharacters.EnumerateRunes().ToHashSet();
+        Assert.Contains(new Rune('A'), derived);
+        Assert.Contains(new Rune('Z'), derived);
+        Assert.Contains(new Rune('a'), derived);
+        Assert.Contains(new Rune('z'), derived);
+        Assert.Contains(new Rune('0'), derived);
+        Assert.Contains(new Rune('9'), derived);
+        Assert.Contains(new Rune('!'), derived);
+        Assert.Contains(new Rune('\\'), derived);
+        Assert.Contains(new Rune('-'), derived);
+        Assert.Contains(new Rune('_'), derived);
+        Assert.Contains(new Rune('['), derived);
+        Assert.Contains(new Rune(']'), derived);
+        Assert.Contains(new Rune('\u00A1'), derived);
+        Assert.Contains(new Rune('é'), derived);
+        Assert.Contains(new Rune(0x1F642), derived);
+        Assert.Contains(new Rune('*'), derived);
+        Assert.DoesNotContain(new Rune('\u00A0'), derived);
+        Assert.DoesNotContain(new Rune('\u00AD'), derived);
+
+        string generated = PasswordGenerator.Generate(options);
+        Assert.Equal(11, generated.EnumerateRunes().Count());
+        Assert.All(generated.EnumerateRunes(), character => Assert.Contains(character, derived));
+    }
+
+    [Fact]
+    public void GeneratorDerivesAndGeneratesShortPreviousPasswords()
+    {
+        Assert.False(PasswordGenerator.TryDeriveOptionsFromPreviousPassword(string.Empty, out _));
+        Assert.True(PasswordGenerator.TryDeriveOptionsFromPreviousPassword("A", out PasswordGeneratorOptions options));
+        string generated = PasswordGenerator.Generate(options);
+        Assert.Single(generated);
+        Assert.Contains(generated[0], PasswordGenerator.UpperCaseChars);
+    }
+
+    [Fact]
     public void OlderGeneratorProfilesKeepLegacyClassRequirementsWhenLoaded()
     {
         using var fixture = new SettingsFixture();

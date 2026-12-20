@@ -235,6 +235,7 @@
   "GenPatternInvalid": "Das Muster ist ungültig, zu lang oder enthält ausgeschlossene Zeichen.",
   "GenExcludedCharactersNoChoices": "Die ausgewählten Klassen und Ausschlüsse lassen kein gültiges Passwort zu.",
   "GenProfiles": "Generatorprofile",
+  "GenDeriveFromPrevious": "(Aus vorherigem Passwort ableiten)",
   "GenUseForNewEntries": "Passwörter für neue Einträge automatisch generieren",
   "GenAutomaticProfileInvalid": "Generieren Sie zuerst ein gültiges Passwort, bevor Sie dieses Profil für neue Einträge aktivieren.",
   "GenProfileNameHint": "Profilname",

@@ -24,6 +24,8 @@ Checklist delle funzioni integrate in KeePass 2.x confrontate con SQLitePass. Ri
 
 **Aggiornamento unicità del generatore del 20 dicembre 2026.** In modalità a classi, l'opzione di unicità produce campioni uniformi senza ripetere caratteri e continua a soddisfare le classi obbligatorie, anche quando si sovrappongono. Conteggi con permutazioni e inclusione-esclusione considerano le continuazioni valide. In modalità pattern, le scelte successive escludono i caratteri usati, compresi i letterali, e le configurazioni impossibili sono rifiutate. Il vincolo è persistito nei profili e disponibile nelle lingue supportate. I test confrontano i conteggi a classi con enumerazione esaustiva, includono Unicode supplementare e verificano pattern validi e impossibili. Build Release senza avvisi o errori e suite completa superata, **358 test su 358**. Coverlet ha registrato un errore di serializzazione Cobertura sul carattere U+0001, mentre lo script CI si è concluso e ha trovato 110 report. La [README](../../README.md#recent-development-progress) riporta i dettagli. Resta il profilo derivato da una password precedente.
 
+**Aggiornamento profilo derivato del generatore del 20 dicembre 2026.** Aprendo il generatore dall'editor di una voce con password esistente, SQLitePass propone il profilo dinamico KeePass `Deriva dalla password precedente`. Mappa i caratteri in classi ASCII, simboli, parentesi e Latin-1, preserva i caratteri non classificati come letterali e riusa la lunghezza precedente. Il pool derivato non richiede una presenza per ogni classe e non memorizza la password sorgente. Per valori Unicode supplementari SQLitePass misura la lunghezza in valori scalari. Test Core e UI controllano la mappatura, la lunghezza breve, la disponibilità del selettore e il trasferimento al draft. Build Release e suite completa sono verificati nel riepilogo di milestone in [README](../../README.md#recent-development-progress). La parità del generatore resta parziale per le caselle KeePass dedicate a spazio, trattino, trattino basso e Latin-1, l'anteprima multipla e la valutazione della qualità.
+
 ## Legenda
 
 - `[x] Completa` significa che il flusso principale è presente e verificato.
@@ -82,7 +84,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 18 parziali, 14 manca
 
 ## Password, codici e Auto-Type
 
-- [~] **Parziale** — Generatore con classi, set deduplicati, profili, campionamento uniforme a classi, pattern KeePass, generazione facoltativa per nuove voci, caratteri esclusi e unicità per classi e pattern. Manca il profilo derivato da una password precedente.
+- [~] **Parziale** — Generatore con classi, set deduplicati, profili, campionamento uniforme a classi, pattern KeePass, generazione facoltativa per nuove voci, caratteri esclusi, unicità e profilo derivato. Restano le caselle dedicate di alcune classi KeePass, l'anteprima multipla e la valutazione della qualità.
 - [x] **Completa** — Indicazione della qualità della password su richiesta nell’interfaccia Avalonia.
 - [~] **Parziale** — Auto-Type con sequenza configurabile, campi personalizzati, destinazione selezionata e conferma esplicita. Mancano associazioni per finestra e copertura completa dei placeholder KeePass.
 - [~] **Parziale** — Invocazione globale di Auto-Type. Il collegamento è disponibile nell’esperienza Windows. Il comportamento multipiattaforma e la ricerca fra più vault richiedono parità aggiuntiva.
