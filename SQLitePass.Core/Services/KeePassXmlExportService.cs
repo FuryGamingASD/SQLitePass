@@ -286,6 +286,13 @@ public static class KeePassXmlExportService
         writer.WriteStartElement("AutoType");
         writer.WriteElementString("Enabled", XmlConvert.ToString(entry.AutoTypeEnabled));
         writer.WriteElementString("DefaultSequence", entry.AutoTypeSequence ?? string.Empty);
+        foreach (var association in entry.AutoTypeAssociations)
+        {
+            writer.WriteStartElement("Association");
+            writer.WriteElementString("Window", association.Window);
+            writer.WriteElementString("KeystrokeSequence", association.Sequence);
+            writer.WriteEndElement();
+        }
         writer.WriteEndElement();
     }
 

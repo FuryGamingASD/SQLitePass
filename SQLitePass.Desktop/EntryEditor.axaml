@@ -131,6 +131,7 @@
                     <TextBlock x:Name="SequenceLabel" />
                     <TextBox x:Name="Sequence" IsUndoEnabled="False" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="80"
                              AutomationProperties.LabeledBy="{Binding #SequenceLabel}" />
+                    <Button x:Name="ConfigureAssociations" Click="ConfigureAssociations_Click" />
                 </StackPanel>
             </TabItem>
         </TabControl>

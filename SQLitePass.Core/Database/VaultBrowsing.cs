@@ -257,6 +257,7 @@ public sealed partial class SqliteStorageProvider
         return ReadAsync((connection, transaction, key, metadata) =>
         {
             var result = new List<AutoTypeCandidate>();
+            var windows = new AutoTypeWindowMatcher();
             foreach (var entry in EnumerateEntries(connection, transaction, key, metadata, entryId: selectedEntryId,
                 cancellationToken: cancellationToken, projection: EntrySerialization.AutoTypeMatchOptions))
             {
@@ -267,7 +268,8 @@ public sealed partial class SqliteStorageProvider
                     bool matches = entry.AutoTypeEnabled && entry.GroupId != metadata.RecycleBinGroupId &&
                         (selectedEntryId.HasValue ||
                         !string.IsNullOrWhiteSpace(entry.Title) && windowTitle.Contains(entry.Title, StringComparison.OrdinalIgnoreCase) ||
-                        Uri.TryCreate(entry.Url, UriKind.Absolute, out var uri) && !string.IsNullOrWhiteSpace(uri.Host) && windowTitle.Contains(uri.Host, StringComparison.OrdinalIgnoreCase));
+                        Uri.TryCreate(entry.Url, UriKind.Absolute, out var uri) && !string.IsNullOrWhiteSpace(uri.Host) && windowTitle.Contains(uri.Host, StringComparison.OrdinalIgnoreCase) ||
+                        windows.FirstMatch(entry.AutoTypeAssociations, windowTitle) != null);
                     if (matches) result.Add(new(entry.Id, entry.Revision, entry.Title));
                     // Two candidates are sufficient to reject an ambiguous match.
                     if (result.Count == 2) break;

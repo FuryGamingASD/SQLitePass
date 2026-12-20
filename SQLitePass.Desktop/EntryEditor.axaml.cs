@@ -51,6 +51,7 @@ public sealed partial class EntryEditor : Window
         AutoTypeTab.Header = text("AutoTypeTab", []);
         AutoTypeEnabled.Content = text("AutoTypeEnabled", []);
         SequenceLabel.Text = text("AutoTypeSequence", []);
+        ConfigureAssociations.Content = text("AutoTypeAssociations", []);
         Cancel.Content = text("Cancel", []);
         Save.Content = text("Save", []);
 
@@ -65,7 +66,7 @@ public sealed partial class EntryEditor : Window
             foreach (var field in new[] { EntryTitle, UserName, Password, Url, Tags, Notes, FieldName, FieldValue, Sequence })
                 field.IsReadOnly = true;
             foreach (var command in new[] { Save, GeneratePassword, AddField, SaveField, RemoveField, AddAttachment,
-                RemoveAttachment, RestoreHistory, ClearHistory, ConfigureTimeOtp, ConfigureHmacOtp })
+                RemoveAttachment, RestoreHistory, ClearHistory, ConfigureTimeOtp, ConfigureHmacOtp, ConfigureAssociations })
                 command.IsVisible = false;
             EnableExpiry.IsEnabled = Expiry.IsEnabled = FieldProtected.IsEnabled = AutoTypeEnabled.IsEnabled = false;
             Cancel.Content = text("Close", []);
@@ -154,6 +155,21 @@ public sealed partial class EntryEditor : Window
             }
         }
         catch (OperationCanceledException) when (_closed) { }
+    }
+
+    private async void ConfigureAssociations_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_readOnly || _closed || _busy || _confirmation != null) return;
+        var dialog = new AutoTypeAssociationsDialog(_draft.AutoTypeAssociations, key => _text(key, []));
+        _confirmation = dialog;
+        try
+        {
+            if (!await dialog.ShowDialog<bool>(this) || dialog.Result == null || _closed) return;
+            foreach (var old in _draft.AutoTypeAssociations) old.Window = old.Sequence = "";
+            _draft.AutoTypeAssociations = dialog.Result;
+            MarkEdited();
+        }
+        finally { _confirmation = null; }
     }
 
     private async void GeneratePassword_Click(object? sender, RoutedEventArgs e)

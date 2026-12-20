@@ -110,7 +110,7 @@ public sealed partial class VaultWindow
             long currentRevision = confirmed.Revision;
             try
             {
-                if (session.Storage.IsReadOnly && confirmed.AutoTypeSequence.Contains("{HMACOTP}", StringComparison.OrdinalIgnoreCase))
+                if (session.Storage.IsReadOnly && AutoTypeService.ResolveSequence(confirmed, target.Title).Contains("{HMACOTP}", StringComparison.OrdinalIgnoreCase))
                 {
                     StatusText.Text = Text("HmacOtpCounterUnavailable");
                     return;

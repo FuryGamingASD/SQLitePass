@@ -49,6 +49,12 @@ public sealed partial class EntryEditor
             if (snapshot != null)
             {
                 SetCredentialFields(snapshot);
+                AutoTypeEnabled.IsChecked = snapshot.AutoTypeEnabled;
+                Sequence.Text = snapshot.AutoTypeSequence;
+                foreach (var old in _draft.AutoTypeAssociations) old.Window = old.Sequence = "";
+                _draft.AutoTypeAssociations = snapshot.AutoTypeAssociations.Select(a =>
+                    new AutoTypeWindowAssociation { Window = a.Window, Sequence = a.Sequence }).ToList();
+                MarkEdited();
                 foreach (var field in _draft.CustomFields) field.Value = "";
                 _draft.CustomFields.Clear();
                 foreach (var field in snapshot.CustomFields) _draft.CustomFields.Add(field);

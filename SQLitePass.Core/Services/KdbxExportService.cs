@@ -122,6 +122,8 @@ public static class KdbxExportService
     {
         long textBytes = TextBytes(entry.Title) + (long)TextBytes(entry.UserName) + TextBytes(entry.Password) +
             TextBytes(entry.Url) + TextBytes(entry.Notes) + TextBytes(entry.Tags) + TextBytes(entry.AutoTypeSequence);
+        foreach (var association in entry.AutoTypeAssociations)
+            textBytes += TextBytes(association.Window) + (long)TextBytes(association.Sequence) + 128;
         AddEstimate(ref total, 1024 + textBytes * 4L);
         foreach (var field in entry.CustomFields)
             AddEstimate(ref total, 128 + ((long)TextBytes(field.Key) + TextBytes(field.Value)) * 4L);
@@ -234,7 +236,12 @@ public static class KdbxExportService
                 Expires = source.ExpiryDate.HasValue,
                 LocationChanged = Utc(source.UpdatedAt)
             },
-            AutoType = new AutoType { Enabled = source.AutoTypeEnabled, DefaultSequence = source.AutoTypeSequence }
+            AutoType = new AutoType
+            {
+                Enabled = source.AutoTypeEnabled, DefaultSequence = source.AutoTypeSequence,
+                Associations = source.AutoTypeAssociations.Select(a => new DgNet.Keepass.AutoTypeAssociation
+                    { Window = a.Window, Sequence = a.Sequence }).ToList()
+            }
         };
         try
         {
