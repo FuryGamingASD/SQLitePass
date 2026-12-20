@@ -421,17 +421,11 @@ This prevents predictable placement of required character classes.
 
 ---
 
-## Password Quality Score
+## Password quality estimate
 
-The displayed password quality value is:
+SQLitePass reports estimated password strength in bits using the KeePass 2.62 pattern-combination algorithm. It compares single-character costs with recognized popular-password substrings, repeated substrings, numeric sequences and constant-difference sequences. Case changes and supported leetspeak substitutions are considered for popular-password matches. The lowest-cost pattern combination covering the complete password determines the estimate, with the combination search limited to 500 ms.
 
-```text
-A heuristic score
-```
-
-It is not a direct measurement of entropy.
-
-The score is intended to provide practical feedback rather than cryptographic proof of strength.
+The estimate is a heuristic and is not a guarantee of actual resistance to attack. The user interface does not rank or filter generated passwords by this value. For responsiveness, SQLitePass leaves values over 256 UTF-16 code units unestimated. The bar is capped visually at 128 bits while the text keeps the estimated bit count. The algorithm source and the separately distributed popular-password data are attributed in [third-party notices](THIRD_PARTY_NOTICES.md). The Core `PasswordGenerator.CalculateEntropy` method remains available with its legacy approximate 0–100 scale for source compatibility. User interfaces call `EstimateQualityBits`.
 
 ---
 

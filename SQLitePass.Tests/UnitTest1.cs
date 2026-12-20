@@ -95,7 +95,7 @@ namespace SQLitePass.Tests
             string password = PasswordGenerator.Generate(options);
 
             Assert.Equal(24, password.Length);
-            double entropy = PasswordGenerator.CalculateEntropy(password);
+            double entropy = PasswordGenerator.EstimateQualityBits(password);
             Assert.True(entropy > 80.0);
         }
 

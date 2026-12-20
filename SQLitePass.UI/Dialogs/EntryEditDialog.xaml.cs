@@ -117,8 +117,8 @@ namespace SQLitePass.UI.Dialogs
                 return;
             }
             PbQuality.Visibility = Visibility.Visible;
-            double entropy = PasswordGenerator.CalculateEntropy(pwd);
-            PbQuality.Value = Math.Min(entropy, 100);
+            double entropy = PasswordGenerator.EstimateQualityBits(pwd);
+            PbQuality.Value = Math.Min(entropy, 128);
             TxtQualityScore.Text = SQLitePass.UI.Services.LocalizationManager.GetString("QualityScore", entropy);
         }
 

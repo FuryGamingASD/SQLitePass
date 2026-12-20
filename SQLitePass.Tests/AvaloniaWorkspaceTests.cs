@@ -148,7 +148,7 @@ public sealed partial class AvaloniaVaultTests
                     Assert.True(estimate.IsEffectivelyEnabled);
                     estimate.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     await WaitAsync(() => quality.IsVisible && entries.IsEnabled, timeout.Token);
-                    Assert.Equal(PasswordGenerator.CalculateEntropy(entrySecret), quality.Value);
+                    Assert.Equal(Math.Min(PasswordGenerator.EstimateQualityBits(entrySecret), 128), quality.Value);
                     var preview = window.FindControl<TextBlock>("PreviewSecret")!;
                     var reveal = window.FindControl<Button>("PreviewReveal")!;
                     Assert.Equal(row.PasswordMask, preview.Text);

@@ -44,12 +44,12 @@ namespace SQLitePass.UI.Dialogs
             catch (ArgumentException)
             {
                 ResultPassword = string.Empty; TxtGeneratedPassword.Text = SQLitePass.UI.Services.LocalizationManager.GetString("GeneratorChooseClass");
-                PbEntropy.Value = 0; TxtEntropy.Text = "0/100"; return;
+                PbEntropy.Value = 0; TxtEntropy.Text = "0 bit"; return;
             }
             TxtGeneratedPassword.Text = ResultPassword;
 
-            double entropy = PasswordGenerator.CalculateEntropy(ResultPassword);
-            PbEntropy.Value = entropy;
+            double entropy = PasswordGenerator.EstimateQualityBits(ResultPassword);
+            PbEntropy.Value = Math.Min(entropy, 128);
             TxtEntropy.Text = SQLitePass.UI.Services.LocalizationManager.GetString("QualityScore", entropy);
         }
 

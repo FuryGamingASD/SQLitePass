@@ -1,8 +1,10 @@
+using SQLitePass.Core.Services;
+
 namespace SQLitePass.UI.Services;
 
 internal static class UiText
 {
-    public const int MaximumScoredPasswordLength = 4096;
+    public const int MaximumScoredPasswordLength = PasswordGenerator.MaximumQualityEstimateLength;
 
     public static string Preview(string? value, int limit = 256)
     {

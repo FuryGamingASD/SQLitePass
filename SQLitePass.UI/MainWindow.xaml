@@ -660,9 +660,9 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource PrevEntropy}" Foreground="{DynamicResource TextMuted}" FontSize="11" VerticalAlignment="Center"/>
-                                    <ProgressBar x:Name="PrevPbQuality" Grid.Column="1" Height="6" Maximum="100"
+                                    <ProgressBar x:Name="PrevPbQuality" Grid.Column="1" Height="6" Maximum="128"
                                                  Foreground="{Binding Value, RelativeSource={RelativeSource Self}, Converter={StaticResource EntropyToColorConverter}}"/>
-                                    <TextBlock x:Name="PrevEntropyText" Grid.Column="2" Text="0/100" Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="6,0,0,0"/>
+                                    <TextBlock x:Name="PrevEntropyText" Grid.Column="2" Text="0 bit" Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="6,0,0,0"/>
                                 </Grid>
 
                                 <!-- URL -->

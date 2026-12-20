@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
+using System.Runtime.InteropServices;
+using SQLitePass.Core.Services.KeepassQuality;
 
 namespace SQLitePass.Core.Services
 {
@@ -93,6 +95,7 @@ namespace SQLitePass.Core.Services
     public static class PasswordGenerator
     {
         private const int ExactSamplingMaximumLength = 64;
+        public const int MaximumQualityEstimateLength = 256;
         public const string UpperCaseChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         public const string LowerCaseChars = "abcdefghijklmnopqrstuvwxyz";
         public const string DigitChars = "0123456789";
@@ -104,7 +107,6 @@ namespace SQLitePass.Core.Services
             .Where(value => value != 0x00AD).Select(value => new Rune(value).ToString()));
         private static readonly string[] CommonPasswordFragments =
             ["password", "qwerty", "123456", "abcdef", "letmein", "admin", "welcome", "ciao", "iloveyou"];
-
         public static string Generate(PasswordGeneratorOptions options)
         {
             ArgumentNullException.ThrowIfNull(options);
@@ -501,22 +503,38 @@ namespace SQLitePass.Core.Services
 
         private static Rune[] ToUniqueRunes(string characters) => characters.EnumerateRunes().Distinct().ToArray();
 
-        public static double CalculateEntropy(string password)
+        /// <summary>Returns KeePass-compatible estimated password strength in bits.</summary>
+        public static uint EstimateQualityBits(string? password)
         {
             if (string.IsNullOrEmpty(password))
-                return 0.0;
+                return 0;
+            if (password.Length > MaximumQualityEstimateLength)
+                throw new ArgumentOutOfRangeException(nameof(password),
+                    $"Quality estimation is limited to {MaximumQualityEstimateLength} UTF-16 code units.");
+
+            char[] characters = password.ToCharArray();
+            try
+            {
+                return KeePassQualityEstimator.EstimatePasswordBits(characters);
+            }
+            finally { CryptographicOperations.ZeroMemory(MemoryMarshal.AsBytes(characters.AsSpan())); }
+        }
+
+        /// <summary>Returns the legacy approximate score from 0 to 100 for source compatibility.</summary>
+        public static double CalculateEntropy(string password)
+        {
+            if (string.IsNullOrEmpty(password)) return 0;
 
             int poolSize = 0;
             bool hasUpper = false, hasLower = false, hasDigits = false, hasSpecial = false;
             bool hasDifferentCharacters = false;
             char first = password[0];
-
-            foreach (char c in password)
+            foreach (char character in password)
             {
-                hasDifferentCharacters |= c != first;
-                if (char.IsUpper(c)) hasUpper = true;
-                else if (char.IsLower(c)) hasLower = true;
-                else if (char.IsDigit(c)) hasDigits = true;
+                hasDifferentCharacters |= character != first;
+                if (char.IsUpper(character)) hasUpper = true;
+                else if (char.IsLower(character)) hasLower = true;
+                else if (char.IsDigit(character)) hasDigits = true;
                 else hasSpecial = true;
             }
 
@@ -524,19 +542,21 @@ namespace SQLitePass.Core.Services
             if (hasLower) poolSize += 26;
             if (hasDigits) poolSize += 10;
             if (hasSpecial) poolSize += 32;
+            if (!hasDifferentCharacters) return 0;
 
-            if (!hasDifferentCharacters) return 0.0;
-            // Compatibility name: the UI presents this as a heuristic score, never measured entropy.
             double bits = Math.Log2(poolSize) * password.Length;
             for (int period = 1; period <= password.Length / 2; period++)
-                if (password.Length % period == 0 && Enumerable.Range(0, password.Length).All(i => password[i] == password[i % period]))
-                { bits = Math.Min(bits, Math.Log2(poolSize) * period); break; }
+            {
+                if (password.Length % period != 0 || !Enumerable.Range(0, password.Length)
+                        .All(index => password[index] == password[index % period])) continue;
+                bits = Math.Min(bits, Math.Log2(poolSize) * period);
+                break;
+            }
+
             double score = Math.Min(100, bits * 100 / 128);
             foreach (string fragment in CommonPasswordFragments)
-            {
                 if (password.Contains(fragment, StringComparison.OrdinalIgnoreCase))
                     return Math.Round(Math.Min(score, 20), 1);
-            }
             return Math.Round(score, 1);
         }
 

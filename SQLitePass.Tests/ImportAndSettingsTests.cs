@@ -124,12 +124,26 @@ public class ImportAndSettingsTests
     public void DuplicateBrowserFieldAliasesAreRejected(string input) =>
         Assert.Throws<InvalidDataException>(() => ImportExportService.ImportFromBrowserCsv(input, Guid.NewGuid()));
     [Fact]
-    public void PredictablePasswordsAreNotReportedAsStrong()
+    public void PasswordQualityUsesKeePassEstimatedEntropyBits()
     {
-        Assert.Equal(0, PasswordGenerator.CalculateEntropy(new string('a', 28)));
+        Assert.Equal(5u, PasswordGenerator.EstimateQualityBits("t"));
+        Assert.Equal(11u, PasswordGenerator.EstimateQualityBits("t4"));
+        Assert.Equal(92u, PasswordGenerator.EstimateQualityBits("t3XKczXFIOrqHRr_"));
+        Assert.Equal(60u, PasswordGenerator.EstimateQualityBits("89673460696657893304"));
+        Assert.Equal(9u, PasswordGenerator.EstimateQualityBits("acegikmoqsuwy"));
+        Assert.Equal(8u, PasswordGenerator.EstimateQualityBits("Abracadabra"));
+        Assert.Equal(19u, PasswordGenerator.EstimateQualityBits("ab®a©@daBra"));
+        Assert.Equal(41u, PasswordGenerator.EstimateQualityBits(".Abracadabram!67"));
+        Assert.Equal(7u, PasswordGenerator.EstimateQualityBits(new string('a', 40)));
+        Assert.Equal(51u, PasswordGenerator.EstimateQualityBits("111oo1o11oo1o1ooo1oo111oo11o1oooo1o11111"));
+        Assert.Equal(135u, PasswordGenerator.EstimateQualityBits("hyevwfzfgyrlyafozwatdhujxlyltfdr"));
+        Assert.Equal(0u, PasswordGenerator.EstimateQualityBits(string.Empty));
+        Assert.Equal(0d, PasswordGenerator.CalculateEntropy(new string('a', 28)));
         Assert.InRange(PasswordGenerator.CalculateEntropy("Password123!"), 0, 20);
-        Assert.Equal(20, PasswordGenerator.CalculateEntropy("À9!PaSSwORd£6$"));
+        Assert.Equal(20d, PasswordGenerator.CalculateEntropy("À9!PaSSwORd£6$"));
         Assert.InRange(PasswordGenerator.CalculateEntropy("Ab1!Ab1!Ab1!Ab1!"), 0, 30);
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            PasswordGenerator.EstimateQualityBits(new string('a', PasswordGenerator.MaximumQualityEstimateLength + 1)));
     }
     [Fact]
     public void GeneratorCustomCharacterSetIsIncludedAndDeduplicated()

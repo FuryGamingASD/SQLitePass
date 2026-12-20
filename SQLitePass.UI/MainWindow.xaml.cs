@@ -348,8 +348,8 @@ namespace SQLitePass.UI
             PrevPassword.Text = new string('•', Math.Min(_selectedEntry.Password.Length, 14));
 
             bool scored = _selectedEntry.Password.Length <= UiText.MaximumScoredPasswordLength;
-            double entropy = scored ? PasswordGenerator.CalculateEntropy(_selectedEntry.Password) : 0;
-            PrevPbQuality.Value = Math.Min(entropy, 100); PrevPbQuality.Visibility = scored ? Visibility.Visible : Visibility.Collapsed;
+            double entropy = scored ? PasswordGenerator.EstimateQualityBits(_selectedEntry.Password) : 0;
+            PrevPbQuality.Value = Math.Min(entropy, 128); PrevPbQuality.Visibility = scored ? Visibility.Visible : Visibility.Collapsed;
             PrevEntropyText.Text = scored ? LocalizationManager.GetString("QualityScore", entropy) : LocalizationManager.GetString("QualityNotEstimated");
 
             PrevUrl.Text = UiText.Preview(_selectedEntry.Url, 512);
