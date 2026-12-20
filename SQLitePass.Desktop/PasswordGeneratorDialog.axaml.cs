@@ -41,6 +41,8 @@ public sealed partial class PasswordGeneratorDialog : Window
         RequireEachClass.Content = text("GenRequireEachClass", []);
         CustomCharactersLabel.Text = text("GenCustomCharacters", []);
         CustomCharacters.PlaceholderText = text("GenCustomCharactersHint", []);
+        ExcludedCharactersLabel.Text = text("GenExcludedCharacters", []);
+        ExcludedCharacters.PlaceholderText = text("GenExcludedCharactersHint", []);
         ProfileLabel.Text = text("GenProfiles", []);
         UseForNewEntries.Content = text("GenUseForNewEntries", []);
         ProfileName.PlaceholderText = text("GenProfileNameHint", []);
@@ -61,6 +63,7 @@ public sealed partial class PasswordGeneratorDialog : Window
             _initializing = true;
             Result.Text = "";
             CustomCharacters.Clear();
+            ExcludedCharacters.Clear();
             PatternText.Clear();
             ProfileName.Clear();
             ProfileSelector.ItemsSource = null;
@@ -91,6 +94,11 @@ public sealed partial class PasswordGeneratorDialog : Window
         if (!_initializing) Generate();
     }
 
+    private void ExcludedCharacters_Changed(object? sender, TextChangedEventArgs e)
+    {
+        if (!_initializing) Generate();
+    }
+
     private void PatternText_Changed(object? sender, TextChangedEventArgs e)
     {
         if (!_initializing) Generate();
@@ -116,6 +124,7 @@ public sealed partial class PasswordGeneratorDialog : Window
             ExcludeAmbiguous.IsChecked = selected.Options.ExcludeLookAlike;
             RequireEachClass.IsChecked = selected.Options.RequireEachClass;
             CustomCharacters.Text = selected.Options.CustomCharacters;
+            ExcludedCharacters.Text = selected.Options.ExcludedCharacters;
             UsePattern.IsChecked = selected.Options.UsePattern;
             PatternText.Text = selected.Options.Pattern;
             PermutePattern.IsChecked = selected.Options.RandomlyPermutePattern;
@@ -188,6 +197,7 @@ public sealed partial class PasswordGeneratorDialog : Window
         ExcludeLookAlike = ExcludeAmbiguous.IsChecked == true,
         RequireEachClass = RequireEachClass.IsChecked == true,
         CustomCharacters = CustomCharacters.Text ?? string.Empty,
+        ExcludedCharacters = ExcludedCharacters.Text ?? string.Empty,
         UsePattern = UsePattern.IsChecked == true,
         Pattern = PatternText.Text ?? string.Empty,
         RandomlyPermutePattern = PermutePattern.IsChecked == true
@@ -228,17 +238,23 @@ public sealed partial class PasswordGeneratorDialog : Window
     {
         string password = "";
         bool validCustomCharacters = PasswordGenerator.IsValidCustomCharacterSet(CustomCharacters.Text);
+        bool validExcludedCharacters = (ExcludedCharacters.Text?.Length ?? 0) <= 256 &&
+            PasswordGenerator.IsValidCustomCharacterSet(ExcludedCharacters.Text);
         bool invalidPattern = UsePattern.IsChecked == true;
+        bool rejectedOptions = false;
         try
         {
-            if (invalidPattern || validCustomCharacters) password = PasswordGenerator.Generate(CurrentOptions());
+            if (validExcludedCharacters && (invalidPattern || validCustomCharacters))
+                password = PasswordGenerator.Generate(CurrentOptions());
         }
-        catch (ArgumentException) { }
+        catch (ArgumentException) { rejectedOptions = true; }
         Result.Text = password;
         bool generated = password.Length > 0;
         double score = PasswordGenerator.CalculateEntropy(password);
         Quality.Text = generated ? _text("QualityScore", [score]) :
-            _text(invalidPattern ? "GenPatternInvalid" : validCustomCharacters ? "GeneratorChooseClass" : "GenCustomCharactersInvalid", []);
+            _text(!validExcludedCharacters ? "GenExcludedCharactersInvalid" :
+                invalidPattern ? "GenPatternInvalid" : !validCustomCharacters ? "GenCustomCharactersInvalid" :
+                rejectedOptions && !string.IsNullOrEmpty(ExcludedCharacters.Text) ? "GenExcludedCharactersNoChoices" : "GeneratorChooseClass", []);
         QualityBar.Value = score;
         ClipboardStatus.IsVisible = false;
         CopyPassword.IsEnabled = generated && !_copying;

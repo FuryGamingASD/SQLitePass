@@ -31,6 +31,7 @@ public sealed partial class AvaloniaVaultTests
             dialog.FindControl<CheckBox>("UseForNewEntries")!.IsChecked = true;
             dialog.FindControl<NumericUpDown>("Length")!.Value = 32;
             dialog.FindControl<TextBox>("CustomCharacters")!.Text = "@é";
+            dialog.FindControl<TextBox>("ExcludedCharacters")!.Text = "0";
             dialog.FindControl<CheckBox>("RequireEachClass")!.IsChecked = false;
             dialog.FindControl<CheckBox>("UsePattern")!.IsChecked = true;
             dialog.FindControl<TextBox>("PatternText")!.Text = "d{4}";
@@ -42,6 +43,7 @@ public sealed partial class AvaloniaVaultTests
             Assert.True(saved.UseForNewEntries);
             Assert.Equal(32, saved.Options.Length);
             Assert.Equal("@é", saved.Options.CustomCharacters);
+            Assert.Equal("0", saved.Options.ExcludedCharacters);
             Assert.False(saved.Options.RequireEachClass);
             Assert.True(saved.Options.UsePattern);
             Assert.Equal("d{4}", saved.Options.Pattern);
@@ -54,6 +56,7 @@ public sealed partial class AvaloniaVaultTests
             Assert.Equal(32m, dialog.FindControl<NumericUpDown>("Length")!.Value);
             Assert.True(dialog.FindControl<CheckBox>("UseForNewEntries")!.IsChecked);
             Assert.Equal("@é", dialog.FindControl<TextBox>("CustomCharacters")!.Text);
+            Assert.Equal("0", dialog.FindControl<TextBox>("ExcludedCharacters")!.Text);
             Assert.False(dialog.FindControl<CheckBox>("RequireEachClass")!.IsChecked);
             Assert.True(dialog.FindControl<CheckBox>("UsePattern")!.IsChecked);
             Assert.Equal("d{4}", dialog.FindControl<TextBox>("PatternText")!.Text);
