@@ -251,7 +251,22 @@ public sealed partial class SqliteStorageProvider
     }
 
     public Task<List<AutoTypeCandidate>> FindAutoTypeCandidatesAsync(CryptoEngine crypto, string windowTitle,
+        Guid? selectedEntryId = null, long? expectedRevision = null, CancellationToken cancellationToken = default) =>
+        FindAutoTypeCandidatesCoreAsync(crypto, windowTitle, selectedEntryId, expectedRevision, cancellationToken, 2, includeUserName: false);
+
+    public async Task<AutoTypeCandidateChoices> FindAutoTypeChoicesAsync(CryptoEngine crypto, string windowTitle,
         Guid? selectedEntryId = null, long? expectedRevision = null, CancellationToken cancellationToken = default)
+    {
+        const int maximumChoices = 100;
+        var matches = await FindAutoTypeCandidatesCoreAsync(crypto, windowTitle, selectedEntryId, expectedRevision,
+            cancellationToken, maximumChoices + 1, includeUserName: true).ConfigureAwait(false);
+        if (matches.Count > maximumChoices) return new([], TooMany: true);
+        return new(matches.OrderBy(c => c.Title, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(c => c.UserName, StringComparer.OrdinalIgnoreCase).ThenBy(c => c.Id).ToArray(), TooMany: false);
+    }
+
+    private Task<List<AutoTypeCandidate>> FindAutoTypeCandidatesCoreAsync(CryptoEngine crypto, string windowTitle,
+        Guid? selectedEntryId, long? expectedRevision, CancellationToken cancellationToken, int limit, bool includeUserName)
     {
         CheckCrypto(crypto);
         return ReadAsync((connection, transaction, key, metadata) =>
@@ -259,7 +274,7 @@ public sealed partial class SqliteStorageProvider
             var result = new List<AutoTypeCandidate>();
             var windows = new AutoTypeWindowMatcher();
             foreach (var entry in EnumerateEntries(connection, transaction, key, metadata, entryId: selectedEntryId,
-                cancellationToken: cancellationToken, projection: EntrySerialization.AutoTypeMatchOptions))
+                cancellationToken: cancellationToken, projection: includeUserName ? EntrySerialization.AutoTypeChoiceOptions : EntrySerialization.AutoTypeMatchOptions))
             {
                 try
                 {
@@ -270,9 +285,12 @@ public sealed partial class SqliteStorageProvider
                         !string.IsNullOrWhiteSpace(entry.Title) && windowTitle.Contains(entry.Title, StringComparison.OrdinalIgnoreCase) ||
                         Uri.TryCreate(entry.Url, UriKind.Absolute, out var uri) && !string.IsNullOrWhiteSpace(uri.Host) && windowTitle.Contains(uri.Host, StringComparison.OrdinalIgnoreCase) ||
                         windows.FirstMatch(entry.AutoTypeAssociations, windowTitle) != null);
-                    if (matches) result.Add(new(entry.Id, entry.Revision, entry.Title));
-                    // Two candidates are sufficient to reject an ambiguous match.
-                    if (result.Count == 2) break;
+                    string userName = entry.UserName ?? "", title = entry.Title ?? "";
+                    if (matches) result.Add(new(entry.Id, entry.Revision, includeUserName && title.Length > 256 ? title[..256] : title)
+                    {
+                        UserName = includeUserName ? (userName.Length <= 128 ? userName : userName[..128]) : null
+                    });
+                    if (result.Count == limit) break;
                 }
                 finally { entry.ClearSecrets(); }
             }

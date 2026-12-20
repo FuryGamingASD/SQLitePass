@@ -198,20 +198,28 @@ namespace SQLitePass.UI
             try
             {
                 string targetProcessName = AutoTypeService.GetWindowProcessName(foregroundProcessId);
-                var candidates = await storage.FindAutoTypeCandidatesAsync(crypto, winTitle, pending?.Id, pending?.Revision, cancellation.Token);
+                var choices = await storage.FindAutoTypeChoicesAsync(crypto, winTitle, pending?.Id, pending?.Revision, cancellation.Token);
                 if (_isLocked || generation != _sessionGeneration) return;
                 if (!AutoTypeService.IsForegroundTarget(foregroundWin, winTitle, foregroundProcessId))
                 {
                     TxtOperationStatus.Text = LocalizationManager.GetString("AutoTypeStopped");
                     return;
                 }
-                if (candidates.Count != 1)
+                if (choices.TooMany || choices.Candidates.Count == 0)
                 {
-                    MessageBox.Show(this, LocalizationManager.GetString("AutoTypeNoUniqueMatch"), LocalizationManager.GetString("MenuAutoType"), MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show(this, LocalizationManager.GetString(choices.TooMany ? "AutoTypeTooManyMatches" : "AutoTypeNoUniqueMatch"),
+                        LocalizationManager.GetString("MenuAutoType"), MessageBoxButton.OK, MessageBoxImage.Information);
                     return;
                 }
-                var selected = candidates[0];
-                if (new AutoTypeConfirmDialog(selected.Title, winTitle, targetProcessName) { Owner = this }.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
+                var selected = choices.Candidates[0];
+                if (choices.Candidates.Count > 1)
+                {
+                    var picker = new AutoTypeCandidateDialog(choices.Candidates) { Owner = this };
+                    if (picker.ShowDialog() != true || picker.Result is not { } choice || _isLocked || generation != _sessionGeneration) return;
+                    selected = choice;
+                }
+                string selectedLabel = choices.Candidates.Count > 1 ? AutoTypeCandidatePresentation.Label(selected) : AutoTypeCandidatePresentation.Title(selected);
+                if (new AutoTypeConfirmDialog(selectedLabel, winTitle, targetProcessName) { Owner = this }.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
                 // A confirmation must not authorize credentials from a revision changed meanwhile.
                 confirmed = await storage.LoadAutoTypeEntryAsync(selected.Id, selected.Revision, crypto, cancellation.Token);
                 if (_isLocked || generation != _sessionGeneration) return;

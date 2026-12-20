@@ -1,4 +1,8 @@
 {
+  "AutoTypeChooseEntry": "Auto-Type-Eintrag auswählen",
+  "AutoTypeFilterCandidates": "Nach Titel oder Benutzername filtern",
+  "AutoTypeChooseAction": "Eintrag auswählen",
+  "AutoTypeTooManyMatches": "Mehr als 100 Einträge passen. Wählen Sie einen Eintrag in SQLitePass und starten Sie Auto-Type.",
   "AutoTypeAssociations": "Fensterzuordnungen",
   "AutoTypeWindowPattern": "Fenstertitelfilter",
   "AutoTypeAssociationHint": "Die erste passende Zuordnung hat Vorrang. Verwenden Sie * oder //Ausdruck// für Regex. Eine leere Sequenz nutzt den Standard.",
