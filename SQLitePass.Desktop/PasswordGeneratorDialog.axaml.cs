@@ -379,7 +379,8 @@ public sealed partial class PasswordGeneratorDialog : Window
                 }
 
                 SetSelectedPassword(_previewPasswords[0]);
-                AverageQuality.Text = _text("QualityAverageScore", [result.AverageQuality]);
+                AverageQuality.Text = result.QualityAvailable ? _text("QualityAverageScore", [result.AverageQuality]) :
+                    _text("QualityNotEstimated", []);
             });
         }
         catch (OperationCanceledException) { }
@@ -406,6 +407,7 @@ public sealed partial class PasswordGeneratorDialog : Window
         var passwords = new List<string>(MaximumPreviewPasswordCount);
         double qualityTotal = 0;
         int generatedCount = 0;
+        bool qualityAvailable = true;
         var elapsed = Stopwatch.StartNew();
         try
         {
@@ -415,16 +417,19 @@ public sealed partial class PasswordGeneratorDialog : Window
                 if (generatedCount >= 2 && elapsed.Elapsed >= PreviewTimeLimit) break;
                 string password = PasswordGenerator.Generate(options);
                 if (passwords.Count < MaximumPreviewPasswordCount) passwords.Add(password);
-                qualityTotal += PasswordGenerator.CalculateEntropy(password);
+                if (password.Length <= PasswordGenerator.MaximumQualityEstimateLength)
+                    qualityTotal += PasswordGenerator.EstimateQualityBits(password);
+                else qualityAvailable = false;
                 generatedCount++;
             }
         }
         catch (ArgumentException)
         {
-            return new PreviewGenerationResult([], 0, true);
+            return new PreviewGenerationResult([], 0, true, false);
         }
 
-        return new PreviewGenerationResult(passwords.ToArray(), generatedCount == 0 ? 0 : qualityTotal / generatedCount, false);
+        return new PreviewGenerationResult(passwords.ToArray(), generatedCount == 0 ? 0 : qualityTotal / generatedCount,
+            false, qualityAvailable);
     }
 
     private bool IsCurrentPreviewGeneration(long version, CancellationTokenSource cancellation) =>
@@ -456,6 +461,7 @@ public sealed partial class PasswordGeneratorDialog : Window
         finally { _updatingPreviewSelection = false; }
         Result.Text = "";
         QualityBar.Value = 0;
+        QualityBar.IsVisible = true;
         AverageQuality.Text = "";
         ClipboardStatus.IsVisible = false;
         CopyPassword.IsEnabled = false;
@@ -469,14 +475,17 @@ public sealed partial class PasswordGeneratorDialog : Window
             patternMode ? "GenPatternInvalid" :
             rejectedOptions && !string.IsNullOrEmpty(ExcludedCharacters.Text) ? "GenExcludedCharactersNoChoices" : "GeneratorChooseClass", []);
 
-    private sealed record PreviewGenerationResult(string[] Passwords, double AverageQuality, bool RejectedOptions);
+    private sealed record PreviewGenerationResult(string[] Passwords, double AverageQuality, bool RejectedOptions,
+        bool QualityAvailable);
 
     private void SetSelectedPassword(string password)
     {
         Result.Text = password;
-        double score = PasswordGenerator.CalculateEntropy(password);
-        QualityBar.Value = score;
-        if (password.Length > 0) Quality.Text = _text("QualityScore", [score]);
+        bool qualityAvailable = password.Length <= PasswordGenerator.MaximumQualityEstimateLength;
+        double score = qualityAvailable ? PasswordGenerator.EstimateQualityBits(password) : 0;
+        QualityBar.IsVisible = qualityAvailable;
+        QualityBar.Value = Math.Min(score, 128);
+        if (password.Length > 0) Quality.Text = qualityAvailable ? _text("QualityScore", [score]) : _text("QualityNotEstimated", []);
         CopyPassword.IsEnabled = password.Length > 0 && !_copying;
         UsePassword.IsEnabled = password.Length > 0;
         ClipboardStatus.IsVisible = false;

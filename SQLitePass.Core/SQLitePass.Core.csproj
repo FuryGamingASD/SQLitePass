@@ -18,4 +18,8 @@
     <ProjectReference Include="..\SQLitePass.Kdbx\SQLitePass.Kdbx.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="Resources\MostPopularPasswords.txt.gz" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

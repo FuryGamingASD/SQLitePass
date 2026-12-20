@@ -42,8 +42,8 @@ public partial class ChangeMasterPasswordDialog : Window
             PbQuality.Visibility = Visibility.Collapsed; TxtQualityScore.Text = LocalizationManager.GetString("QualityNotEstimated"); return;
         }
         PbQuality.Visibility = Visibility.Visible;
-        double estimate = PasswordGenerator.CalculateEntropy(TxtNewPassword.Password);
-        PbQuality.Value = Math.Min(estimate, 100); TxtQualityScore.Text = LocalizationManager.GetString("QualityScore", estimate);
+        double estimate = PasswordGenerator.EstimateQualityBits(TxtNewPassword.Password);
+        PbQuality.Value = Math.Min(estimate, 128); TxtQualityScore.Text = LocalizationManager.GetString("QualityScore", estimate);
     }
     private void ChkUseKeyFile_Changed(object sender, RoutedEventArgs e)
     {

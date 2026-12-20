@@ -85,6 +85,36 @@ public sealed partial class AvaloniaVaultTests
     }
 
     [Fact]
+    public async Task GeneratorDialogKeepsLongPatternPreviewWithoutEstimatingQuality()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            var owner = new Window();
+            owner.Show();
+            var dialog = new PasswordGeneratorDialog((key, _) => key, null, allowUse: true);
+            Task<bool> operation = dialog.ShowDialog<bool>(owner);
+            dialog.FindControl<CheckBox>("UsePattern")!.IsChecked = true;
+            dialog.FindControl<TextBox>("PatternText")!.Text = $"H{{{PasswordGenerator.MaximumQualityEstimateLength + 1}}}";
+
+            await WaitForPasswordPreviewsAsync(dialog, timeout.Token);
+
+            var preview = dialog.FindControl<ListBox>("PreviewPasswords")!;
+            Assert.InRange(preview.ItemCount, 2, 50);
+            Assert.Equal(PasswordGenerator.MaximumQualityEstimateLength + 1,
+                dialog.FindControl<TextBlock>("Result")!.Text!.Length);
+            Assert.False(dialog.FindControl<ProgressBar>("QualityBar")!.IsVisible);
+            Assert.False(string.IsNullOrWhiteSpace(dialog.FindControl<TextBlock>("Quality")!.Text));
+            Assert.False(string.IsNullOrWhiteSpace(dialog.FindControl<TextBlock>("AverageQuality")!.Text));
+
+            dialog.Close(false);
+            Assert.False(await operation);
+            owner.Close();
+        }, timeout.Token);
+    }
+
+    [Fact]
     public async Task GeneratorDialogOffersDerivedPreviousPasswordProfile()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));

@@ -105,7 +105,7 @@ public sealed partial class VaultWindow
     private void SetPreviewQuality(double? score)
     {
         PreviewQuality.IsVisible = score.HasValue;
-        PreviewQuality.Value = score ?? 0;
+        PreviewQuality.Value = Math.Min(score ?? 0, 128);
         string? quality = score.HasValue ? Text("QualityScore", score.Value) : null;
         ToolTip.SetTip(PreviewQuality, quality);
         Avalonia.Automation.AutomationProperties.SetName(PreviewQuality, quality);
@@ -120,10 +120,10 @@ public sealed partial class VaultWindow
         string password = await session.Storage.LoadEntryPasswordAsync(row.Id, session.Crypto, row.Revision, token);
         token.ThrowIfCancellationRequested();
         if (!ReferenceEquals(_session, session) || !ReferenceEquals(Entries.SelectedItem, row)) return;
-        if (password.Length > 512)
+        if (password.Length > PasswordGenerator.MaximumQualityEstimateLength)
             StatusText.Text = Text("QualityNotEstimated");
         else if (password.Length > 0)
-            SetPreviewQuality(PasswordGenerator.CalculateEntropy(password));
+            SetPreviewQuality(PasswordGenerator.EstimateQualityBits(password));
     });
 
     private async void PreviewReveal_Click(object? sender, RoutedEventArgs e)

@@ -506,7 +506,7 @@
                                 <TextBlock x:Name="PreviewUrl" Margin="0,0,12,2" TextTrimming="CharacterEllipsis" MaxWidth="240"
                                            Foreground="{DynamicResource WorkspaceLink}" />
                                 <TextBlock x:Name="PreviewSecret" Margin="0,0,10,2" TextTrimming="CharacterEllipsis" MaxWidth="200" />
-                                <ProgressBar x:Name="PreviewQuality" Width="64" MinWidth="0" Height="5" Maximum="100"
+                                <ProgressBar x:Name="PreviewQuality" Width="64" MinWidth="0" Height="5" Maximum="128"
                                              VerticalAlignment="Center" IsVisible="False" />
                             </WrapPanel>
                             <StackPanel Grid.Column="1" Grid.RowSpan="2" Orientation="Horizontal" Spacing="5">
