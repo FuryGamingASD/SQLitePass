@@ -37,6 +37,7 @@ public sealed partial class HmacOtpSettingsDialog : Window
         PreviewNote.Text = text("HmacOtpPreviewNote", []);
         OtpAuthUriLabel.Text = text("OtpAuthUriLabel", []);
         ImportOtpAuthUri.Content = text("ImportOtpAuth", []);
+        ScanOtpAuthQr.Content = text("OtpAuthScanQr", []);
         Reveal.Content = text("TimeOtpRevealSecret", []);
         Save.Content = text("Save", []);
         Cancel.Content = text("Cancel", []);
@@ -154,6 +155,25 @@ public sealed partial class HmacOtpSettingsDialog : Window
         {
             _initializing = false;
             OtpAuthStatus.Text = _text("OtpAuthImportFailed", []);
+            OtpAuthStatus.IsVisible = true;
+        }
+    }
+
+    private async void ScanOtpAuthQr_Click(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            string? decoded = await OtpQrImageDecoder.PickAndDecodeAsync(StorageProvider,
+                _text("OtpAuthScanQr", []), _text("OtpAuthQrImageType", []));
+            if (decoded is null || !IsVisible) return;
+            OtpAuthUri.Text = decoded;
+            ImportOtpAuthUri_Click(sender, e);
+            OtpAuthUri.Clear();
+        }
+        catch (Exception error) when (error is IOException or ArgumentException or InvalidOperationException or NotSupportedException)
+        {
+            OtpAuthUri.Clear();
+            OtpAuthStatus.Text = _text("OtpAuthScanFailed", []);
             OtpAuthStatus.IsVisible = true;
         }
     }

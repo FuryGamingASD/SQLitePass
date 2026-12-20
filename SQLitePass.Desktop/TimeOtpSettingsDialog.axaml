@@ -28,6 +28,7 @@
                      AutomationProperties.LabeledBy="{Binding #OtpAuthUriLabel}" />
             <Button x:Name="ImportOtpAuthUri" Grid.Column="1" Click="ImportOtpAuthUri_Click" />
         </Grid>
+        <Button x:Name="ScanOtpAuthQr" HorizontalAlignment="Left" Click="ScanOtpAuthQr_Click" />
         <TextBlock x:Name="OtpAuthStatus" TextWrapping="Wrap" IsVisible="False" />
         <Border Padding="12" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" CornerRadius="4">
             <StackPanel Spacing="5">
