@@ -289,6 +289,7 @@
                 <MenuItem Header="{DynamicResource MenuImportBitwardenJson}" Click="MenuImportBitwardenJson_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportBrowserCsv}" Click="MenuImportBrowserCsv_Click"/>
                 <MenuItem Header="{DynamicResource MenuExportCsv}" Click="MenuExportCsv_Click"/>
+                <MenuItem Header="{DynamicResource MenuExportKeePassXml}" Click="MenuExportKeePassXml_Click"/>
                 <Separator Background="{DynamicResource BorderColor}"/>
                 <MenuItem Header="{DynamicResource MenuSettings}" Click="MenuSettings_Click"/>
                 <Separator Background="{DynamicResource BorderColor}"/>

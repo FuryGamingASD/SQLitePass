@@ -24,6 +24,7 @@ public sealed partial class VaultWindow
         ImportBitwarden.Header = Text("MenuImportBitwardenJson");
         ImportBrowser.Header = Text("MenuImportBrowserCsv");
         ExportCsv.Header = Text("MenuExportCsv");
+        ExportKeePassXml.Header = Text("MenuExportKeePassXml");
         ExportKdbx.Header = Text("MenuExportKdbx");
         ClearClipboard.Header = Text("MenuClearClipboard");
         PasswordGeneratorCommand.Header = Text("MenuPasswordGenerator");
@@ -80,7 +81,7 @@ public sealed partial class VaultWindow
         OpenUrlCommand.IsEnabled = ToolbarOpenUrl.IsEnabled = selected != null && EntryUri(selected.Url) != null && !_query.OnlyRecycleBin;
         PreviewEstimateQuality.IsEnabled = PreviewReveal.IsEnabled = selected?.HasPassword == true && !_query.OnlyRecycleBin;
         ImportKeePass.IsEnabled = ImportKeePassXml.IsEnabled = ImportBitwarden.IsEnabled = ImportBrowser.IsEnabled = writable;
-        ExportCsv.IsEnabled = ExportKdbx.IsEnabled = _session != null && !_machinePolicy.DisableExport;
+        ExportCsv.IsEnabled = ExportKeePassXml.IsEnabled = ExportKdbx.IsEnabled = _session != null && !_machinePolicy.DisableExport;
         bool editableFolder = writable && folder is { IsRoot: false, IsRecycleBin: false };
         CreateFolder.IsEnabled = NewFolderCommand.IsEnabled = SidebarAddFolder.IsEnabled = writable && !_query.OnlyRecycleBin;
         RenameFolder.IsEnabled = writable && folder is { IsRecycleBin: false };

@@ -91,6 +91,8 @@ public sealed partial class VaultWindow
 
     private async void ExportKeePass_Click(object? sender, RoutedEventArgs e) => await ExportVaultFileAsync(PickExportPathAsync);
 
+    private async void ExportKeePassXml_Click(object? sender, RoutedEventArgs e) => await ExportKeePassXmlVaultAsync(PickKeePassXmlExportPathAsync);
+
     internal Task ExportVaultFileAsync(Func<Task<string?>> chooseDestination) => RunOperationAsync(async token =>
     {
         if (_machinePolicy.DisableExport)
@@ -116,11 +118,49 @@ public sealed partial class VaultWindow
         if (ReferenceEquals(_session, session)) StatusText.Text = Text("ExportCompleted");
     }, canCancel: true);
 
+    internal Task ExportKeePassXmlVaultAsync(Func<Task<string?>> chooseDestination) => RunOperationAsync(async token =>
+    {
+        if (_machinePolicy.DisableExport)
+        {
+            StatusText.Text = Text(_machinePolicy.IsValid ? "MachinePolicyExportDisabled" : "MachinePolicyInvalid");
+            return;
+        }
+        if (_session is not { } session) return;
+        if (!await ConfirmAsync(Text("KeePassXmlExportTitle"), Text("KeePassXmlExportWarning"))) return;
+        token.ThrowIfCancellationRequested();
+        string? destination = await chooseDestination();
+        token.ThrowIfCancellationRequested();
+        if (destination == null) return;
+        if (!string.Equals(Path.GetExtension(destination), ".xml", StringComparison.OrdinalIgnoreCase))
+        {
+            StatusText.Text = Text("KeePassXmlExportChooseFile");
+            return;
+        }
+
+        StatusText.Text = Text("KeePassXmlExportWriting");
+        var progress = new Progress<VaultReadProgress>(value =>
+            ReportTransferProgress(token, Text("ExportProgress", value.Completed)));
+        await session.Storage.ExportKeePassXmlAsync(destination, session.Crypto, token, progress);
+        if (ReferenceEquals(_session, session)) StatusText.Text = Text("KeePassXmlExportCompleted", Path.GetFileName(destination));
+    }, canCancel: true);
+
     private async Task<string?> PickExportPathAsync()
     {
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = Text("ExportTitle"), SuggestedFileName = "SQLitePass_Export.csv", DefaultExtension = "csv", FileTypeChoices = [CsvFormat]
+        });
+        return file == null ? null : RequireLocalFile(file);
+    }
+
+    private async Task<string?> PickKeePassXmlExportPathAsync()
+    {
+        string suggestedName = _session == null ? "SQLitePass_Export.xml" :
+            Path.GetFileNameWithoutExtension(_session.Storage.FilePath) + ".xml";
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = Text("KeePassXmlExportDestination"), SuggestedFileName = suggestedName,
+            DefaultExtension = "xml", FileTypeChoices = [XmlFormat]
         });
         return file == null ? null : RequireLocalFile(file);
     }

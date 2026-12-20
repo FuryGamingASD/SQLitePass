@@ -483,7 +483,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
         }, cancellationToken, progress);
     }
 
-    internal Task<VaultSnapshot> LoadSnapshotForKdbxExportAsync(CryptoEngine crypto, long maximumEncryptedPayloadBytes,
+    internal Task<VaultSnapshot> LoadSnapshotForExportAsync(CryptoEngine crypto, long maximumEncryptedPayloadBytes,
         CancellationToken cancellationToken = default, IProgress<VaultReadProgress>? progress = null)
     {
         CheckCrypto(crypto);

@@ -11,7 +11,7 @@
 - Correct the KDBX Argon2id identifier to the value in the KeePass file format specification. A synthetic export was opened with KeePass 2.62 and its password and protected custom field were recovered.
 - Reject encrypted source payloads above 128 MiB before entry materialization, apply the 96 MiB conservative content estimate, and cap KDBX output at 128 MiB. Compatibility with additional KeePass releases remains an open check.
 - Import KDBX 3.x alongside KDBX 4. Validate AES-KDF rounds and hashed blocks, cap decompressed KDBX 3 binaries at 128 MiB total, and add an encrypted KeePass 2.62 KDBX 3.1 fixture. Release solution tests pass 239/239.
-- Import unencrypted KeePass 2.x XML exports into the selected vault folder with bounded groups, entries, history and attachments. Reject DTDs, external entities, invalid UTF-8 and values encrypted by a KDBX inner stream. Warn users that XML contains plaintext credentials.
+- Import unencrypted KeePass 2.x XML exports into the selected vault folder and export active vault entries as bounded XML. Preserve supported fields, groups, history and attachments without changing the SQLite vault format. Reject DTDs, external entities, invalid UTF-8 and encrypted inner-stream values on import. Warn before either plaintext XML transfer.
 
 ## [1.3.1] - 2026-11-26
 
