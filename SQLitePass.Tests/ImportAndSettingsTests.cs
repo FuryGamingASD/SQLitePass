@@ -169,6 +169,8 @@ public class ImportAndSettingsTests
         Assert.Equal(new System.Numerics.BigInteger(7), PasswordGenerator.CountValidStrings(["ab", "bc"], 2));
         Assert.Equal(new System.Numerics.BigInteger(25), PasswordGenerator.CountValidStrings(["ab", "bc"], 3));
         Assert.Equal(System.Numerics.BigInteger.Zero, PasswordGenerator.CountValidStrings(["a", "b", "c"], 2));
+        Assert.Equal(System.Numerics.BigInteger.Zero, PasswordGenerator.CountValidStrings(["ab", "cd"], 1));
+        Assert.Equal(new System.Numerics.BigInteger(4), PasswordGenerator.CountValidStrings(["ab", "cd"], 1, requireEachSet: false));
     }
 
     [Fact]
@@ -254,7 +256,11 @@ public class ImportAndSettingsTests
             new PasswordGeneratorProfile
             {
                 Name = " Work ",
-                Options = new PasswordGeneratorOptions { Length = 28, IncludeSpecial = false, CustomCharacters = "@é" }
+                Options = new PasswordGeneratorOptions
+                {
+                    Length = 28, IncludeSpecial = false, RequireEachClass = false, CustomCharacters = "@é",
+                    UsePattern = true, Pattern = "d{4}", RandomlyPermutePattern = true
+                }
             },
             new PasswordGeneratorProfile { Name = "work", Options = new PasswordGeneratorOptions { Length = 12 } },
             new PasswordGeneratorProfile { Name = "ba\td", Options = new PasswordGeneratorOptions() },
@@ -267,10 +273,28 @@ public class ImportAndSettingsTests
         var saved = Assert.Single(fixture.Store.Load().PasswordGeneratorProfiles);
         Assert.Equal("Work", saved.Name);
         Assert.Equal(28, saved.Options.Length);
+        Assert.False(saved.Options.RequireEachClass);
         Assert.Equal("@é", saved.Options.CustomCharacters);
+        Assert.True(saved.Options.UsePattern);
+        Assert.Equal("d{4}", saved.Options.Pattern);
+        Assert.True(saved.Options.RandomlyPermutePattern);
 
         saved.Options.Length = 64;
         Assert.Equal(28, fixture.Store.Load().PasswordGeneratorProfiles.Single().Options.Length);
+    }
+
+    [Fact]
+    public void OlderGeneratorProfilesKeepLegacyClassRequirementsWhenLoaded()
+    {
+        using var fixture = new SettingsFixture();
+        Directory.CreateDirectory(fixture.Folder);
+        File.WriteAllText(Path.Combine(fixture.Folder, "appsettings.json"),
+            "{\"Revision\":0,\"PasswordGeneratorProfiles\":[{\"Name\":\"Legacy\",\"Options\":{\"Length\":20,\"IncludeUpperCase\":true}}]}");
+
+        var profile = Assert.Single(fixture.Store.Load().PasswordGeneratorProfiles);
+        Assert.True(profile.Options.RequireEachClass);
+        Assert.False(profile.Options.UsePattern);
+        Assert.Empty(profile.Options.Pattern);
     }
     [Fact]
     public void EmptyCharacterSelectionIsRejected() => Assert.Throws<ArgumentException>(() => PasswordGenerator.Generate(new PasswordGeneratorOptions

@@ -16,7 +16,11 @@ namespace SQLitePass.Core.Services
         public bool IncludeSpecial { get; set; } = true;
         public bool IncludeBrackets { get; set; } = false;
         public bool ExcludeLookAlike { get; set; } = true;
+        public bool RequireEachClass { get; set; } = true;
         public string CustomCharacters { get; set; } = string.Empty;
+        public bool UsePattern { get; set; }
+        public string Pattern { get; set; } = string.Empty;
+        public bool RandomlyPermutePattern { get; set; }
 
         public PasswordGeneratorOptions Copy() => new()
         {
@@ -27,7 +31,11 @@ namespace SQLitePass.Core.Services
             IncludeSpecial = IncludeSpecial,
             IncludeBrackets = IncludeBrackets,
             ExcludeLookAlike = ExcludeLookAlike,
-            CustomCharacters = CustomCharacters ?? string.Empty
+            RequireEachClass = RequireEachClass,
+            CustomCharacters = CustomCharacters ?? string.Empty,
+            UsePattern = UsePattern,
+            Pattern = Pattern ?? string.Empty,
+            RandomlyPermutePattern = RandomlyPermutePattern
         };
     }
 
@@ -48,8 +56,10 @@ namespace SQLitePass.Core.Services
             if (source is null || source.Options is null) return false;
             string name = (source.Name ?? string.Empty).Trim();
             string customCharacters = source.Options.CustomCharacters ?? string.Empty;
+            string pattern = source.Options.Pattern ?? string.Empty;
             if (name.Length is < 1 or > 64 || name.Any(char.IsControl) ||
-                source.Options.Length is < 6 or > 64 || customCharacters.Length > 256 || !PasswordGenerator.IsValidCustomCharacterSet(customCharacters))
+                source.Options.Length is < 6 or > 64 || customCharacters.Length > 256 || pattern.Length > 4096 ||
+                !PasswordGenerator.IsValidCustomCharacterSet(customCharacters) || !PasswordGenerator.IsValidCustomCharacterSet(pattern))
                 return false;
 
             profile = new PasswordGeneratorProfile
@@ -76,6 +86,7 @@ namespace SQLitePass.Core.Services
         public static string Generate(PasswordGeneratorOptions options)
         {
             ArgumentNullException.ThrowIfNull(options);
+            if (options.UsePattern) return PasswordPatternGenerator.Generate(options.Pattern, options.ExcludeLookAlike, options.RandomlyPermutePattern);
             if (options.Length is < 4 or > 1024) throw new ArgumentOutOfRangeException(nameof(options), "La lunghezza deve essere tra 4 e 1024 caratteri.");
             if (!IsValidCustomCharacterSet(options.CustomCharacters)) throw new ArgumentException("L'insieme personalizzato contiene caratteri di controllo o Unicode non valido.", nameof(options));
 
@@ -95,8 +106,9 @@ namespace SQLitePass.Core.Services
             charSets.RemoveAll(set => set.Length == 0);
             if (charSets.Count == 0) throw new ArgumentException("Selezionare almeno un insieme di caratteri.");
             Rune[] pool = charSets.SelectMany(set => set).Distinct().ToArray();
-            CharacterGroup[] groups = BuildCharacterGroups(charSets, pool);
-            int requiredMask = (1 << charSets.Count) - 1;
+            Rune[][] requiredSets = RequiredSets(charSets, pool, options.RequireEachClass);
+            CharacterGroup[] groups = BuildCharacterGroups(requiredSets, pool);
+            int requiredMask = (1 << requiredSets.Length) - 1;
             Rune[] resultChars = options.Length <= ExactSamplingMaximumLength
                 ? GenerateExactlyUniform(options.Length, groups, requiredMask)
                 : GenerateByRejection(options.Length, pool, groups, requiredMask);
@@ -219,17 +231,21 @@ namespace SQLitePass.Core.Services
             finally { CryptographicOperations.ZeroMemory(bytes); }
         }
 
-        internal static BigInteger CountValidStrings(IReadOnlyList<string> charSets, int length)
+        internal static BigInteger CountValidStrings(IReadOnlyList<string> charSets, int length, bool requireEachSet = true)
         {
             ArgumentNullException.ThrowIfNull(charSets);
             if (length is < 0 or > 1024) throw new ArgumentOutOfRangeException(nameof(length));
             Rune[][] sets = charSets.Select(ToUniqueRunes).Where(set => set.Length > 0).ToArray();
             if (sets.Length == 0) return BigInteger.Zero;
             Rune[] pool = sets.SelectMany(set => set).Distinct().ToArray();
-            int requiredMask = (1 << sets.Length) - 1;
-            CharacterGroup[] groups = BuildCharacterGroups(sets, pool);
+            Rune[][] requiredSets = RequiredSets(sets, pool, requireEachSet);
+            int requiredMask = (1 << requiredSets.Length) - 1;
+            CharacterGroup[] groups = BuildCharacterGroups(requiredSets, pool);
             return BuildCompletionCounts(length, groups, requiredMask)[length, 0];
         }
+
+        private static Rune[][] RequiredSets(IReadOnlyList<Rune[]> charSets, Rune[] pool, bool requireEachSet) =>
+            requireEachSet ? charSets.ToArray() : [pool];
 
         private sealed record CharacterGroup(int MembershipMask, Rune[] Characters);
 
