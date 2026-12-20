@@ -285,6 +285,7 @@
                 <MenuItem Header="{DynamicResource MenuChangeMasterPassword}" InputGestureText="Ctrl+M" Click="MenuChangeMasterPassword_Click"/>
                 <Separator Background="{DynamicResource BorderColor}"/>
                 <MenuItem Header="{DynamicResource MenuImportCsv}" Click="MenuImportCsv_Click"/>
+                <MenuItem Header="{DynamicResource MenuImportGenericCsv}" Click="MenuImportGenericCsv_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportKeePassXml}" Click="MenuImportKeePassXml_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportBitwardenJson}" Click="MenuImportBitwardenJson_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportBrowserCsv}" Click="MenuImportBrowserCsv_Click"/>

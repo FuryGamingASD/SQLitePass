@@ -14,6 +14,9 @@ public sealed partial class VaultWindow
     private async void ImportKeePass_Click(object? sender, RoutedEventArgs e) =>
         await ImportVaultFileAsync(VaultImportFormat.KeePassCsv, PickImportPathAsync);
 
+    private async void ImportGenericCsv_Click(object? sender, RoutedEventArgs e) =>
+        await ImportVaultFileAsync(VaultImportFormat.GenericCsv, PickImportPathAsync);
+
     private async void ImportKeePassXml_Click(object? sender, RoutedEventArgs e) =>
         await ImportVaultFileAsync(VaultImportFormat.KeePassXml, PickImportPathAsync);
 
@@ -33,7 +36,17 @@ public sealed partial class VaultWindow
         token.ThrowIfCancellationRequested();
         if (source == null) return;
         StatusText.Text = Text("ImportReading");
-        var imported = await ImportExportService.ImportFromFileAsync(source, format, target, token);
+        List<PwEntry> imported;
+        if (format == VaultImportFormat.GenericCsv)
+        {
+            var dialog = new GenericCsvDialog(source, key => Text(key));
+            ProtectDialog(dialog);
+            GenericCsvSelection? selection = await dialog.ShowDialog<GenericCsvSelection?>(this);
+            token.ThrowIfCancellationRequested();
+            if (selection is null) return;
+            imported = await ImportExportService.ImportGenericCsvAsync(source, selection.Options, selection.Columns, target, token, selection.Fingerprint);
+        }
+        else imported = await ImportExportService.ImportFromFileAsync(source, format, target, token);
         try
         {
             if (imported.Count == 0)
@@ -45,6 +58,7 @@ public sealed partial class VaultWindow
             {
                 VaultImportFormat.BitwardenJson => "ImportBitwardenNote",
                 VaultImportFormat.KeePassCsv => "ImportKeePassCsvNote",
+                VaultImportFormat.GenericCsv => "GenericCsvImportNote",
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlNote",
                 _ => "ImportBrowserCsvNote"
             });
@@ -75,6 +89,7 @@ public sealed partial class VaultWindow
             Title = Text(format switch
             {
                 VaultImportFormat.KeePassCsv => "ImportKeePassTitle",
+                VaultImportFormat.GenericCsv => "GenericCsvTitle",
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlTitle",
                 VaultImportFormat.BitwardenJson => "ImportBitwardenTitle",
                 _ => "ImportBrowserTitle"

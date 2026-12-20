@@ -20,6 +20,7 @@ public sealed partial class VaultWindow
         EditEntryCommand.Header = Text("MenuEditEntry");
         ChangeCredential.Header = Text("MenuChangeMasterPassword");
         ImportKeePass.Header = Text("MenuImportCsv");
+        ImportGenericCsv.Header = Text("MenuImportGenericCsv");
         ImportKeePassXml.Header = Text("MenuImportKeePassXml");
         ImportBitwarden.Header = Text("MenuImportBitwardenJson");
         ImportBrowser.Header = Text("MenuImportBrowserCsv");
@@ -80,7 +81,7 @@ public sealed partial class VaultWindow
         AutoTypeEntry.IsEnabled = ToolbarAutoType.IsEnabled = _autoTypeAvailable && !_machinePolicy.DisableAutoType && hasEntry && !_query.OnlyRecycleBin;
         OpenUrlCommand.IsEnabled = ToolbarOpenUrl.IsEnabled = selected != null && EntryUri(selected.Url) != null && !_query.OnlyRecycleBin;
         PreviewEstimateQuality.IsEnabled = PreviewReveal.IsEnabled = selected?.HasPassword == true && !_query.OnlyRecycleBin;
-        ImportKeePass.IsEnabled = ImportKeePassXml.IsEnabled = ImportBitwarden.IsEnabled = ImportBrowser.IsEnabled = writable;
+        ImportKeePass.IsEnabled = ImportGenericCsv.IsEnabled = ImportKeePassXml.IsEnabled = ImportBitwarden.IsEnabled = ImportBrowser.IsEnabled = writable;
         ExportCsv.IsEnabled = ExportKeePassXml.IsEnabled = ExportKdbx.IsEnabled = _session != null && !_machinePolicy.DisableExport;
         bool editableFolder = writable && folder is { IsRoot: false, IsRecycleBin: false };
         CreateFolder.IsEnabled = NewFolderCommand.IsEnabled = SidebarAddFolder.IsEnabled = writable && !_query.OnlyRecycleBin;

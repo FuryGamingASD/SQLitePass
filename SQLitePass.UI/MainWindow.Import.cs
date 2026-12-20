@@ -12,6 +12,7 @@ public partial class MainWindow
 {
     private CancellationTokenSource? _importCancellation;
     private async void MenuImportCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.KeePassCsv);
+    private async void MenuImportGenericCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.GenericCsv);
     private async void MenuImportKeePassXml_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.KeePassXml);
     private async void MenuImportBitwardenJson_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.BitwardenJson);
     private async void MenuImportBrowserCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.BrowserCsv);
@@ -24,6 +25,7 @@ public partial class MainWindow
             Title = LocalizationManager.GetString(format switch
             {
                 VaultImportFormat.KeePassCsv => "ImportKeePassTitle",
+                VaultImportFormat.GenericCsv => "GenericCsvTitle",
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlTitle",
                 VaultImportFormat.BitwardenJson => "ImportBitwardenTitle",
                 _ => "ImportBrowserTitle"
@@ -36,6 +38,14 @@ public partial class MainWindow
             }
         };
         if (dialog.ShowDialog(this) != true || _isLocked) return;
+        GenericCsvSelection? selection = null;
+        if (format == VaultImportFormat.GenericCsv)
+        {
+            var configuration = new GenericCsvDialog(dialog.FileName) { Owner = this };
+            if (configuration.ShowDialog() != true || _isLocked || _isLocking) return;
+            selection = configuration.Result;
+            if (selection is null) return;
+        }
         int generation = _sessionGeneration;
         var storage = _storage; var crypto = _crypto;
         Guid target = _selectedGroup?.IsRecycleBin == false ? _selectedGroup.Id : _metadata.RootGroupId ?? Guid.Empty;
@@ -44,7 +54,9 @@ public partial class MainWindow
         try
         {
             progressWindow = new OperationProgressDialog(cancellation) { Owner = this }; progressWindow.Show();
-            imported = await ImportExportService.ImportFromFileAsync(dialog.FileName, format, target, cancellation.Token);
+            imported = selection is null
+                ? await ImportExportService.ImportFromFileAsync(dialog.FileName, format, target, cancellation.Token)
+                : await ImportExportService.ImportGenericCsvAsync(dialog.FileName, selection.Options, selection.Columns, target, cancellation.Token, selection.Fingerprint);
             cancellation.Token.ThrowIfCancellationRequested();
             if (_isLocked || generation != _sessionGeneration) return;
             if (imported.Count == 0) throw new UserInputException("ImportNoEntries");
@@ -52,6 +64,7 @@ public partial class MainWindow
             {
                 VaultImportFormat.BitwardenJson => "ImportBitwardenNote",
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlNote",
+                VaultImportFormat.GenericCsv => "GenericCsvImportNote",
                 _ => "ImportCsvNote"
             });
             if (format == VaultImportFormat.BitwardenJson)
