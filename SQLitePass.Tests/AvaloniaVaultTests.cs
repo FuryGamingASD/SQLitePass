@@ -722,11 +722,34 @@ public sealed partial class AvaloniaVaultTests
                     dialog = await FindDialogAsync<CredentialChangeDialog>(window, rotation, timeout.Token);
                     dialog.FindControl<TextBox>("CurrentPassword")!.Text = password;
                     dialog.FindControl<TextBox>("ReplacementFile")!.Text = keyFile;
+                    dialog.FindControl<Button>("KdfAction")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    KdfSettingsWindow? kdfDialog = null;
+                    while (kdfDialog is null)
+                    {
+                        kdfDialog = dialog.OwnedWindows.OfType<KdfSettingsWindow>().SingleOrDefault();
+                        if (rotation.IsCompleted) throw new InvalidOperationException("Credential dialog closed before KDF settings were shown.");
+                        await Task.Delay(10, timeout.Token);
+                    }
+                    kdfDialog.FindControl<TextBox>("Iterations")!.Text = "2";
+                    kdfDialog.FindControl<TextBox>("MemoryMiB")!.Text = "8";
+                    kdfDialog.FindControl<TextBox>("Parallelism")!.Text = "1";
+                    kdfDialog.FindControl<Button>("Apply")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    while (dialog.SelectedKdfParameters != new KdfParameters(2, 8192, 1))
+                        await Task.Delay(10, timeout.Token);
+                    Assert.Equal(new KdfParameters(2, 8192, 1), dialog.SelectedKdfParameters);
                     dialog.Save_Click(null, new RoutedEventArgs());
                     await rotation;
                     Assert.Contains("credential was updated", status.Text, StringComparison.OrdinalIgnoreCase);
                     Assert.Empty(dialog.FindControl<TextBox>("CurrentPassword")!.Text ?? "");
                     await window.LockVaultAsync();
+
+                    using (var replacement = MasterKey.FromFile("", keyFile))
+                    {
+                        await using var reopened = await VaultSession.OpenAsync(path, replacement, settings, () => Task.FromResult(true));
+                        Assert.NotNull(reopened);
+                        Assert.Equal(new KdfParameters(2, 8192, 1), new KdfParameters(reopened.Metadata.KdfIterations,
+                            reopened.Metadata.KdfMemoryKb, reopened.Metadata.KdfParallelism));
+                    }
 
                     passwordBox.Text = password;
                     await window.OpenVaultAsync();
@@ -763,6 +786,37 @@ public sealed partial class AvaloniaVaultTests
             }, timeout.Token);
         }
         finally { directory.Delete(recursive: true); }
+    }
+
+    [Fact]
+    public async Task LockingCredentialDialogClosesItsKdfChildAndClearsReplacementSecret()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            var owner = new Window();
+            owner.Show();
+            var dialog = new CredentialChangeDialog((key, _) => key, false, new KdfParameters(1, 8192, 1));
+            try
+            {
+                Task<bool> operation = dialog.ShowDialog<bool>(owner);
+                dialog.FindControl<TextBox>("ReplacementPassword")!.Text = "synthetic-replacement-password";
+                dialog.FindControl<TextBox>("ConfirmationPassword")!.Text = "synthetic-replacement-password";
+                dialog.FindControl<Button>("KdfAction")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var child = await FindDialogAsync<KdfSettingsWindow>(dialog, operation, timeout.Token);
+
+                dialog.Close(false);
+
+                Assert.False(await operation.WaitAsync(timeout.Token));
+                Assert.False(child.IsVisible);
+                Assert.Equal(new KdfParameters(1, 8192, 1), dialog.SelectedKdfParameters);
+                Assert.Empty(dialog.FindControl<TextBox>("ReplacementPassword")!.Text ?? "");
+                Assert.Empty(dialog.FindControl<TextBox>("ConfirmationPassword")!.Text ?? "");
+            }
+            finally { dialog.Close(false); owner.Close(); }
+            return true;
+        }, timeout.Token);
     }
 
     [Fact]

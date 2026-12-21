@@ -11,11 +11,24 @@ public sealed partial class KdfSettingsWindow : Window
     private readonly MasterKey? _masterKey;
     private readonly Func<string, object[], string> _text;
     private bool _isCalibrating;
+    private bool _cancelledForLock;
+    private CancellationTokenSource? _calibrationCancellation;
 
     public KdfSettingsWindow() : this(null, (key, _) => key, initialize: true) { }
 
     public KdfSettingsWindow(MasterKey masterKey, Func<string, object[], string> text)
         : this(masterKey, text, initialize: true) { }
+
+    public KdfSettingsWindow(MasterKey masterKey, Func<string, object[], string> text,
+        KdfParameters initialParameters, bool existingVault)
+        : this(masterKey, text, initialize: true)
+    {
+        initialParameters.Validate();
+        Iterations.Text = initialParameters.Iterations.ToString(CultureInfo.InvariantCulture);
+        MemoryMiB.Text = (initialParameters.MemoryKb / 1024).ToString(CultureInfo.InvariantCulture);
+        Parallelism.Text = initialParameters.Parallelism.ToString(CultureInfo.InvariantCulture);
+        Description.Text = text(existingVault ? "KdfExistingVaultDescription" : "KdfSettingsDescription", []);
+    }
 
     private KdfSettingsWindow(MasterKey? masterKey, Func<string, object[], string> text, bool initialize)
     {
@@ -41,6 +54,14 @@ public sealed partial class KdfSettingsWindow : Window
 
     public KdfParameters Parameters { get; private set; } = new();
 
+    internal void CancelForLock()
+    {
+        _cancelledForLock = true;
+        _isCalibrating = false;
+        _calibrationCancellation?.Cancel();
+        Close(false);
+    }
+
     private void Apply_Click(object? sender, RoutedEventArgs e)
     {
         if (!TryRead(out KdfParameters parameters)) return;
@@ -58,6 +79,8 @@ public sealed partial class KdfSettingsWindow : Window
         }
         if (!TryReadCalibrationInputs(out int memoryKb, out int parallelism, out int targetMilliseconds)) return;
         _isCalibrating = true;
+        using var cancellation = new CancellationTokenSource();
+        _calibrationCancellation = cancellation;
         Iterations.IsEnabled = MemoryMiB.IsEnabled = Parallelism.IsEnabled = TargetMilliseconds.IsEnabled = false;
         Cancel.IsEnabled = Calibrate.IsEnabled = Apply.IsEnabled = false;
         Status.Text = _text("KdfCalibrating", []);
@@ -65,7 +88,7 @@ public sealed partial class KdfSettingsWindow : Window
         try
         {
             KdfCalibrationResult result = await KdfCalibrationService.CalibrateAsync(
-                _masterKey, memoryKb, parallelism, targetMilliseconds);
+                _masterKey, memoryKb, parallelism, targetMilliseconds, cancellation.Token);
             Iterations.Text = result.Parameters.Iterations.ToString(CultureInfo.InvariantCulture);
             Status.Text = _text("KdfCalibrationSummary", [result.Parameters.Iterations,
                 Math.Round(result.EstimatedDuration.TotalMilliseconds), targetMilliseconds]);
@@ -73,12 +96,14 @@ public sealed partial class KdfSettingsWindow : Window
                 Status.Text += " " + _text("KdfCalibrationLimitReached", []);
             Status.IsVisible = true;
         }
+        catch (OperationCanceledException) when (_cancelledForLock) { }
         catch (Exception)
         {
             Status.Text = _text("KdfCalibrationFailed", []);
         }
         finally
         {
+            if (ReferenceEquals(_calibrationCancellation, cancellation)) _calibrationCancellation = null;
             _isCalibrating = false;
             if (IsVisible)
             {

@@ -112,7 +112,14 @@ internal static class Program
                     vaultDefaults.FindName("TxtHistoryMaxItems") is not TextBox historyMaxItems || historyMaxItems.Text != "10" ||
                     vaultDefaults.FindName("TxtHistoryMaxSizeMiB") is not TextBox historyMaxSize || historyMaxSize.Text != "6")
                     throw new InvalidDataException("Vault-default controls do not reflect the synthetic root settings.");
-                Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, historyEditor, invalid, invalidAutoType, fields, attachments, new SettingsDialog(), new ChangeMasterPasswordDialog(crypto, page.Metadata), new PasswordGeneratorDialog(), new BatchEntryEditDialog(2), new GroupEditDialog(), vaultDefaults, new HistoryMaintenanceDialog(), new KdfSettingsDialog(master), new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id), new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"), new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false), populated];
+                var changeMaster = new ChangeMasterPasswordDialog(crypto, page.Metadata);
+                if (changeMaster.FindName("BtnKdfSettings") is not Button configureKdf ||
+                    configureKdf.Content?.ToString() != LocalizationManager.GetString("ConfigureKdf") ||
+                    changeMaster.FindName("TxtKdfStatus") is not TextBlock currentKdfStatus ||
+                    string.IsNullOrWhiteSpace(currentKdfStatus.Text))
+                    throw new InvalidDataException("Credential rotation is missing its KDF settings action or current-parameter summary.");
+                var existingKdf = new KdfSettingsDialog(master, new SQLitePass.Core.Crypto.KdfParameters(4, 32 * 1024, 3), existingVault: true);
+                Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, historyEditor, invalid, invalidAutoType, fields, attachments, new SettingsDialog(), changeMaster, new PasswordGeneratorDialog(), new BatchEntryEditDialog(2), new GroupEditDialog(), vaultDefaults, new HistoryMaintenanceDialog(), existingKdf, new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id), new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"), new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false), populated];
                 var historyMaintenance = windows.OfType<HistoryMaintenanceDialog>().Single();
                 if (historyMaintenance.DaysValue != 365 ||
                     historyMaintenance.FindName("TxtDescription") is not TextBlock historyDescription || string.IsNullOrWhiteSpace(historyDescription.Text) ||
@@ -127,10 +134,14 @@ internal static class Program
                     throw new InvalidDataException("The history maintenance dialog accepted an age below its supported range.");
                 var kdfSettings = windows.OfType<KdfSettingsDialog>().Single();
                 if (kdfSettings.Parameters != new SQLitePass.Core.Crypto.KdfParameters() ||
-                    kdfSettings.FindName("TxtIterations") is not TextBox kdfIterations ||
+                    kdfSettings.FindName("TxtDescription") is not TextBlock kdfDescription ||
+                    kdfDescription.Text != LocalizationManager.GetString("KdfExistingVaultDescription") ||
+                    kdfSettings.FindName("TxtIterations") is not TextBox kdfIterations || kdfIterations.Text != "4" ||
+                    kdfSettings.FindName("TxtMemoryMiB") is not TextBox kdfMemory || kdfMemory.Text != "32" ||
+                    kdfSettings.FindName("TxtParallelism") is not TextBox kdfParallelism || kdfParallelism.Text != "3" ||
                     kdfSettings.FindName("BtnApply") is not Button kdfApply ||
                     kdfSettings.FindName("TxtValidation") is not TextBlock kdfValidation)
-                    throw new InvalidDataException("The KDF settings dialog does not show the safe default parameters.");
+                    throw new InvalidDataException("The existing-vault KDF dialog did not load the current Argon2id parameters and guidance.");
                 kdfIterations.Text = "0";
                 kdfApply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 if (kdfValidation.Visibility != Visibility.Visible || string.IsNullOrWhiteSpace(kdfValidation.Text))

@@ -10,6 +10,14 @@ La calibrazione esegue una derivazione Argon2id con un’iterazione e stima il n
 
 La configurazione scelta si applica ai nuovi vault SQLitePass e ai nuovi vault creati durante l’import KDBX in Avalonia. L’algoritmo resta Argon2id. L’import KDBX continua ad applicare i propri limiti ai parametri del file sorgente e usa i parametri selezionati per proteggere il vault di destinazione.
 
+## Riconfigurazione di un vault esistente
+
+La rotazione delle credenziali consente anche di cambiare iterazioni, memoria e parallelismo Argon2id nei vault già aperti. Il dialogo parte dai parametri correnti e offre la calibrazione locale usando il fattore di sostituzione. Se i parametri non vengono modificati, la rotazione mantiene quelli esistenti.
+
+La nuova chiave viene derivata con un sale casuale e i parametri selezionati. Lo storage usa il rekey transazionale esistente per cifrare di nuovo gruppi, voci e il nome utente predefinito protetto, aggiornando i metadata autenticati nella stessa operazione. Prima della modifica viene creata una copia di recupero con la credenziale e il KDF precedenti. Una cancellazione o un errore non pubblica una rotazione parziale. Il file e lo schema del vault restano invariati.
+
+La copia preventiva e gli altri backup precedenti alla rotazione continuano a richiedere le vecchie credenziali e usano i parametri KDF registrati nella copia. Conservare tali credenziali finché quei backup possono servire al recupero.
+
 ## Compatibilità e limiti
 
-La modifica scrive i campi KDF già presenti nei metadata e non introduce migrazioni. I vault esistenti continuano ad aprirsi con i propri parametri. La modifica dei parametri di un vault esistente richiede ancora una funzione di riconfigurazione con rekey, che non è inclusa in questo incremento. Non sono ancora configurabili altri KDF offerti da KeePass.
+I parametri scelti si applicano ai nuovi vault e alla rotazione delle credenziali dei vault esistenti, senza migrazioni. Argon2id resta l’unico KDF configurabile. Altri KDF offerti da KeePass e verifiche con ulteriori versioni e impostazioni restano aperti.
