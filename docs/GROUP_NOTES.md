@@ -21,4 +21,4 @@ See the [advanced search guide](ADVANCED_SEARCH.md), [Auto-Type limits](AUTOTYPE
 
 ## Verification
 
-The shared and legacy WPF Release builds passed with warnings treated as errors. The test suite passed 456 of 456 tests, and the WPF layout verifier rendered 1,380 cases.
+The shared and legacy WPF Release builds passed with warnings treated as errors. The test suite passed 458 of 458 tests, and the WPF layout verifier rendered 1,380 cases.

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using SQLitePass.Core.Models;
 
 namespace SQLitePass.Core.Services;
@@ -102,10 +103,14 @@ public static class AutoTypeService
                 else if (token.Equals("{PASSWORD}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.Password));
                 else if (token.Equals("{TITLE}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.Title));
                 else if (token.Equals("{URL}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.Url));
+                else if (token.Equals("{UUID}", StringComparison.OrdinalIgnoreCase))
+                    // KeePass hex-encodes the raw 16-byte UUID payload.
+                    steps.Add(new(Text: Convert.ToHexString(entry.Id.ToByteArray())));
                 else if (token.Equals("{NOTES}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.Notes));
                 else if (token.Equals("{GROUP}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: groupName ?? string.Empty));
                 else if (token.Equals("{GROUP_PATH}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: groupPath ?? string.Empty));
                 else if (token.Equals("{GROUP_NOTES}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: groupNotes ?? string.Empty));
+                else if (TryExpandUrlComponent(token, entry.Url, out string urlComponent)) steps.Add(new(Text: urlComponent));
                 else if (token.Equals("{TIMEOTP}", StringComparison.OrdinalIgnoreCase))
                     steps.Add(deferTimeOtp
                         ? new AutoTypeStep(Text: "0123456789") { GenerateTimeOtpOnExecution = true }
@@ -149,6 +154,66 @@ public static class AutoTypeService
     {
         foreach (var step in steps) step.ClearSensitiveText();
         steps.Clear();
+    }
+
+    private static bool TryExpandUrlComponent(ReadOnlySpan<char> token, string? url, out string value)
+    {
+        value = string.Empty;
+        string source = url ?? string.Empty;
+        if (token.Equals("{URL:RMVSCM}", StringComparison.OrdinalIgnoreCase))
+        {
+            int schemeEnd = source.IndexOf(':');
+            if (schemeEnd < 0) { value = source; return true; }
+            int contentStart = schemeEnd + 1;
+            if (source.Length > contentStart + 1 && source[contentStart] == '/' && source[contentStart + 1] == '/')
+                contentStart += 2;
+            value = source[contentStart..];
+            return true;
+        }
+        if (token.Equals("{URL:SCM}", StringComparison.OrdinalIgnoreCase))
+        {
+            int schemeEnd = source.IndexOf(':');
+            if (schemeEnd > 0) value = source[..schemeEnd];
+            return true;
+        }
+
+        bool host = token.Equals("{URL:HOST}", StringComparison.OrdinalIgnoreCase);
+        bool port = token.Equals("{URL:PORT}", StringComparison.OrdinalIgnoreCase);
+        bool path = token.Equals("{URL:PATH}", StringComparison.OrdinalIgnoreCase);
+        bool query = token.Equals("{URL:QUERY}", StringComparison.OrdinalIgnoreCase);
+        bool userInfo = token.Equals("{URL:USERINFO}", StringComparison.OrdinalIgnoreCase);
+        bool userName = token.Equals("{URL:USERNAME}", StringComparison.OrdinalIgnoreCase);
+        bool password = token.Equals("{URL:PASSWORD}", StringComparison.OrdinalIgnoreCase);
+        if (!host && !port && !path && !query && !userInfo && !userName && !password) return false;
+
+        // KeePass uses .NET Uri for these components and returns empty text for invalid or relative URLs.
+        try
+        {
+            var uri = new Uri(source);
+            if (host) value = uri.Host;
+            else if (port) value = uri.Port.ToString(CultureInfo.InvariantCulture);
+            else if (path) value = uri.AbsolutePath;
+            else if (query) value = uri.Query;
+            else
+            {
+                value = uri.UserInfo;
+                if (userName)
+                {
+                    int separator = value.IndexOf(':');
+                    if (separator >= 0) value = value[..separator];
+                }
+                else if (password)
+                {
+                    int separator = value.IndexOf(':');
+                    value = separator < 0 ? string.Empty : value[(separator + 1)..];
+                }
+            }
+        }
+        catch (Exception exception) when (exception is UriFormatException or InvalidOperationException)
+        {
+            value = string.Empty;
+        }
+        return true;
     }
 
     public static IntPtr CaptureForegroundWindow() => OperatingSystem.IsWindows() ? WindowsAutoTypeInput.GetForegroundWindow() : IntPtr.Zero;

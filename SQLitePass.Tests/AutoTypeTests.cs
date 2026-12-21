@@ -217,6 +217,43 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public async Task UrlComponentPlaceholdersMatchKeePassExamples()
+    {
+        const string url = "https://user:pw@keepass.info:80/path/example.php?q=e&s=t";
+        var entry = new PwEntry
+        {
+            Url = url,
+            AutoTypeSequence = "{url:rmvscm}|{URL:SCM}|{URL:HOST}|{URL:PORT}|{URL:PATH}|{URL:QUERY}|{URL:USERINFO}|{URL:USERNAME}|{URL:PASSWORD}"
+        };
+        AutoTypeService.ValidateSequence(entry);
+        var input = new FakeInput();
+        await AutoTypeService.ExecuteAutoTypeAsync(entry, new(123), 0, input: input);
+        Assert.Equal("user:pw@keepass.info:80/path/example.php?q=e&s=t|https|keepass.info|80|/path/example.php|?q=e&s=t|user:pw|user|pw",
+            new string(input.Characters.ToArray()));
+        AssertAutoTypeStepsCleared(input);
+
+        var relativeInput = new FakeInput();
+        await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
+        {
+            Url = "relative/path?query=value",
+            AutoTypeSequence = "{URL:HOST}{URL:PORT}{URL:PATH}{URL:QUERY}{URL:USERINFO}"
+        }, new(123), 0, input: relativeInput);
+        Assert.Empty(relativeInput.Characters);
+        AssertAutoTypeStepsCleared(relativeInput);
+    }
+
+    [Fact]
+    public async Task UuidPlaceholderUsesKeePassHexEncodingOfTheEntryUuidBytes()
+    {
+        var entryId = Guid.Parse("00112233-4455-6677-8899-aabbccddeeff");
+        var input = new FakeInput();
+        await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry { Id = entryId, AutoTypeSequence = "{uUiD}" },
+            new(123), 0, input: input);
+        Assert.Equal("33221100554477668899AABBCCDDEEFF", new string(input.Characters.ToArray()));
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
     public async Task GroupNotesPlaceholderKeepsTheExistingExpandedTextLimit()
     {
         var input = new FakeInput();
