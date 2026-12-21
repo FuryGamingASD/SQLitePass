@@ -8,6 +8,7 @@
 - Treat user-entered Auto-Type/search syntax errors as input validation failures. Do not let them enter the `InvalidDataException` path in `SqliteStorageProvider.ReadAsync`, which intentionally marks a vault read-only after integrity failures.
 - Project only the fields needed for searches and Auto-Type. Clear temporary entries, compiled steps and secret buffers in `finally`/`Dispose` paths. Never place real credentials in tests, fixtures, logs or documentation.
 - Windows two-channel Auto-Type uses a temporary clipboard lease tied to the application window handle. Pass that owner handle from each desktop UI to `WindowsAutoTypeInput`. Preserve and restore supported plain-text clipboard formats, refuse unsupported formats, and retain the standard keyboard fallback when the lease cannot be used.
+- Linux X11 two-channel Auto-Type may start only when the `CLIPBOARD` selection is empty and no clipboard manager is detected. Keep the KDE sensitive-data hint, verify both X11 selection ownership and the in-process transfer identity, and clear the temporary selection only while both still match. X11 cannot atomically compare-and-set selection ownership, so document the narrow race between the initial empty check and assigning the selection. Retain the standard keyboard fallback when the clipboard session cannot be used. Native XWayland verification must confirm the target text and an empty final selection.
 
 ## Documentation and parity tracking
 

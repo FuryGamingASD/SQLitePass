@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Avalonia.Input.Platform;
 using SQLitePass.Core.Services;
 using static SQLitePass.Desktop.Services.X11AutoTypeNative;
 
@@ -11,22 +12,25 @@ internal sealed class X11AutoTypeInput : IAutoTypeInput, IDisposable
     private const uint CoreKeyboard = 0x100;
     private const uint ShiftMask = 1;
     private const uint KeyboardMapEvents = 3; // XkbNewKeyboardNotifyMask | XkbMapNotifyMask
+    private const uint ControlLeft = 0xffe3;
     private const uint ShiftLeft = 0xffe1;
     private const uint LevelThreeShift = 0xfe03;
     private const uint NumLock = 0xff7f;
     private readonly IntPtr _display;
     private readonly X11AutoTypeWindows _windows;
+    private readonly IClipboard? _clipboard;
     private TypingPlan _plan = new([], []);
     private Target? _target;
     private uint _keyboardState;
 
-    private X11AutoTypeInput(IntPtr display)
+    private X11AutoTypeInput(IntPtr display, IClipboard? clipboard)
     {
         _display = display;
+        _clipboard = clipboard;
         _windows = new X11AutoTypeWindows(display);
     }
 
-    internal static X11AutoTypeInput? TryCreate()
+    internal static X11AutoTypeInput? TryCreate(IClipboard? clipboard = null)
     {
         // A remote X server cannot provide a trustworthy local process ID.
         string? displayName = Environment.GetEnvironmentVariable("DISPLAY");
@@ -41,7 +45,7 @@ internal sealed class X11AutoTypeInput : IAutoTypeInput, IDisposable
                 major < 1 || (major == 1 && minor < 2) || XkbSelectEvents(display, CoreKeyboard, KeyboardMapEvents, KeyboardMapEvents) == 0)
                 return null;
 
-            var input = new X11AutoTypeInput(display);
+            var input = new X11AutoTypeInput(display, clipboard);
             display = IntPtr.Zero;
             return input;
         }
@@ -120,6 +124,51 @@ internal sealed class X11AutoTypeInput : IAutoTypeInput, IDisposable
 
     public void Character(char character) => Send(_plan.Characters[character]);
     public void Key(ushort key) => Send(_plan.Keys[key]);
+    public IAutoTypeClipboardSession? BeginClipboardTransfer() => _clipboard == null
+        ? null : X11SensitiveClipboard.TryCreateAutoTypeSession(_clipboard);
+
+    public void PasteFromClipboard()
+    {
+        if (_target is not { } target) throw new OperationCanceledException();
+        XGrabServer(_display);
+        try
+        {
+            if (!_windows.IsFocused(target.Window, target.Process) || _windows.GetTitle(target.Window) != target.Title)
+                throw new OperationCanceledException();
+            if (ReadKeyboardState() != _keyboardState)
+                throw new AutoTypeLayoutException("The active X11 keyboard group or modifier locks changed during Auto-Type.");
+            if (RefreshKeyboardMap())
+            {
+                var refreshed = BuildPlan(_plan.Characters.Keys.ToHashSet(), _plan.Keys.Keys.ToHashSet());
+                if (_plan.Characters.Any(pair => refreshed.Characters[pair.Key] != pair.Value) ||
+                    _plan.Keys.Any(pair => refreshed.Keys[pair.Key] != pair.Value))
+                    throw new AutoTypeLayoutException("The X11 keymap changed during Auto-Type.");
+            }
+            byte controlCode = XKeysymToKeycode(_display, ControlLeft);
+            byte pasteCode = XKeysymToKeycode(_display, 0x76); // Lowercase V.
+            if (controlCode == 0 || pasteCode == 0)
+                throw new AutoTypeLayoutException("The active X11 keymap cannot produce the clipboard paste shortcut.");
+            if (XkbLookupKeySym(_display, pasteCode, _keyboardState, out _, out nuint pasteSymbol) == 0 || pasteSymbol != 0x76)
+                throw new AutoTypeLayoutException("The active X11 keymap cannot produce the clipboard paste shortcut.");
+            if (XGrabKeyboard(_display, target.Window, 0, 1, 1, 0) != 0) throw new OperationCanceledException();
+            try
+            {
+                Emit(controlCode, pressed: true);
+                try
+                {
+                    Emit(pasteCode, pressed: true);
+                    Emit(pasteCode, pressed: false);
+                }
+                finally { Emit(controlCode, pressed: false); }
+            }
+            finally { XUngrabKeyboard(_display, 0); }
+        }
+        finally
+        {
+            XUngrabServer(_display);
+            XFlush(_display);
+        }
+    }
 
     private uint ReadKeyboardState()
     {

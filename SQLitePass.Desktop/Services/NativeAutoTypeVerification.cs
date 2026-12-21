@@ -107,7 +107,7 @@ internal static class NativeAutoTypeVerification
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         var directory = new DirectoryInfo((string)AppContext.GetData("SQLitePass.SettingsDirectory")!);
-        using var linuxInput = OperatingSystem.IsLinux() ? X11AutoTypeInput.TryCreate() : null;
+        using var linuxInput = OperatingSystem.IsLinux() ? X11AutoTypeInput.TryCreate(ownerWindow.Clipboard) : null;
         IAutoTypeInput input = OperatingSystem.IsWindows()
             ? new WindowsAutoTypeInput(allowActivation: false, clipboardOwner: ownerWindow.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero) :
             linuxInput ?? throw new InvalidOperationException("The isolated desktop lacks an X11 Auto-Type adapter.");
@@ -159,6 +159,12 @@ internal static class NativeAutoTypeVerification
                     using IAutoTypeClipboardSession? clipboard = input.BeginClipboardTransfer();
                     if (clipboard == null) throw new InvalidOperationException("The isolated Windows clipboard is unavailable for two-channel verification.");
                 }
+                else if (linuxInput != null)
+                {
+                    if (!input.Activate(target)) throw new InvalidOperationException("The two-channel verification target could not be activated.");
+                    using IAutoTypeClipboardSession? clipboard = input.BeginClipboardTransfer();
+                    if (clipboard == null) throw new InvalidOperationException("The isolated X11 clipboard is unavailable or not empty for two-channel verification.");
+                }
                 await SendAsync(new PwEntry
                 {
                     UserName = UserName, Password = Password,
@@ -168,6 +174,12 @@ internal static class NativeAutoTypeVerification
                 string obfuscatedText = await ReadResultAsync(obfuscatedResult, timeout.Token);
                 if (obfuscatedText != UserName + "\n" + Password)
                     throw new InvalidOperationException($"Two-channel Auto-Type did not enter the synthetic sequence into both fields. Received '{obfuscatedText.Replace("\r", "\\r", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal)}'.");
+                if (OperatingSystem.IsLinux())
+                {
+                    using var clipboardProbe = ownerWindow.Clipboard == null ? null : X11SensitiveClipboard.TryCreate(ownerWindow.Clipboard);
+                    if (clipboardProbe == null || clipboardProbe.CurrentClipboardOwner != 0)
+                        throw new InvalidOperationException("Linux two-channel Auto-Type did not leave the clipboard selection empty.");
+                }
                 if (OperatingSystem.IsWindows() && ownerWindow.Clipboard != null &&
                     (await ownerWindow.Clipboard.TryGetTextAsync())?.Contains(Password, StringComparison.Ordinal) == true)
                     throw new InvalidOperationException("Two-channel Auto-Type left the synthetic password in the clipboard.");

@@ -69,7 +69,7 @@ public sealed partial class VaultWindow
             return;
         }
         if (_session is not { } session || (row != null && _query.OnlyRecycleBin)) return;
-        using var linuxInput = OperatingSystem.IsLinux() ? X11AutoTypeInput.TryCreate() : null;
+        using var linuxInput = OperatingSystem.IsLinux() ? X11AutoTypeInput.TryCreate(Clipboard) : null;
         IAutoTypeInput? input = OperatingSystem.IsWindows()
             ? new WindowsAutoTypeInput(allowActivation: false, clipboardOwner: TryGetPlatformHandle()?.Handle ?? IntPtr.Zero)
             : linuxInput;

@@ -2,6 +2,8 @@ using System.Runtime.InteropServices;
 using System.Net.Sockets;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Avalonia.Threading;
+using SQLitePass.Core.Services;
 using Tmds.DBus.Protocol;
 
 namespace SQLitePass.Desktop.Services;
@@ -41,6 +43,35 @@ internal sealed class X11SensitiveClipboard : ISensitiveClipboard
         }
     }
     internal nuint CurrentClipboardOwner => XGetSelectionOwner(_display, _selection);
+
+    internal static X11AutoTypeClipboardSession? TryCreateAutoTypeSession(IClipboard clipboard)
+    {
+        var backend = TryCreate(clipboard);
+        if (backend == null) return null;
+        try
+        {
+            // X11 cannot snapshot arbitrary clipboard targets or atomically compare-and-set a selection.
+            // TCATO therefore only starts when the selection is empty and no manager can retain it.
+            if (backend.CurrentClipboardOwner != 0 || backend.IsClipboardManagerActiveAsync().GetAwaiter().GetResult())
+            {
+                backend.Dispose();
+                return null;
+            }
+            return new X11AutoTypeClipboardSession(backend);
+        }
+        catch
+        {
+            backend.Dispose();
+            return null;
+        }
+    }
+
+    internal async ValueTask<bool> IsCurrentTransferAsync(IClipboardLease lease)
+    {
+        if (_disposed || lease is not X11Lease x11Lease || !ReferenceEquals(x11Lease.Clipboard, this)) return false;
+        return XGetSelectionOwner(_display, _selection) == x11Lease.Owner &&
+            ReferenceEquals(await _clipboard.TryGetInProcessDataAsync(), x11Lease.Transfer);
+    }
 
     internal static X11SensitiveClipboard? TryCreate(IClipboard clipboard)
     {
@@ -99,6 +130,9 @@ internal sealed class X11SensitiveClipboard : ISensitiveClipboard
 
     private sealed class X11Lease(X11SensitiveClipboard clipboard, nuint owner, IAsyncDataTransfer transfer) : IClipboardLease
     {
+        internal X11SensitiveClipboard Clipboard => clipboard;
+        internal nuint Owner => owner;
+        internal IAsyncDataTransfer Transfer => transfer;
         public ValueTask<ClipboardClearResult> TryClearAsync() => clipboard.ClearAsync(owner, transfer);
     }
 
@@ -110,4 +144,84 @@ internal sealed class X11SensitiveClipboard : ISensitiveClipboard
     [DllImport("libX11.so.6")] private static extern int XGrabServer(IntPtr display);
     [DllImport("libX11.so.6")] private static extern int XUngrabServer(IntPtr display);
     [DllImport("libX11.so.6")] private static extern int XFlush(IntPtr display);
+}
+
+internal sealed class X11AutoTypeClipboardSession(X11SensitiveClipboard clipboard) : IAutoTypeClipboardSession
+{
+    private IClipboardLease? _lease;
+    private bool _invalid;
+    private bool _disposed;
+
+    public bool TrySetText(ReadOnlySpan<char> text)
+    {
+        if (_disposed || _invalid || _lease != null || text.Length < 2 || text.Contains('\0')) return false;
+        if (clipboard.CurrentClipboardOwner != 0)
+        {
+            _invalid = true;
+            return false;
+        }
+
+        try
+        {
+            string value = text.ToString();
+            _lease = RunOnClipboardThread(() => clipboard.TryCopyAsync(value).AsTask());
+            if (_lease != null) return true;
+        }
+        catch (Exception error) when (error is DBusExceptionBase or TimeoutException or IOException or SocketException or
+            ObjectDisposedException or ArgumentException or InvalidOperationException)
+        {
+        }
+
+        _invalid = true;
+        return false;
+    }
+
+    public bool IsCurrentTransfer()
+    {
+        if (_disposed || _invalid || _lease is not { } lease) return false;
+        try { return RunOnClipboardThread(() => clipboard.IsCurrentTransferAsync(lease).AsTask()); }
+        catch (Exception error) when (error is DBusExceptionBase or TimeoutException or IOException or SocketException or
+            ObjectDisposedException or ArgumentException or InvalidOperationException)
+        {
+            _invalid = true;
+            return false;
+        }
+    }
+
+    public void ClearTransient()
+    {
+        if (_disposed || _lease is not { } lease) return;
+        try
+        {
+            ClipboardClearResult result = RunOnClipboardThread(() => lease.TryClearAsync().AsTask());
+            _lease = null;
+            if (result != ClipboardClearResult.Cleared) _invalid = true;
+        }
+        catch (Exception error) when (error is DBusExceptionBase or TimeoutException or IOException or SocketException or
+            ObjectDisposedException or ArgumentException or InvalidOperationException)
+        {
+            _invalid = true;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        ClearTransient();
+        _disposed = true;
+        clipboard.Dispose();
+    }
+
+    private static T RunOnClipboardThread<T>(Func<Task<T>> operation)
+    {
+        if (Dispatcher.UIThread.CheckAccess())
+            throw new InvalidOperationException("Synchronous Auto-Type clipboard work cannot run on the UI thread.");
+        var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Dispatcher.UIThread.Post(async () =>
+        {
+            try { completion.TrySetResult(await operation()); }
+            catch (Exception error) { completion.TrySetException(error); }
+        });
+        return completion.Task.GetAwaiter().GetResult();
+    }
 }
