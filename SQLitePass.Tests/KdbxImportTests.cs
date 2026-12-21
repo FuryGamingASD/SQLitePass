@@ -98,6 +98,7 @@ public sealed class KdbxImportTests
         Assert.Contains("KdbxPreservedAttachments", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedDefaultUserName", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedDatabaseDescription", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedDatabaseName", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedGroupAutoTypeDefaults", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedGroupBehaviorRules", plan.Report.PreservedData);
         Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedGroupNotes" && item.Count == 1);
@@ -110,6 +111,7 @@ public sealed class KdbxImportTests
             destinationMaster, new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
         await using var session = created.Session;
         Assert.Equal("synthetic-default-user", session.Metadata.DefaultUserName);
+        Assert.Equal("Synthetic encrypted import fixture", session.Metadata.VaultName);
         Assert.Equal("Synthetic encrypted KeePass database description Ω", session.Metadata.Description);
         Assert.Equal("Synthetic encrypted KeePass database description Ω", await session.Storage.LoadDescriptionAsync());
         Assert.Equal("4.1", created.Report.FormatVersion);

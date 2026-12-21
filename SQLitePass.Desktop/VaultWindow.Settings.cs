@@ -19,16 +19,20 @@ public sealed partial class VaultWindow
         var root = groups.SingleOrDefault(group => group.IsRoot)
             ?? throw new InvalidDataException("Gruppo radice mancante.");
         var dialog = new VaultDefaultsWindow(session.Metadata.DefaultUserName, root, Text,
-            session.Metadata.EffectiveHistoryMaxItems, session.Metadata.EffectiveHistoryMaxSize, session.Metadata.Description);
+            session.Metadata.EffectiveHistoryMaxItems, session.Metadata.EffectiveHistoryMaxSize,
+            session.Metadata.Description, session.Metadata.VaultName);
         if (!await ShowOwnedAsync(dialog)) return;
         token.ThrowIfCancellationRequested();
         await session.Storage.SaveVaultDefaultsAsync(dialog.Value,
             dialog.RootDraft ?? throw new InvalidOperationException("Impostazioni predefinite mancanti."), session.Crypto, token,
-            dialog.HistoryMaxItemsValue, dialog.HistoryMaxSizeValue, dialog.DatabaseDescriptionValue);
+            dialog.HistoryMaxItemsValue, dialog.HistoryMaxSizeValue, dialog.DatabaseDescriptionValue,
+            dialog.DatabaseNameValue);
         token.ThrowIfCancellationRequested();
         if (_session != session) return;
         session.Metadata.DefaultUserName = dialog.Value;
         session.Metadata.Description = dialog.DatabaseDescriptionValue;
+        session.Metadata.VaultName = dialog.DatabaseNameValue;
+        UpdateVaultPresentation(session.Metadata.VaultName);
         session.Metadata.HistoryMaxItems = VaultMetadata.NormalizeHistoryMaxItems(dialog.HistoryMaxItemsValue);
         session.Metadata.HistoryMaxSize = VaultMetadata.NormalizeHistoryMaxSize(dialog.HistoryMaxSizeValue);
         await RefreshEntryQueryAsync(session, _query, token);

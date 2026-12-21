@@ -23,12 +23,14 @@ internal static class NativeWorkspaceVerification
         string directory = (string)AppContext.GetData("SQLitePass.SettingsDirectory")!;
         string path = Path.Combine(directory, "workspace-fixture.kpd");
         const string credential = "Synthetic-Windows-workspace-fixture!";
+        const string databaseName = "Synthetic Windows workspace";
         using var master = new MasterKey(credential);
         var settings = new AppSettings { EnableDualFileBackup = false };
         var source = new PwGroup { Name = "Synthetic source folder" };
         var destination = new PwGroup { Name = "Synthetic destination folder" };
         await using (var seed = await VaultSession.CreateAsync(path, master, settings, "General", "Recycle bin", token))
         {
+            await seed.Storage.SaveVaultNameAsync(databaseName, token);
             source.ParentId = destination.ParentId = seed.Metadata.RootGroupId;
             await seed.Storage.SaveGroupsBatchAsync([source, destination], seed.Crypto);
             await NativeAutoTypeVerification.SeedShortcutEntryAsync(seed, destination.Id);
@@ -40,8 +42,9 @@ internal static class NativeWorkspaceVerification
         try
         {
             VerifyNoSystemCaption(window);
-            if (window.FindControl<TextBlock>("WorkspaceTitle")!.Text != "SQLitePass")
-                throw new InvalidOperationException("The workspace header must identify SQLitePass.");
+            if (window.FindControl<TextBlock>("WorkspaceTitle")!.Text != databaseName ||
+                window.Title?.StartsWith(databaseName, StringComparison.Ordinal) != true)
+                throw new InvalidOperationException("The workspace header and window title must identify the unlocked database.");
             var groups = window.FindControl<TreeView>("Groups")!;
             var toolbar = window.FindControl<StackPanel>("VaultToolbar")!;
             if (!groups.IsEffectivelyVisible || string.IsNullOrWhiteSpace(AutomationProperties.GetName(groups)) ||

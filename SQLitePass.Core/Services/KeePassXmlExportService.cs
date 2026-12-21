@@ -27,6 +27,8 @@ public static class KeePassXmlExportService
         token.ThrowIfCancellationRequested();
         if ((snapshot.Metadata.Description ?? string.Empty).Length > VaultMetadata.MaximumDescriptionLength)
             throw new InvalidDataException($"La descrizione del database supera {VaultMetadata.MaximumDescriptionLength} unità UTF-16.");
+        if ((snapshot.Metadata.VaultName ?? string.Empty).Length > VaultMetadata.MaximumVaultNameLength)
+            throw new InvalidDataException($"Il nome del database supera {VaultMetadata.MaximumVaultNameLength} unità UTF-16.");
         try { VaultMetadata.ValidateHistoryRetention(snapshot.Metadata.EffectiveHistoryMaxItems, snapshot.Metadata.EffectiveHistoryMaxSize); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I limiti della cronologia del vault non sono validi.", error); }
         string destination = Path.GetFullPath(destinationPath);

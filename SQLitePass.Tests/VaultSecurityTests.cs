@@ -364,7 +364,7 @@ public partial class VaultSecurityTests
     }
 
     [Fact]
-    public async Task VaultDefaultsAtomicallySaveDescriptionUsernameAndRootGroupBehavior()
+    public async Task VaultDefaultsAtomicallySaveDatabaseNameDescriptionUsernameAndRootGroupBehavior()
     {
         using var v = await TestVault.Create();
         var root = Assert.Single(await v.Storage.LoadAllGroupsAsync(v.Crypto), group => group.IsRoot);
@@ -372,10 +372,12 @@ public partial class VaultSecurityTests
         root.EnableAutoType = false;
         root.EnableSearching = true;
 
-        await v.Storage.SaveVaultDefaultsAsync("vault-user", root, v.Crypto, description: "Synthetic settings description");
+        await v.Storage.SaveVaultDefaultsAsync("vault-user", root, v.Crypto,
+            description: "Synthetic settings description", vaultName: "Synthetic settings database");
 
         Assert.Equal("vault-user", await v.Storage.LoadDefaultUserNameAsync());
         Assert.Equal("Synthetic settings description", await v.Storage.LoadDescriptionAsync());
+        Assert.Equal("Synthetic settings database", (await v.Storage.LoadVaultMetadataAsync())!.VaultName);
         var savedRoot = Assert.Single(await v.Storage.LoadAllGroupsAsync(v.Crypto), group => group.IsRoot);
         Assert.Equal(root.DefaultAutoTypeSequence, savedRoot.DefaultAutoTypeSequence);
         Assert.False(savedRoot.EnableAutoType);
@@ -391,6 +393,7 @@ public partial class VaultSecurityTests
         await reopened.AuthenticateAsync(crypto);
         Assert.Equal("vault-user", await reopened.LoadDefaultUserNameAsync());
         Assert.Equal("Synthetic settings description", await reopened.LoadDescriptionAsync());
+        Assert.Equal("Synthetic settings database", (await reopened.LoadVaultMetadataAsync())!.VaultName);
         var reopenedRoot = Assert.Single(await reopened.LoadAllGroupsAsync(crypto), group => group.IsRoot);
         Assert.False(reopenedRoot.EnableAutoType);
         Assert.True(reopenedRoot.EnableSearching);
@@ -398,7 +401,7 @@ public partial class VaultSecurityTests
     }
 
     [Fact]
-    public async Task StaleVaultDefaultsCannotPartiallyReplaceTheUsername()
+    public async Task StaleVaultDefaultsCannotPartiallyReplaceDatabaseMetadataOrUsername()
     {
         using var v = await TestVault.Create();
         var root = Assert.Single(await v.Storage.LoadAllGroupsAsync(v.Crypto), group => group.IsRoot);
@@ -408,10 +411,12 @@ public partial class VaultSecurityTests
 
         staleRoot.EnableSearching = false;
         await Assert.ThrowsAsync<VaultConflictException>(() =>
-            v.Storage.SaveVaultDefaultsAsync("stale-user", staleRoot, v.Crypto, description: "must not save on conflict"));
+            v.Storage.SaveVaultDefaultsAsync("stale-user", staleRoot, v.Crypto, description: "must not save on conflict",
+                vaultName: "must not save on conflict"));
 
         Assert.Equal("current-user", await v.Storage.LoadDefaultUserNameAsync());
         Assert.Equal(string.Empty, await v.Storage.LoadDescriptionAsync());
+        Assert.Equal("SQLitePass Vault", (await v.Storage.LoadVaultMetadataAsync())!.VaultName);
         var savedRoot = Assert.Single(await v.Storage.LoadAllGroupsAsync(v.Crypto), group => group.IsRoot);
         Assert.False(savedRoot.EnableAutoType);
         Assert.Null(savedRoot.EnableSearching);

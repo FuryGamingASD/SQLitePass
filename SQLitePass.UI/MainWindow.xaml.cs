@@ -72,6 +72,7 @@ namespace SQLitePass.UI
             _storage = storage ?? throw new ArgumentNullException(nameof(storage));
             _crypto = crypto ?? throw new ArgumentNullException(nameof(crypto));
             _metadata = metadata ?? throw new ArgumentNullException(nameof(metadata));
+            UpdateVaultTitle();
             InitializeViewPreferences();
 
             _clipboardCoordinator = ClipboardCoordinator.Shared;
@@ -160,6 +161,14 @@ namespace SQLitePass.UI
             _clipboardCoordinator.Dispose();
             _trayCoordinator?.Dispose();
             _trayCoordinator = null;
+        }
+
+        private void UpdateVaultTitle()
+        {
+            string applicationTitle = LocalizationManager.GetString("AppTitle");
+            Title = string.IsNullOrWhiteSpace(_metadata.VaultName)
+                ? applicationTitle
+                : $"{_metadata.VaultName} - {applicationTitle}";
         }
 
         protected override void OnClosed(EventArgs e)
@@ -1204,15 +1213,18 @@ namespace SQLitePass.UI
                 var root = groups.SingleOrDefault(group => group.IsRoot)
                     ?? throw new InvalidDataException("Gruppo radice mancante.");
                 var dialog = new VaultDefaultsDialog(_metadata.DefaultUserName, root,
-                    _metadata.EffectiveHistoryMaxItems, _metadata.EffectiveHistoryMaxSize, _metadata.Description) { Owner = this };
+                    _metadata.EffectiveHistoryMaxItems, _metadata.EffectiveHistoryMaxSize,
+                    _metadata.Description, _metadata.VaultName) { Owner = this };
                 if (dialog.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
                 await _storage.SaveVaultDefaultsAsync(dialog.DefaultUserName,
                     dialog.RootDraft ?? throw new InvalidOperationException("Impostazioni predefinite mancanti."), _crypto,
                     historyMaxItems: dialog.HistoryMaxItems, historyMaxSize: dialog.HistoryMaxSize,
-                    description: dialog.DatabaseDescription);
+                    description: dialog.DatabaseDescription, vaultName: dialog.DatabaseName);
                 if (_isLocked || generation != _sessionGeneration) return;
                 _metadata.DefaultUserName = dialog.DefaultUserName;
                 _metadata.Description = dialog.DatabaseDescription;
+                _metadata.VaultName = dialog.DatabaseName;
+                UpdateVaultTitle();
                 _metadata.HistoryMaxItems = VaultMetadata.NormalizeHistoryMaxItems(dialog.HistoryMaxItems);
                 _metadata.HistoryMaxSize = VaultMetadata.NormalizeHistoryMaxSize(dialog.HistoryMaxSize);
                 await RefreshDataAsync();
@@ -1242,6 +1254,7 @@ namespace SQLitePass.UI
         {
             if (_isLocked || _isLocking) return;
             _isLocking = true; _isLocked = true; _sessionGeneration++; ResetEntryBrowsing();
+            Title = LocalizationManager.GetString("AppTitle");
             HideRevealedSecrets();
             _autoTypeCancellation.Cancel(); _importCancellation?.Cancel(); _historyMaintenanceCancellation?.Cancel(); _refreshCancellation?.Cancel(); _entryDetailsCancellation?.Cancel(); _exportCancellation?.Cancel();
             _pendingAutoTypeEntry = null; _entryToSelectAfterRefresh = null; _refreshAgain = false;
@@ -1283,6 +1296,7 @@ namespace SQLitePass.UI
                 _crypto = login.AuthenticatedCrypto;
                 _metadata = login.Metadata;
                 _isLocked = false;
+                UpdateVaultTitle();
                 SetVaultSurfaceEnabled(true);
                 UpdateBackupStatus();
             _storage.BackupStatusChanged += StorageBackupStatusChanged;

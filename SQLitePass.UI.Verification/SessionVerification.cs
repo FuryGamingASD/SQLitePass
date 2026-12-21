@@ -11,6 +11,7 @@ using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
 using SQLitePass.UI;
 using SQLitePass.UI.Dialogs;
+using SQLitePass.UI.Services;
 
 namespace SQLitePass.UI.Verification;
 
@@ -33,6 +34,12 @@ internal static class SessionVerification
         var child = new PwGroup { Name = "Synthetic child", ParentId = root.Id };
         var source = new PwEntry { GroupId = child.Id, Title = "Synthetic entry", UserName = "synthetic user", Password = "synthetic password", Tags = "work", ExpiryDate = DateTime.Today.AddDays(-1) };
         using var storage = await SqliteStorageProvider.CreateVaultAsync(Path.Combine(temporary, "session.kpd"), metadata, crypto, [root, child], [source], false);
+        await storage.SaveVaultNameAsync("Synthetic WPF database");
+        await storage.SaveDescriptionAsync("Synthetic WPF database description");
+        await storage.SaveDefaultUserNameAsync("synthetic-default-user");
+        metadata = await LoginWindow.LoadAuthenticatedMetadataAsync(storage);
+        Require(metadata.VaultName == "Synthetic WPF database" && metadata.Description == "Synthetic WPF database description" &&
+            metadata.DefaultUserName == "synthetic-default-user", "The WPF unlock path did not load the complete database metadata.");
         AppSettingsManager.Update(settings =>
         {
             settings.AutoLockOnMinimize = false;
@@ -42,6 +49,7 @@ internal static class SessionVerification
         var main = new MainWindow(storage, crypto, metadata, enableDesktopIntegration: false);
         try
         {
+            Require(main.Title == "Synthetic WPF database - SQLitePass", "The WPF title did not use the authenticated database name.");
             var autoTypeCancellation = Field<CancellationTokenSource>(main, "_autoTypeCancellation");
             main.GetType().GetField("_isPerformingAutoType", Private)!.SetValue(main, true);
             main.WindowState = WindowState.Minimized;
@@ -93,7 +101,8 @@ internal static class SessionVerification
             source.ClearSecrets();
             Require(!Field<SQLitePass.UI.Services.TimedSecretReveal>(main, "_columnReveal").IsRevealed &&
                 Field<TextBox>(main, "TxtTagFilter").Text.Length == 0 && Field<TextBlock>(main, "TxtEntryScope").Text.Length == 0, "Lock retained reveal/filter/breadcrumb state.");
-            return new { SyntheticOnly = true, WindowsShown = false, DesktopInputUsed = false, MinimizeCancelsAutoType = true, MinimizeDoesNotLockVault = true, UnexpectedUiErrorLocksSession = true, RowsCleared = true, PagingCursorsCleared = true, ProviderLoadingTested = true, UiFiltersTested = true, RevealsAndFiltersCleared = true, EditorCleared = true, KeyDisposed = true, OwnedDialogsClosed = true };
+            Require(main.Title == LocalizationManager.GetString("AppTitle"), "Locking retained the database name in the WPF window title.");
+            return new { SyntheticOnly = true, WindowsShown = false, DesktopInputUsed = false, DatabaseNameAndDescriptionLoaded = true, DatabaseNameShownOnlyWhileUnlocked = true, MinimizeCancelsAutoType = true, MinimizeDoesNotLockVault = true, UnexpectedUiErrorLocksSession = true, RowsCleared = true, PagingCursorsCleared = true, ProviderLoadingTested = true, UiFiltersTested = true, RevealsAndFiltersCleared = true, EditorCleared = true, KeyDisposed = true, OwnedDialogsClosed = true };
         }
         finally { main.Close(); source.ClearSecrets(); }
     }

@@ -150,9 +150,18 @@ public sealed partial class SqliteStorageProvider : IDisposable
             metadata.DescriptionProtected = value.Length == 0 ? null : crypto.EncryptString(value, DescriptionContext(metadata)), cancellationToken);
     }
 
+    public Task SaveVaultNameAsync(string vaultName, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(vaultName);
+        if (vaultName.Length > VaultMetadata.MaximumVaultNameLength)
+            throw new ArgumentOutOfRangeException(nameof(vaultName), $"Il nome del database supera {VaultMetadata.MaximumVaultNameLength} unità UTF-16.");
+        string value = vaultName;
+        return WriteAsync((_, _, _, metadata) => metadata.VaultName = value, cancellationToken);
+    }
+
     public Task SaveVaultDefaultsAsync(string? defaultUserName, PwGroup rootGroup, CryptoEngine crypto,
         CancellationToken cancellationToken = default, int? historyMaxItems = null, long? historyMaxSize = null,
-        string? description = null)
+        string? description = null, string? vaultName = null)
     {
         ArgumentNullException.ThrowIfNull(rootGroup);
         CheckCrypto(crypto);
@@ -165,10 +174,13 @@ public sealed partial class SqliteStorageProvider : IDisposable
             throw new ArgumentOutOfRangeException(nameof(defaultUserName), "Il nome utente predefinito supera 1024 unità UTF-16.");
         if (description?.Length > VaultMetadata.MaximumDescriptionLength)
             throw new ArgumentOutOfRangeException(nameof(description), $"La descrizione del database supera {VaultMetadata.MaximumDescriptionLength} unità UTF-16.");
+        if (vaultName?.Length > VaultMetadata.MaximumVaultNameLength)
+            throw new ArgumentOutOfRangeException(nameof(vaultName), $"Il nome del database supera {VaultMetadata.MaximumVaultNameLength} unità UTF-16.");
         if (!rootGroup.IsRoot)
             throw new ArgumentException("Le impostazioni predefinite del vault richiedono il gruppo radice.", nameof(rootGroup));
         string value = defaultUserName;
         string? descriptionValue = description;
+        string? vaultNameValue = vaultName;
         return WriteAsync((connection, transaction, key, metadata) =>
         {
             if (metadata.RootGroupId != rootGroup.Id)
@@ -188,6 +200,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
             if (descriptionValue is not null)
                 metadata.DescriptionProtected = descriptionValue.Length == 0
                     ? null : key.EncryptString(descriptionValue, DescriptionContext(metadata));
+            if (vaultNameValue is not null)
+                metadata.VaultName = vaultNameValue;
             if (historyMaxItems.HasValue)
                 metadata.HistoryMaxItems = VaultMetadata.NormalizeHistoryMaxItems(historyMaxItems.Value);
             if (historyMaxSize.HasValue)

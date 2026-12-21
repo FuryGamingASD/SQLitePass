@@ -78,7 +78,7 @@ public sealed partial class AvaloniaVaultTests
                     Assert.False(passwordBox.RevealPassword);
                     Assert.Equal(OperatingSystem.IsLinux() ? WindowDecorations.None : WindowDecorations.BorderOnly, window.WindowDecorations);
                     Assert.True(window.CanResize);
-                    Assert.Equal("SQLitePass", window.FindControl<TextBlock>("WorkspaceTitle")!.Text);
+                    Assert.Equal("fixture", window.FindControl<TextBlock>("WorkspaceTitle")!.Text);
                     Assert.True(window.FindControl<Button>("VaultSettings")!.IsVisible);
                     Assert.True(window.FindControl<Button>("VaultDefaultUserName")!.IsVisible);
                     Assert.True(window.FindControl<Button>("VaultTheme")!.IsVisible);
@@ -224,6 +224,7 @@ public sealed partial class AvaloniaVaultTests
                     editor.Close();
                     await WaitAsync(() => editor.OwnedWindows.Any(), timeout.Token);
                     await window.LockVaultAsync();
+                    Assert.Equal("SQLitePass", window.FindControl<TextBlock>("WorkspaceTitle")!.Text);
                     Assert.False(editor.IsVisible);
                     Assert.Null(backend.Text);
                     Assert.Empty(entries.Items);

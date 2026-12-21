@@ -11,6 +11,7 @@ public partial class VaultDefaultsDialog : Window
     private readonly PwGroup _rootGroup;
     private readonly long _initialHistoryMaxSize;
     private readonly string _initialHistoryMaxSizeMiBText;
+    public string DatabaseName { get; private set; } = string.Empty;
     public string DefaultUserName { get; private set; } = string.Empty;
     public string DatabaseDescription { get; private set; } = string.Empty;
     public PwGroup? RootDraft { get; private set; }
@@ -20,13 +21,15 @@ public partial class VaultDefaultsDialog : Window
     public VaultDefaultsDialog(string defaultUserName, PwGroup rootGroup,
         int historyMaxItems = VaultMetadata.DefaultHistoryMaxItems,
         long historyMaxSize = VaultMetadata.DefaultHistoryMaxSize,
-        string description = "")
+        string description = "",
+        string databaseName = "")
     {
         InitializeComponent();
         _rootGroup = rootGroup.DeepClone();
         _initialHistoryMaxSize = historyMaxSize;
         _initialHistoryMaxSizeMiBText = FormatMiB(historyMaxSize >= 0 ? historyMaxSize : VaultMetadata.DefaultHistoryMaxSize);
         WindowSecurityService.ApplyProtection(this, AppSettingsManager.Load().ProtectScreenCapture);
+        TxtDatabaseName.Text = databaseName;
         TxtDefaultUserName.Text = defaultUserName;
         TxtDefaultUserName.SelectAll();
         TxtDatabaseDescription.Text = description;
@@ -45,6 +48,7 @@ public partial class VaultDefaultsDialog : Window
         Closed += (_, _) =>
         {
             TxtDefaultUserName.Clear();
+            TxtDatabaseName.Clear();
             TxtDatabaseDescription.Clear();
             TxtDefaultAutoTypeSequence.Clear();
             TxtHistoryMaxItems.Clear();
@@ -84,6 +88,13 @@ public partial class VaultDefaultsDialog : Window
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
+        if (TxtDatabaseName.Text.Length > VaultMetadata.MaximumVaultNameLength)
+        {
+            TxtValidation.Text = LocalizationManager.GetString("VaultDatabaseNameInvalid");
+            TxtValidation.Visibility = Visibility.Visible;
+            TxtDatabaseName.Focus();
+            return;
+        }
         if (TxtDefaultUserName.Text.Length > 1024)
         {
             TxtValidation.Text = LocalizationManager.GetString("VaultDefaultUserNameInvalid");
@@ -123,6 +134,7 @@ public partial class VaultDefaultsDialog : Window
         else historyMaxSize = decimal.ToInt64(decimal.Round(sizeMiB * (1024m * 1024m), 0, MidpointRounding.AwayFromZero));
 
         DefaultUserName = TxtDefaultUserName.Text;
+        DatabaseName = TxtDatabaseName.Text;
         DatabaseDescription = TxtDatabaseDescription.Text;
         HistoryMaxItems = historyMaxItems;
         HistoryMaxSize = historyMaxSize;
