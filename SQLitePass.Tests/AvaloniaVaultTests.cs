@@ -250,29 +250,92 @@ public sealed partial class AvaloniaVaultTests
         }
         finally
         {
-            string resolved = Path.GetFullPath(directory.FullName);
-            if (!resolved.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) ||
-                !Path.GetFileName(resolved).StartsWith("SQLitePass-batch-edit-", StringComparison.Ordinal))
-                throw new InvalidOperationException("Invalid batch edit test cleanup path.");
-            if (Directory.Exists(resolved))
+            await DeleteTemporaryVaultDirectoryAsync(directory.FullName, "SQLitePass-batch-edit-");
+        }
+    }
+
+
+    [Fact]
+    public async Task SharedDesktopBatchEditorKeepsSelectionAcrossPages()
+    {
+        const string password = "Synthetic-cross-page-selection";
+        var directory = Directory.CreateTempSubdirectory("SQLitePass-cross-page-");
+        string path = Path.Combine(directory.FullName, "cross-page.kpd");
+        var settings = new AppSettings { Language = "en", LastOpenedVaultPath = path, EnableDualFileBackup = false };
+        try
+        {
+            using var master = new MasterKey(password);
+            await using (var seed = await VaultSession.CreateAsync(path, master, settings, "General", "Recycle bin"))
             {
-                IOException? cleanupError = null;
-                for (int attempt = 0; attempt < 60 && Directory.Exists(resolved); attempt++)
-                {
-                    try
-                    {
-                        Directory.Delete(resolved, recursive: true);
-                        cleanupError = null;
-                        break;
-                    }
-                    catch (IOException ex) when (attempt < 59)
-                    {
-                        cleanupError = ex;
-                        await Task.Delay(TimeSpan.FromMilliseconds(50));
-                    }
-                }
-                if (Directory.Exists(resolved) && cleanupError != null) throw cleanupError;
+                var general = (await seed.Storage.LoadAllGroupsAsync(seed.Crypto)).Single(group => group.Name == "General");
+                var entries = Enumerable.Range(0, 201)
+                    .Select(index => new PwEntry { GroupId = general.Id, Title = $"Entry {index:D3}" })
+                    .ToArray();
+                await seed.Storage.SaveEntriesBatchAsync(entries, seed.Crypto);
+                foreach (var entry in entries) entry.ClearSecrets();
             }
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+            await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+            await desktop.Dispatch(async () =>
+            {
+                var window = new VaultWindow(settings, useNativeSession: false);
+                window.Show();
+                try
+                {
+                    window.FindControl<TextBox>("MasterPassword")!.Text = password;
+                    await window.OpenVaultAsync();
+                    var entries = window.FindControl<ListBox>("Entries")!;
+                    Assert.Equal(200, entries.Items.Count);
+                    var firstPageEntry = Assert.IsType<EntryRow>(entries.Items[0]);
+                    entries.SelectedItems!.Add(firstPageEntry);
+                    Assert.Equal("1 selected", window.FindControl<TextBlock>("SelectionCount")!.Text);
+
+                    var nextPage = window.FindControl<Button>("NextPage")!;
+                    Assert.True(nextPage.IsEnabled);
+                    nextPage.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    while (entries.Items.Count != 1) await Task.Delay(10, timeout.Token);
+                    Assert.Equal("1 selected", window.FindControl<TextBlock>("SelectionCount")!.Text);
+                    entries.SelectedItems!.Add(Assert.IsType<EntryRow>(entries.Items[0]));
+                    Assert.Equal("2 selected", window.FindControl<TextBlock>("SelectionCount")!.Text);
+                    Assert.True(window.FindControl<MenuItem>("BatchEditEntriesCommand")!.IsEnabled);
+
+                    Task editing = window.EditSelectedEntriesAsync();
+                    var editor = await FindDialogAsync<BatchEntryEditor>(window, editing, timeout.Token);
+                    Assert.Contains("2", editor.FindControl<TextBlock>("Summary")!.Text);
+                    editor.FindControl<CheckBox>("ApplyTitle")!.IsChecked = true;
+                    editor.FindControl<TextBox>("TitleValue")!.Text = "Shared cross-page title";
+                    editor.FindControl<Button>("Apply")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    await editing;
+                    Assert.Equal("Updated 2 entries.", window.FindControl<TextBlock>("StatusText")!.Text);
+                    Assert.Equal("", window.FindControl<TextBlock>("SelectionCount")!.Text);
+                    Assert.False(window.FindControl<MenuItem>("BatchEditEntriesCommand")!.IsEnabled);
+
+                    entries.SelectedItems!.Add(Assert.IsType<EntryRow>(entries.Items[0]));
+                    window.FindControl<TextBox>("SearchBox")!.Text = "Entry 150";
+                    await window.SearchAsync();
+                    Assert.Single(entries.Items);
+                    Assert.Equal("", window.FindControl<TextBlock>("SelectionCount")!.Text);
+                    entries.SelectedItems!.Add(Assert.IsType<EntryRow>(entries.Items[0]));
+                    var clearSelection = window.FindControl<Button>("ClearEntrySelection")!;
+                    Assert.True(clearSelection.IsVisible);
+                    clearSelection.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert.False(clearSelection.IsVisible);
+                    Assert.Empty(entries.SelectedItems);
+                }
+                finally
+                {
+                    await window.LockVaultAsync();
+                    var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    window.Closed += (_, _) => closed.TrySetResult();
+                    window.Close();
+                    await closed.Task.WaitAsync(timeout.Token);
+                }
+            }, timeout.Token);
+        }
+        finally
+        {
+            await DeleteTemporaryVaultDirectoryAsync(directory.FullName, "SQLitePass-cross-page-");
         }
     }
 
@@ -777,6 +840,32 @@ public sealed partial class AvaloniaVaultTests
         var button = dialog.GetLogicalDescendants().OfType<Button>().Single(button => Equals(button.Content, accept ? "OK" : "Cancel"));
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await operation;
+    }
+
+    private static async Task DeleteTemporaryVaultDirectoryAsync(string directory, string expectedPrefix)
+    {
+        string resolved = Path.GetFullPath(directory);
+        string temporaryRoot = Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        if (!resolved.StartsWith(temporaryRoot, StringComparison.OrdinalIgnoreCase) ||
+            !Path.GetFileName(resolved).StartsWith(expectedPrefix, StringComparison.Ordinal))
+            throw new InvalidOperationException("Invalid temporary vault test cleanup path.");
+
+        IOException? cleanupError = null;
+        for (int attempt = 0; attempt < 60 && Directory.Exists(resolved); attempt++)
+        {
+            try
+            {
+                Directory.Delete(resolved, recursive: true);
+                cleanupError = null;
+                break;
+            }
+            catch (IOException ex) when (attempt < 59)
+            {
+                cleanupError = ex;
+                await Task.Delay(TimeSpan.FromMilliseconds(50));
+            }
+        }
+        if (Directory.Exists(resolved) && cleanupError != null) throw cleanupError;
     }
 
     [Fact]

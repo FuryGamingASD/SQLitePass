@@ -1,5 +1,8 @@
 {
   "MoveSelectedEntries": "Sposta voci selezionate",
+  "SelectedEntriesCount": "{0} selezionate",
+  "SelectedEntriesLimitExceeded": "Il limite di selezione è di {0} voci",
+  "ClearEntrySelection": "Annulla selezione",
   "BatchEditEntries": "Modifica voci selezionate",
   "BatchEntriesSelected": "Applica i valori a {0} voci selezionate",
   "BatchEditHint": "Vengono applicati solo i campi selezionati. Un campo selezionato e vuoto cancella quel valore. I campi non selezionati, inclusi i valori diversi, restano invariati. Campi personalizzati, scadenza, allegati e cronologia non vengono modificati.",

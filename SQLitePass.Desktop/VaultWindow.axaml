@@ -533,6 +533,10 @@
                     <Grid x:Name="PagePanel" Grid.Row="3" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="7">
                         <StackPanel Spacing="2" VerticalAlignment="Center">
                             <TextBlock x:Name="EntryCount" Foreground="{DynamicResource WorkspaceMuted}" FontSize="12" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <TextBlock x:Name="SelectionCount" Foreground="{DynamicResource WorkspaceMuted}" FontSize="12" VerticalAlignment="Center" />
+                                <Button x:Name="ClearEntrySelection" Classes="secondary-action" Click="ClearEntrySelection_Click" />
+                            </StackPanel>
                             <TextBlock x:Name="BackupStatus" Foreground="{DynamicResource WorkspaceMuted}" FontSize="12" TextWrapping="Wrap" />
                         </StackPanel>
                         <Button x:Name="PreviousPage" Classes="secondary-action" Grid.Column="1" Click="PreviousPage_Click" />

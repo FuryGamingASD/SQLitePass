@@ -1,5 +1,8 @@
 {
   "MoveSelectedEntries": "Déplacer les entrées sélectionnées",
+  "SelectedEntriesCount": "{0} sélectionnées",
+  "SelectedEntriesLimitExceeded": "La sélection est limitée à {0} entrées",
+  "ClearEntrySelection": "Effacer la sélection",
   "BatchEditEntries": "Modifier les entrées sélectionnées",
   "BatchEntriesSelected": "Appliquer les valeurs à {0} entrées sélectionnées",
   "BatchEditHint": "Seuls les champs cochés sont appliqués. Un champ coché et vide efface sa valeur. Les champs non cochés, y compris les valeurs différentes, restent inchangés. Les champs personnalisés, l’expiration, les pièces jointes et l’historique ne sont pas modifiés.",

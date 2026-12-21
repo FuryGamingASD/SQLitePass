@@ -1,5 +1,8 @@
 {
   "MoveSelectedEntries": "Ausgewählte Einträge verschieben",
+  "SelectedEntriesCount": "{0} ausgewählt",
+  "SelectedEntriesLimitExceeded": "Die Auswahl ist auf {0} Einträge begrenzt",
+  "ClearEntrySelection": "Auswahl aufheben",
   "BatchEditEntries": "Ausgewählte Einträge bearbeiten",
   "BatchEntriesSelected": "Werte auf {0} ausgewählte Einträge anwenden",
   "BatchEditHint": "Nur markierte Felder werden übernommen. Ein markiertes leeres Feld löscht den Wert. Nicht markierte Felder und unterschiedliche Werte bleiben unverändert. Benutzerdefinierte Felder, Ablaufdatum, Anhänge und Verlauf bleiben unberührt.",
