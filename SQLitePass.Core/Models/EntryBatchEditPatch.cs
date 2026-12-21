@@ -1,5 +1,20 @@
 namespace SQLitePass.Core.Models;
 
+public enum EntryBatchCustomFieldAction
+{
+    SetOrAdd,
+    Remove
+}
+
+/// <summary>Changes one custom field by exact key. Existing protection flags are preserved when values are replaced.</summary>
+public sealed record EntryBatchCustomFieldChange
+{
+    public string Key { get; init; } = string.Empty;
+    public EntryBatchCustomFieldAction Action { get; init; }
+    public string Value { get; init; } = string.Empty;
+    public bool ProtectNewField { get; init; } = true;
+}
+
 /// <summary>
 /// Explicit edits for a set of entries. A null value means keep each entry's current value.
 /// Empty strings and false are valid, explicit values.
@@ -14,9 +29,10 @@ public sealed record EntryBatchEditPatch
     public string? Tags { get; init; }
     public bool? AutoTypeEnabled { get; init; }
     public string? AutoTypeSequence { get; init; }
+    public EntryBatchCustomFieldChange? CustomFieldChange { get; init; }
 
     public bool HasChanges => Title != null || UserName != null || Password != null || Url != null ||
-        Notes != null || Tags != null || AutoTypeEnabled.HasValue || AutoTypeSequence != null;
+        Notes != null || Tags != null || AutoTypeEnabled.HasValue || AutoTypeSequence != null || CustomFieldChange != null;
 }
 
 /// <summary>Applies an explicit patch to complete, persisted entries while preserving per-entry history.</summary>
@@ -35,11 +51,35 @@ public static class EntryBatchEdit
             throw new InvalidDataException("A batch edit cannot include the same entry more than once.");
         if (!patch.HasChanges) return [];
 
-        var updates = new List<(PwEntry Entry, PwEntryHistory Snapshot)>(selected.Length);
+        var customFieldChange = patch.CustomFieldChange;
+        if (customFieldChange != null &&
+            (string.IsNullOrWhiteSpace(customFieldChange.Key) ||
+             !string.Equals(customFieldChange.Key, customFieldChange.Key.Trim(), StringComparison.Ordinal) ||
+             !Enum.IsDefined(customFieldChange.Action) || customFieldChange.Value is null))
+            throw new InvalidDataException("The custom field batch operation is invalid.");
+
+        var updates = new List<(PwEntry Entry, PwEntryHistory Snapshot, PwCustomField? MatchingField)>(selected.Length);
         try
         {
             foreach (var entry in selected)
             {
+                PwCustomField? matchingField = null;
+                if (customFieldChange != null)
+                {
+                    var matchingFields = entry.CustomFields.Where(field =>
+                        string.Equals(field.Key, customFieldChange.Key, StringComparison.Ordinal)).Take(2).ToArray();
+                    if (matchingFields.Length > 1)
+                        throw new InvalidDataException("A selected entry contains duplicate custom field keys.");
+                    matchingField = matchingFields.SingleOrDefault();
+                }
+
+                bool customFieldDiffers = customFieldChange != null && customFieldChange.Action switch
+                {
+                    EntryBatchCustomFieldAction.SetOrAdd => matchingField == null ||
+                        !string.Equals(matchingField.Value, customFieldChange.Value, StringComparison.Ordinal),
+                    EntryBatchCustomFieldAction.Remove => matchingField != null,
+                    _ => false
+                };
                 bool differs =
                     patch.Title != null && !string.Equals(entry.Title, patch.Title, StringComparison.Ordinal) ||
                     patch.UserName != null && !string.Equals(entry.UserName, patch.UserName, StringComparison.Ordinal) ||
@@ -48,18 +88,19 @@ public static class EntryBatchEdit
                     patch.Notes != null && !string.Equals(entry.Notes, patch.Notes, StringComparison.Ordinal) ||
                     patch.Tags != null && !string.Equals(entry.Tags, patch.Tags, StringComparison.Ordinal) ||
                     patch.AutoTypeEnabled.HasValue && entry.AutoTypeEnabled != patch.AutoTypeEnabled.Value ||
-                    patch.AutoTypeSequence != null && !string.Equals(entry.AutoTypeSequence, patch.AutoTypeSequence, StringComparison.Ordinal);
+                    patch.AutoTypeSequence != null && !string.Equals(entry.AutoTypeSequence, patch.AutoTypeSequence, StringComparison.Ordinal) ||
+                    customFieldDiffers;
                 if (!differs) continue;
-                updates.Add((entry, entry.CreateHistorySnapshot()));
+                updates.Add((entry, entry.CreateHistorySnapshot(), matchingField));
             }
         }
         catch
         {
-            foreach (var (_, snapshot) in updates) snapshot.ClearSensitiveValues();
+            foreach (var (_, snapshot, _) in updates) snapshot.ClearSensitiveValues();
             throw;
         }
 
-        foreach (var (entry, snapshot) in updates)
+        foreach (var (entry, snapshot, matchingField) in updates)
         {
             entry.History.Add(snapshot);
             if (patch.Title != null) entry.Title = patch.Title;
@@ -70,6 +111,24 @@ public static class EntryBatchEdit
             if (patch.Tags != null) entry.Tags = patch.Tags;
             if (patch.AutoTypeEnabled.HasValue) entry.AutoTypeEnabled = patch.AutoTypeEnabled.Value;
             if (patch.AutoTypeSequence != null) entry.AutoTypeSequence = patch.AutoTypeSequence;
+            if (customFieldChange?.Action == EntryBatchCustomFieldAction.Remove)
+            {
+                matchingField!.Value = string.Empty;
+                entry.CustomFields.Remove(matchingField);
+            }
+            else if (customFieldChange?.Action == EntryBatchCustomFieldAction.SetOrAdd)
+            {
+                if (matchingField == null)
+                    entry.CustomFields.Add(new PwCustomField
+                    {
+                        EntryId = entry.Id,
+                        Key = customFieldChange.Key,
+                        Value = customFieldChange.Value,
+                        IsProtected = customFieldChange.ProtectNewField
+                    });
+                else
+                    matchingField.Value = customFieldChange.Value;
+            }
             entry.UpdatedAt = DateTime.UtcNow;
         }
         return updates.Select(update => update.Entry).ToArray();
