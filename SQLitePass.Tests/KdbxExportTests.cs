@@ -76,6 +76,8 @@ public sealed class KdbxExportTests
             historyMaxSize: 8L * 1024 * 1024 + 123, crypto: session.Crypto);
         await session.Storage.SaveDefaultUserNameAsync("synthetic-default-user");
         session.Metadata.DefaultUserName = "synthetic-default-user";
+        await session.Storage.SaveDescriptionAsync("Synthetic KeePass database description Ω");
+        session.Metadata.Description = "Synthetic KeePass database description Ω";
 
         var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
         var general = groups.Single(group => group.Name == "General");
@@ -125,6 +127,7 @@ public sealed class KdbxExportTests
         Assert.Equal("4.1", exported.Version.ToString());
         Assert.Equal("vault", exported.Metadata.Name);
         Assert.Equal("synthetic-default-user", exported.Metadata.DefaultUserName);
+        Assert.Equal("Synthetic KeePass database description Ω", exported.Metadata.Description);
         Assert.Equal(100, exported.Metadata.HistoryMaxItems);
         Assert.Equal(8L * 1024 * 1024 + 123, exported.Metadata.HistoryMaxSize);
         Assert.Equal(recycleBin.Id, exported.Metadata.RecycleBinUuid);
@@ -142,6 +145,7 @@ public sealed class KdbxExportTests
         using (var imported = await KdbxImportService.ReadAsync(destination, exportPassword))
         {
             Assert.Equal("synthetic-default-user", imported.DefaultUserName);
+            Assert.Equal("Synthetic KeePass database description Ω", imported.Description);
             Assert.Equal(100, imported.HistoryMaxItems);
             Assert.Equal(8L * 1024 * 1024 + 123, imported.HistoryMaxSize);
             var association = Assert.Single(imported.Entries.Single(entry => entry.Title == "KeePass export Ω").AutoTypeAssociations);

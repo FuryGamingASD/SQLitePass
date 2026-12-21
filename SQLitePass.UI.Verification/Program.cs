@@ -104,8 +104,10 @@ internal static class Program
                 defaultsRoot.DefaultAutoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}";
                 defaultsRoot.EnableAutoType = false;
                 defaultsRoot.EnableSearching = true;
-                var vaultDefaults = new VaultDefaultsDialog("synthetic.user@example.invalid", defaultsRoot);
+                var vaultDefaults = new VaultDefaultsDialog("synthetic.user@example.invalid", defaultsRoot,
+                    description: "Synthetic database description for layout verification");
                 if (vaultDefaults.FindName("TxtDefaultUserName") is not TextBox defaultUserName || defaultUserName.Text != "synthetic.user@example.invalid" ||
+                    vaultDefaults.FindName("TxtDatabaseDescription") is not TextBox databaseDescription || databaseDescription.Text != "Synthetic database description for layout verification" ||
                     vaultDefaults.FindName("TxtDefaultAutoTypeSequence") is not TextBox defaultAutoTypeSequence || defaultAutoTypeSequence.Text != defaultsRoot.DefaultAutoTypeSequence ||
                     vaultDefaults.FindName("CmbAutoTypeRule") is not ComboBox autoTypeRule || autoTypeRule.SelectedIndex != 2 ||
                     vaultDefaults.FindName("CmbSearchRule") is not ComboBox searchRule || searchRule.SelectedIndex != 1 ||

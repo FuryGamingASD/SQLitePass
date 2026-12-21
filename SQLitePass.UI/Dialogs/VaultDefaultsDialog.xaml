@@ -1,7 +1,7 @@
 <Window x:Class="SQLitePass.UI.Dialogs.VaultDefaultsDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="{DynamicResource VaultDefaultsTitle}" Height="500" Width="500" MinHeight="420" MinWidth="420"
+        Title="{DynamicResource VaultDefaultsTitle}" Height="580" Width="500" MinHeight="480" MinWidth="420"
         Icon="/SQLitePass;component/Resources/app_icon.png"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
         Background="{DynamicResource AppBg}" FontFamily="Segoe UI" FontSize="13">
@@ -20,6 +20,9 @@
             <TextBlock Text="{DynamicResource VaultDefaultUserNameLabel}" Foreground="{DynamicResource TextPrimary}" />
             <TextBox x:Name="TxtDefaultUserName" MaxLength="1024" Margin="0,4,0,0"
                      AutomationProperties.Name="{DynamicResource VaultDefaultUserNameLabel}" />
+            <TextBlock Text="{DynamicResource VaultDescriptionLabel}" Foreground="{DynamicResource TextPrimary}" Margin="0,12,0,0" />
+            <TextBox x:Name="TxtDatabaseDescription" MaxLength="16384" AcceptsReturn="True" TextWrapping="Wrap"
+                     MinHeight="72" Margin="0,4,0,0" AutomationProperties.Name="{DynamicResource VaultDescriptionLabel}" />
             <TextBlock Text="{DynamicResource LblGroupAutoTypeSequence}" Foreground="{DynamicResource TextPrimary}" Margin="0,12,0,0" />
             <TextBox x:Name="TxtDefaultAutoTypeSequence" MaxLength="4096" AcceptsReturn="True" TextWrapping="Wrap"
                      MinHeight="64" Margin="0,4,0,0" AutomationProperties.Name="{DynamicResource LblGroupAutoTypeSequence}" />

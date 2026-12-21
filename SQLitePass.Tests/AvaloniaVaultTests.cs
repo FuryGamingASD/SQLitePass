@@ -50,6 +50,7 @@ public sealed partial class AvaloniaVaultTests
                     Task savingDefaults = window.OpenVaultDefaultsAsync();
                     var defaults = await FindDialogAsync<VaultDefaultsWindow>(window, savingDefaults, timeout.Token);
                     defaults.FindControl<TextBox>("DefaultUserName")!.Text = "synthetic-default-user";
+                    defaults.FindControl<TextBox>("DatabaseDescription")!.Text = "Synthetic Avalonia database description";
                     defaults.FindControl<TextBox>("AutoTypeSequence")!.Text = "{USERNAME}{TAB}{PASSWORD}{ENTER}";
                     defaults.FindControl<TextBox>("HistoryMaxItems")!.Text = "3";
                     defaults.FindControl<TextBox>("HistoryMaxSizeMiB")!.Text = "1.5";
@@ -69,6 +70,7 @@ public sealed partial class AvaloniaVaultTests
                     {
                         Assert.NotNull(persisted);
                         Assert.Equal("synthetic-default-user", persisted!.Metadata.DefaultUserName);
+                        Assert.Equal("Synthetic Avalonia database description", persisted.Metadata.Description);
                         Assert.Equal(3, persisted.Metadata.EffectiveHistoryMaxItems);
                         Assert.Equal(1_572_864L, persisted.Metadata.EffectiveHistoryMaxSize);
                         var persistedRoot = (await persisted.Storage.LoadAllGroupsAsync(persisted.Crypto)).Single(item => item.IsRoot);

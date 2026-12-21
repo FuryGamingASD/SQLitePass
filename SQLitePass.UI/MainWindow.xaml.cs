@@ -1204,13 +1204,15 @@ namespace SQLitePass.UI
                 var root = groups.SingleOrDefault(group => group.IsRoot)
                     ?? throw new InvalidDataException("Gruppo radice mancante.");
                 var dialog = new VaultDefaultsDialog(_metadata.DefaultUserName, root,
-                    _metadata.EffectiveHistoryMaxItems, _metadata.EffectiveHistoryMaxSize) { Owner = this };
+                    _metadata.EffectiveHistoryMaxItems, _metadata.EffectiveHistoryMaxSize, _metadata.Description) { Owner = this };
                 if (dialog.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
                 await _storage.SaveVaultDefaultsAsync(dialog.DefaultUserName,
                     dialog.RootDraft ?? throw new InvalidOperationException("Impostazioni predefinite mancanti."), _crypto,
-                    historyMaxItems: dialog.HistoryMaxItems, historyMaxSize: dialog.HistoryMaxSize);
+                    historyMaxItems: dialog.HistoryMaxItems, historyMaxSize: dialog.HistoryMaxSize,
+                    description: dialog.DatabaseDescription);
                 if (_isLocked || generation != _sessionGeneration) return;
                 _metadata.DefaultUserName = dialog.DefaultUserName;
+                _metadata.Description = dialog.DatabaseDescription;
                 _metadata.HistoryMaxItems = VaultMetadata.NormalizeHistoryMaxItems(dialog.HistoryMaxItems);
                 _metadata.HistoryMaxSize = VaultMetadata.NormalizeHistoryMaxSize(dialog.HistoryMaxSize);
                 await RefreshDataAsync();

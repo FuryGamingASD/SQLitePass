@@ -12,12 +12,14 @@ public sealed partial class VaultDefaultsWindow : Window
     private readonly PwGroup _rootGroup;
     private readonly long _initialHistoryMaxSize;
     private readonly string _initialHistoryMaxSizeMiBText;
+    internal string DatabaseDescriptionValue { get; private set; } = string.Empty;
 
     public VaultDefaultsWindow() : this(string.Empty, new PwGroup { IsRoot = true }, (key, _) => key) { }
 
     internal VaultDefaultsWindow(string defaultUserName, PwGroup rootGroup, Func<string, object[], string> text,
         int historyMaxItems = VaultMetadata.DefaultHistoryMaxItems,
-        long historyMaxSize = VaultMetadata.DefaultHistoryMaxSize)
+        long historyMaxSize = VaultMetadata.DefaultHistoryMaxSize,
+        string description = "")
     {
         _text = text;
         _rootGroup = rootGroup.DeepClone();
@@ -29,6 +31,9 @@ public sealed partial class VaultDefaultsWindow : Window
         UserNameLabel.Text = text("VaultDefaultUserNameLabel", []);
         AutomationProperties.SetName(DefaultUserName, UserNameLabel.Text);
         DefaultUserName.Text = defaultUserName;
+        DatabaseDescription.Text = description;
+        DescriptionLabel.Text = text("VaultDescriptionLabel", []);
+        AutomationProperties.SetName(DatabaseDescription, DescriptionLabel.Text);
         HistoryMaxItems.Text = Math.Max(0, historyMaxItems).ToString(CultureInfo.InvariantCulture);
         UnlimitedHistoryItems.Content = text("HistoryUnlimited", []);
         UnlimitedHistoryItems.IsChecked = historyMaxItems < 0;
@@ -59,6 +64,7 @@ public sealed partial class VaultDefaultsWindow : Window
         Closed += (_, _) =>
         {
             DefaultUserName.Clear();
+            DatabaseDescription.Clear();
             AutoTypeSequence.Clear();
             HistoryMaxItems.Clear();
             HistoryMaxSizeMiB.Clear();
@@ -109,6 +115,13 @@ public sealed partial class VaultDefaultsWindow : Window
             DefaultUserName.Focus();
             return;
         }
+        if ((DatabaseDescription.Text?.Length ?? 0) > VaultMetadata.MaximumDescriptionLength)
+        {
+            Validation.Text = _text("VaultDescriptionInvalid", []);
+            Validation.IsVisible = true;
+            DatabaseDescription.Focus();
+            return;
+        }
         int historyMaxItems = -1;
         long historyMaxSize = -1;
         if (UnlimitedHistoryItems.IsChecked != true &&
@@ -134,6 +147,7 @@ public sealed partial class VaultDefaultsWindow : Window
         else historyMaxSize = decimal.ToInt64(decimal.Round(sizeMiB * (1024m * 1024m), 0, MidpointRounding.AwayFromZero));
 
         Value = DefaultUserName.Text ?? string.Empty;
+        DatabaseDescriptionValue = DatabaseDescription.Text ?? string.Empty;
         HistoryMaxItemsValue = historyMaxItems;
         HistoryMaxSizeValue = historyMaxSize;
         RootDraft = CreateRootDraft();

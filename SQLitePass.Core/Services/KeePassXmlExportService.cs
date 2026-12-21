@@ -25,6 +25,8 @@ public static class KeePassXmlExportService
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         token.ThrowIfCancellationRequested();
+        if ((snapshot.Metadata.Description ?? string.Empty).Length > VaultMetadata.MaximumDescriptionLength)
+            throw new InvalidDataException($"La descrizione del database supera {VaultMetadata.MaximumDescriptionLength} unità UTF-16.");
         try { VaultMetadata.ValidateHistoryRetention(snapshot.Metadata.EffectiveHistoryMaxItems, snapshot.Metadata.EffectiveHistoryMaxSize); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I limiti della cronologia del vault non sono validi.", error); }
         string destination = Path.GetFullPath(destinationPath);
@@ -117,6 +119,9 @@ public static class KeePassXmlExportService
         {
             writer.WriteStartElement("Meta");
             writer.WriteElementString("Generator", "SQLitePass");
+            writer.WriteElementString("DatabaseName", snapshot.Metadata.VaultName);
+            writer.WriteElementString("DatabaseDescription", snapshot.Metadata.Description);
+            writer.WriteElementString("DefaultUserName", snapshot.Metadata.DefaultUserName);
             writer.WriteStartElement("MemoryProtection");
             writer.WriteElementString("ProtectTitle", "False");
             writer.WriteElementString("ProtectUserName", "False");

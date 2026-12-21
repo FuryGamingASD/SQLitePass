@@ -97,6 +97,7 @@ public sealed class KdbxImportTests
         Assert.Equal(1, plan.Report.RecycleBinEntriesSkipped);
         Assert.Contains("KdbxPreservedAttachments", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedDefaultUserName", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedDatabaseDescription", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedGroupAutoTypeDefaults", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedGroupBehaviorRules", plan.Report.PreservedData);
         Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedGroupNotes" && item.Count == 1);
@@ -109,6 +110,8 @@ public sealed class KdbxImportTests
             destinationMaster, new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
         await using var session = created.Session;
         Assert.Equal("synthetic-default-user", session.Metadata.DefaultUserName);
+        Assert.Equal("Synthetic encrypted KeePass database description Ω", session.Metadata.Description);
+        Assert.Equal("Synthetic encrypted KeePass database description Ω", await session.Storage.LoadDescriptionAsync());
         Assert.Equal("4.1", created.Report.FormatVersion);
         Assert.True(File.Exists(destination));
         Assert.Equal(destination, session.Storage.FilePath);
@@ -425,6 +428,7 @@ public sealed class KdbxImportTests
             ? KdbxDatabase.Create(password, settings)
             : KdbxDatabase.Create(password, sourceKeyFile, settings);
         database.Metadata.Name = "Synthetic encrypted import fixture";
+        database.Metadata.Description = "Synthetic encrypted KeePass database description Ω";
         database.Metadata.DefaultUserName = "synthetic-default-user";
         database.Metadata.HistoryMaxItems = historyMaxItems;
         database.Metadata.HistoryMaxSize = historyMaxSize;

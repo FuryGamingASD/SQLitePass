@@ -10,7 +10,8 @@ public sealed class KdbxImportPlan : IDisposable
         string defaultUserName = "", string rootDefaultAutoTypeSequence = "", bool? rootEnableAutoType = null,
         bool? rootEnableSearching = null, IReadOnlyList<VaultImportGroup>? groups = null,
         int historyMaxItems = VaultMetadata.DefaultHistoryMaxItems,
-        long historyMaxSize = VaultMetadata.DefaultHistoryMaxSize)
+        long historyMaxSize = VaultMetadata.DefaultHistoryMaxSize,
+        string description = "")
     {
         _entries = entries;
         Report = report;
@@ -22,6 +23,7 @@ public sealed class KdbxImportPlan : IDisposable
         Groups = groups ?? [];
         HistoryMaxItems = historyMaxItems;
         HistoryMaxSize = historyMaxSize;
+        Description = description;
     }
 
     public KdbxImportReport Report { get; }
@@ -33,6 +35,7 @@ public sealed class KdbxImportPlan : IDisposable
     internal IReadOnlyList<VaultImportGroup> Groups { get; }
     internal int HistoryMaxItems { get; }
     internal long HistoryMaxSize { get; }
+    internal string Description { get; }
 
     internal IReadOnlyList<PwEntry> Entries => _entries ?? throw new ObjectDisposedException(nameof(KdbxImportPlan));
 

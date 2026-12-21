@@ -7,6 +7,7 @@ namespace SQLitePass.Core.Models
     {
         public const int DefaultHistoryMaxItems = 10;
         public const long DefaultHistoryMaxSize = 6L * 1024 * 1024;
+        public const int MaximumDescriptionLength = 16_384;
 
         public Guid VaultId { get; set; } = Guid.NewGuid();
         public int FormatVersion { get; set; } = 2;
@@ -15,6 +16,11 @@ namespace SQLitePass.Core.Models
         public Guid? RecycleBinGroupId { get; set; }
         public bool UsesKeyFile { get; set; }
         public string VaultName { get; set; } = "SQLitePass Vault";
+        // The serialized value stays encrypted because the metadata header itself is readable.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? DescriptionProtected { get; set; }
+        [JsonIgnore]
+        public string Description { get; set; } = string.Empty;
         // The serialized value stays encrypted because the metadata header itself is readable.
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? DefaultUserNameProtected { get; set; }
