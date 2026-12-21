@@ -21,6 +21,17 @@ public partial class LoginWindow : Window
     public CryptoEngine? AuthenticatedCrypto { get; private set; }
     public VaultMetadata? Metadata { get; private set; }
 
+    internal static async Task<VaultMetadata> LoadAuthenticatedMetadataAsync(SqliteStorageProvider provider,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var metadata = await provider.LoadVaultMetadataAsync() ?? throw new InvalidDataException("Vault metadata is missing.");
+        metadata.DefaultUserName = await provider.LoadDefaultUserNameAsync(cancellationToken);
+        metadata.Description = await provider.LoadDescriptionAsync(cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        return metadata;
+    }
+
     public LoginWindow()
     {
         InitializeComponent();
@@ -153,8 +164,7 @@ public partial class LoginWindow : Window
             RequireCurrentCredential(generation);
             await Task.Run(() => provider.AuthenticateAsync(crypto));
             if (_sessionLocked || generation != _credentialGeneration) throw new OperationCanceledException(LocalizationManager.GetString("WindowsLockCancelled"));
-            Metadata = await provider.LoadVaultMetadataAsync();
-            Metadata!.DefaultUserName = await provider.LoadDefaultUserNameAsync();
+            Metadata = await LoadAuthenticatedMetadataAsync(provider);
             if (_sessionLocked || generation != _credentialGeneration) throw new OperationCanceledException(LocalizationManager.GetString("WindowsLockCancelled"));
             StorageProvider = provider; AuthenticatedCrypto = crypto; provider = null; crypto = null;
             RememberVault(path); SetBusy(false); DialogResult = true;

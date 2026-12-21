@@ -1,13 +1,15 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="SQLitePass.Desktop.VaultDefaultsWindow"
-        Width="520" Height="580" MinWidth="420" MinHeight="480"
+        Width="520" Height="620" MinWidth="420" MinHeight="500"
         WindowStartupLocation="CenterOwner" CanResize="True">
   <Grid RowDefinitions="Auto,*,Auto" Margin="20">
     <TextBlock x:Name="Heading" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12" />
     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
       <StackPanel Spacing="8">
         <TextBlock x:Name="Description" TextWrapping="Wrap" Classes="muted" />
+        <TextBlock x:Name="DatabaseNameLabel" Margin="0,4,0,0" />
+        <TextBox x:Name="DatabaseName" MaxLength="1024" />
         <TextBlock x:Name="UserNameLabel" />
         <TextBox x:Name="DefaultUserName" MaxLength="1024" />
         <TextBlock x:Name="DescriptionLabel" Margin="0,8,0,0" />

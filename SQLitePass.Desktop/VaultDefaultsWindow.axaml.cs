@@ -12,6 +12,7 @@ public sealed partial class VaultDefaultsWindow : Window
     private readonly PwGroup _rootGroup;
     private readonly long _initialHistoryMaxSize;
     private readonly string _initialHistoryMaxSizeMiBText;
+    internal string DatabaseNameValue { get; private set; } = string.Empty;
     internal string DatabaseDescriptionValue { get; private set; } = string.Empty;
 
     public VaultDefaultsWindow() : this(string.Empty, new PwGroup { IsRoot = true }, (key, _) => key) { }
@@ -19,7 +20,8 @@ public sealed partial class VaultDefaultsWindow : Window
     internal VaultDefaultsWindow(string defaultUserName, PwGroup rootGroup, Func<string, object[], string> text,
         int historyMaxItems = VaultMetadata.DefaultHistoryMaxItems,
         long historyMaxSize = VaultMetadata.DefaultHistoryMaxSize,
-        string description = "")
+        string description = "",
+        string databaseName = "")
     {
         _text = text;
         _rootGroup = rootGroup.DeepClone();
@@ -29,6 +31,9 @@ public sealed partial class VaultDefaultsWindow : Window
         Title = Heading.Text = text("VaultDefaultsTitle", []);
         Description.Text = text("VaultDefaultsDescription", []);
         UserNameLabel.Text = text("VaultDefaultUserNameLabel", []);
+        DatabaseNameLabel.Text = text("VaultDatabaseNameLabel", []);
+        DatabaseName.Text = databaseName;
+        AutomationProperties.SetName(DatabaseName, DatabaseNameLabel.Text);
         AutomationProperties.SetName(DefaultUserName, UserNameLabel.Text);
         DefaultUserName.Text = defaultUserName;
         DatabaseDescription.Text = description;
@@ -64,6 +69,7 @@ public sealed partial class VaultDefaultsWindow : Window
         Closed += (_, _) =>
         {
             DefaultUserName.Clear();
+            DatabaseName.Clear();
             DatabaseDescription.Clear();
             AutoTypeSequence.Clear();
             HistoryMaxItems.Clear();
@@ -108,6 +114,13 @@ public sealed partial class VaultDefaultsWindow : Window
 
     private void Save_Click(object? sender, RoutedEventArgs e)
     {
+        if ((DatabaseName.Text?.Length ?? 0) > VaultMetadata.MaximumVaultNameLength)
+        {
+            Validation.Text = _text("VaultDatabaseNameInvalid", []);
+            Validation.IsVisible = true;
+            DatabaseName.Focus();
+            return;
+        }
         if ((DefaultUserName.Text?.Length ?? 0) > 1024)
         {
             Validation.Text = _text("VaultDefaultUserNameInvalid", []);
@@ -147,6 +160,7 @@ public sealed partial class VaultDefaultsWindow : Window
         else historyMaxSize = decimal.ToInt64(decimal.Round(sizeMiB * (1024m * 1024m), 0, MidpointRounding.AwayFromZero));
 
         Value = DefaultUserName.Text ?? string.Empty;
+        DatabaseNameValue = DatabaseName.Text ?? string.Empty;
         DatabaseDescriptionValue = DatabaseDescription.Text ?? string.Empty;
         HistoryMaxItemsValue = historyMaxItems;
         HistoryMaxSizeValue = historyMaxSize;

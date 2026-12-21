@@ -222,6 +222,16 @@ public sealed partial class VaultWindow : Window
 
     private string Text(string key, params object[] args) => TranslationCatalog.Format(_language, key, CultureInfo.CurrentCulture, args);
 
+    private void UpdateVaultPresentation(string vaultName)
+    {
+        string applicationTitle = Text("AppTitle");
+        string displayName = string.IsNullOrWhiteSpace(vaultName) ? applicationTitle : vaultName;
+        WorkspaceTitle.Text = displayName;
+        Title = displayName.Equals(applicationTitle, StringComparison.Ordinal)
+            ? applicationTitle
+            : $"{displayName} - {applicationTitle}";
+    }
+
     private async void BrowseVault_Click(object? sender, RoutedEventArgs e) => await PickFileAsync(VaultPath, [VaultFileType]);
     private async void BrowseKeyFile_Click(object? sender, RoutedEventArgs e) => await PickFileAsync(KeyFilePath, [FilePickerFileTypes.All]);
 
@@ -304,6 +314,7 @@ public sealed partial class VaultWindow : Window
             await LoadPageAsync(session, _query, null, token);
             token.ThrowIfCancellationRequested();
             _session = session;
+            UpdateVaultPresentation(session.Metadata.VaultName);
             LoadEntryColumnWidths(session.Metadata.VaultId);
             session.Storage.BackupStatusChanged += OnBackupStatusChanged;
             UpdateBackupStatus();
@@ -573,6 +584,7 @@ public sealed partial class VaultWindow : Window
         else _ownedDialog?.Close(false);
         var session = _session;
         _session = null;
+        UpdateVaultPresentation(Text("AppTitle"));
         _batchSelection.Clear();
         _selectionQuery = null;
         _selectionSnapshotStamp = null;

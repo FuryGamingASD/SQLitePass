@@ -7,6 +7,7 @@ namespace SQLitePass.Core.Models
     {
         public const int DefaultHistoryMaxItems = 10;
         public const long DefaultHistoryMaxSize = 6L * 1024 * 1024;
+        public const int MaximumVaultNameLength = 1024;
         public const int MaximumDescriptionLength = 16_384;
 
         public Guid VaultId { get; set; } = Guid.NewGuid();

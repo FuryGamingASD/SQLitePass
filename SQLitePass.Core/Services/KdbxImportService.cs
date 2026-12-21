@@ -68,6 +68,11 @@ public static class KdbxImportService
             staging.Metadata.DefaultUserName = plan.DefaultUserName;
             await staging.Storage.SaveDescriptionAsync(plan.Description, cancellationToken).ConfigureAwait(false);
             staging.Metadata.Description = plan.Description;
+            if (plan.DatabaseName.Length != 0)
+            {
+                await staging.Storage.SaveVaultNameAsync(plan.DatabaseName, cancellationToken).ConfigureAwait(false);
+                staging.Metadata.VaultName = plan.DatabaseName;
+            }
             var groups = await staging.Storage.LoadAllGroupsAsync(staging.Crypto).ConfigureAwait(false);
             Guid rootId = staging.Metadata.RootGroupId ?? throw new InvalidDataException("Il vault temporaneo non ha un gruppo principale.");
             var targets = groups.Where(group => group.ParentId == rootId &&
@@ -192,6 +197,8 @@ public static class KdbxImportService
                 throw new InvalidDataException("Il nome utente predefinito KDBX supera 1024 unità UTF-16.");
             if ((database.Metadata.Description ?? string.Empty).Length > VaultMetadata.MaximumDescriptionLength)
                 throw new InvalidDataException($"La descrizione KDBX supera {VaultMetadata.MaximumDescriptionLength} unità UTF-16.");
+            if ((database.Metadata.Name ?? string.Empty).Length > VaultMetadata.MaximumVaultNameLength)
+                throw new InvalidDataException($"Il nome del database KDBX supera {VaultMetadata.MaximumVaultNameLength} unità UTF-16.");
             int historyMaxItems = database.Metadata.HistoryMaxItems;
             long historyMaxSize = database.Metadata.HistoryMaxSize;
             try { VaultMetadata.ValidateHistoryRetention(historyMaxItems, historyMaxSize); }
@@ -339,6 +346,7 @@ public static class KdbxImportService
                     .Concat(templatesPath != null ? ["KdbxPreservedTemplatesGroup"] : Array.Empty<string>())
                     .Concat(preservedGroupAutoTypeDefaults ? ["KdbxPreservedGroupAutoTypeDefaults"] : Array.Empty<string>())
                     .Concat(preservedGroupBehaviorRules ? ["KdbxPreservedGroupBehaviorRules"] : Array.Empty<string>())
+                    .Concat(string.IsNullOrEmpty(database.Metadata.Name) ? Array.Empty<string>() : ["KdbxPreservedDatabaseName"])
                     .Concat(string.IsNullOrEmpty(database.Metadata.DefaultUserName) ? Array.Empty<string>() : ["KdbxPreservedDefaultUserName"])
                     .Concat(string.IsNullOrEmpty(database.Metadata.Description) ? Array.Empty<string>() : ["KdbxPreservedDatabaseDescription"])
                     .Concat(["KdbxPreservedHistoryRetention"])
@@ -347,7 +355,7 @@ public static class KdbxImportService
             return new KdbxImportPlan(entries, report, templatesPath, database.Metadata.DefaultUserName ?? string.Empty,
                 database.RootGroup.DefaultAutoTypeSequence, database.RootGroup.EnableAutoType,
                 database.RootGroup.EnableSearching, importedGroups, historyMaxItems, historyMaxSize,
-                database.Metadata.Description ?? string.Empty);
+                database.Metadata.Description ?? string.Empty, database.Metadata.Name ?? string.Empty);
         }
         catch
         {
