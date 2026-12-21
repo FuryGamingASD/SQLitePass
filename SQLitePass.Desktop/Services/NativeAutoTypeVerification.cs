@@ -85,8 +85,13 @@ internal static class NativeAutoTypeVerification
 
         void SaveResult()
         {
+            SaveText(username.Text + "\n" + password.Text);
+        }
+
+        void SaveText(string text)
+        {
             string incoming = path + ".tmp";
-            File.WriteAllText(incoming, username.Text + "\n" + password.Text);
+            File.WriteAllText(incoming, text);
             File.Move(incoming, path, overwrite: true);
         }
 
@@ -96,6 +101,15 @@ internal static class NativeAutoTypeVerification
             target.Hide();
             SaveResult();
         };
+        else if (scenario == "keys")
+        {
+            var receivedKeys = new List<string>();
+            target.AddHandler(InputElement.KeyDownEvent, (_, args) =>
+            {
+                if (args.Key == Key.Enter) SaveText(string.Join("\n", receivedKeys));
+                else receivedKeys.Add(args.Key.ToString());
+            }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        }
         else target.AddHandler(InputElement.KeyDownEvent, (_, args) =>
         {
             if (args.Key == Key.Enter) SaveResult();
@@ -130,6 +144,25 @@ internal static class NativeAutoTypeVerification
             }
             finally { await StopPeerAsync(peer, timeout.Token); }
         }
+
+        string keyResult = Path.Combine(directory.FullName, "autotype-special-keys.txt");
+        string[] expectedKeyNames =
+        ["Back", "Tab", "Left", "Right", "Up", "Down", "Home", "End", "Insert", "Delete", "PageUp", "PageDown", "Escape", "F1", "F2"];
+        using (var peer = StartPeer(keyResult, "keys"))
+        {
+            try
+            {
+                IntPtr target = await WaitForPeerAsync(input, peer, timeout.Token);
+                await SendAsync(new PwEntry
+                {
+                    AutoTypeSequence = "{BACKSPACE}{TAB}{LEFT}{RIGHT}{UP}{DOWN}{HOME}{END}{INSERT}{DELETE}{PGUP}{PGDN}{ESC}{F1}{F2}{ENTER}"
+                }, target, peer);
+                if (await ReadResultAsync(keyResult, timeout.Token) != string.Join("\n", expectedKeyNames))
+                    throw new InvalidOperationException("Auto-Type did not send the expected KeePass special-key sequence to the native target.");
+            }
+            finally { await StopPeerAsync(peer, timeout.Token); }
+        }
+        Console.WriteLine("Verified native KeePass special Auto-Type keys through a separate process.");
 
         string abortResult = Path.Combine(directory.FullName, "autotype-focus-change.txt");
         using (var peer = StartPeer(abortResult, "focus-change"))

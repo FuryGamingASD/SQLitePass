@@ -529,6 +529,68 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public void KeePassSpecialKeyTokensCompileCaseInsensitivelyWithAliasesAndKeypadKeys()
+    {
+        string[] tokens =
+        [
+            "{TAB}", "{ENTER}", "{UP}", "{DOWN}", "{LEFT}", "{RIGHT}", "{INSERT}", "{INS}",
+            "{DELETE}", "{DEL}", "{HOME}", "{END}", "{PGUP}", "{PGDN}", "{SPACE}",
+            "{BACKSPACE}", "{BS}", "{BKSP}", "{BREAK}", "{CAPSLOCK}", "{ESC}", "{WIN}",
+            "{LWIN}", "{RWIN}", "{APPS}", "{HELP}", "{NUMLOCK}", "{PRTSC}", "{SCROLLLOCK}",
+            "{F1}", "{F16}", "{NUMPAD0}", "{NUMPAD9}", "{ADD}", "{SUBTRACT}", "{MULTIPLY}", "{DIVIDE}"
+        ];
+        ushort[] expected =
+        [
+            0x09, 0x0d, 0x26, 0x28, 0x25, 0x27, 0x2d, 0x2d,
+            0x2e, 0x2e, 0x24, 0x23, 0x21, 0x22, 0x20, 0x08,
+            0x08, 0x08, 0x03, 0x14, 0x1b, 0x5b, 0x5b, 0x5c,
+            0x5d, 0x2f, 0x90, 0x2c, 0x91, 0x70, 0x7f, 0x60,
+            0x69, 0x6b, 0x6d, 0x6a, 0x6f
+        ];
+        var entry = new PwEntry { AutoTypeSequence = string.Concat(tokens) };
+
+        AutoTypeService.ValidateSequence(entry);
+        IReadOnlyList<AutoTypeStep> steps = AutoTypeService.Parse(entry);
+        try { Assert.Equal(expected, steps.Select(step => step.Key)); }
+        finally { foreach (AutoTypeStep step in steps) step.ClearSensitiveText(); }
+    }
+
+    [Fact]
+    public void KeePassAutoTypeKeyRepeatsAreBoundedAndEscapedSpecialCharactersStayLiteral()
+    {
+        var escaped = new PwEntry { AutoTypeSequence = "{+}{%}{^}{~}{(}{)}{[}{]}{{}{}}" };
+        AutoTypeService.ValidateSequence(escaped);
+        IReadOnlyList<AutoTypeStep> escapedSteps = AutoTypeService.Parse(escaped);
+        try { Assert.Equal("+%^~()[]{}", string.Concat(escapedSteps.Select(step => step.Text))); }
+        finally { foreach (AutoTypeStep step in escapedSteps) step.ClearSensitiveText(); }
+
+        var repeated = new PwEntry { AutoTypeSequence = "a{tAb 3}{F1 2}{nUmPaD4}b" };
+        AutoTypeService.ValidateSequence(repeated);
+        IReadOnlyList<AutoTypeStep> repeatedSteps = AutoTypeService.Parse(repeated);
+        try
+        {
+            Assert.Equal(new[] { 3, 2, 1 }, repeatedSteps.Where(step => step.Key != 0).Select(step => step.RepeatCount));
+            Assert.Equal(new ushort[] { 9, 0x70, 0x64 }, repeatedSteps.Where(step => step.Key != 0).Select(step => step.Key));
+        }
+        finally { foreach (AutoTypeStep step in repeatedSteps) step.ClearSensitiveText(); }
+
+        foreach (string invalid in new[] { "{TAB 0}", "{TAB -1}", "{TAB 1001}", "{F17}", "{NUMPAD10}" })
+            Assert.Throws<InvalidDataException>(() => AutoTypeService.ValidateSequence(new PwEntry { AutoTypeSequence = invalid }));
+        string excessive = string.Concat(Enumerable.Repeat("{TAB 1000}", 5));
+        Assert.Throws<InvalidDataException>(() => AutoTypeService.ValidateSequence(new PwEntry { AutoTypeSequence = excessive }));
+    }
+
+    [Fact]
+    public async Task AutoTypeExecutesRepeatedSpecialKeysInOrder()
+    {
+        var input = new FakeInput();
+        await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry { AutoTypeSequence = "A{TAB 3}{F1 2}B" }, new(123), 0, input: input);
+        Assert.Equal("AB", new string(input.Characters.ToArray()));
+        Assert.Equal(new ushort[] { 9, 9, 9, 0x70, 0x70 }, input.Keys);
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
     public async Task GroupNotesPlaceholderTypesNotesFromTheEntryParentGroup()
     {
         var entry = new PwEntry { AutoTypeSequence = "{GROUP_NOTES}" };
