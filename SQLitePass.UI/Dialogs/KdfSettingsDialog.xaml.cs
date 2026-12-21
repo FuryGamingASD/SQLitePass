@@ -11,13 +11,17 @@ public partial class KdfSettingsDialog : Window
 {
     private readonly MasterKey _masterKey;
     private bool _isCalibrating;
+    private bool _cancelledForLock;
+    private CancellationTokenSource? _calibrationCancellation;
 
-    public KdfSettingsDialog(MasterKey masterKey)
+    public KdfSettingsDialog(MasterKey masterKey, KdfParameters? initialParameters = null, bool existingVault = false)
     {
         _masterKey = masterKey;
+        initialParameters ??= new KdfParameters();
+        initialParameters.Validate();
         InitializeComponent();
         Closing += (_, args) => { if (_isCalibrating) args.Cancel = true; };
-        TxtDescription.Text = LocalizationManager.GetString("KdfSettingsDescription");
+        TxtDescription.Text = LocalizationManager.GetString(existingVault ? "KdfExistingVaultDescription" : "KdfSettingsDescription");
         TxtIterationsLabel.Text = LocalizationManager.GetString("KdfIterationsLabel");
         TxtMemoryLabel.Text = LocalizationManager.GetString("KdfMemoryLabel");
         TxtParallelismLabel.Text = LocalizationManager.GetString("KdfParallelismLabel");
@@ -26,9 +30,20 @@ public partial class KdfSettingsDialog : Window
         AutomationProperties.SetName(TxtMemoryMiB, TxtMemoryLabel.Text);
         AutomationProperties.SetName(TxtParallelism, TxtParallelismLabel.Text);
         AutomationProperties.SetName(TxtTargetMilliseconds, TxtTargetLabel.Text);
+        TxtIterations.Text = initialParameters.Iterations.ToString(CultureInfo.InvariantCulture);
+        TxtMemoryMiB.Text = (initialParameters.MemoryKb / 1024).ToString(CultureInfo.InvariantCulture);
+        TxtParallelism.Text = initialParameters.Parallelism.ToString(CultureInfo.InvariantCulture);
     }
 
     public KdfParameters Parameters { get; private set; } = new();
+
+    internal void CancelForLock()
+    {
+        _cancelledForLock = true;
+        _isCalibrating = false;
+        _calibrationCancellation?.Cancel();
+        Close();
+    }
 
     private void Apply_Click(object sender, RoutedEventArgs e)
     {
@@ -41,6 +56,8 @@ public partial class KdfSettingsDialog : Window
     {
         if (!TryReadCalibrationInputs(out int memoryKb, out int parallelism, out int targetMilliseconds)) return;
         _isCalibrating = true;
+        using var cancellation = new CancellationTokenSource();
+        _calibrationCancellation = cancellation;
         TxtIterations.IsEnabled = TxtMemoryMiB.IsEnabled = TxtParallelism.IsEnabled = TxtTargetMilliseconds.IsEnabled = false;
         BtnCancel.IsEnabled = BtnCalibrate.IsEnabled = BtnApply.IsEnabled = false;
         TxtStatus.Text = LocalizationManager.GetString("KdfCalibrating");
@@ -48,7 +65,7 @@ public partial class KdfSettingsDialog : Window
         try
         {
             KdfCalibrationResult result = await KdfCalibrationService.CalibrateAsync(
-                _masterKey, memoryKb, parallelism, targetMilliseconds);
+                _masterKey, memoryKb, parallelism, targetMilliseconds, cancellation.Token);
             TxtIterations.Text = result.Parameters.Iterations.ToString(CultureInfo.InvariantCulture);
             TxtStatus.Text = LocalizationManager.GetString("KdfCalibrationSummary",
                 result.Parameters.Iterations, Math.Round(result.EstimatedDuration.TotalMilliseconds), targetMilliseconds);
@@ -56,12 +73,14 @@ public partial class KdfSettingsDialog : Window
                 TxtStatus.Text += " " + LocalizationManager.GetString("KdfCalibrationLimitReached");
             TxtStatus.Visibility = Visibility.Visible;
         }
+        catch (OperationCanceledException) when (_cancelledForLock) { }
         catch (Exception)
         {
             TxtStatus.Text = LocalizationManager.GetString("KdfCalibrationFailed");
         }
         finally
         {
+            if (ReferenceEquals(_calibrationCancellation, cancellation)) _calibrationCancellation = null;
             _isCalibrating = false;
             if (IsLoaded)
             {

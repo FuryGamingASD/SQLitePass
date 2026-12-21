@@ -1146,9 +1146,9 @@ namespace SQLitePass.UI
                         oldCrypto,
                         newCrypto,
                         dlg.NewSaltBase64,
-                        _metadata.KdfIterations,
-                        _metadata.KdfMemoryKb,
-                        _metadata.KdfParallelism,
+                        dlg.SelectedKdfParameters.Iterations,
+                        dlg.SelectedKdfParameters.MemoryKb,
+                        dlg.SelectedKdfParameters.Parallelism,
                         dlg.EncryptUsernameUrl,
                         dlg.UsesKeyFile
                     );

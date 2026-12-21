@@ -10,13 +10,14 @@ public sealed partial class VaultWindow
     internal Task ChangeCredentialAsync() => RunOperationAsync(async token =>
     {
         if (_session is not { } session || session.Storage.IsReadOnly) return;
-        var dialog = new CredentialChangeDialog(Text, session.Metadata.UsesKeyFile);
+        var dialog = new CredentialChangeDialog(Text, session.Metadata.UsesKeyFile,
+            new SQLitePass.Core.Crypto.KdfParameters(session.Metadata.KdfIterations, session.Metadata.KdfMemoryKb, session.Metadata.KdfParallelism));
         if (!await ShowOwnedAsync(dialog)) return;
         var (current, replacement) = await dialog.TakeCredentialsAsync(token);
         using (current)
         using (replacement)
         {
-            try { await session.ChangeCredentialAsync(current, replacement, token); }
+            try { await session.ChangeCredentialAsync(current, replacement, token, dialog.SelectedKdfParameters); }
             catch (CryptographicException)
             {
                 StatusText.Text = Text("CurrentCredentialIncorrect");

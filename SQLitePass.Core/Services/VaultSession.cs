@@ -18,10 +18,13 @@ public sealed class VaultSession : IAsyncDisposable
     public CryptoEngine Crypto { get; private set; }
     public VaultMetadata Metadata { get; private set; }
 
-    public async Task ChangeCredentialAsync(MasterKey current, MasterKey replacement, CancellationToken cancellationToken = default)
+    public async Task ChangeCredentialAsync(MasterKey current, MasterKey replacement,
+        CancellationToken cancellationToken = default, KdfParameters? kdfParameters = null)
     {
         var metadata = Metadata;
         var currentCrypto = Crypto;
+        kdfParameters ??= new KdfParameters(metadata.KdfIterations, metadata.KdfMemoryKb, metadata.KdfParallelism);
+        kdfParameters.Validate();
         bool verified = await Task.Run(() =>
         {
             using var verifier = DeriveKey(current, Convert.FromBase64String(metadata.SaltBase64), metadata);
@@ -31,11 +34,12 @@ public sealed class VaultSession : IAsyncDisposable
         if (!verified) throw new CryptographicException("The current vault credential is incorrect.");
 
         byte[] salt = RandomNumberGenerator.GetBytes(16);
-        var replacementCrypto = await Task.Run(() => DeriveKey(replacement, salt, metadata), cancellationToken).ConfigureAwait(false);
+        var replacementCrypto = await Task.Run(() => CryptoEngine.FromMasterKey(replacement, salt,
+            kdfParameters.Iterations, kdfParameters.MemoryKb, kdfParameters.Parallelism), cancellationToken).ConfigureAwait(false);
         try
         {
             var updated = await Storage.RotateMasterKeyAsync(currentCrypto, replacementCrypto, Convert.ToBase64String(salt),
-                metadata.KdfIterations, metadata.KdfMemoryKb, metadata.KdfParallelism, replacement.UsesKeyFile, cancellationToken).ConfigureAwait(false);
+                kdfParameters.Iterations, kdfParameters.MemoryKb, kdfParameters.Parallelism, replacement.UsesKeyFile, cancellationToken).ConfigureAwait(false);
             updated.DefaultUserName = metadata.DefaultUserName;
             Crypto = replacementCrypto;
             Metadata = updated;

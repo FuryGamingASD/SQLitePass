@@ -14,13 +14,17 @@ public partial class ChangeMasterPasswordDialog : Window
     private readonly VaultMetadata _metadata;
     private bool _busy;
     private bool _cancelled;
+    private KdfSettingsDialog? _activeKdfDialog;
+    private KdfParameters _kdfParameters;
     public CryptoEngine? NewCrypto { get; private set; }
     public string NewSaltBase64 { get; private set; } = "";
+    public KdfParameters SelectedKdfParameters => _kdfParameters;
     public bool EncryptUsernameUrl => true;
     public bool UsesKeyFile => ChkUseKeyFile.IsChecked == true;
     public void CancelForLock()
     {
         _cancelled = true; _busy = false;
+        _activeKdfDialog?.CancelForLock(); _activeKdfDialog = null;
         TxtCurrentPassword.Clear(); TxtNewPassword.Clear(); TxtConfirmPassword.Clear();
         NewCrypto?.Dispose(); DialogResult = false;
     }
@@ -28,6 +32,8 @@ public partial class ChangeMasterPasswordDialog : Window
     public ChangeMasterPasswordDialog(CryptoEngine currentCrypto, VaultMetadata metadata)
     {
         InitializeComponent(); _metadata = metadata;
+        _kdfParameters = new KdfParameters(metadata.KdfIterations, metadata.KdfMemoryKb, metadata.KdfParallelism);
+        UpdateKdfStatus();
         if (currentCrypto.IsDisposed) throw new InvalidOperationException(LocalizationManager.GetString("VaultLocked"));
         WindowSecurityService.ApplyProtection(this, AppSettingsManager.Load().ProtectScreenCapture);
         Closing += (_, e) => e.Cancel = _busy;
@@ -58,6 +64,43 @@ public partial class ChangeMasterPasswordDialog : Window
     }
     private void BtnBrowseCurrentKeyFile_Click(object sender, RoutedEventArgs e) { var path = Browse(this); if (path != null) TxtCurrentKeyFile.Text = path; }
     private void BtnBrowseKeyFile_Click(object sender, RoutedEventArgs e) { var path = Browse(this); if (path != null) TxtKeyFilePath.Text = path; }
+
+    private async void BtnKdfSettings_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy || _cancelled) return;
+        try
+        {
+            if (TxtNewPassword.Password != TxtConfirmPassword.Password) throw new UserInputException("PasswordMismatch");
+            string password = TxtNewPassword.Password, path = TxtKeyFilePath.Text;
+            bool useFile = UsesKeyFile;
+            BtnKdfSettings.IsEnabled = false;
+            using var replacement = await Task.Run(() => ReadKey(password, useFile ? path : null, useFile));
+            if (_cancelled) return;
+            var dialog = new KdfSettingsDialog(replacement, _kdfParameters, existingVault: true) { Owner = this };
+            _activeKdfDialog = dialog;
+            bool? accepted = dialog.ShowDialog();
+            _activeKdfDialog = null;
+            if (!_cancelled && accepted == true)
+            {
+                _kdfParameters = dialog.Parameters;
+                UpdateKdfStatus();
+            }
+        }
+        catch (Exception ex)
+        {
+            if (!_cancelled) MessageBox.Show(this, SQLitePass.UI.Services.UiErrorMessages.GetText(ex),
+                LocalizationManager.GetString("MasterChangeTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            _activeKdfDialog = null;
+            if (!_cancelled) BtnKdfSettings.IsEnabled = true;
+        }
+    }
+
+    private void UpdateKdfStatus() => TxtKdfStatus.Text = LocalizationManager.GetString("KdfCurrentSettings",
+        _kdfParameters.Iterations, _kdfParameters.MemoryKb / 1024, _kdfParameters.Parallelism);
+
     private static MasterKey ReadKey(string password, string? path, bool required)
     {
         if (required || !string.IsNullOrEmpty(path))
@@ -83,7 +126,8 @@ public partial class ChangeMasterPasswordDialog : Window
             if (_cancelled) return;
             if (!verify.VerifyCanaryToken(_metadata.VerificationCanary)) throw new UserInputException("CurrentCredentialIncorrect");
             byte[] salt = RandomNumberGenerator.GetBytes(16);
-            NewCrypto = await Task.Run(() => CryptoEngine.FromMasterKey(replacement, salt, _metadata.KdfIterations, _metadata.KdfMemoryKb, _metadata.KdfParallelism));
+            NewCrypto = await Task.Run(() => CryptoEngine.FromMasterKey(replacement, salt,
+                _kdfParameters.Iterations, _kdfParameters.MemoryKb, _kdfParameters.Parallelism));
             if (_cancelled) { NewCrypto.Dispose(); return; }
             NewSaltBase64 = Convert.ToBase64String(salt); _busy = false; DialogResult = true;
         }
