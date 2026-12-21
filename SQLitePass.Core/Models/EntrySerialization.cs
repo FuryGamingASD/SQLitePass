@@ -45,6 +45,9 @@ public static class EntrySerialization
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.Title), nameof(PwEntry.UserName),
         nameof(PwEntry.Password), nameof(PwEntry.Url), nameof(PwEntry.Notes), nameof(PwEntry.AutoTypeEnabled),
         nameof(PwEntry.AutoTypeSequence), nameof(PwEntry.CustomFields), nameof(PwEntry.AutoTypeAssociations));
+    internal static readonly JsonSerializerOptions AutoTypeReferenceOptions = Only(
+        nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.Title), nameof(PwEntry.UserName),
+        nameof(PwEntry.Password), nameof(PwEntry.Url), nameof(PwEntry.Notes), nameof(PwEntry.CustomFields));
     internal static readonly JsonSerializerOptions TimeOtpOptions = Only(
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.CustomFields));
     internal static readonly JsonSerializerOptions HmacOtpOptions = Only(

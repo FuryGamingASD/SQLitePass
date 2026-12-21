@@ -223,7 +223,7 @@ public sealed partial class EntryEditor : Window
         if (_draft.AutoTypeEnabled)
         {
             try { AutoTypeService.ValidateSequence(_draft); }
-            catch (Exception error) when (error is InvalidDataException or InvalidOperationException or OverflowException)
+            catch (Exception error) when (error is InvalidDataException or AutoTypeReferenceException or InvalidOperationException or OverflowException)
             {
                 ShowValidation("EntryAutoTypeInvalid");
                 Sections.SelectedItem = AutoTypeTab;

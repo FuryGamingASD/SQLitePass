@@ -47,6 +47,13 @@ public sealed record AutoTypeStep
 
 public static class AutoTypeService
 {
+    private readonly record struct ReferenceKey(char WantedField, char SearchField, string SearchText);
+
+    private sealed class SprCompilationState
+    {
+        public HashSet<ReferenceKey> ActiveReferences { get; } = [];
+    }
+
     public static IReadOnlyList<AutoTypeStep> Parse(PwEntry entry, string? groupNotes = null)
     {
         return ParseSteps(entry, groupNotes: groupNotes);
@@ -57,14 +64,14 @@ public static class AutoTypeService
 
     public static void ValidateSequence(PwEntry entry)
     {
-        var steps = ParseSteps(entry, groupNotes: string.Empty);
+        var steps = ParseSteps(entry, groupNotes: string.Empty, validateOnly: true);
         ClearSteps(steps);
         new AutoTypeWindowMatcher().Validate(entry.AutoTypeAssociations,
             pattern => ExpandWindowPattern(pattern, entry, string.Empty, string.Empty, string.Empty,
                 DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, validateOnly: true));
         foreach (var association in entry.AutoTypeAssociations)
         {
-            steps = ParseSteps(entry, sequenceOverride: association.Sequence, groupNotes: string.Empty);
+            steps = ParseSteps(entry, sequenceOverride: association.Sequence, groupNotes: string.Empty, validateOnly: true);
             ClearSteps(steps);
         }
     }
@@ -76,14 +83,43 @@ public static class AutoTypeService
 
     public static string ResolveSequence(PwEntry entry, string windowTitle, string? inheritedGroupSequence,
         string? groupNotes, string? groupName, string? groupPath)
+        => ResolveSequenceCore(entry, windowTitle, inheritedGroupSequence, groupNotes, groupName, groupPath, null);
+
+    internal static string ResolveSequence(PwEntry entry, string windowTitle, string? inheritedGroupSequence,
+        string? groupNotes, string? groupName, string? groupPath,
+        Func<char, string, AutoTypeReferenceTarget?> referenceResolver)
+    {
+        ArgumentNullException.ThrowIfNull(referenceResolver);
+        return ResolveSequenceCore(entry, windowTitle, inheritedGroupSequence, groupNotes, groupName, groupPath, referenceResolver);
+    }
+
+    private static string ResolveSequenceCore(PwEntry entry, string windowTitle, string? inheritedGroupSequence,
+        string? groupNotes, string? groupName, string? groupPath,
+        Func<char, string, AutoTypeReferenceTarget?>? referenceResolver)
     {
         DateTimeOffset localNow = DateTimeOffset.Now;
         DateTimeOffset utcNow = localNow.ToUniversalTime();
         string? sequence = new AutoTypeWindowMatcher().FirstMatch(entry.AutoTypeAssociations, windowTitle,
-            pattern => ExpandWindowPattern(pattern, entry, groupNotes, groupName, groupPath, localNow, utcNow))?.Sequence;
+            referenceResolver == null
+                ? pattern => ExpandWindowPattern(pattern, entry, groupNotes, groupName, groupPath, localNow, utcNow)
+                : pattern => ExpandWindowPattern(pattern, entry, groupNotes, groupName, groupPath, localNow, utcNow, referenceResolver))?.Sequence;
         if (!string.IsNullOrWhiteSpace(sequence)) return sequence;
         if (!string.IsNullOrWhiteSpace(entry.AutoTypeSequence)) return entry.AutoTypeSequence;
         return string.IsNullOrWhiteSpace(inheritedGroupSequence) ? "{USERNAME}{TAB}{PASSWORD}{ENTER}" : inheritedGroupSequence;
+    }
+
+    internal static AutoTypeExecutionPlan CreateExecutionPlan(PwEntry entry, string windowTitle,
+        string? inheritedGroupSequence, string? groupNotes, string? groupName, string? groupPath,
+        Func<char, string, AutoTypeReferenceTarget?> referenceResolver)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        ArgumentNullException.ThrowIfNull(referenceResolver);
+        string sequence = ResolveSequence(entry, windowTitle, inheritedGroupSequence,
+            groupNotes, groupName, groupPath, referenceResolver);
+        List<AutoTypeStep> steps = ParseSteps(entry, deferTimeOtp: true, sequenceOverride: sequence,
+            groupNotes: groupNotes, groupName: groupName, groupPath: groupPath,
+            validateOnly: false, referenceResolver: referenceResolver);
+        return new AutoTypeExecutionPlan(entry, steps);
     }
 
     internal static bool WindowPatternsRequireSensitiveEntry(PwEntry entry)
@@ -103,14 +139,27 @@ public static class AutoTypeService
         ArgumentNullException.ThrowIfNull(entry);
         if (pattern.Length > 1024) throw new InvalidDataException("Filtro finestra Auto-Type non valido.");
         return CompileSprText(pattern, entry, groupNotes, groupName, groupPath, localNow, utcNow,
-            expandEntryFields: true, validateOnly);
+            expandEntryFields: true, validateOnly: validateOnly, referenceResolver: null, state: new SprCompilationState());
+    }
+
+    internal static string ExpandWindowPattern(string pattern, PwEntry entry, string? groupNotes, string? groupName,
+        string? groupPath, DateTimeOffset localNow, DateTimeOffset utcNow,
+        Func<char, string, AutoTypeReferenceTarget?> referenceResolver)
+    {
+        ArgumentNullException.ThrowIfNull(referenceResolver);
+        ArgumentNullException.ThrowIfNull(pattern);
+        ArgumentNullException.ThrowIfNull(entry);
+        if (pattern.Length > 1024) throw new InvalidDataException("Filtro finestra Auto-Type non valido.");
+        return CompileSprText(pattern, entry, groupNotes, groupName, groupPath, localNow, utcNow,
+            expandEntryFields: true, validateOnly: false, referenceResolver: referenceResolver, state: new SprCompilationState());
     }
 
     private static string CompileSprText(string text, PwEntry entry, string? groupNotes, string? groupName,
         string? groupPath, DateTimeOffset localNow, DateTimeOffset utcNow, bool expandEntryFields,
-        bool validateOnly, int depth = 0)
+        bool validateOnly, Func<char, string, AutoTypeReferenceTarget?>? referenceResolver,
+        SprCompilationState state, int depth = 0)
     {
-        if (depth > 12) throw new InvalidDataException("Espansione ricorsiva dei placeholder Auto-Type troppo profonda.");
+        if (depth > 12) throw new AutoTypeReferenceException("Espansione ricorsiva dei placeholder Auto-Type troppo profonda.");
         string environmentExpanded = ExpandEnvironmentVariables(text, Environment.GetEnvironmentVariable);
         var result = new StringBuilder(Math.Min(environmentExpanded.Length, 4096));
         int scan = 0;
@@ -132,8 +181,11 @@ public static class AutoTypeService
 
             ReadOnlySpan<char> token = environmentExpanded.AsSpan(open, close - open + 1);
             if (TryCompileTextTransformation(token, entry, groupNotes, groupName, groupPath, localNow, utcNow,
-                validateOnly, depth, out string transformed))
+                validateOnly, referenceResolver, state, depth, out string transformed))
                 AppendBounded(result, transformed.AsSpan(), 4096);
+            else if (TryExpandFieldReference(token, entry, groupNotes, groupName, groupPath, localNow, utcNow,
+                validateOnly, referenceResolver, state, depth, out string referenced))
+                AppendBounded(result, referenced.AsSpan(), 4096);
             else if (IsWindowPlaceholder(token))
             {
                 if (!expandEntryFields) AppendBounded(result, token, 4096);
@@ -205,15 +257,18 @@ public static class AutoTypeService
 
     private static bool TryCompileTextTransformation(ReadOnlySpan<char> token, PwEntry entry, string? groupNotes,
         string? groupName, string? groupPath, DateTimeOffset localNow, DateTimeOffset utcNow, bool validateOnly,
+        Func<char, string, AutoTypeReferenceTarget?>? referenceResolver, SprCompilationState state,
         int depth, out string value)
     {
         if (token.StartsWith("{T-CONV:", StringComparison.OrdinalIgnoreCase))
         {
             string[] parameters = ParseDelimitedPlaceholder(token, "{T-CONV:", parameterCount: 2);
             string input = CompileSprText(parameters[0], entry, groupNotes, groupName, groupPath, localNow, utcNow,
-                expandEntryFields: true, validateOnly: validateOnly, depth: depth + 1);
+                expandEntryFields: true, validateOnly: validateOnly, referenceResolver: referenceResolver,
+                state: state, depth: depth + 1);
             string conversion = CompileSprText(parameters[1], entry, groupNotes, groupName, groupPath, localNow, utcNow,
-                expandEntryFields: true, validateOnly: validateOnly, depth: depth + 1);
+                expandEntryFields: true, validateOnly: validateOnly, referenceResolver: referenceResolver,
+                state: state, depth: depth + 1);
             value = ConvertPlaceholderText(input, conversion);
             return true;
         }
@@ -221,11 +276,14 @@ public static class AutoTypeService
         {
             string[] parameters = ParseDelimitedPlaceholder(token, "{T-REPLACE-RX:", parameterCount: 3);
             string input = CompileSprText(parameters[0], entry, groupNotes, groupName, groupPath, localNow, utcNow,
-                expandEntryFields: true, validateOnly: validateOnly, depth: depth + 1);
+                expandEntryFields: true, validateOnly: validateOnly, referenceResolver: referenceResolver,
+                state: state, depth: depth + 1);
             string search = CompileSprText(parameters[1], entry, groupNotes, groupName, groupPath, localNow, utcNow,
-                expandEntryFields: true, validateOnly: validateOnly, depth: depth + 1);
+                expandEntryFields: true, validateOnly: validateOnly, referenceResolver: referenceResolver,
+                state: state, depth: depth + 1);
             string replacement = CompileSprText(parameters[2], entry, groupNotes, groupName, groupPath, localNow, utcNow,
-                expandEntryFields: true, validateOnly: validateOnly, depth: depth + 1);
+                expandEntryFields: true, validateOnly: validateOnly, referenceResolver: referenceResolver,
+                state: state, depth: depth + 1);
             try { value = Regex.Replace(input, search, replacement, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100)); }
             catch (Exception ex) when (ex is ArgumentException or RegexMatchTimeoutException)
             { throw new InvalidDataException("Trasformazione regex Auto-Type non valida o scaduta.", ex); }
@@ -234,6 +292,63 @@ public static class AutoTypeService
         }
         value = string.Empty;
         return false;
+    }
+
+    private static bool TryExpandFieldReference(ReadOnlySpan<char> token, PwEntry currentEntry, string? groupNotes,
+        string? groupName, string? groupPath, DateTimeOffset localNow, DateTimeOffset utcNow, bool validateOnly,
+        Func<char, string, AutoTypeReferenceTarget?>? referenceResolver, SprCompilationState state,
+        int depth, out string value)
+    {
+        value = string.Empty;
+        if (!token.StartsWith("{REF:", StringComparison.OrdinalIgnoreCase)) return false;
+        if (token.Length < 11 || token[^1] != '}' || token[6] != '@' || token[8] != ':')
+            throw new AutoTypeReferenceException("Riferimento KeePass malformato.");
+
+        char wantedField = char.ToUpperInvariant(token[5]);
+        char searchField = char.ToUpperInvariant(token[7]);
+        if (wantedField is not ('T' or 'U' or 'P' or 'A' or 'N' or 'I') ||
+            searchField is not ('T' or 'U' or 'P' or 'A' or 'N' or 'I' or 'O'))
+            throw new AutoTypeReferenceException("Campo del riferimento KeePass non supportato.");
+
+        string searchText = CompileSprText(token[9..^1].ToString(), currentEntry, groupNotes, groupName, groupPath,
+            localNow, utcNow, expandEntryFields: true, validateOnly: validateOnly,
+            referenceResolver: referenceResolver, state: state, depth: depth + 1);
+        if (referenceResolver == null)
+        {
+            if (!validateOnly) throw new AutoTypeReferenceException("La risoluzione di {REF:...} richiede il contesto del vault.");
+            value = token.ToString();
+            return true;
+        }
+
+        var key = new ReferenceKey(wantedField, searchField, searchText);
+        if (!state.ActiveReferences.Add(key))
+            throw new AutoTypeReferenceException("Riferimento KeePass ricorsivo.");
+        try
+        {
+            using AutoTypeReferenceTarget? target = referenceResolver(searchField, searchText);
+            if (target == null)
+            {
+                if (validateOnly) { value = token.ToString(); return true; }
+                throw new AutoTypeReferenceException("Riferimento KeePass non risolto.");
+            }
+
+            string referencedField = wantedField switch
+            {
+                'T' => target.Entry.Title,
+                'U' => target.Entry.UserName,
+                'P' => target.Entry.Password,
+                'A' => target.Entry.Url,
+                'N' => target.Entry.Notes,
+                'I' => Convert.ToHexString(target.Entry.Id.ToByteArray()),
+                _ => throw new AutoTypeReferenceException("Campo del riferimento KeePass non supportato.")
+            };
+            value = CompileSprText(referencedField ?? string.Empty, target.Entry,
+                target.GroupNotes, target.GroupName, target.GroupPath, localNow, utcNow,
+                expandEntryFields: true, validateOnly: validateOnly,
+                referenceResolver: referenceResolver, state: state, depth: depth + 1);
+            return true;
+        }
+        finally { state.ActiveReferences.Remove(key); }
     }
 
     private static string[] ParseDelimitedPlaceholder(ReadOnlySpan<char> token, string prefix, int parameterCount)
@@ -340,7 +455,8 @@ public static class AutoTypeService
     }
 
     private static List<AutoTypeStep> ParseSteps(PwEntry entry, bool deferTimeOtp = false, string? sequenceOverride = null,
-        string? groupNotes = null, string? groupName = null, string? groupPath = null)
+        string? groupNotes = null, string? groupName = null, string? groupPath = null, bool validateOnly = false,
+        Func<char, string, AutoTypeReferenceTarget?>? referenceResolver = null)
     {
         if (!entry.AutoTypeEnabled) throw new InvalidOperationException("Auto-Type disabilitato per questa voce.");
         string configured = sequenceOverride ?? entry.AutoTypeSequence;
@@ -348,6 +464,7 @@ public static class AutoTypeService
         if (sequence.Length > 4096) throw new InvalidDataException("Sequenza Auto-Type troppo lunga.");
         DateTimeOffset localNow = DateTimeOffset.Now;
         DateTimeOffset utcNow = localNow.ToUniversalTime();
+        var state = new SprCompilationState();
         var steps = new List<AutoTypeStep>();
         try
         {
@@ -387,7 +504,9 @@ public static class AutoTypeService
                 if (open > literalStart) steps.Add(new(Text: sequence[literalStart..open]));
                 ReadOnlySpan<char> token = sequence.AsSpan(open, close - open + 1);
                 if (TryCompileTextTransformation(token, entry, groupNotes, groupName, groupPath, localNow, utcNow,
-                    validateOnly: false, depth: 0, out string transformed)) steps.Add(new(Text: transformed));
+                    validateOnly, referenceResolver, state, depth: 0, out string transformed)) steps.Add(new(Text: transformed));
+                else if (TryExpandFieldReference(token, entry, groupNotes, groupName, groupPath, localNow, utcNow,
+                    validateOnly, referenceResolver, state, depth: 0, out string referenced)) steps.Add(new(Text: referenced));
                 else if (token.Equals("{USERNAME}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.UserName));
                 else if (token.Equals("{PASSWORD}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.Password));
                 else if (token.Equals("{TITLE}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.Title));
@@ -556,7 +675,7 @@ public static class AutoTypeService
         uint? expectedProcessId = null, Func<CancellationToken, Task<string>>? generateHmacOtp = null,
         string? inheritedGroupSequence = null, string? groupNotes = null) =>
         ExecuteAutoTypeCoreAsync(entry, targetWindow, initialDelayMs, cancellationToken, input, expectedTitle,
-            expectedProcessId, generateHmacOtp, inheritedGroupSequence, groupNotes, null, null);
+            expectedProcessId, generateHmacOtp, inheritedGroupSequence, groupNotes, null, null, null);
 
     public static Task ExecuteAutoTypeAsync(AutoTypeEntryContext context, IntPtr targetWindow, int initialDelayMs = 500,
         CancellationToken cancellationToken = default, IAutoTypeInput? input = null, string? expectedTitle = null,
@@ -566,13 +685,24 @@ public static class AutoTypeService
         ArgumentNullException.ThrowIfNull(context);
         return ExecuteAutoTypeCoreAsync(context.Entry, targetWindow, initialDelayMs, cancellationToken, input,
             expectedTitle, expectedProcessId, generateHmacOtp, inheritedGroupSequence,
-            context.GroupNotes, context.GroupName, context.GroupPath);
+            context.GroupNotes, context.GroupName, context.GroupPath, null);
+    }
+
+    public static Task ExecuteAutoTypeAsync(AutoTypeExecutionPlan plan, IntPtr targetWindow, int initialDelayMs = 500,
+        CancellationToken cancellationToken = default, IAutoTypeInput? input = null, string? expectedTitle = null,
+        uint? expectedProcessId = null, Func<CancellationToken, Task<string>>? generateHmacOtp = null)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        return ExecuteAutoTypeCoreAsync(plan.Entry, targetWindow, initialDelayMs, cancellationToken, input,
+            expectedTitle, expectedProcessId, generateHmacOtp, inheritedGroupSequence: null,
+            groupNotes: null, groupName: null, groupPath: null, plan.Steps);
     }
 
     private static async Task ExecuteAutoTypeCoreAsync(PwEntry? entry, IntPtr targetWindow, int initialDelayMs,
         CancellationToken cancellationToken, IAutoTypeInput? input, string? expectedTitle,
         uint? expectedProcessId, Func<CancellationToken, Task<string>>? generateHmacOtp,
-        string? inheritedGroupSequence, string? groupNotes, string? groupName, string? groupPath)
+        string? inheritedGroupSequence, string? groupNotes, string? groupName, string? groupPath,
+        List<AutoTypeStep>? precompiledSteps)
     {
         ArgumentNullException.ThrowIfNull(entry);
         if (targetWindow == IntPtr.Zero) throw new InvalidOperationException("Selezionare esplicitamente una finestra destinataria.");
@@ -583,8 +713,8 @@ public static class AutoTypeService
         if (expectedProcessId == 0) throw new InvalidOperationException("La finestra destinataria non è più disponibile.");
         if (input.ProcessId(targetWindow) != expectedProcessId || input.WindowTitle(targetWindow) != expectedTitle)
             throw new OperationCanceledException("Auto-Type interrotto: il destinatario è cambiato.");
-        var steps = ParseSteps(entry, deferTimeOtp: true, sequenceOverride: ResolveSequence(entry, expectedTitle,
-            inheritedGroupSequence, groupNotes, groupName, groupPath),
+        List<AutoTypeStep> steps = precompiledSteps ?? ParseSteps(entry, deferTimeOtp: true,
+            sequenceOverride: ResolveSequence(entry, expectedTitle, inheritedGroupSequence, groupNotes, groupName, groupPath),
             groupNotes: groupNotes, groupName: groupName, groupPath: groupPath);
         try
         {

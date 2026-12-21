@@ -469,7 +469,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
     private static IEnumerable<PwEntry> EnumerateEntries(SqliteConnection c, SqliteTransaction tx, CryptoEngine crypto, VaultMetadata m,
         Guid? groupId = null, bool includeDetails = true, Guid? entryId = null,
         CancellationToken cancellationToken = default, IProgress<VaultReadProgress>? progress = null,
-        JsonSerializerOptions? projection = null, IReadOnlyList<Guid>? entryIds = null)
+        JsonSerializerOptions? projection = null, IReadOnlyList<Guid>? entryIds = null, bool stableOrder = false)
     {
         cancellationToken.ThrowIfCancellationRequested();
         using var cmd = c.CreateCommand(); cmd.Transaction = tx;
@@ -490,6 +490,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
             }
             cmd.CommandText += (groupId.HasValue ? " AND " : " WHERE ") + $"id IN ({string.Join(", ", parameters)})";
         }
+        // KeePass field references return the first match. Stabilize only this caller's scan order.
+        if (stableOrder) cmd.CommandText += " ORDER BY rowid";
         int total = 0;
         if (progress != null)
         {
