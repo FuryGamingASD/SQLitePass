@@ -155,7 +155,7 @@ internal static class NativeAutoTypeVerification
                 IntPtr target = await WaitForPeerAsync(input, peer, timeout.Token);
                 await SendAsync(new PwEntry
                 {
-                    AutoTypeSequence = "{BACKSPACE}{TAB}{LEFT}{RIGHT}{UP}{DOWN}{HOME}{END}{INSERT}{DELETE}{PGUP}{PGDN}{ESC}{F1}{F2}{ENTER}"
+                    AutoTypeSequence = "{BACKSPACE}{TAB}{LEFT}{RIGHT}{UP}{DOWN}{HOME}{END}{INSERT}{DELETE}{PGUP}{PGDN}{ESC}{F1}{DELAY=25}{F2}{ENTER}"
                 }, target, peer);
                 if (await ReadResultAsync(keyResult, timeout.Token) != string.Join("\n", expectedKeyNames))
                     throw new InvalidOperationException("Auto-Type did not send the expected KeePass special-key sequence to the native target.");

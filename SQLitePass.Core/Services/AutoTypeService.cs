@@ -41,6 +41,7 @@ public sealed record AutoTypeStep
     public string Text { get => _text; init => _text = value; }
     public ushort Key { get; init; }
     public int DelayMilliseconds { get; init; }
+    internal int KeypressDelayMilliseconds { get; set; } = 10;
     internal int RepeatCount { get; init; } = 1;
     internal bool GenerateTimeOtpOnExecution { get; init; }
     internal bool GenerateHmacOtpOnExecution { get; init; }
@@ -62,6 +63,9 @@ public static class AutoTypeService
     internal const ushort RightKey = 0x27;
     private const int MaximumKeyRepeatCount = 1000;
     private const int MaximumRepeatedKeyPresses = 4096;
+    private const int DefaultKeypressDelayMilliseconds = 10;
+    private const int MaximumKeypressDelayMilliseconds = 10000;
+    private const int MaximumAdditionalSequenceDelayMilliseconds = 30000;
     // Cross-platform input adapters use Windows virtual-key values as the shared key identifiers.
     private static readonly Dictionary<string, ushort> SpecialAutoTypeKeys = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -495,6 +499,12 @@ public static class AutoTypeService
         var state = new SprCompilationState();
         var steps = new List<AutoTypeStep>();
         int repeatedKeyPresses = 0;
+        int keypressDelayMilliseconds = DefaultKeypressDelayMilliseconds;
+        void AddStep(AutoTypeStep step)
+        {
+            step.KeypressDelayMilliseconds = keypressDelayMilliseconds;
+            steps.Add(step);
+        }
         try
         {
             int literalStart = 0;
@@ -512,8 +522,8 @@ public static class AutoTypeService
                         string? variableValue = Environment.GetEnvironmentVariable(variableName);
                         if (variableValue != null)
                         {
-                            if (variableOpen > literalStart) steps.Add(new(Text: sequence[literalStart..variableOpen]));
-                            steps.Add(new(Text: variableValue));
+                            if (variableOpen > literalStart) AddStep(new(Text: sequence[literalStart..variableOpen]));
+                            AddStep(new(Text: variableValue));
                             scan = literalStart = variableClose + 1;
                             continue;
                         }
@@ -532,58 +542,72 @@ public static class AutoTypeService
                     continue;
                 }
 
-                if (open > literalStart) steps.Add(new(Text: sequence[literalStart..open]));
+                if (open > literalStart) AddStep(new(Text: sequence[literalStart..open]));
                 ReadOnlySpan<char> token = sequence.AsSpan(open, close - open + 1);
                 if (TryCompileTextTransformation(token, entry, groupNotes, groupName, groupPath, localNow, utcNow,
-                    validateOnly, referenceResolver, state, depth: 0, out string transformed)) steps.Add(new(Text: transformed));
+                    validateOnly, referenceResolver, state, depth: 0, out string transformed)) AddStep(new(Text: transformed));
                 else if (TryExpandFieldReference(token, entry, groupNotes, groupName, groupPath, localNow, utcNow,
-                    validateOnly, referenceResolver, state, depth: 0, out string referenced)) steps.Add(new(Text: referenced));
-                else if (token.Equals("{USERNAME}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.UserName));
-                else if (token.Equals("{PASSWORD}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.Password));
-                else if (token.Equals("{TITLE}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.Title));
-                else if (token.Equals("{URL}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.Url));
+                    validateOnly, referenceResolver, state, depth: 0, out string referenced)) AddStep(new(Text: referenced));
+                else if (token.Equals("{USERNAME}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: entry.UserName));
+                else if (token.Equals("{PASSWORD}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: entry.Password));
+                else if (token.Equals("{TITLE}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: entry.Title));
+                else if (token.Equals("{URL}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: entry.Url));
                 else if (token.Equals("{UUID}", StringComparison.OrdinalIgnoreCase))
                     // KeePass hex-encodes the raw 16-byte UUID payload.
-                    steps.Add(new(Text: Convert.ToHexString(entry.Id.ToByteArray())));
-                else if (token.Equals("{NOTES}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.Notes));
-                else if (token.Equals("{GROUP}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: groupName ?? string.Empty));
-                else if (token.Equals("{GROUP_PATH}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: groupPath ?? string.Empty));
-                else if (token.Equals("{GROUP_NOTES}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: groupNotes ?? string.Empty));
-                else if (TryExpandDateTime(token, localNow, utcNow, out string dateTime)) steps.Add(new(Text: dateTime));
-                else if (TryExpandUrlComponent(token, entry.Url, out string urlComponent)) steps.Add(new(Text: urlComponent));
+                    AddStep(new(Text: Convert.ToHexString(entry.Id.ToByteArray())));
+                else if (token.Equals("{NOTES}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: entry.Notes));
+                else if (token.Equals("{GROUP}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: groupName ?? string.Empty));
+                else if (token.Equals("{GROUP_PATH}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: groupPath ?? string.Empty));
+                else if (token.Equals("{GROUP_NOTES}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: groupNotes ?? string.Empty));
+                else if (TryExpandDateTime(token, localNow, utcNow, out string dateTime)) AddStep(new(Text: dateTime));
+                else if (TryExpandUrlComponent(token, entry.Url, out string urlComponent)) AddStep(new(Text: urlComponent));
                 else if (token.Equals("{TIMEOTP}", StringComparison.OrdinalIgnoreCase))
-                    steps.Add(deferTimeOtp
+                    AddStep(deferTimeOtp
                         ? new AutoTypeStep(Text: "0123456789") { GenerateTimeOtpOnExecution = true }
                         : new(Text: TimeOtpService.Generate(entry).Value));
                 else if (token.Equals("{HMACOTP}", StringComparison.OrdinalIgnoreCase))
                 {
                     HmacOtpService.ValidateConfiguration(entry);
-                    steps.Add(new AutoTypeStep(Text: "0123456789") { GenerateHmacOtpOnExecution = true });
+                    AddStep(new AutoTypeStep(Text: "0123456789") { GenerateHmacOtpOnExecution = true });
                 }
-                else if (TryExpandSpecialCharacter(token, out string escapedCharacter)) steps.Add(new(Text: escapedCharacter));
+                else if (TryExpandSpecialCharacter(token, out string escapedCharacter)) AddStep(new(Text: escapedCharacter));
                 else if (token.StartsWith("{S:", StringComparison.OrdinalIgnoreCase))
                 {
                     string name = token[3..^1].ToString();
                     string? field = entry.CustomFields.SingleOrDefault(f => string.Equals(f.Key, name, StringComparison.OrdinalIgnoreCase))?.Value;
-                    steps.Add(new(Text: field ?? string.Empty));
+                    AddStep(new(Text: field ?? string.Empty));
                 }
                 else if (TryParseSpecialAutoTypeKey(token, out ushort specialKey, out int repeatCount))
                 {
                     repeatedKeyPresses += repeatCount;
                     if (repeatedKeyPresses > MaximumRepeatedKeyPresses)
                         throw new InvalidDataException("La sequenza Auto-Type contiene troppe pressioni di tasto ripetute.");
-                    steps.Add(new AutoTypeStep(Key: specialKey) { RepeatCount = repeatCount });
+                    AddStep(new AutoTypeStep(Key: specialKey) { RepeatCount = repeatCount });
+                }
+                else if (token.StartsWith("{DELAY=", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!int.TryParse(token[7..^1], NumberStyles.None, CultureInfo.InvariantCulture, out int keypressDelay) ||
+                        keypressDelay is < 0 or > MaximumKeypressDelayMilliseconds)
+                        throw new InvalidDataException("Il ritardo predefinito Auto-Type non è valido.");
+                    keypressDelayMilliseconds = keypressDelay;
                 }
                 else if (token.StartsWith("{DELAY ", StringComparison.OrdinalIgnoreCase) &&
-                    int.TryParse(token[7..^1], out int delay) && delay is > 0 and <= 10000)
-                    steps.Add(new(DelayMilliseconds: delay));
+                    int.TryParse(token[7..^1], NumberStyles.None, CultureInfo.InvariantCulture, out int delay) &&
+                    delay is > 0 and <= MaximumKeypressDelayMilliseconds)
+                    AddStep(new(DelayMilliseconds: delay));
                 else throw new InvalidDataException("Segnaposto Auto-Type non supportato.");
 
                 scan = literalStart = close + 1;
             }
 
-            if (literalStart < sequence.Length) steps.Add(new(Text: sequence[literalStart..]));
-            if (steps.Sum(s => s.Text.Length) > 4096 || steps.Sum(s => s.DelayMilliseconds) > 30000)
+            if (literalStart < sequence.Length) AddStep(new(Text: sequence[literalStart..]));
+            long configuredKeypressDelay = steps.Sum(step =>
+                (long)Math.Max(0, step.KeypressDelayMilliseconds - DefaultKeypressDelayMilliseconds) *
+                ((entry.AutoTypeDataTransferObfuscation == 0 ? 1L : 2L) * step.Text.Length +
+                 (step.Key == 0 ? 0 : step.RepeatCount)));
+            long explicitDelay = steps.Sum(step => (long)step.DelayMilliseconds);
+            if (steps.Sum(s => s.Text.Length) > 4096 ||
+                explicitDelay + configuredKeypressDelay > MaximumAdditionalSequenceDelayMilliseconds)
                 throw new InvalidDataException("La sequenza Auto-Type supera i limiti di durata o lunghezza.");
             return steps;
         }
@@ -811,15 +835,17 @@ public static class AutoTypeService
                     input.ProcessId(targetWindow) != expectedProcessId)
                     throw new OperationCanceledException("Auto-Type interrotto: il destinatario è cambiato.");
             }
-            async Task SendCharacter(char character)
+            async Task SendCharacter(char character, int keypressDelayMilliseconds)
             {
                 VerifyTarget(); input.Character(character); VerifyTarget();
-                await Task.Delay(10, cancellationToken).ConfigureAwait(false);
+                if (keypressDelayMilliseconds > 0)
+                    await Task.Delay(keypressDelayMilliseconds, cancellationToken).ConfigureAwait(false);
             }
-            async Task SendKey(ushort key)
+            async Task SendKey(ushort key, int keypressDelayMilliseconds)
             {
                 VerifyTarget(); input.Key(key); VerifyTarget();
-                await Task.Delay(10, cancellationToken).ConfigureAwait(false);
+                if (keypressDelayMilliseconds > 0)
+                    await Task.Delay(keypressDelayMilliseconds, cancellationToken).ConfigureAwait(false);
             }
             foreach (var step in steps)
             {
@@ -835,7 +861,7 @@ public static class AutoTypeService
                 if (clipboard == null)
                 {
                     for (int index = 0; index < step.Text.Length; index++)
-                        await SendCharacter(step.Text[index]).ConfigureAwait(false);
+                        await SendCharacter(step.Text[index], step.KeypressDelayMilliseconds).ConfigureAwait(false);
                 }
                 else
                 {
@@ -844,7 +870,7 @@ public static class AutoTypeService
                     {
                         if (!IsClipboardSafe(step.Text[index]))
                         {
-                            await SendCharacter(step.Text[index++]).ConfigureAwait(false);
+                            await SendCharacter(step.Text[index++], step.KeypressDelayMilliseconds).ConfigureAwait(false);
                             continue;
                         }
 
@@ -855,7 +881,7 @@ public static class AutoTypeService
                         if (split == null || !clipboard.TrySetText(split.ClipboardText.AsSpan()) || !clipboard.IsCurrentTransfer())
                         {
                             for (int current = start; current < index; current++)
-                                await SendCharacter(step.Text[current]).ConfigureAwait(false);
+                                await SendCharacter(step.Text[current], step.KeypressDelayMilliseconds).ConfigureAwait(false);
                             continue;
                         }
 
@@ -872,20 +898,21 @@ public static class AutoTypeService
                         finally { clipboard.ClearTransient(); }
 
                         for (int left = 0; left < split.ClipboardText.Length; left++)
-                            await SendKey(LeftKey).ConfigureAwait(false);
+                            await SendKey(LeftKey, step.KeypressDelayMilliseconds).ConfigureAwait(false);
                         for (int current = 0; current < length; current++)
                         {
-                            if (split.ClipboardMask[current]) await SendKey(RightKey).ConfigureAwait(false);
-                            else await SendCharacter(step.Text[start + current]).ConfigureAwait(false);
+                            if (split.ClipboardMask[current]) await SendKey(RightKey, step.KeypressDelayMilliseconds).ConfigureAwait(false);
+                            else await SendCharacter(step.Text[start + current], step.KeypressDelayMilliseconds).ConfigureAwait(false);
                         }
                     }
                 }
                 if (step.Key != 0)
                 {
                     for (int repeat = 0; repeat < step.RepeatCount; repeat++)
-                        await SendKey(step.Key).ConfigureAwait(false);
+                        await SendKey(step.Key, step.KeypressDelayMilliseconds).ConfigureAwait(false);
                 }
-                await Task.Delay(step.DelayMilliseconds > 0 ? step.DelayMilliseconds : 30, cancellationToken).ConfigureAwait(false);
+                if (step.DelayMilliseconds > 0)
+                    await Task.Delay(step.DelayMilliseconds, cancellationToken).ConfigureAwait(false);
                 VerifyTarget();
             }
         }

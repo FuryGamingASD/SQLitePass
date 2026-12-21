@@ -529,6 +529,54 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public async Task KeePassDefaultDelayTokensApplyToSubsequentTextAndSpecialKeys()
+    {
+        var entry = new PwEntry
+        {
+            AutoTypeSequence = "first{dElAy=250}second{TAB 2}{DELAY=0}last"
+        };
+        AutoTypeService.ValidateSequence(entry);
+        IReadOnlyList<AutoTypeStep> steps = AutoTypeService.Parse(entry);
+        try
+        {
+            Assert.Equal(new[] { "first", "second", string.Empty, "last" }, steps.Select(step => step.Text));
+            Assert.Equal(new[] { 10, 250, 250, 0 }, steps.Select(step => step.KeypressDelayMilliseconds));
+            Assert.Equal(new ushort[] { 9 }, steps.Where(step => step.Key != 0).Select(step => step.Key));
+            Assert.Equal(2, Assert.Single(steps, step => step.Key != 0).RepeatCount);
+        }
+        finally { foreach (AutoTypeStep step in steps) step.ClearSensitiveText(); }
+
+        IReadOnlyList<AutoTypeStep> environmentSteps = AutoTypeService.Parse(new PwEntry
+        {
+            AutoTypeSequence = "{DELAY=20}%PATH%"
+        });
+        try { Assert.Equal(20, Assert.Single(environmentSteps).KeypressDelayMilliseconds); }
+        finally { foreach (AutoTypeStep step in environmentSteps) step.ClearSensitiveText(); }
+
+        var input = new FakeInput();
+        await AutoTypeService.ExecuteAutoTypeAsync(entry, new(123), 0, input: input);
+        Assert.Equal("firstsecondlast", new string(input.Characters.ToArray()));
+        Assert.Equal(new ushort[] { 9, 9 }, input.Keys);
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
+    public void KeePassDefaultDelayTokensRejectMalformedAndExcessiveSequences()
+    {
+        foreach (string invalid in new[] { "{DELAY=}", "{DELAY=-1}x", "{DELAY=10001}x" })
+            Assert.Throws<InvalidDataException>(() =>
+                AutoTypeService.ValidateSequence(new PwEntry { AutoTypeSequence = invalid }));
+
+        Assert.Throws<InvalidDataException>(() =>
+            AutoTypeService.ValidateSequence(new PwEntry { AutoTypeSequence = "{DELAY=1000}" + new string('x', 31) }));
+        Assert.Throws<InvalidDataException>(() =>
+            AutoTypeService.ValidateSequence(new PwEntry
+            {
+                AutoTypeSequence = "{DELAY 20000}{DELAY=500}" + new string('x', 21)
+            }));
+    }
+
+    [Fact]
     public void KeePassSpecialKeyTokensCompileCaseInsensitivelyWithAliasesAndKeypadKeys()
     {
         string[] tokens =
