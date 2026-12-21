@@ -27,6 +27,10 @@ internal sealed partial class BatchEntryEditor : Window
         ApplyAutoTypeEnabled.Content = text("BatchSetAutoTypeEnabled", []);
         AutoTypeEnabledValue.Content = text("AutoTypeEnabled", []);
         ApplyAutoTypeSequence.Content = FieldCaption("AutoTypeSequence");
+        ApplyExpiry.Content = text("BatchApplyExpiry", []);
+        ExpiryEnabledValue.Content = text("ChkEnableExpiry", []);
+        ExpiryDateValue.SelectedDate = new DateTimeOffset(DateTime.Today.AddMonths(3));
+        AutomationProperties.SetName(ExpiryDateValue, text("LblExpiration", []).TrimEnd(':', ' ', '：'));
         ApplyCustomField.Content = text("BatchApplyCustomField", []);
         CustomFieldAction.Items.Add(text("BatchCustomFieldSet", []));
         CustomFieldAction.Items.Add(text("BatchCustomFieldRemove", []));
@@ -68,22 +72,29 @@ internal sealed partial class BatchEntryEditor : Window
             _ => null
         };
         if (field != null) field.IsEnabled = checkBox.IsChecked == true;
-        UpdateCustomFieldControls();
+        UpdateApplyControls();
     }
 
-    private void CustomFieldAction_Changed(object? sender, SelectionChangedEventArgs e) => UpdateCustomFieldControls();
-    private void CustomFieldKey_Changed(object? sender, TextChangedEventArgs e) => UpdateCustomFieldControls();
+    private void ExpiryEnabledValue_Changed(object? sender, RoutedEventArgs e) => UpdateApplyControls();
+    private void ExpiryDateValue_Changed(object? sender, DatePickerSelectedValueChangedEventArgs e) => UpdateApplyControls();
+    private void CustomFieldAction_Changed(object? sender, SelectionChangedEventArgs e) => UpdateApplyControls();
+    private void CustomFieldKey_Changed(object? sender, TextChangedEventArgs e) => UpdateApplyControls();
 
-    private void UpdateCustomFieldControls()
+    private void UpdateApplyControls()
     {
         bool applyCustomField = ApplyCustomField.IsChecked == true;
         bool setOrAdd = CustomFieldAction.SelectedIndex == 0;
         CustomFieldEditor.IsEnabled = applyCustomField;
         CustomFieldValue.IsEnabled = applyCustomField && setOrAdd;
         ProtectNewCustomField.IsEnabled = applyCustomField && setOrAdd;
+        bool applyExpiry = ApplyExpiry.IsChecked == true;
+        ExpiryEditor.IsEnabled = applyExpiry;
+        ExpiryEnabledValue.IsEnabled = applyExpiry;
+        ExpiryDateValue.IsEnabled = applyExpiry && ExpiryEnabledValue.IsChecked == true;
         bool anyFieldSelected = new[] { ApplyTitle, ApplyUserName, ApplyPassword, ApplyUrl, ApplyNotes, ApplyTags,
-            ApplyAutoTypeEnabled, ApplyAutoTypeSequence, ApplyCustomField }.Any(item => item.IsChecked == true);
-        Apply.IsEnabled = anyFieldSelected && (!applyCustomField || !string.IsNullOrWhiteSpace(CustomFieldKey.Text));
+            ApplyAutoTypeEnabled, ApplyAutoTypeSequence, ApplyExpiry, ApplyCustomField }.Any(item => item.IsChecked == true);
+        bool expiryDateValid = !applyExpiry || ExpiryEnabledValue.IsChecked != true || ExpiryDateValue.SelectedDate.HasValue;
+        Apply.IsEnabled = anyFieldSelected && expiryDateValid && (!applyCustomField || !string.IsNullOrWhiteSpace(CustomFieldKey.Text));
     }
 
     private void Apply_Click(object? sender, RoutedEventArgs e)
@@ -98,6 +109,10 @@ internal sealed partial class BatchEntryEditor : Window
             Tags = ApplyTags.IsChecked == true ? TagsValue.Text : null,
             AutoTypeEnabled = ApplyAutoTypeEnabled.IsChecked == true ? AutoTypeEnabledValue.IsChecked == true : null,
             AutoTypeSequence = ApplyAutoTypeSequence.IsChecked == true ? AutoTypeSequenceValue.Text : null,
+            ExpiryChange = ApplyExpiry.IsChecked == true ? new EntryBatchExpiryChange
+            {
+                ExpiryDate = ExpiryEnabledValue.IsChecked == true ? ExpiryDateValue.SelectedDate?.Date : null
+            } : null,
             CustomFieldChange = ApplyCustomField.IsChecked == true ? new EntryBatchCustomFieldChange
             {
                 Key = CustomFieldKey.Text?.Trim() ?? string.Empty,
@@ -135,6 +150,7 @@ internal sealed partial class BatchEntryEditor : Window
     private void ClearControls()
     {
         TitleValue.Text = UserNameValue.Text = PasswordValue.Text = UrlValue.Text = NotesValue.Text = TagsValue.Text = AutoTypeSequenceValue.Text = string.Empty;
+        ExpiryEnabledValue.IsChecked = false; ExpiryDateValue.SelectedDate = null;
         CustomFieldKey.Clear(); CustomFieldValue.Clear();
     }
 }

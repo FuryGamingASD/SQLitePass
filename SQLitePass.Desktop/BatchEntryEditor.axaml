@@ -26,6 +26,11 @@
                 <CheckBox x:Name="ApplyAutoTypeSequence" Margin="0,4,0,0" IsCheckedChanged="ApplyField_Changed" />
                 <TextBox x:Name="AutoTypeSequenceValue" IsEnabled="False" MinHeight="62" AcceptsReturn="True" TextWrapping="Wrap"
                          ScrollViewer.VerticalScrollBarVisibility="Auto" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyExpiry" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
+                <StackPanel x:Name="ExpiryEditor" IsEnabled="False" Spacing="5" Margin="22,0,0,4">
+                    <CheckBox x:Name="ExpiryEnabledValue" IsCheckedChanged="ExpiryEnabledValue_Changed" />
+                    <DatePicker x:Name="ExpiryDateValue" IsEnabled="False" SelectedDateChanged="ExpiryDateValue_Changed" />
+                </StackPanel>
                 <CheckBox x:Name="ApplyCustomField" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
                 <StackPanel x:Name="CustomFieldEditor" IsEnabled="False" Spacing="5" Margin="22,0,0,4">
                     <ComboBox x:Name="CustomFieldAction" AutomationProperties.Name="{DynamicResource BatchCustomFieldOperationName}" SelectionChanged="CustomFieldAction_Changed" />

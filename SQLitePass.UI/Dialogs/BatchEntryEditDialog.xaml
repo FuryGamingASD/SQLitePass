@@ -31,6 +31,11 @@
                 <CheckBox x:Name="AutoTypeEnabledValue" IsEnabled="False" Margin="22,0,0,7" />
                 <CheckBox x:Name="ApplyAutoTypeSequence" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
                 <TextBox x:Name="AutoTypeSequenceValue" AutomationProperties.Name="{DynamicResource AutoTypeSequence}" IsEnabled="False" Margin="22,0,0,7" MinHeight="60" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyExpiry" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
+                <StackPanel x:Name="ExpiryEditor" IsEnabled="False" Margin="22,0,0,7">
+                    <CheckBox x:Name="ExpiryEnabledValue" Checked="ExpiryEnabledValue_Changed" Unchecked="ExpiryEnabledValue_Changed" Margin="0,0,0,5" />
+                    <DatePicker x:Name="ExpiryDateValue" AutomationProperties.Name="{DynamicResource LblExpiration}" IsEnabled="False" SelectedDateChanged="ExpiryDateValue_Changed" />
+                </StackPanel>
                 <CheckBox x:Name="ApplyCustomField" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
                 <StackPanel x:Name="CustomFieldEditor" IsEnabled="False" Margin="22,0,0,7">
                     <ComboBox x:Name="CustomFieldAction" AutomationProperties.Name="{DynamicResource BatchCustomFieldOperationName}" SelectionChanged="CustomFieldAction_Changed" Margin="0,0,0,5" />

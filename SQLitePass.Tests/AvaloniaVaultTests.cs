@@ -272,15 +272,45 @@ public sealed partial class AvaloniaVaultTests
                     var customFieldCopy = new RoutedEventArgs(TextBox.CopyingToClipboardEvent);
                     customFieldValue.RaiseEvent(customFieldCopy);
                     Assert.True(customFieldCopy.Handled);
+                    editor.FindControl<CheckBox>("ApplyExpiry")!.IsChecked = true;
+                    var expiryEnabled = editor.FindControl<CheckBox>("ExpiryEnabledValue")!;
+                    expiryEnabled.IsChecked = true;
+                    var expiryPicker = editor.FindControl<DatePicker>("ExpiryDateValue")!;
+                    expiryPicker.SelectedDate = null;
+                    Assert.False(editor.FindControl<Button>("Apply")!.IsEnabled);
+                    var expiryDate = new DateTime(2027, 6, 15);
+                    expiryPicker.SelectedDate = new DateTimeOffset(expiryDate, TimeSpan.Zero);
+                    Assert.True(editor.FindControl<StackPanel>("ExpiryEditor")!.IsEnabled);
+                    Assert.True(expiryEnabled.IsEnabled);
+                    Assert.True(expiryPicker.IsEnabled);
+                    Assert.True(editor.FindControl<Button>("Apply")!.IsEnabled);
+                    EntryBatchExpiryChange? submittedExpiry = null;
+                    editor.Closing += (_, _) => submittedExpiry = editor.Patch?.ExpiryChange;
                     editor.FindControl<Button>("Apply")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     Assert.Equal("Recovery", submittedCustomField?.Key);
                     Assert.Equal("shared recovery detail", submittedCustomField?.Value);
                     Assert.Equal(EntryBatchCustomFieldAction.SetOrAdd, submittedCustomField?.Action);
+                    Assert.Equal(expiryDate, submittedExpiry?.ExpiryDate);
                     await editing;
                     Assert.Empty(editor.FindControl<TextBox>("PasswordValue")!.Text!);
                     Assert.Empty(editor.FindControl<TextBox>("CustomFieldValue")!.Text!);
                     Assert.Equal("Updated 2 entries.", window.FindControl<TextBlock>("StatusText")!.Text);
                     Assert.All(entries.Items.OfType<EntryRow>(), row => Assert.Equal("Shared title", row.Title));
+
+                    var refreshedRows = entries.Items.OfType<EntryRow>().ToArray();
+                    entries.SelectedItems!.Add(refreshedRows[0]);
+                    entries.SelectedItems.Add(refreshedRows[1]);
+                    Task clearing = window.EditSelectedEntriesAsync();
+                    var clearEditor = await FindDialogAsync<BatchEntryEditor>(window, clearing, timeout.Token);
+                    clearEditor.FindControl<CheckBox>("ApplyExpiry")!.IsChecked = true;
+                    Assert.False(clearEditor.FindControl<CheckBox>("ExpiryEnabledValue")!.IsChecked == true);
+                    Assert.True(clearEditor.FindControl<Button>("Apply")!.IsEnabled);
+                    EntryBatchExpiryChange? clearedExpiry = null;
+                    clearEditor.Closing += (_, _) => clearedExpiry = clearEditor.Patch?.ExpiryChange;
+                    clearEditor.FindControl<Button>("Apply")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    await clearing;
+                    Assert.NotNull(clearedExpiry);
+                    Assert.Null(clearedExpiry!.ExpiryDate);
                 }
                 finally
                 {
