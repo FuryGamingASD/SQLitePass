@@ -1,0 +1,42 @@
+<Window x:Class="SQLitePass.UI.Dialogs.BatchEntryEditDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Edit selected entries - SQLitePass" Height="650" Width="620" MinHeight="520" MinWidth="500"
+        WindowStartupLocation="CenterOwner" ResizeMode="CanResize"
+        Background="{DynamicResource AppBg}" FontFamily="Segoe UI" FontSize="13">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <TextBlock x:Name="TxtSummary" FontWeight="SemiBold" Margin="0,0,0,8" />
+        <TextBlock x:Name="TxtHint" Grid.Row="1" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,12" />
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="2,0,8,0">
+                <CheckBox x:Name="ApplyTitle" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
+                <TextBox x:Name="TitleValue" AutomationProperties.Name="{DynamicResource LblTitle}" IsEnabled="False" Margin="22,0,0,7" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyUserName" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
+                <TextBox x:Name="UserNameValue" AutomationProperties.Name="{DynamicResource LblUserName}" IsEnabled="False" Margin="22,0,0,7" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyPassword" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
+                <PasswordBox x:Name="PasswordValue" AutomationProperties.Name="{DynamicResource LblPassword}" IsEnabled="False" Margin="22,0,0,7" />
+                <CheckBox x:Name="ApplyUrl" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
+                <TextBox x:Name="UrlValue" AutomationProperties.Name="{DynamicResource LblUrl}" IsEnabled="False" Margin="22,0,0,7" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyNotes" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
+                <TextBox x:Name="NotesValue" AutomationProperties.Name="{DynamicResource LblNotes}" IsEnabled="False" Margin="22,0,0,7" MinHeight="70" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyTags" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
+                <TextBox x:Name="TagsValue" AutomationProperties.Name="{DynamicResource LblTags}" IsEnabled="False" Margin="22,0,0,7" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyAutoTypeEnabled" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
+                <CheckBox x:Name="AutoTypeEnabledValue" IsEnabled="False" Margin="22,0,0,7" />
+                <CheckBox x:Name="ApplyAutoTypeSequence" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
+                <TextBox x:Name="AutoTypeSequenceValue" AutomationProperties.Name="{DynamicResource AutoTypeSequence}" IsEnabled="False" Margin="22,0,0,7" MinHeight="60" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" IsUndoEnabled="False" />
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button x:Name="CancelButton" Content="Cancel" Click="Cancel_Click" IsCancel="True" Padding="16,8" Margin="0,0,8,0" />
+            <Button x:Name="BtnApply" Content="Apply" Click="Apply_Click" IsDefault="True" IsEnabled="False" Padding="18,8"
+                    Background="{DynamicResource AccentColor}" Foreground="{DynamicResource AccentForeground}" BorderThickness="0" FontWeight="SemiBold" />
+        </StackPanel>
+    </Grid>
+</Window>

@@ -1,5 +1,12 @@
 {
   "MoveSelectedEntries": "Ausgewählte Einträge verschieben",
+  "BatchEditEntries": "Ausgewählte Einträge bearbeiten",
+  "BatchEntriesSelected": "Werte auf {0} ausgewählte Einträge anwenden",
+  "BatchEditHint": "Nur markierte Felder werden übernommen. Ein markiertes leeres Feld löscht den Wert. Nicht markierte Felder und unterschiedliche Werte bleiben unverändert. Benutzerdefinierte Felder, Ablaufdatum, Anhänge und Verlauf bleiben unberührt.",
+  "BatchApplyField": "{0} anwenden",
+  "BatchSetAutoTypeEnabled": "Auto-Type für alle ausgewählten Einträge aktivieren",
+  "BatchApply": "Änderungen übernehmen",
+  "EntriesBatchEdited": "{0} Einträge aktualisiert.",
   "MoveSelectedEntriesToTrash": "Ausgewählte Einträge in den Papierkorb verschieben",
   "DeleteSelectedEntries": "Ausgewählte Einträge endgültig löschen",
   "RestoreSelectedEntries": "Ausgewählte Einträge wiederherstellen",

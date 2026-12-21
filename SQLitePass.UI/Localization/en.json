@@ -1,5 +1,12 @@
 {
   "MoveSelectedEntries": "Move selected entries",
+  "BatchEditEntries": "Edit selected entries",
+  "BatchEntriesSelected": "Apply values to {0} selected entries",
+  "BatchEditHint": "Only checked fields are applied. A checked blank field clears that value. Unchecked fields, including differing values, stay unchanged. Custom fields, expiry, attachments and history are left untouched.",
+  "BatchApplyField": "Apply {0}",
+  "BatchSetAutoTypeEnabled": "Set Auto-Type enabled for all selected entries",
+  "BatchApply": "Apply changes",
+  "EntriesBatchEdited": "Updated {0} entries.",
   "MoveSelectedEntriesToTrash": "Move selected entries to recycle bin",
   "DeleteSelectedEntries": "Permanently delete selected entries",
   "RestoreSelectedEntries": "Restore selected entries",

@@ -1,5 +1,12 @@
 {
   "MoveSelectedEntries": "Mover entradas seleccionadas",
+  "BatchEditEntries": "Editar entradas seleccionadas",
+  "BatchEntriesSelected": "Aplicar valores a {0} entradas seleccionadas",
+  "BatchEditHint": "Solo se aplican los campos marcados. Un campo marcado y vacío borra ese valor. Los campos sin marcar, incluidos los valores distintos, permanecen intactos. Los campos personalizados, la caducidad, los archivos adjuntos y el historial no se modifican.",
+  "BatchApplyField": "Aplicar {0}",
+  "BatchSetAutoTypeEnabled": "Activar Auto-Type para todas las entradas seleccionadas",
+  "BatchApply": "Aplicar cambios",
+  "EntriesBatchEdited": "Se actualizaron {0} entradas.",
   "MoveSelectedEntriesToTrash": "Mover entradas seleccionadas a la papelera",
   "DeleteSelectedEntries": "Eliminar definitivamente las entradas seleccionadas",
   "RestoreSelectedEntries": "Restaurar entradas seleccionadas",

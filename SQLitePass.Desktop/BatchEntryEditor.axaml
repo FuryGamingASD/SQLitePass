@@ -1,0 +1,38 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SQLitePass.Desktop.BatchEntryEditor"
+        Background="{DynamicResource WorkspaceCanvas}" Foreground="{DynamicResource WorkspaceText}"
+        Width="620" Height="670" MinWidth="500" MinHeight="520" WindowStartupLocation="CenterOwner">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8" Margin="18">
+        <TextBlock x:Name="Summary" FontWeight="SemiBold" />
+        <TextBlock x:Name="Hint" Grid.Row="1" Foreground="{DynamicResource WorkspaceMuted}" TextWrapping="Wrap" />
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="3" Margin="0,8,6,0">
+                <CheckBox x:Name="ApplyTitle" IsCheckedChanged="ApplyField_Changed" />
+                <TextBox x:Name="TitleValue" IsEnabled="False" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyUserName" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
+                <TextBox x:Name="UserNameValue" IsEnabled="False" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyPassword" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
+                <TextBox x:Name="PasswordValue" PasswordChar="●" IsEnabled="False" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyUrl" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
+                <TextBox x:Name="UrlValue" IsEnabled="False" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyNotes" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
+                <TextBox x:Name="NotesValue" IsEnabled="False" MinHeight="72" AcceptsReturn="True" TextWrapping="Wrap"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyTags" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
+                <TextBox x:Name="TagsValue" IsEnabled="False" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyAutoTypeEnabled" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
+                <CheckBox x:Name="AutoTypeEnabledValue" IsEnabled="False" Margin="22,0,0,4" />
+                <CheckBox x:Name="ApplyAutoTypeSequence" Margin="0,4,0,0" IsCheckedChanged="ApplyField_Changed" />
+                <TextBox x:Name="AutoTypeSequenceValue" IsEnabled="False" MinHeight="62" AcceptsReturn="True" TextWrapping="Wrap"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto" IsUndoEnabled="False" />
+            </StackPanel>
+        </ScrollViewer>
+        <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,6,0,0">
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <Button x:Name="Cancel" IsCancel="True" Click="Cancel_Click" />
+                <Button x:Name="Apply" Classes="accent" Click="Apply_Click" IsEnabled="False" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

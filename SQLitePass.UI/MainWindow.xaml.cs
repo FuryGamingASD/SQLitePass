@@ -321,6 +321,7 @@ namespace SQLitePass.UI
             bool hasSelection = selectedCount > 0;
             bool singleSelection = selectedCount == 1;
             bool inTrash = hasSelection && selectedEntries.All(IsInTrash);
+            bool containsTrash = selectedEntries.Any(IsInTrash);
 
             CmCopyUser.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.UserName);
             CmCopyPassword.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.Password);
@@ -333,6 +334,8 @@ namespace SQLitePass.UI
             CmAutoType.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
             CmSep1.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
             CmEdit.Visibility = singleSelection ? Visibility.Visible : Visibility.Collapsed;
+            CmBatchEdit.Visibility = selectedCount > 1 ? Visibility.Visible : Visibility.Collapsed;
+            CmBatchEdit.IsEnabled = selectedCount > 1 && !_storage.IsReadOnly && !containsTrash;
             CmDuplicate.Visibility = singleSelection ? Visibility.Visible : Visibility.Collapsed;
             CmMoveSelectedEntries.Visibility = hasSelection && !inTrash ? Visibility.Visible : Visibility.Collapsed;
             CmMoveSelectedEntries.IsEnabled = hasSelection && !inTrash;
@@ -353,7 +356,9 @@ namespace SQLitePass.UI
             bool hasSelection = count > 0;
             bool singleSelection = count == 1;
             bool inTrash = hasSelection && selectedEntries.All(IsInTrash);
+            bool containsTrash = selectedEntries.Any(IsInTrash);
             MenuEditEntryCommand.IsEnabled = MenuDuplicateEntryCommand.IsEnabled = BtnEditToolbar.IsEnabled = singleSelection;
+            MenuBatchEditEntries.IsEnabled = count > 1 && !_storage.IsReadOnly && !containsTrash;
             MenuDeleteEntryCommand.IsEnabled = hasSelection;
             MenuMoveSelectedEntries.IsEnabled = hasSelection && !inTrash;
             MenuRestoreSelectedEntries.IsEnabled = inTrash;

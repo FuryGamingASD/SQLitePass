@@ -76,6 +76,54 @@ public partial class MainWindow
         finally { _entryCommandBusy = false; }
     }
 
+    private async void BtnBatchEditEntries_Click(object sender, RoutedEventArgs e)
+    {
+        var overviews = DgEntries.SelectedItems.OfType<PwEntry>().ToArray();
+        if (_isLocked || _isLocking || _entryCommandBusy || overviews.Length < 2 || _storage.IsReadOnly || overviews.Any(IsInTrash)) return;
+        _entryCommandBusy = true; int generation = _sessionGeneration;
+        var storage = _storage; var crypto = _crypto;
+        using var cancellation = new CancellationTokenSource();
+        _entryDetailsCancellation = cancellation;
+        var entries = new List<PwEntry>(overviews.Length);
+        BatchEntryEditDialog? dialog = null;
+        EntryBatchEditPatch? patch = null;
+        try
+        {
+            foreach (var overview in overviews)
+            {
+                cancellation.Token.ThrowIfCancellationRequested();
+                entries.Add(await storage.LoadEntryAsync(overview.Id, crypto, overview.Revision, cancellation.Token));
+            }
+            cancellation.Token.ThrowIfCancellationRequested();
+            if (_isLocked || generation != _sessionGeneration) return;
+
+            dialog = new BatchEntryEditDialog(entries.Count) { Owner = this };
+            if (dialog.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
+            patch = dialog.TakePatch();
+            if (patch == null) return;
+            var changed = EntryBatchEdit.Apply(entries, patch);
+            if (changed.Count == 0) return;
+            cancellation.Token.ThrowIfCancellationRequested();
+            await storage.SaveEntriesBatchAsync(changed, crypto);
+            if (_isLocked || generation != _sessionGeneration) return;
+            await RefreshDataAsync();
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            if (!_isLocked && generation == _sessionGeneration)
+                MessageBox.Show(this, UiErrorMessages.GetText(ex), LocalizationManager.GetString("EntrySaveFailed"), MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            dialog?.ClearSensitiveValues();
+            patch = null;
+            foreach (var entry in entries) entry.ClearSecrets();
+            if (ReferenceEquals(_entryDetailsCancellation, cancellation)) _entryDetailsCancellation = null;
+            _entryCommandBusy = false;
+        }
+    }
+
     private async void BtnDuplicateEntry_Click(object sender, RoutedEventArgs e)
     {
         if (_isLocked || _isLocking || _entryCommandBusy || DgEntries.SelectedItems.Count != 1 || _selectedEntry == null) return;
