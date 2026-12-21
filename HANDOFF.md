@@ -6,13 +6,14 @@ Continue the progressive implementation of KeePass 2.x built-in functionality in
 
 The project definition of done is to implement or explicitly justify every in-scope built-in KeePass capability, preserve existing vaults, document platform and security limits, and retain automated and interoperability evidence. For each user-visible milestone, update README.md, CHANGELOG.md, the relevant guide, and both audit documents. Run Release verification, open a codex/ pull request, and merge once required checks pass. The current audit counts are 15 complete, 22 partial, 10 missing, and one third-party plugin ecosystem item outside scope. These are checklist counts rather than a weighted parity score.
 
-The latest feature milestone implements KeePass Auto-Type named special keys, aliases, bounded repeat counts, and escaped literal characters. PR [#88](https://github.com/FuryGamingASD/SQLitePass/pull/88) merged to main as 74ed0f29aa98d2c7611c1407d8d8c34eddd111b2 on 2026-12-21. It adds no vault schema or Format 2 data change. KeePass parity remains an ongoing objective.
+The latest feature milestone implements KeePass Auto-Type named special keys, aliases, bounded repeat counts, and escaped literal characters. PR [#88](https://github.com/FuryGamingASD/SQLitePass/pull/88) merged to main as 74ed0f29aa98d2c7611c1407d8d8c34eddd111b2 on 2026-12-21. It adds no vault schema or Format 2 data change. Handoff PR [#89](https://github.com/FuryGamingASD/SQLitePass/pull/89) then merged as 51774274103dd0b9f175a2519dcb6513a677ebeb. KeePass parity remains an ongoing objective.
 
 ## Current Git & Environment State
 
-The state was inspected immediately before replacing this file. The active branch is codex/handoff-autotype-special-keys, based on main at 74ed0f29aa98d2c7611c1407d8d8c34eddd111b2. At inspection, git status --short --branch showed only M HANDOFF.md. The staged diff was empty. The unstaged diff was the older handoff text being replaced by this checkpoint. The exact git log -n 10 --oneline --decorate at that inspection is:
+The state was inspected immediately before this handoff refresh. The active branch is codex/handoff-post-merge-parity-checkpoint, based on main at 51774274103dd0b9f175a2519dcb6513a677ebeb. At inspection, git status --short --branch showed a clean working tree. Both staged and unstaged diffs were empty. This refresh is the only intended working-tree change. The exact git log -n 10 --oneline --decorate at that inspection is:
 
-    74ed0f2 (HEAD -> codex/handoff-autotype-special-keys, origin/main, origin/HEAD, main) feat: add KeePass Auto-Type special keys (#88)
+    5177427 (HEAD -> codex/handoff-post-merge-parity-checkpoint, origin/main, origin/HEAD, main) docs: refresh Auto-Type special keys handoff (#89)
+    74ed0f2 feat: add KeePass Auto-Type special keys (#88)
     5c8efb9 Add Linux X11 two-channel Auto-Type (#87)
     6b5225c docs: record final handoff checkpoint (#86)
     e4b1fad docs: refresh KeePass parity handoff (#85)
@@ -71,7 +72,9 @@ Local Release verification passed for this feature:
 
 Both solution builds passed with zero warnings and errors. The targeted Desktop build passed after the final native verifier log adjustment. The full suite passed 475/475 tests. The UI verifier passed 1,380 layout cases. git diff --check passed before this handoff refresh. The Legacy WPF build preceded a later Desktop-only verifier log adjustment, and the affected Desktop project was rebuilt afterward.
 
-PR [#88](https://github.com/FuryGamingASD/SQLitePass/pull/88) merged after all feature checks passed. Push Verify run [50898049499](https://github.com/FuryGamingASD/SQLitePass/actions/runs/50898049499) and PR Verify run [50898211851](https://github.com/FuryGamingASD/SQLitePass/actions/runs/50898211851) passed on Windows and Linux x64. Both runs reported 475 tests passed. Native Windows and XWayland logs reported “Verified native KeePass special Auto-Type keys through a separate process.” The shared Avalonia candidate assembly passed. Release artifact attestation was skipped because these were not release runs. PR CodeQL's Analyze C# job passed, and Semgrep SAST plus Semgrep OSS passed. No feature check is currently failing.
+PR [#88](https://github.com/FuryGamingASD/SQLitePass/pull/88) merged after all feature checks passed. Push Verify run [50898049499](https://github.com/FuryGamingASD/SQLitePass/actions/runs/50898049499) and PR Verify run [50898211851](https://github.com/FuryGamingASD/SQLitePass/actions/runs/50898211851) passed on Windows and Linux x64. Both runs reported 475 tests passed. Native Windows and XWayland logs reported “Verified native KeePass special Auto-Type keys through a separate process.” The shared Avalonia candidate assembly passed. Release artifact attestation was skipped because these were not release runs. PR CodeQL's Analyze C# job passed, and Semgrep SAST plus Semgrep OSS passed.
+
+The handoff-only PR [#89](https://github.com/FuryGamingASD/SQLitePass/pull/89) also passed the Verify workflow on Windows and Linux x64, candidate assembly, CodeQL Analyze C#, Semgrep SAST, and Semgrep OSS. Release artifact attestation was skipped because this was not a release run. It merged as 51774274103dd0b9f175a2519dcb6513a677ebeb. There are no currently failing checks.
 
 ## Known Issues, Risks & Open Questions
 
@@ -85,9 +88,9 @@ PR [#88](https://github.com/FuryGamingASD/SQLitePass/pull/88) merged after all f
 
 ## Immediate Next Steps (Ordered)
 
-1. Start with HANDOFF.md. Run git diff --check, stage only the handoff update, commit it, and push codex/handoff-autotype-special-keys. Open a draft documentation PR against main so the final checkpoint is preserved in the repository.
-2. Wait for the documentation PR's required checks, inspect their results, then mark the PR ready and squash merge it. Verify the resulting main state and that no secrets or generated verification artifacts were committed.
-3. Resume parity work from docs/audit/KEEPASS_FEATURE_CATALOG.md. Review partial and missing built-in capabilities, choose a high-impact feasible gap, cite the authoritative KeePass behavior, and inspect current model, storage transaction boundary, desktop paths, and tests before coding.
-4. Implement one focused capability while preserving Format 2 compatibility. Add regression and interoperability coverage, update the README, changelog, relevant guide, and both audit documents, and update ExpectedTests if test count changes.
-5. Run both Release solution builds, the full test suite, the UI layout verifier, and git diff --check. Add isolated native platform evidence for features that use native input or clipboard operations.
-6. Open a draft PR for the next feature, inspect CI diagnostics, mark it ready only after required checks pass, squash merge it, and verify merged main.
+1. Start in docs/audit/KEEPASS_FEATURE_CATALOG.md. Review the remaining partial and missing built-in capabilities and choose a high-impact feasible gap. Cite authoritative KeePass behavior and preserve the current completion counts until the next milestone has passed its evidence gates.
+2. Before coding, inspect the selected feature's current model, storage transaction boundary, relevant desktop paths, documentation, and tests. Preserve SQLitePass Format 2 compatibility and avoid broad refactors outside the selected capability.
+3. Implement the capability with focused regression tests and relevant interoperability checks. Update README.md, CHANGELOG.md, the relevant feature guide, and both audit documents. Update scripts/Verify-ReleaseArtifacts.ps1 ExpectedTests if the test count changes.
+4. Run both Release solution builds, the full test suite, the UI layout verifier, and git diff --check. Add isolated native platform evidence for features that use native input or clipboard operations.
+5. Open a draft PR from a codex/ branch. Inspect required CI and security checks, fix any failures, mark the PR ready only after checks pass, and squash merge it.
+6. Verify the merged main state and working tree, then repeat the parity review from the audit catalog.
