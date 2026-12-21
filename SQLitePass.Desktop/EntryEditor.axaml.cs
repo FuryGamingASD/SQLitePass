@@ -51,6 +51,8 @@ public sealed partial class EntryEditor : Window
         AutoTypeTab.Header = text("AutoTypeTab", []);
         AutoTypeEnabled.Content = text("AutoTypeEnabled", []);
         SequenceLabel.Text = text("AutoTypeSequence", []);
+        TwoChannelAutoType.Content = text("TwoChannelAutoType", []);
+        TwoChannelAutoTypeHint.Text = text("TwoChannelAutoTypeHint", []);
         ConfigureAssociations.Content = text("AutoTypeAssociations", []);
         Cancel.Content = text("Cancel", []);
         Save.Content = text("Save", []);
@@ -68,15 +70,17 @@ public sealed partial class EntryEditor : Window
             foreach (var command in new[] { Save, GeneratePassword, AddField, SaveField, RemoveField, AddAttachment,
                 RemoveAttachment, RestoreHistory, DeleteHistory, ClearHistory, ConfigureTimeOtp, ConfigureHmacOtp, ConfigureAssociations })
                 command.IsVisible = false;
-            EnableExpiry.IsEnabled = Expiry.IsEnabled = FieldProtected.IsEnabled = AutoTypeEnabled.IsEnabled = false;
+            EnableExpiry.IsEnabled = Expiry.IsEnabled = FieldProtected.IsEnabled = AutoTypeEnabled.IsEnabled = TwoChannelAutoType.IsEnabled = false;
             Cancel.Content = text("Close", []);
         }
+        else TwoChannelAutoType.IsEnabled = OperatingSystem.IsWindows();
         EditedIndicator.Text = text("EntryUnsavedChanges", []);
         foreach (var field in new[] { EntryTitle, UserName, Password, Url, Tags, Notes, Sequence })
             field.TextChanged += (_, _) => MarkCredentialChanges();
         EnableExpiry.IsCheckedChanged += (_, _) => MarkCredentialChanges();
         Expiry.SelectedDateChanged += (_, _) => MarkCredentialChanges();
         AutoTypeEnabled.IsCheckedChanged += (_, _) => MarkCredentialChanges();
+        TwoChannelAutoType.IsCheckedChanged += (_, _) => MarkCredentialChanges();
         Opened += (_, _) => EntryTitle.Focus();
         Closed += (_, _) =>
         {
@@ -103,6 +107,7 @@ public sealed partial class EntryEditor : Window
         Expiry.SelectedDate = entry.ExpiryDate is { } expires ? new DateTimeOffset(expires.Date.Ticks, TimeSpan.Zero) : null;
         Expiry.IsEnabled = EnableExpiry.IsChecked == true;
         AutoTypeEnabled.IsChecked = entry.AutoTypeEnabled;
+        TwoChannelAutoType.IsChecked = entry.AutoTypeDataTransferObfuscation != 0;
         Sequence.Text = entry.AutoTypeSequence;
     }
 
@@ -126,7 +131,8 @@ public sealed partial class EntryEditor : Window
             (Password.Text ?? "") != _draft.Password || (Url.Text ?? "") != _draft.Url ||
             (Tags.Text ?? "") != _draft.Tags || (Notes.Text ?? "") != _draft.Notes ||
             (Sequence.Text ?? "") != _draft.AutoTypeSequence || expiry != _draft.ExpiryDate?.Date ||
-            (AutoTypeEnabled.IsChecked == true) != _draft.AutoTypeEnabled)
+            (AutoTypeEnabled.IsChecked == true) != _draft.AutoTypeEnabled ||
+            (TwoChannelAutoType.IsChecked == true) != (_draft.AutoTypeDataTransferObfuscation != 0))
             MarkEdited();
     }
 
@@ -220,6 +226,8 @@ public sealed partial class EntryEditor : Window
         _draft.ExpiryDate = EnableExpiry.IsChecked == true ? Expiry.SelectedDate?.Date : null;
         _draft.AutoTypeEnabled = AutoTypeEnabled.IsChecked == true;
         _draft.AutoTypeSequence = Sequence.Text ?? "";
+        if ((TwoChannelAutoType.IsChecked == true) != (_draft.AutoTypeDataTransferObfuscation != 0))
+            _draft.AutoTypeDataTransferObfuscation = TwoChannelAutoType.IsChecked == true ? 1 : 0;
         if (_draft.AutoTypeEnabled)
         {
             try { AutoTypeService.ValidateSequence(_draft); }

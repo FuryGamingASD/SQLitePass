@@ -443,6 +443,8 @@
   "AutoTypeTab": "Auto-Type",
   "AutoTypeEnabled": "Auto-Type für diesen Eintrag aktivieren",
   "AutoTypeSequence": "Eingabesequenz (leer übernimmt die Gruppe):",
+  "TwoChannelAutoType": "Zwei-Kanal-Verschleierung für Auto-Type",
+  "TwoChannelAutoTypeHint": "Unter Windows verfügbar. Verwendet vorübergehend die Zwischenablage und stellt den vorherigen Text nach Möglichkeit wieder her. Enthält die Zwischenablage andere Formate oder ist sie nicht verfügbar, wird normal getippt.",
   "AutoTypePlaceholders": "Platzhalter:",
   "AttachmentsTab": "Anhänge",
   "AddAttachment": "Datei hinzufügen…",

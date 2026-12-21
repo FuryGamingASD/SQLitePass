@@ -63,7 +63,8 @@ public sealed class KeePassXmlExportTests
             UpdatedAt = new DateTime(2025, 2, 3, 4, 5, 6, DateTimeKind.Utc),
             LastAccessAt = new DateTime(2025, 2, 4, 5, 6, 7, DateTimeKind.Utc),
             ExpiryDate = new DateTime(2026, 3, 4, 5, 6, 7, DateTimeKind.Utc),
-            AutoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}"
+            AutoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}",
+            AutoTypeDataTransferObfuscation = 1
         };
         entry.CustomFields.Add(new PwCustomField { Key = "RecoveryCode", Value = "synthetic-recovery", IsProtected = true });
         entry.AutoTypeAssociations.Add(new() { Window = "*Sign in*", Sequence = "{PASSWORD}{ENTER}" });
@@ -89,6 +90,7 @@ public sealed class KeePassXmlExportTests
         Assert.Contains("ProtectInMemory=\"True\"", xml, StringComparison.Ordinal);
         Assert.Contains("<EnableAutoType>False</EnableAutoType>", xml, StringComparison.Ordinal);
         Assert.Contains("<EnableSearching>True</EnableSearching>", xml, StringComparison.Ordinal);
+        Assert.Contains("<DataTransferObfuscation>1</DataTransferObfuscation>", xml, StringComparison.Ordinal);
         Assert.Contains("<Notes>synthetic XML root group notes</Notes>", xml, StringComparison.Ordinal);
         Assert.Contains("<Notes>synthetic XML group notes</Notes>", xml, StringComparison.Ordinal);
         Assert.Contains("<HistoryMaxItems>100</HistoryMaxItems>", xml, StringComparison.Ordinal);
@@ -108,6 +110,7 @@ public sealed class KeePassXmlExportTests
         {
             PwEntry roundTrip = Assert.Single(imported);
             Assert.Equal("XML export Ω", roundTrip.Title);
+            Assert.Equal(1, roundTrip.AutoTypeDataTransferObfuscation);
             Assert.Equal("synthetic-xml-secret", roundTrip.Password);
             Assert.Equal("synthetic;roundtrip", roundTrip.Tags);
             Assert.Equal(new[] { "General", "Accounts Ω" }, roundTrip.SourceGroupSegments);

@@ -6,7 +6,7 @@ using System.Text;
 namespace SQLitePass.Core.Services;
 
 [SupportedOSPlatform("windows")]
-public sealed class WindowsAutoTypeInput(bool allowActivation = true) : IAutoTypeInput
+public sealed class WindowsAutoTypeInput(bool allowActivation = true, IntPtr clipboardOwner = default) : IAutoTypeInput
 {
     private static readonly int[] ModifierKeys = [0x10, 0x11, 0x12, 0x5B, 0x5C];
     private IntPtr _target;
@@ -32,6 +32,25 @@ public sealed class WindowsAutoTypeInput(bool allowActivation = true) : IAutoTyp
 
     public void Character(char character) => Send(new KeyboardInput { ScanCode = character, Flags = 4 });
     public void Key(ushort key) => Send(new KeyboardInput { VirtualKey = key });
+    public IAutoTypeClipboardSession? BeginClipboardTransfer() => clipboardOwner == IntPtr.Zero || _target == IntPtr.Zero
+        ? null : WindowsAutoTypeClipboardSession.TryCreate(clipboardOwner);
+
+    public void PasteFromClipboard()
+    {
+        if (ModifierKeys.Any(key => (GetAsyncKeyState(key) & 0x8000) != 0) || _target == IntPtr.Zero || GetForegroundWindow() != _target)
+            throw new OperationCanceledException("Auto-Type keyboard modifiers or focus changed.");
+
+        KeyboardInput[] keys =
+        [
+            new() { VirtualKey = 0x11 },
+            new() { VirtualKey = 0x56 },
+            new() { VirtualKey = 0x56, Flags = 2 },
+            new() { VirtualKey = 0x11, Flags = 2 }
+        ];
+        Input[] events = keys.Select(key => new Input { Type = 1, Data = new InputUnion { Keyboard = key } }).ToArray();
+        if (SendInput((uint)events.Length, events, Marshal.SizeOf<Input>()) != events.Length)
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Auto-Type clipboard paste could not be sent.");
+    }
 
     private void Send(KeyboardInput down)
     {

@@ -4,6 +4,7 @@ using System.Runtime.Versioning;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
@@ -102,12 +103,13 @@ internal static class NativeAutoTypeVerification
         return target;
     }
 
-    internal static async Task VerifyAsync()
+    internal static async Task VerifyAsync(Window ownerWindow)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         var directory = new DirectoryInfo((string)AppContext.GetData("SQLitePass.SettingsDirectory")!);
         using var linuxInput = OperatingSystem.IsLinux() ? X11AutoTypeInput.TryCreate() : null;
-        IAutoTypeInput input = OperatingSystem.IsWindows() ? new WindowsAutoTypeInput(allowActivation: false) :
+        IAutoTypeInput input = OperatingSystem.IsWindows()
+            ? new WindowsAutoTypeInput(allowActivation: false, clipboardOwner: ownerWindow.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero) :
             linuxInput ?? throw new InvalidOperationException("The isolated desktop lacks an X11 Auto-Type adapter.");
 
         string completeResult = Path.Combine(directory.FullName, "autotype-complete.txt");
@@ -144,6 +146,35 @@ internal static class NativeAutoTypeVerification
         }
 
         Console.WriteLine("Verified native Auto-Type into a separate process and abort on focus loss.");
+
+        string obfuscatedResult = Path.Combine(directory.FullName, "autotype-two-channel.txt");
+        using (var peer = StartPeer(obfuscatedResult, "complete"))
+        {
+            try
+            {
+                IntPtr target = await WaitForPeerAsync(input, peer, timeout.Token);
+                if (OperatingSystem.IsWindows())
+                {
+                    if (!input.Activate(target)) throw new InvalidOperationException("The two-channel verification target could not be activated.");
+                    using IAutoTypeClipboardSession? clipboard = input.BeginClipboardTransfer();
+                    if (clipboard == null) throw new InvalidOperationException("The isolated Windows clipboard is unavailable for two-channel verification.");
+                }
+                await SendAsync(new PwEntry
+                {
+                    UserName = UserName, Password = Password,
+                    AutoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}",
+                    AutoTypeDataTransferObfuscation = 1
+                }, target, peer);
+                if (await ReadResultAsync(obfuscatedResult, timeout.Token) != UserName + "\n" + Password)
+                    throw new InvalidOperationException("Two-channel Auto-Type did not enter the synthetic sequence into both fields.");
+                if (OperatingSystem.IsWindows() && ownerWindow.Clipboard != null &&
+                    (await ownerWindow.Clipboard.TryGetTextAsync())?.Contains(Password, StringComparison.Ordinal) == true)
+                    throw new InvalidOperationException("Two-channel Auto-Type left the synthetic password in the clipboard.");
+            }
+            finally { await StopPeerAsync(peer, timeout.Token); }
+        }
+
+        Console.WriteLine("Verified native Auto-Type with the KeePass two-channel setting and the expected target text.");
 
         Task SendAsync(PwEntry entry, IntPtr target, Process peer) => AutoTypeService.ExecuteAutoTypeAsync(entry, target, 250,
             timeout.Token, input, DestinationTitle, (uint)peer.Id);

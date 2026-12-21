@@ -61,6 +61,7 @@ namespace SQLitePass.UI.Dialogs
             }
 
             ChkAutoTypeEnabled.IsChecked = _entry.AutoTypeEnabled;
+            ChkTwoChannelAutoType.IsChecked = _entry.AutoTypeDataTransferObfuscation != 0;
             TxtAutoTypeSeq.Text = _entry.AutoTypeSequence;
 
             DgCustomFields.ItemsSource = _entry.CustomFields;
@@ -334,6 +335,8 @@ namespace SQLitePass.UI.Dialogs
             _entry.ExpiryDate = ChkExpires.IsChecked == true ? DpExpiry.SelectedDate : null;
             _entry.AutoTypeEnabled = ChkAutoTypeEnabled.IsChecked == true;
             _entry.AutoTypeSequence = TxtAutoTypeSeq.Text;
+            if ((ChkTwoChannelAutoType.IsChecked == true) != (_entry.AutoTypeDataTransferObfuscation != 0))
+                _entry.AutoTypeDataTransferObfuscation = ChkTwoChannelAutoType.IsChecked == true ? 1 : 0;
             return await ValidateAutoTypeAsync();
         }
 

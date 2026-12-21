@@ -12,9 +12,18 @@ public interface IAutoTypeInput
     string WindowTitle(IntPtr window);
     uint ProcessId(IntPtr window);
     void Prepare(IReadOnlyList<AutoTypeStep> steps) { }
+    IAutoTypeClipboardSession? BeginClipboardTransfer() => null;
     bool Activate(IntPtr window);
     void Character(char character);
     void Key(ushort key);
+    void PasteFromClipboard() => throw new PlatformNotSupportedException("Clipboard paste is unavailable for this Auto-Type input.");
+}
+
+public interface IAutoTypeClipboardSession : IDisposable
+{
+    bool TrySetText(ReadOnlySpan<char> text);
+    bool IsCurrentTransfer() => true;
+    void ClearTransient();
 }
 
 public sealed record AutoTypeStep
@@ -47,6 +56,8 @@ public sealed record AutoTypeStep
 
 public static class AutoTypeService
 {
+    internal const ushort LeftKey = 0x25;
+    internal const ushort RightKey = 0x27;
     private readonly record struct ReferenceKey(char WantedField, char SearchField, string SearchText);
 
     private sealed class SprCompilationState
@@ -722,12 +733,24 @@ public static class AutoTypeService
             cancellationToken.ThrowIfCancellationRequested();
             if (!input.Activate(targetWindow)) throw new InvalidOperationException("Impossibile attivare il destinatario.");
             await Task.Delay(Math.Clamp(initialDelayMs, 0, 5000), cancellationToken).ConfigureAwait(false);
+            using IAutoTypeClipboardSession? clipboard = entry.AutoTypeDataTransferObfuscation != 0
+                ? input.BeginClipboardTransfer() : null;
             void VerifyTarget()
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (input.ForegroundWindow != targetWindow || input.WindowTitle(targetWindow) != expectedTitle ||
                     input.ProcessId(targetWindow) != expectedProcessId)
                     throw new OperationCanceledException("Auto-Type interrotto: il destinatario è cambiato.");
+            }
+            async Task SendCharacter(char character)
+            {
+                VerifyTarget(); input.Character(character); VerifyTarget();
+                await Task.Delay(10, cancellationToken).ConfigureAwait(false);
+            }
+            async Task SendKey(ushort key)
+            {
+                VerifyTarget(); input.Key(key); VerifyTarget();
+                await Task.Delay(10, cancellationToken).ConfigureAwait(false);
             }
             foreach (var step in steps)
             {
@@ -740,11 +763,53 @@ public static class AutoTypeService
                 }
                 if (step.GenerateTimeOtpOnExecution) step.SetSensitiveText(TimeOtpService.Generate(entry).Value);
                 VerifyTarget();
-                for (int index = 0; index < step.Text.Length; index++)
+                if (clipboard == null)
                 {
-                    char character = step.Text[index];
-                    VerifyTarget(); input.Character(character); VerifyTarget();
-                    await Task.Delay(10, cancellationToken).ConfigureAwait(false);
+                    for (int index = 0; index < step.Text.Length; index++)
+                        await SendCharacter(step.Text[index]).ConfigureAwait(false);
+                }
+                else
+                {
+                    int index = 0;
+                    while (index < step.Text.Length)
+                    {
+                        if (!IsClipboardSafe(step.Text[index]))
+                        {
+                            await SendCharacter(step.Text[index++]).ConfigureAwait(false);
+                            continue;
+                        }
+
+                        int start = index;
+                        while (index < step.Text.Length && IsClipboardSafe(step.Text[index])) index++;
+                        int length = index - start;
+                        using AutoTypeObfuscationSplit? split = AutoTypeObfuscationSplit.Create(step.Text.AsSpan(start, length));
+                        if (split == null || !clipboard.TrySetText(split.ClipboardText.AsSpan()) || !clipboard.IsCurrentTransfer())
+                        {
+                            for (int current = start; current < index; current++)
+                                await SendCharacter(step.Text[current]).ConfigureAwait(false);
+                            continue;
+                        }
+
+                        try
+                        {
+                            VerifyTarget();
+                            input.PasteFromClipboard();
+                            VerifyTarget();
+                            await Task.Delay(10, cancellationToken).ConfigureAwait(false);
+                            VerifyTarget();
+                            if (!clipboard.IsCurrentTransfer())
+                                throw new OperationCanceledException("Auto-Type interrotto: la clipboard è cambiata durante l’incolla.");
+                        }
+                        finally { clipboard.ClearTransient(); }
+
+                        for (int left = 0; left < split.ClipboardText.Length; left++)
+                            await SendKey(LeftKey).ConfigureAwait(false);
+                        for (int current = 0; current < length; current++)
+                        {
+                            if (split.ClipboardMask[current]) await SendKey(RightKey).ConfigureAwait(false);
+                            else await SendCharacter(step.Text[start + current]).ConfigureAwait(false);
+                        }
+                    }
                 }
                 if (step.Key != 0) { VerifyTarget(); input.Key(step.Key); VerifyTarget(); }
                 await Task.Delay(step.DelayMilliseconds > 0 ? step.DelayMilliseconds : 30, cancellationToken).ConfigureAwait(false);
@@ -752,6 +817,10 @@ public static class AutoTypeService
             }
         }
         finally { ClearSteps(steps); }
+
+        static bool IsClipboardSafe(char character) =>
+            !char.IsWhiteSpace(character) && !char.IsControl(character) && !char.IsSurrogate(character) &&
+            character is not ('{' or '}' or '(' or ')' or '+' or '^' or '%');
     }
 
 }

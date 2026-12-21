@@ -443,6 +443,8 @@
   "AutoTypeTab": "Auto-Type",
   "AutoTypeEnabled": "Enable Auto-Type for this entry",
   "AutoTypeSequence": "Typing sequence (blank inherits from group):",
+  "TwoChannelAutoType": "Two-channel Auto-Type obfuscation",
+  "TwoChannelAutoTypeHint": "Available on Windows. Temporarily uses the clipboard and restores its previous text when possible. Normal typing is used when the clipboard contains non-text formats or is unavailable.",
   "AutoTypePlaceholders": "Placeholders:",
   "AttachmentsTab": "Attachments",
   "AddAttachment": "Add file…",

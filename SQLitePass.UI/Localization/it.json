@@ -443,6 +443,8 @@
   "AutoTypeTab": "Auto-Type",
   "AutoTypeEnabled": "Abilita Auto-Type per questa voce",
   "AutoTypeSequence": "Sequenza di digitazione (vuoto eredita dal gruppo):",
+  "TwoChannelAutoType": "Offuscamento Auto-Type a due canali",
+  "TwoChannelAutoTypeHint": "Disponibile su Windows. Usa temporaneamente gli appunti e ripristina il testo precedente quando possibile. Se il contenuto degli appunti non è solo testo o non è accessibile, viene usata la digitazione normale.",
   "AutoTypePlaceholders": "Segnaposto:",
   "AttachmentsTab": "Allegati",
   "AddAttachment": "Aggiungi file…",

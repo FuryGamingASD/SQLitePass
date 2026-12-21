@@ -81,12 +81,15 @@ internal static class Program
                 if (language == "en" && scale == 1.0) VerifyContrast(theme, contrastResults);
                 using var importCancellation = new CancellationTokenSource();
                 using var exportCancellation = new CancellationTokenSource();
-                var entry = new PwEntry { GroupId = root.Id, Title = "Synthetic entry", UserName = "synthetic user", Password = "synthetic", Notes = "Synthetic notes for layout verification" };
+                var entry = new PwEntry { GroupId = root.Id, Title = "Synthetic entry", UserName = "synthetic user", Password = "synthetic", Notes = "Synthetic notes for layout verification", AutoTypeDataTransferObfuscation = 1 };
                 var export = new OperationProgressDialog(exportCancellation, exporting: true);
                 var populated = new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false);
                 populated.ApplyVerificationPage(page with { Groups = page.Groups.Select(group => group.DeepClone()).ToList(), Entries = page.Entries.Select(item => item.CreateOverview()).ToList() });
                 populated.DgEntries.SelectedIndex = 0;
                 var dirty = new EntryEditDialog(entry); dirty.TxtTitle.Text = "Changed synthetic title";
+                if (dirty.FindName("ChkTwoChannelAutoType") is not CheckBox twoChannelAutoType ||
+                    twoChannelAutoType.IsChecked != true || twoChannelAutoType.Content?.ToString() != LocalizationManager.GetString("TwoChannelAutoType"))
+                    throw new InvalidDataException("The WPF Auto-Type editor did not load the two-channel setting.");
                 var historySource = entry.DeepClone(); historySource.History.Add(historySource.CreateHistorySnapshot());
                 var historyEditor = new EntryEditDialog(historySource);
                 if (historyEditor.FindName("BtnDeleteHistoryItem") is not Button deleteHistoryItem ||

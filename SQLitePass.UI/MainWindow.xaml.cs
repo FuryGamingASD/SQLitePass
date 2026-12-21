@@ -233,6 +233,8 @@ namespace SQLitePass.UI
                 confirmedContext = await storage.LoadAutoTypeEntryContextAsync(selected.Id, selected.Revision, crypto, cancellation.Token);
                 if (_isLocked || generation != _sessionGeneration) return;
                 await AutoTypeService.ExecuteAutoTypeAsync(confirmedContext, foregroundWin, 250, cancellation.Token,
+                    input: new WindowsAutoTypeInput(allowActivation: false,
+                        clipboardOwner: new WindowInteropHelper(this).Handle),
                     expectedTitle: winTitle, expectedProcessId: foregroundProcessId);
             }
             catch (OperationCanceledException)

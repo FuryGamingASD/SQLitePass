@@ -254,6 +254,7 @@ public static class KdbxExportService
             AutoType = new AutoType
             {
                 Enabled = source.AutoTypeEnabled, DefaultSequence = source.AutoTypeSequence,
+                DataTransferObfuscation = source.AutoTypeDataTransferObfuscation,
                 Associations = source.AutoTypeAssociations.Select(a => new DgNet.Keepass.AutoTypeAssociation
                     { Window = a.Window, Sequence = a.Sequence }).ToList()
             }

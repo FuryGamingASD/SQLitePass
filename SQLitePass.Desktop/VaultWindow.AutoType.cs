@@ -49,7 +49,8 @@ public sealed partial class VaultWindow
     private void GlobalAutoTypePressed()
     {
         if (_machinePolicy.DisableAutoType || !OperatingSystem.IsWindows() || _session is not { } session || _systemLocked || _closing || _operation != null) return;
-        var input = new WindowsAutoTypeInput(allowActivation: false);
+        var input = new WindowsAutoTypeInput(allowActivation: false,
+            clipboardOwner: TryGetPlatformHandle()?.Handle ?? IntPtr.Zero);
         if (ReadAutoTypeTarget(input) is not { } target) return;
         Dispatcher.UIThread.Post(async () =>
         {
@@ -69,7 +70,9 @@ public sealed partial class VaultWindow
         }
         if (_session is not { } session || (row != null && _query.OnlyRecycleBin)) return;
         using var linuxInput = OperatingSystem.IsLinux() ? X11AutoTypeInput.TryCreate() : null;
-        IAutoTypeInput? input = OperatingSystem.IsWindows() ? new WindowsAutoTypeInput(allowActivation: false) : linuxInput;
+        IAutoTypeInput? input = OperatingSystem.IsWindows()
+            ? new WindowsAutoTypeInput(allowActivation: false, clipboardOwner: TryGetPlatformHandle()?.Handle ?? IntPtr.Zero)
+            : linuxInput;
         if (input == null)
         {
             StatusText.Text = Text("AutoTypeStopped");
