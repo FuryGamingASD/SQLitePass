@@ -5,6 +5,7 @@
 - Keep `SQLitePass.Core` as the domain and storage core, SQLite as the native vault format, and KDBX/XML handling at import/export boundaries.
 - Preserve existing Format 2 vaults. Prefer additive, backward-compatible payload changes. If a format or schema change is necessary, include a tested migration and rollback strategy.
 - Keep authenticated reads and writes inside the storage transaction APIs. Use revision checks for edits and batch operations.
+- Preserve legacy Auto-Type literal behavior with additive, default-false per-entry KeePass syntax options. Enable the options on KeePass import and escape legacy literals on export. Test inherited group sequences when changing interchange behavior.
 - Treat user-entered Auto-Type/search syntax errors as input validation failures. Do not let them enter the `InvalidDataException` path in `SqliteStorageProvider.ReadAsync`, which intentionally marks a vault read-only after integrity failures.
 - Project only the fields needed for searches and Auto-Type. Clear temporary entries, compiled steps and secret buffers in `finally`/`Dispose` paths. Never place real credentials in tests, fixtures, logs or documentation.
 - Windows two-channel Auto-Type uses a temporary clipboard lease tied to the application window handle. Pass that owner handle from each desktop UI to `WindowsAutoTypeInput`. Preserve and restore supported plain-text clipboard formats, refuse unsupported formats, and retain the standard keyboard fallback when the lease cannot be used.
