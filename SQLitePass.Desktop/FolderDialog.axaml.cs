@@ -8,12 +8,13 @@ public sealed partial class FolderDialog : Window
     public FolderDialog() : this((key, _) => key, null) { }
 
     internal FolderDialog(Func<string, object[], string> text, string? currentName, string? defaultAutoTypeSequence = null,
-        bool? enableAutoType = null, bool? enableSearching = null)
+        bool? enableAutoType = null, bool? enableSearching = null, string? groupNotes = null)
     {
         InitializeComponent();
         Title = text(currentName == null ? "GroupNewTitle" : "GroupEditTitle", []);
         Prompt.Text = text("LblGroupName", []);
         AutoTypePrompt.Text = text("LblGroupAutoTypeSequence", []);
+        GroupNotesPrompt.Text = text("LblGroupNotes", []);
         GroupAutoTypeRulePrompt.Text = text("GroupAutoTypeRule", []);
         GroupSearchRulePrompt.Text = text("GroupSearchRule", []);
         GroupAutoTypeRule.ItemsSource = GroupRuleOptions(text);
@@ -22,6 +23,7 @@ public sealed partial class FolderDialog : Window
         GroupSearchRule.SelectedIndex = RuleIndex(enableSearching);
         FolderName.Text = currentName ?? text("NewGroup", []);
         DefaultAutoTypeSequence.Text = defaultAutoTypeSequence ?? "";
+        GroupNotes.Text = groupNotes ?? string.Empty;
         AcceptAction.Content = text("Save", []);
         CancelAction.Content = text("Cancel", []);
         ValidationMessage.Text = text("GroupNameRequired", []);
@@ -38,6 +40,7 @@ public sealed partial class FolderDialog : Window
         {
             FolderName.Clear();
             DefaultAutoTypeSequence.Clear();
+            GroupNotes.Clear();
             GroupAutoTypeRule.ItemsSource = null;
             GroupSearchRule.ItemsSource = null;
             FolderDestination.ItemsSource = null;
@@ -53,6 +56,8 @@ public sealed partial class FolderDialog : Window
         FolderName.IsVisible = false;
         AutoTypePrompt.IsVisible = false;
         DefaultAutoTypeSequence.IsVisible = false;
+        GroupNotesPrompt.IsVisible = false;
+        GroupNotes.IsVisible = false;
         GroupAutoTypeRulePrompt.IsVisible = false;
         GroupAutoTypeRule.IsVisible = false;
         GroupSearchRulePrompt.IsVisible = false;
@@ -64,6 +69,13 @@ public sealed partial class FolderDialog : Window
 
     internal string ResultName { get; private set; } = "";
     internal string? ResultDefaultAutoTypeSequence { get; private set; }
+    internal string ResultGroupNotes { get; private set; } = string.Empty;
+    internal string TakeGroupNotes()
+    {
+        string notes = ResultGroupNotes;
+        ResultGroupNotes = string.Empty;
+        return notes;
+    }
     internal bool? ResultEnableAutoType { get; private set; }
     internal bool? ResultEnableSearching { get; private set; }
     internal Guid? Destination { get; private set; }
@@ -88,6 +100,7 @@ public sealed partial class FolderDialog : Window
             }
             ResultDefaultAutoTypeSequence = string.IsNullOrWhiteSpace(DefaultAutoTypeSequence.Text)
                 ? null : DefaultAutoTypeSequence.Text;
+            ResultGroupNotes = GroupNotes.Text ?? string.Empty;
             ResultEnableAutoType = RuleValue(GroupAutoTypeRule.SelectedIndex);
             ResultEnableSearching = RuleValue(GroupSearchRule.SelectedIndex);
         }

@@ -113,7 +113,10 @@ public static class KdbxExportService
         long estimatedBytes = 0;
         foreach (var group in snapshot.Groups)
         {
+            if ((group.Notes ?? string.Empty).Length > PwGroup.MaximumNotesLength)
+                throw new InvalidDataException($"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
             AddEstimate(ref estimatedBytes, TextBytes(group.Name) * 4L + 256);
+            AddEstimate(ref estimatedBytes, TextBytes(group.Notes ?? string.Empty) * 4L);
             CheckEstimate(estimatedBytes);
         }
         foreach (var entry in snapshot.Entries)
@@ -216,6 +219,7 @@ public static class KdbxExportService
     {
         destination.Uuid = source.Id;
         destination.Name = source.Name;
+        destination.Notes = source.Notes ?? string.Empty;
         destination.IconId = Math.Max(0, source.IconIndex);
         destination.IsExpanded = source.IsExpanded;
         destination.DefaultAutoTypeSequence = source.DefaultAutoTypeSequence ?? string.Empty;

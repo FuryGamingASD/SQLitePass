@@ -67,6 +67,7 @@ public static partial class ImportExportService
         string? sourceRootAutoTypeSequence = null;
         bool? sourceRootEnableAutoType = null;
         bool? sourceRootEnableSearching = null;
+        string sourceRootNotes = string.Empty;
         Dictionary<string, byte[]> binaryPool = new(StringComparer.Ordinal);
         var entries = new List<PwEntry>();
         var groups = new List<VaultImportGroup>();
@@ -81,12 +82,14 @@ public static partial class ImportExportService
             WalkGroup(sourceRootGroup, [], [], [], [], depth: 0, root: true, isRecycleBin: false);
             if (templatesGroupId.HasValue && templatesGroupPath == null) templatesGroupReferenceUnsupported = true;
             return new VaultFileImportPlan(entries, templatesGroupPath, templatesGroupReferenceUnsupported,
-                sourceRootEnableAutoType, sourceRootEnableSearching, groups);
+                sourceRootEnableAutoType, sourceRootEnableSearching, groups, sourceRootNotes);
         }
         catch
         {
             foreach (PwEntry entry in entries) entry.ClearSecrets();
             entries.Clear();
+            foreach (VaultImportGroup importedGroup in groups) importedGroup.ClearNotes();
+            sourceRootNotes = string.Empty;
             throw;
         }
         finally
@@ -107,10 +110,14 @@ public static partial class ImportExportService
             string name = ReadText(group, "Name", required: !root) ?? string.Empty;
             IReadOnlyList<string> currentPath = root ? parentPath : parentPath.Append(ValidateGroupName(name)).ToArray();
             string? groupSequence = ReadText(group, "DefaultAutoTypeSequence", required: false);
+            string groupNotes = ReadText(group, "Notes", required: false) ?? string.Empty;
             bool? groupAutoType = ReadNullableBoolean(group, "EnableAutoType");
             bool? groupSearching = ReadNullableBoolean(group, "EnableSearching");
             if (groupSequence?.Length > 4096)
                 throw new InvalidDataException("La sequenza Auto-Type predefinita di un gruppo supera 4096 caratteri.");
+            if (groupNotes.Length > PwGroup.MaximumNotesLength)
+                throw new InvalidDataException($"Le note del gruppo XML KeePass superano {PwGroup.MaximumNotesLength} unità UTF-16.");
+            if (root) sourceRootNotes = groupNotes;
             if (root) sourceRootAutoTypeSequence = groupSequence;
             if (root) { sourceRootEnableAutoType = groupAutoType; sourceRootEnableSearching = groupSearching; }
             IReadOnlyList<string?> currentSequences = root ? parentSequences :
@@ -132,7 +139,7 @@ public static partial class ImportExportService
                 throw new InvalidDataException("Il file XML KeePass supera il limite di 10.000 gruppi.");
             if (!root && !trash)
                 groups.Add(new VaultImportGroup(currentPath.ToArray(),
-                    string.IsNullOrWhiteSpace(groupSequence) ? null : groupSequence, groupAutoType, groupSearching));
+                    string.IsNullOrWhiteSpace(groupSequence) ? null : groupSequence, groupAutoType, groupSearching, groupNotes));
 
             var childNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (XElement entryElement in Children(group, "Entry"))

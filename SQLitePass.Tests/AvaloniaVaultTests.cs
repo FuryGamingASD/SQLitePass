@@ -590,7 +590,8 @@ public sealed partial class AvaloniaVaultTests
                     window.FindControl<TextBox>("MasterPassword")!.Text = password;
                     await window.OpenVaultAsync();
 
-                    await NameFolderAsync(window, "Archive", false, timeout.Token);
+                    await NameFolderAsync(window, "Archive", false, timeout.Token, groupNotes: "synthetic Avalonia group notes");
+                    Assert.Equal("synthetic Avalonia group notes", Folder("Archive").Folder!.Notes);
                     await NameFolderAsync(window, "Projects", false, timeout.Token);
                     await NameFolderAsync(window, "Work", true, timeout.Token, "{USERNAME}{ENTER}", false, true);
                     Assert.Equal("{USERNAME}{ENTER}", Folder("Work").Folder!.DefaultAutoTypeSequence);
@@ -655,13 +656,16 @@ public sealed partial class AvaloniaVaultTests
     }
 
     private static async Task NameFolderAsync(VaultWindow window, string name, bool rename, CancellationToken token,
-        string? defaultAutoTypeSequence = null, bool? enableAutoType = null, bool? enableSearching = null)
+        string? defaultAutoTypeSequence = null, bool? enableAutoType = null, bool? enableSearching = null,
+        string? groupNotes = null)
     {
         var operation = window.OpenFolderEditorAsync(rename);
         var dialog = await FindDialogAsync<FolderDialog>(window, operation, token);
         dialog.FindControl<TextBox>("FolderName")!.Text = name;
         if (defaultAutoTypeSequence != null)
             dialog.FindControl<TextBox>("DefaultAutoTypeSequence")!.Text = defaultAutoTypeSequence;
+        if (groupNotes != null)
+            dialog.FindControl<TextBox>("GroupNotes")!.Text = groupNotes;
         if (enableAutoType.HasValue)
             dialog.FindControl<ComboBox>("GroupAutoTypeRule")!.SelectedIndex = enableAutoType.Value ? 1 : 2;
         if (enableSearching.HasValue)

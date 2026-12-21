@@ -985,11 +985,13 @@ namespace SQLitePass.UI
             var dlg = new GroupEditDialog() { Owner = this };
             if (dlg.ShowDialog() == true)
             {
+                string groupNotes = dlg.TakeGroupNotes();
                 if (_isLocked || generation != _sessionGeneration) return;
                 var newGroup = new PwGroup
                 {
                     Name = dlg.GroupName,
-                    ParentId = parentId
+                    ParentId = parentId,
+                    Notes = groupNotes
                 };
 
                 try
@@ -1018,11 +1020,13 @@ namespace SQLitePass.UI
 
             var selected = _selectedGroup;
             var dlg = new GroupEditDialog(selected.Name, selected.DefaultAutoTypeSequence,
-                selected.EnableAutoType, selected.EnableSearching) { Owner = this };
+                selected.EnableAutoType, selected.EnableSearching, selected.Notes) { Owner = this };
             if (dlg.ShowDialog() == true)
             {
+                string groupNotes = dlg.TakeGroupNotes();
                 if (_isLocked || generation != _sessionGeneration) return;
                 var draft = selected.DeepClone(); draft.Name = dlg.GroupName; draft.DefaultAutoTypeSequence = dlg.DefaultAutoTypeSequence;
+                draft.Notes = groupNotes;
                 draft.EnableAutoType = dlg.EnableAutoType; draft.EnableSearching = dlg.EnableSearching;
                 try
                 {
@@ -1262,6 +1266,7 @@ namespace SQLitePass.UI
             {
                 CloseSensitiveDialogs();
                 foreach (var entry in _visibleEntries) entry.ClearSecrets();
+                foreach (var group in _rootGroups) group.ClearNotes();
                 _visibleEntries.Clear(); _rootGroups.Clear(); _selectedEntry = null; _selectedGroup = null;
                 _dragCandidateGroup = null; ClearDropAdorner();
                 UpdatePreviewPanel(); TxtSearch.Clear(); _clipboardCoordinator.ClearImmediately();

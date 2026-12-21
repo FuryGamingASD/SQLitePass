@@ -53,6 +53,7 @@ public partial class MainWindow
         OperationProgressDialog? progressWindow = null; List<PwEntry>? imported = null;
         IReadOnlyList<string>? templatesGroupSegments = null;
         IReadOnlyList<VaultImportGroup>? sourceGroups = null;
+        string rootGroupNotes = string.Empty;
         bool templatesGroupReferenceUnsupported = false;
         bool rootGroupBehaviorNotApplied = false;
         try
@@ -65,7 +66,9 @@ public partial class MainWindow
                 using var plan = await ImportExportService.ImportFromFilePlanAsync(dialog.FileName, format, target, cancellation.Token);
                 imported = plan.TakeEntries();
                 templatesGroupSegments = plan.TemplatesGroupPath;
-                sourceGroups = plan.Groups;
+                sourceGroups = plan.Groups.Select(group => new VaultImportGroup(group.Path.ToArray(),
+                    group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes)).ToArray();
+                rootGroupNotes = plan.RootGroupNotes;
                 templatesGroupReferenceUnsupported = plan.TemplatesGroupReferenceUnsupported;
                 rootGroupBehaviorNotApplied = plan.RootEnableAutoType.HasValue || plan.RootEnableSearching.HasValue;
             }
@@ -88,6 +91,7 @@ public partial class MainWindow
                 note += "\n\n" + LocalizationManager.GetString("ImportKeePassXmlGroupsNote", sourceGroups.Count);
             if (templatesGroupReferenceUnsupported) note += "\n\n" + LocalizationManager.GetString("ImportTemplatesUnsupported");
             if (rootGroupBehaviorNotApplied) note += "\n\n" + LocalizationManager.GetString("ImportRootGroupRulesNotApplied");
+            if (rootGroupNotes.Length > 0) note += "\n\n" + LocalizationManager.GetString("ImportRootGroupNotesNotApplied");
             if (MessageBox.Show(this, LocalizationManager.GetString("ImportConfirm", imported.Count, note),
                 LocalizationManager.GetString("ImportReview"), MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
             cancellation.Token.ThrowIfCancellationRequested();
@@ -114,6 +118,8 @@ public partial class MainWindow
         finally
         {
             if (imported != null) foreach (var entry in imported) entry.ClearSecrets();
+            if (sourceGroups != null) foreach (VaultImportGroup group in sourceGroups) group.ClearNotes();
+            rootGroupNotes = string.Empty;
             progressWindow?.Complete();
             if (ReferenceEquals(_importCancellation, cancellation)) _importCancellation = null;
         }

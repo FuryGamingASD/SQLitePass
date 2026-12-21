@@ -8,6 +8,9 @@
         <TextBlock x:Name="AutoTypePrompt" TextWrapping="Wrap" />
         <TextBox x:Name="DefaultAutoTypeSequence" MaxLength="4096" AcceptsReturn="True" TextWrapping="Wrap"
                  MinHeight="64" AutomationProperties.LabeledBy="{Binding #AutoTypePrompt}" />
+        <TextBlock x:Name="GroupNotesPrompt" TextWrapping="Wrap" />
+        <TextBox x:Name="GroupNotes" MaxLength="1048576" AcceptsReturn="True" TextWrapping="Wrap"
+                 MinHeight="90" AutomationProperties.LabeledBy="{Binding #GroupNotesPrompt}" />
         <TextBlock x:Name="GroupAutoTypeRulePrompt" TextWrapping="Wrap" />
         <ComboBox x:Name="GroupAutoTypeRule" HorizontalAlignment="Stretch"
                   AutomationProperties.LabeledBy="{Binding #GroupAutoTypeRulePrompt}" />

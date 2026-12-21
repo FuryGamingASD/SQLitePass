@@ -60,6 +60,8 @@ public static class KeePassXmlExportService
             if (!isExcluded)
             {
                 ValidateGroupName(group.Name, allowEmpty: group.IsRoot);
+                if ((group.Notes ?? string.Empty).Length > PwGroup.MaximumNotesLength)
+                    throw new InvalidDataException($"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
                 activeIds.Add(group.Id);
             }
             if (!children.TryGetValue(group.Id, out PwGroup[]? descendants)) return;
@@ -149,7 +151,7 @@ public static class KeePassXmlExportService
             writer.WriteStartElement("Group");
             writer.WriteElementString("UUID", Uuid(group.Id));
             writer.WriteElementString("Name", group.Name);
-            writer.WriteElementString("Notes", string.Empty);
+            writer.WriteElementString("Notes", group.Notes ?? string.Empty);
             writer.WriteElementString("IconID", StandardGroupIcon(group.IconIndex).ToString(CultureInfo.InvariantCulture));
             WriteGroupTimes(writer, group);
             writer.WriteElementString("IsExpanded", XmlConvert.ToString(group.IsExpanded));
