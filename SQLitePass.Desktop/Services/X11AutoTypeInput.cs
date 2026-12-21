@@ -23,6 +23,7 @@ internal sealed class X11AutoTypeInput : IAutoTypeInput, IDisposable
     private Target? _target;
     private uint _keyboardState;
     internal bool ClipboardTransferSessionStarted { get; private set; }
+    public int ClipboardPasteProcessingDelayMilliseconds => 500;
 
     private X11AutoTypeInput(IntPtr display, IClipboard? clipboard)
     {
