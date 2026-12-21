@@ -63,6 +63,7 @@ public static partial class ImportExportService
             bool templatesGroupReferenceUnsupported = false;
             bool? rootEnableAutoType = null;
             bool? rootEnableSearching = null;
+            IReadOnlyList<VaultImportGroup>? groups = null;
             if (format == VaultImportFormat.KeePassXml)
             {
                 using var xmlPlan = ImportKeePassXmlWithMetadata(content, destination, token);
@@ -71,6 +72,7 @@ public static partial class ImportExportService
                 templatesGroupReferenceUnsupported = xmlPlan.TemplatesGroupReferenceUnsupported;
                 rootEnableAutoType = xmlPlan.RootEnableAutoType;
                 rootEnableSearching = xmlPlan.RootEnableSearching;
+                groups = xmlPlan.Groups;
             }
             else
                 items = format switch
@@ -83,7 +85,7 @@ public static partial class ImportExportService
                 };
             token.ThrowIfCancellationRequested();
             return new VaultFileImportPlan(items, templatesGroupPath, templatesGroupReferenceUnsupported,
-                rootEnableAutoType, rootEnableSearching);
+                rootEnableAutoType, rootEnableSearching, groups);
         }
         catch
         {

@@ -38,6 +38,7 @@ public sealed partial class VaultWindow
         StatusText.Text = Text("ImportReading");
         List<PwEntry> imported;
         IReadOnlyList<string>? templatesGroupSegments = null;
+        IReadOnlyList<VaultImportGroup>? sourceGroups = null;
         bool templatesGroupReferenceUnsupported = false;
         bool rootGroupBehaviorNotApplied = false;
         if (format == VaultImportFormat.GenericCsv)
@@ -54,13 +55,14 @@ public sealed partial class VaultWindow
             using var plan = await ImportExportService.ImportFromFilePlanAsync(source, format, target, token);
             imported = plan.TakeEntries();
             templatesGroupSegments = plan.TemplatesGroupPath;
+            sourceGroups = plan.Groups;
             templatesGroupReferenceUnsupported = plan.TemplatesGroupReferenceUnsupported;
             rootGroupBehaviorNotApplied = plan.RootEnableAutoType.HasValue || plan.RootEnableSearching.HasValue;
         }
         else imported = await ImportExportService.ImportFromFileAsync(source, format, target, token);
         try
         {
-            if (imported.Count == 0 && templatesGroupSegments == null)
+            if (imported.Count == 0 && templatesGroupSegments == null && sourceGroups is not { Count: > 0 })
             {
                 StatusText.Text = Text("ImportNoEntries");
                 return;
@@ -77,6 +79,8 @@ public sealed partial class VaultWindow
                 note += "\n\n" + Text("ImportTypesSummary", imported.Count(entry => entry.SourceItemType == 1),
                     imported.Count(entry => entry.SourceItemType == 2), imported.Count(entry => entry.SourceItemType is not (1 or 2)));
             if (templatesGroupSegments != null) note += "\n\n" + Text("ImportTemplatesNote", string.Join(" / ", templatesGroupSegments));
+            if (format == VaultImportFormat.KeePassXml && sourceGroups is { Count: > 0 })
+                note += "\n\n" + Text("ImportKeePassXmlGroupsNote", sourceGroups.Count);
             if (templatesGroupReferenceUnsupported) note += "\n\n" + Text("ImportTemplatesUnsupported");
             if (rootGroupBehaviorNotApplied) note += "\n\n" + Text("ImportRootGroupRulesNotApplied");
             if (!await ConfirmAsync(Text("ImportReview"), Text("ImportConfirm", imported.Count, note))) return;
@@ -84,7 +88,8 @@ public sealed partial class VaultWindow
 
             var progress = new Progress<VaultImportProgress>(value =>
                 ReportTransferProgress(token, Text("ImportProgress", value.Completed, value.Total)));
-            var result = await session.Storage.ImportEntriesAsync(imported, target, session.Crypto, token, progress, templatesGroupSegments);
+            var result = await session.Storage.ImportEntriesAsync(imported, target, session.Crypto, token, progress,
+                templatesGroupSegments, sourceGroups);
             if (!ReferenceEquals(_session, session)) return;
             // The write may already be committed when the UI receives a cancellation.
             if (!token.IsCancellationRequested) await ReloadFolderAsync(session, target, token);

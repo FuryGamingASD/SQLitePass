@@ -7,11 +7,23 @@ public sealed partial class SqliteStorageProvider
 {
     public async Task<VaultImportResult> ImportEntriesAsync(IEnumerable<PwEntry> entries, Guid targetGroupId,
         CryptoEngine crypto, CancellationToken cancellationToken = default, IProgress<VaultImportProgress>? progress = null,
-        IReadOnlyList<string>? templatesGroupSegments = null)
+        IReadOnlyList<string>? templatesGroupSegments = null, IReadOnlyList<VaultImportGroup>? sourceGroups = null)
     {
         CheckCrypto(crypto); var source = entries.ToList();
-        if (source.Count > 100000 || source.Count == 0 && templatesGroupSegments == null)
-            throw new InvalidDataException("Importare da 1 a 100.000 voci per operazione o un gruppo modelli XML.");
+        if (source.Count > 100000 || sourceGroups is { Count: > 10000 })
+            throw new InvalidDataException("L’importazione supera il limite di 100.000 voci o 10.000 gruppi.");
+        if (source.Count == 0 && templatesGroupSegments == null && sourceGroups is not { Count: > 0 })
+            throw new InvalidDataException("L’importazione non contiene voci o gruppi da creare.");
+        if (sourceGroups != null)
+        {
+            foreach (VaultImportGroup? importedGroup in sourceGroups)
+            {
+                if (importedGroup?.Path is not { Count: > 0 and <= 63 } ||
+                    importedGroup.Path.Any(segment => string.IsNullOrWhiteSpace(segment) || segment.Length > 256) ||
+                    importedGroup.DefaultAutoTypeSequence?.Length > 4096)
+                    throw new InvalidDataException("Un percorso o una proprietà di gruppo importata non è valida.");
+            }
+        }
         int createdCount = 0;
         await WriteAsync((c, tx, key, metadata) =>
         {
@@ -32,24 +44,17 @@ public sealed partial class SqliteStorageProvider
             }
             foreach (var group in groups) Index(group);
             progress?.Report(new(0, source.Count));
-            foreach (var (entry, index) in source.Select((entry, index) => (entry, index)))
+
+            (Guid ParentId, string? InheritedSequence) EnsureGroupPath(IReadOnlyList<string> names,
+                IReadOnlyList<string?>? sourceSequences, IReadOnlyList<bool?>? sourceAutoTypeRules,
+                IReadOnlyList<bool?>? sourceSearchRules, int sourceSequenceOffset)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (entry.Revision != 0) throw new InvalidDataException("L'importazione accetta solo nuove voci.");
+                if (names.Count > 63) throw new InvalidDataException("Percorso delle cartelle troppo profondo.");
                 Guid parent = target.Id;
-                var explicitSegments = entry.SourceGroupSegments;
-                var names = explicitSegments?.ToArray() ?? (entry.SourceGroupPath ?? "").Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
-                if (explicitSegments == null && target.Id == metadata.RootGroupId && names.Length > 0 && names[0].Equals(target.Name, StringComparison.OrdinalIgnoreCase))
-                    names = names[1..];
-                if (names.Length > 63) throw new InvalidDataException("Percorso delle cartelle troppo profondo.");
-                int sourceSequenceOffset = explicitSegments != null && names.Length < explicitSegments.Count
-                    ? explicitSegments.Count - names.Length : 0;
-                IReadOnlyList<string?>? sourceSequences = entry.SourceGroupDefaultAutoTypeSequences;
-                IReadOnlyList<bool?>? sourceAutoTypeRules = entry.SourceGroupAutoTypeRules;
-                IReadOnlyList<bool?>? sourceSearchRules = entry.SourceGroupSearchRules;
-                string? sourceInheritedSequence = null;
-                for (int nameIndex = 0; nameIndex < names.Length; nameIndex++)
+                string? inheritedSequence = null;
+                for (int nameIndex = 0; nameIndex < names.Count; nameIndex++)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     string name = names[nameIndex];
                     int sourceIndex = nameIndex + sourceSequenceOffset;
                     bool? sourceAutoTypeRule = sourceAutoTypeRules != null && sourceIndex < sourceAutoTypeRules.Count
@@ -58,12 +63,15 @@ public sealed partial class SqliteStorageProvider
                         ? sourceSearchRules[sourceIndex] : null;
                     if (sourceSequences != null && sourceIndex < sourceSequences.Count &&
                         !string.IsNullOrWhiteSpace(sourceSequences[sourceIndex]))
-                        sourceInheritedSequence = sourceSequences[sourceIndex];
-                    if (string.IsNullOrWhiteSpace(name) || name.Length > 256) throw new InvalidDataException("Nome cartella non valido o superiore a 256 caratteri.");
+                        inheritedSequence = sourceSequences[sourceIndex];
+                    if (string.IsNullOrWhiteSpace(name) || name.Length > 256)
+                        throw new InvalidDataException("Nome cartella non valido o superiore a 256 caratteri.");
                     if (children.TryGetValue(parent, out var siblings) && siblings.TryGetValue(name, out var matches))
                     {
-                        if (matches.Count != 1) throw new InvalidDataException("Il percorso importato corrisponde a più cartelle. Rinominare le cartelle duplicate prima di riprovare.");
-                        if (matches[0].Id == metadata.RecycleBinGroupId) throw new InvalidDataException("Un percorso importato corrisponde al cestino. Scegliere un'altra destinazione.");
+                        if (matches.Count != 1)
+                            throw new InvalidDataException("Il percorso importato corrisponde a più cartelle. Rinominare le cartelle duplicate prima di riprovare.");
+                        if (matches[0].Id == metadata.RecycleBinGroupId)
+                            throw new InvalidDataException("Un percorso importato corrisponde al cestino. Scegliere un'altra destinazione.");
                         var matchedGroup = matches[0];
                         bool rulesUpdated = false;
                         if (sourceAutoTypeRule.HasValue && !matchedGroup.EnableAutoType.HasValue)
@@ -75,19 +83,62 @@ public sealed partial class SqliteStorageProvider
                     }
                     else
                     {
-                        if (++createdCount > 10000) throw new InvalidDataException("L'importazione crea più di 10.000 cartelle.");
-                        string? inheritedSequence = sourceSequences != null && sourceIndex < sourceSequences.Count
+                        if (++createdCount > 10000)
+                            throw new InvalidDataException("L'importazione crea più di 10.000 cartelle.");
+                        string? groupSequence = sourceSequences != null && sourceIndex < sourceSequences.Count
                             ? sourceSequences[sourceIndex] : null;
-                        if (inheritedSequence?.Length > 4096)
+                        if (groupSequence?.Length > 4096)
                             throw new InvalidDataException("La sequenza Auto-Type predefinita del gruppo supera 4096 caratteri.");
                         var group = new PwGroup
                         {
-                            Name = name, ParentId = parent, DefaultAutoTypeSequence = inheritedSequence,
+                            Name = name, ParentId = parent, DefaultAutoTypeSequence = groupSequence,
                             EnableAutoType = sourceAutoTypeRule, EnableSearching = sourceSearchRule
                         };
-                        WriteGroup(c, tx, group, key, metadata); group.Revision++; groups.Add(group); groupsById.Add(group.Id, group); Index(group); parent = group.Id;
+                        WriteGroup(c, tx, group, key, metadata);
+                        group.Revision++;
+                        groups.Add(group);
+                        groupsById.Add(group.Id, group);
+                        Index(group);
+                        parent = group.Id;
                     }
                 }
+                return (parent, inheritedSequence);
+            }
+
+            if (sourceGroups != null)
+            {
+                foreach (VaultImportGroup importedGroup in sourceGroups.OrderBy(group => group.Path.Count))
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (importedGroup.Path is not { Count: > 0 and <= 63 })
+                        throw new InvalidDataException("Un percorso di gruppo importato non è valido.");
+                    if (importedGroup.DefaultAutoTypeSequence?.Length > 4096)
+                        throw new InvalidDataException("La sequenza Auto-Type predefinita del gruppo supera 4096 caratteri.");
+                    string?[] sequences = new string?[importedGroup.Path.Count];
+                    bool?[] autoTypeRules = new bool?[importedGroup.Path.Count];
+                    bool?[] searchRules = new bool?[importedGroup.Path.Count];
+                    sequences[^1] = importedGroup.DefaultAutoTypeSequence;
+                    autoTypeRules[^1] = importedGroup.EnableAutoType;
+                    searchRules[^1] = importedGroup.EnableSearching;
+                    EnsureGroupPath(importedGroup.Path, sequences, autoTypeRules, searchRules, sourceSequenceOffset: 0);
+                }
+            }
+
+            foreach (var (entry, index) in source.Select((entry, index) => (entry, index)))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (entry.Revision != 0) throw new InvalidDataException("L'importazione accetta solo nuove voci.");
+                var explicitSegments = entry.SourceGroupSegments;
+                var names = explicitSegments?.ToArray() ?? (entry.SourceGroupPath ?? "").Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+                if (explicitSegments == null && target.Id == metadata.RootGroupId && names.Length > 0 && names[0].Equals(target.Name, StringComparison.OrdinalIgnoreCase))
+                    names = names[1..];
+                int sourceSequenceOffset = explicitSegments != null && names.Length < explicitSegments.Count
+                    ? explicitSegments.Count - names.Length : 0;
+                IReadOnlyList<string?>? sourceSequences = entry.SourceGroupDefaultAutoTypeSequences;
+                IReadOnlyList<bool?>? sourceAutoTypeRules = entry.SourceGroupAutoTypeRules;
+                IReadOnlyList<bool?>? sourceSearchRules = entry.SourceGroupSearchRules;
+                var (parent, sourceInheritedSequence) = EnsureGroupPath(names, sourceSequences,
+                    sourceAutoTypeRules, sourceSearchRules, sourceSequenceOffset);
                 var copy = entry.DeepClone();
                 try
                 {
