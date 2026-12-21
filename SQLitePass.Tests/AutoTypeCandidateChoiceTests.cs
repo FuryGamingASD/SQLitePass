@@ -30,6 +30,26 @@ public partial class VaultSecurityTests
     }
 
     [Fact]
+    public async Task GroupAutoTypeRulesAreInheritedAndRecheckedBeforeExecution()
+    {
+        using var vault = await TestVault.Create();
+        var disabled = new PwGroup { Name = "Disabled", ParentId = vault.Root.Id, EnableAutoType = false };
+        await vault.Storage.SaveGroupAsync(disabled, vault.Crypto);
+        var reenabled = new PwGroup { Name = "Re-enabled", ParentId = disabled.Id, EnableAutoType = true };
+        await vault.Storage.SaveGroupAsync(reenabled, vault.Crypto);
+        var blockedEntry = new PwEntry { GroupId = disabled.Id, Title = "same target", UserName = "blocked" };
+        var allowedEntry = new PwEntry { GroupId = reenabled.Id, Title = "same target", UserName = "allowed" };
+        await vault.Storage.SaveEntriesBatchAsync([blockedEntry, allowedEntry], vault.Crypto);
+
+        var choices = await vault.Storage.FindAutoTypeChoicesAsync(vault.Crypto, "same target");
+        Assert.Equal(allowedEntry.Id, Assert.Single(choices.Candidates).Id);
+        await Assert.ThrowsAsync<VaultConflictException>(() =>
+            vault.Storage.LoadAutoTypeEntryAsync(blockedEntry.Id, blockedEntry.Revision, vault.Crypto));
+        PwEntry executable = await vault.Storage.LoadAutoTypeEntryAsync(allowedEntry.Id, allowedEntry.Revision, vault.Crypto);
+        executable.ClearSecrets();
+    }
+
+    [Fact]
     public void CandidateLabelsRemoveControlAndBidirectionalFormattingCharacters()
     {
         var candidate = new AutoTypeCandidate(Guid.NewGuid(), 1, "Title\n\u202Eevil") { UserName = "user\tname" };

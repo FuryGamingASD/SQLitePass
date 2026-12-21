@@ -7,19 +7,24 @@ public sealed class KdbxImportPlan : IDisposable
     private List<PwEntry>? _entries;
 
     internal KdbxImportPlan(List<PwEntry> entries, KdbxImportReport report, IReadOnlyList<string>? templatesPath = null,
-        string defaultUserName = "", string rootDefaultAutoTypeSequence = "")
+        string defaultUserName = "", string rootDefaultAutoTypeSequence = "", bool? rootEnableAutoType = null,
+        bool? rootEnableSearching = null)
     {
         _entries = entries;
         Report = report;
         TemplatesPath = templatesPath;
         DefaultUserName = defaultUserName;
         RootDefaultAutoTypeSequence = rootDefaultAutoTypeSequence;
+        RootEnableAutoType = rootEnableAutoType;
+        RootEnableSearching = rootEnableSearching;
     }
 
     public KdbxImportReport Report { get; }
     internal IReadOnlyList<string>? TemplatesPath { get; }
     internal string DefaultUserName { get; }
     internal string RootDefaultAutoTypeSequence { get; }
+    internal bool? RootEnableAutoType { get; }
+    internal bool? RootEnableSearching { get; }
 
     internal IReadOnlyList<PwEntry> Entries => _entries ?? throw new ObjectDisposedException(nameof(KdbxImportPlan));
 

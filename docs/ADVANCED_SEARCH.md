@@ -1,12 +1,14 @@
 # Ricerca avanzata
 
-In WPF e Avalonia, aprire **Ricerca avanzata** dalla barra dei filtri. Selezionare i campi, la modalità, l’ambito e l’opzione per distinguere le maiuscole. La ricerca si combina con i filtri esistenti per tag e scadenza. **Ripristina filtri** torna alla ricerca rapida.
+In WPF e Avalonia, aprire **Ricerca avanzata** dalla barra dei filtri. Selezionare i campi, la modalità, l’ambito e l’opzione per distinguere le maiuscole. La ricerca si combina con i filtri esistenti per tag e scadenza. **Ignora le impostazioni di ricerca dei gruppi** include i gruppi per cui la ricerca è disattivata. **Ripristina filtri** torna alla ricerca rapida.
 
 ## Espressioni
 
 - L’espressione semplice richiede tutti i termini inclusi. Le virgolette raggruppano le parole e il prefisso `-` esclude un termine. Per esempio, `"Web Server" produzione -test` cerca una frase e una parola, escludendo le voci che contengono “test” nei campi selezionati.
 - La modalità regolare cerca una corrispondenza in almeno un campo selezionato. Per esempio, `^alpha[0-9]+$` trova il valore completo. Usa il motore .NET con `NonBacktracking` e un timeout di 200 ms. Lookaround e riferimenti all’indietro vengono rifiutati.
 - L’ambito comprende tutte le voci della vista corrente oppure soltanto quelle direttamente nel gruppo selezionato. Il cestino rimane separato dalle voci attive. I sottogruppi non sono inclusi nell’ambito del singolo gruppo.
+
+Per impostazione iniziale, le ricerche rispettano la proprietà di gruppo KeePass `EnableSearching`, risolta dal gruppo della voce verso la radice. Il valore predefinito è attivo. La visualizzazione normale delle cartelle non viene nascosta da questa proprietà. L’opzione **Ignora le impostazioni di ricerca dei gruppi** consente una ricerca esplicita che le include.
 
 ## Riservatezza e limiti
 

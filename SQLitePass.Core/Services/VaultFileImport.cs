@@ -61,12 +61,16 @@ public static partial class ImportExportService
             }
             IReadOnlyList<string>? templatesGroupPath = null;
             bool templatesGroupReferenceUnsupported = false;
+            bool? rootEnableAutoType = null;
+            bool? rootEnableSearching = null;
             if (format == VaultImportFormat.KeePassXml)
             {
                 using var xmlPlan = ImportKeePassXmlWithMetadata(content, destination, token);
                 items = xmlPlan.TakeEntries();
                 templatesGroupPath = xmlPlan.TemplatesGroupPath;
                 templatesGroupReferenceUnsupported = xmlPlan.TemplatesGroupReferenceUnsupported;
+                rootEnableAutoType = xmlPlan.RootEnableAutoType;
+                rootEnableSearching = xmlPlan.RootEnableSearching;
             }
             else
                 items = format switch
@@ -78,7 +82,8 @@ public static partial class ImportExportService
                     _ => throw new ArgumentOutOfRangeException(nameof(format))
                 };
             token.ThrowIfCancellationRequested();
-            return new VaultFileImportPlan(items, templatesGroupPath, templatesGroupReferenceUnsupported);
+            return new VaultFileImportPlan(items, templatesGroupPath, templatesGroupReferenceUnsupported,
+                rootEnableAutoType, rootEnableSearching);
         }
         catch
         {

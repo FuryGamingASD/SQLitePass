@@ -24,6 +24,9 @@ internal sealed class AdvancedSearchDialog : Window
         body.Children.Add(mode); body.Children.Add(scope);
         var matchCase = new CheckBox { Content = t("AdvancedSearchCase"), IsChecked = options.MatchCase };
         body.Children.Add(matchCase);
+        var ignoreGroupRules = new CheckBox { Content = t("IgnoreGroupSearchSettings"),
+            IsChecked = options.IgnoreGroupSearchSettings };
+        body.Children.Add(ignoreGroupRules);
         (EntrySearchFields Field, string Label)[] fields =
         [
             (EntrySearchFields.Title, "ColTitle"), (EntrySearchFields.UserName, "ColUserName"),
@@ -47,7 +50,8 @@ internal sealed class AdvancedSearchDialog : Window
         apply.Click += (_, _) =>
         {
             var selected = checks.Where(c => c.Box.IsChecked == true).Aggregate(EntrySearchFields.None, (a, c) => a | c.Field);
-            var next = new EntrySearchOptions(selected, (EntrySearchMode)mode.SelectedIndex, (EntrySearchScope)scope.SelectedIndex, matchCase.IsChecked == true);
+            var next = new EntrySearchOptions(selected, (EntrySearchMode)mode.SelectedIndex,
+                (EntrySearchScope)scope.SelectedIndex, matchCase.IsChecked == true, ignoreGroupRules.IsChecked == true);
             string value = input.Text ?? "";
             try { EntrySearchValidation.Validate(value, next); }
             catch (ArgumentException) { error.IsVisible = true; return; }

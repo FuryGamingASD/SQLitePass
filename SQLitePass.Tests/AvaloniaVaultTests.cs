@@ -516,8 +516,10 @@ public sealed partial class AvaloniaVaultTests
 
                     await NameFolderAsync(window, "Archive", false, timeout.Token);
                     await NameFolderAsync(window, "Projects", false, timeout.Token);
-                    await NameFolderAsync(window, "Work", true, timeout.Token, "{USERNAME}{ENTER}");
+                    await NameFolderAsync(window, "Work", true, timeout.Token, "{USERNAME}{ENTER}", false, true);
                     Assert.Equal("{USERNAME}{ENTER}", Folder("Work").Folder!.DefaultAutoTypeSequence);
+                    Assert.False(Folder("Work").Folder!.EnableAutoType);
+                    Assert.True(Folder("Work").Folder!.EnableSearching);
                     Assert.Equal(Folder("Archive").Id, Folder("Work").Folder!.ParentId);
                     await ChooseFolderAsync(window, window.MoveFolderAsync(), "General", timeout.Token);
                     Assert.Equal(Folder("General").Id, Folder("Work").Folder!.ParentId);
@@ -577,13 +579,17 @@ public sealed partial class AvaloniaVaultTests
     }
 
     private static async Task NameFolderAsync(VaultWindow window, string name, bool rename, CancellationToken token,
-        string? defaultAutoTypeSequence = null)
+        string? defaultAutoTypeSequence = null, bool? enableAutoType = null, bool? enableSearching = null)
     {
         var operation = window.OpenFolderEditorAsync(rename);
         var dialog = await FindDialogAsync<FolderDialog>(window, operation, token);
         dialog.FindControl<TextBox>("FolderName")!.Text = name;
         if (defaultAutoTypeSequence != null)
             dialog.FindControl<TextBox>("DefaultAutoTypeSequence")!.Text = defaultAutoTypeSequence;
+        if (enableAutoType.HasValue)
+            dialog.FindControl<ComboBox>("GroupAutoTypeRule")!.SelectedIndex = enableAutoType.Value ? 1 : 2;
+        if (enableSearching.HasValue)
+            dialog.FindControl<ComboBox>("GroupSearchRule")!.SelectedIndex = enableSearching.Value ? 1 : 2;
         dialog.Accept_Click(null, new RoutedEventArgs());
         await operation;
     }

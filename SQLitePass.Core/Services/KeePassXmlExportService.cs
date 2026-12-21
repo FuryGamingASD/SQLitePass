@@ -145,8 +145,10 @@ public static class KeePassXmlExportService
             WriteGroupTimes(writer, group);
             writer.WriteElementString("IsExpanded", XmlConvert.ToString(group.IsExpanded));
             writer.WriteElementString("DefaultAutoTypeSequence", group.DefaultAutoTypeSequence ?? string.Empty);
-            writer.WriteElementString("EnableAutoType", "Null");
-            writer.WriteElementString("EnableSearching", "Null");
+            writer.WriteElementString("EnableAutoType", group.EnableAutoType.HasValue
+                ? (group.EnableAutoType.Value ? "True" : "False") : "Null");
+            writer.WriteElementString("EnableSearching", group.EnableSearching.HasValue
+                ? (group.EnableSearching.Value ? "True" : "False") : "Null");
 
             if (entriesByGroup.TryGetValue(group.Id, out PwEntry[]? entries))
             {

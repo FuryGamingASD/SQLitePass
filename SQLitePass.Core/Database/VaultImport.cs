@@ -45,11 +45,17 @@ public sealed partial class SqliteStorageProvider
                 int sourceSequenceOffset = explicitSegments != null && names.Length < explicitSegments.Count
                     ? explicitSegments.Count - names.Length : 0;
                 IReadOnlyList<string?>? sourceSequences = entry.SourceGroupDefaultAutoTypeSequences;
+                IReadOnlyList<bool?>? sourceAutoTypeRules = entry.SourceGroupAutoTypeRules;
+                IReadOnlyList<bool?>? sourceSearchRules = entry.SourceGroupSearchRules;
                 string? sourceInheritedSequence = null;
                 for (int nameIndex = 0; nameIndex < names.Length; nameIndex++)
                 {
                     string name = names[nameIndex];
                     int sourceIndex = nameIndex + sourceSequenceOffset;
+                    bool? sourceAutoTypeRule = sourceAutoTypeRules != null && sourceIndex < sourceAutoTypeRules.Count
+                        ? sourceAutoTypeRules[sourceIndex] : null;
+                    bool? sourceSearchRule = sourceSearchRules != null && sourceIndex < sourceSearchRules.Count
+                        ? sourceSearchRules[sourceIndex] : null;
                     if (sourceSequences != null && sourceIndex < sourceSequences.Count &&
                         !string.IsNullOrWhiteSpace(sourceSequences[sourceIndex]))
                         sourceInheritedSequence = sourceSequences[sourceIndex];
@@ -58,7 +64,14 @@ public sealed partial class SqliteStorageProvider
                     {
                         if (matches.Count != 1) throw new InvalidDataException("Il percorso importato corrisponde a più cartelle. Rinominare le cartelle duplicate prima di riprovare.");
                         if (matches[0].Id == metadata.RecycleBinGroupId) throw new InvalidDataException("Un percorso importato corrisponde al cestino. Scegliere un'altra destinazione.");
-                        parent = matches[0].Id;
+                        var matchedGroup = matches[0];
+                        bool rulesUpdated = false;
+                        if (sourceAutoTypeRule.HasValue && !matchedGroup.EnableAutoType.HasValue)
+                        { matchedGroup.EnableAutoType = sourceAutoTypeRule; rulesUpdated = true; }
+                        if (sourceSearchRule.HasValue && !matchedGroup.EnableSearching.HasValue)
+                        { matchedGroup.EnableSearching = sourceSearchRule; rulesUpdated = true; }
+                        if (rulesUpdated) { WriteGroup(c, tx, matchedGroup, key, metadata); matchedGroup.Revision++; }
+                        parent = matchedGroup.Id;
                     }
                     else
                     {
@@ -67,7 +80,11 @@ public sealed partial class SqliteStorageProvider
                             ? sourceSequences[sourceIndex] : null;
                         if (inheritedSequence?.Length > 4096)
                             throw new InvalidDataException("La sequenza Auto-Type predefinita del gruppo supera 4096 caratteri.");
-                        var group = new PwGroup { Name = name, ParentId = parent, DefaultAutoTypeSequence = inheritedSequence };
+                        var group = new PwGroup
+                        {
+                            Name = name, ParentId = parent, DefaultAutoTypeSequence = inheritedSequence,
+                            EnableAutoType = sourceAutoTypeRule, EnableSearching = sourceSearchRule
+                        };
                         WriteGroup(c, tx, group, key, metadata); group.Revision++; groups.Add(group); groupsById.Add(group.Id, group); Index(group); parent = group.Id;
                     }
                 }

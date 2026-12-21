@@ -14,7 +14,7 @@ public enum EntrySearchMode { Simple, RegularExpression }
 public enum EntrySearchScope { AllActive, CurrentGroup }
 public sealed record EntrySearchOptions(EntrySearchFields Fields = EntrySearchFields.Default,
     EntrySearchMode Mode = EntrySearchMode.Simple, EntrySearchScope Scope = EntrySearchScope.AllActive,
-    bool MatchCase = false);
+    bool MatchCase = false, bool IgnoreGroupSearchSettings = false);
 
 public sealed record EntryPageQuery(
     Guid? GroupId = null,

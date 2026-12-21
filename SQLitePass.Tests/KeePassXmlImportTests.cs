@@ -20,6 +20,7 @@ public partial class VaultSecurityTests
               <UUID>{{Uuid(Guid.NewGuid())}}</UUID><Name>Root</Name>
               <Group>
                 <UUID>{{Uuid(Guid.NewGuid())}}</UUID><Name>Accounts</Name><DefaultAutoTypeSequence>&#123;USERNAME&#125;&#123;ENTER&#125;</DefaultAutoTypeSequence>
+                <EnableAutoType>False</EnableAutoType><EnableSearching>True</EnableSearching>
                 <Entry>
                   <UUID>{{Uuid(Guid.NewGuid())}}</UUID><IconID>12</IconID><Tags>work; shared</Tags>
                   <Times><CreationTime>2025-01-02T03:04:05Z</CreationTime><LastModificationTime>2025-02-03T04:05:06Z</LastModificationTime><LastAccessTime>2025-02-04T05:06:07Z</LastAccessTime><Expires>True</Expires><ExpiryTime>2026-03-04T05:06:07Z</ExpiryTime></Times>
@@ -51,6 +52,8 @@ public partial class VaultSecurityTests
             Assert.Equal("{USERNAME}{TAB}{PASSWORD}", entry.AutoTypeSequence);
             Assert.Equal(new[] { "Accounts" }, entry.SourceGroupSegments);
             Assert.Equal(new[] { "{USERNAME}{ENTER}" }, entry.SourceGroupDefaultAutoTypeSequences);
+            Assert.Equal(new bool?[] { false }, entry.SourceGroupAutoTypeRules);
+            Assert.Equal(new bool?[] { true }, entry.SourceGroupSearchRules);
             Assert.Equal("secret-code", Assert.Single(entry.CustomFields).Value);
             Assert.True(entry.CustomFields.Single().IsProtected);
             Assert.Equal("recovery.txt", Assert.Single(entry.Attachments).FileName);
@@ -63,7 +66,10 @@ public partial class VaultSecurityTests
             var page = await vault.Storage.LoadEntryPageAsync(vault.Crypto, new(SearchText: "Mail & identity"));
             PwEntry stored = Assert.Single(page.Entries);
             Assert.Equal("Accounts", page.Groups.Single(group => group.Id == stored.GroupId).Name);
+            Assert.False(page.Groups.Single(group => group.Id == stored.GroupId).EnableAutoType);
+            Assert.True(page.Groups.Single(group => group.Id == stored.GroupId).EnableSearching);
             Assert.Equal("{USERNAME}{ENTER}", await vault.Storage.LoadInheritedAutoTypeSequenceAsync(stored.GroupId, vault.Crypto));
+            Assert.Empty((await vault.Storage.FindAutoTypeChoicesAsync(vault.Crypto, "Mail & identity")).Candidates);
             stored.ClearSecrets();
         }
         finally
@@ -78,12 +84,13 @@ public partial class VaultSecurityTests
     public async Task KeePassXmlGroupDefaultDoesNotChangeAnExistingGroupButIsKeptByImportedEntries()
     {
         using var vault = await TestVault.Create();
-        var existingGroup = new PwGroup { Name = "Accounts", ParentId = vault.Root.Id };
+        var existingGroup = new PwGroup { Name = "Accounts", ParentId = vault.Root.Id, EnableAutoType = true };
         await vault.Storage.SaveGroupAsync(existingGroup, vault.Crypto);
         string xml = KeePassXml("""
             <Group><UUID>AAAAAAAAAAAAAAAAAAAAAA==</UUID><Name>Root</Name>
               <Group><UUID>AQAAAAAAAAAAAAAAAAAAAA==</UUID><Name>Accounts</Name>
                 <DefaultAutoTypeSequence>{USERNAME}{ENTER}</DefaultAutoTypeSequence>
+                <EnableAutoType>False</EnableAutoType><EnableSearching>True</EnableSearching>
                 <Entry><UUID>AgAAAAAAAAAAAAAAAAAAAA==</UUID>
                   <String><Key>Title</Key><Value>synthetic imported entry</Value></String>
                 </Entry>
@@ -97,6 +104,8 @@ public partial class VaultSecurityTests
             await vault.Storage.ImportEntriesAsync(entries, vault.Root.Id, vault.Crypto);
             var groups = await vault.Storage.LoadAllGroupsAsync(vault.Crypto);
             Assert.Null(groups.Single(group => group.Id == existingGroup.Id).DefaultAutoTypeSequence);
+            Assert.True(groups.Single(group => group.Id == existingGroup.Id).EnableAutoType);
+            Assert.True(groups.Single(group => group.Id == existingGroup.Id).EnableSearching);
             var page = await vault.Storage.LoadEntryPageAsync(vault.Crypto, new(SearchText: "synthetic imported entry"));
             Assert.Equal("{USERNAME}{ENTER}", Assert.Single(page.Entries).AutoTypeSequence);
         }
@@ -129,6 +138,7 @@ public partial class VaultSecurityTests
         string xml = KeePassXml("""
             <Group><UUID>AAAAAAAAAAAAAAAAAAAAAA==</UUID><Name>Root</Name>
               <DefaultAutoTypeSequence>{USERNAME}{ENTER}</DefaultAutoTypeSequence>
+              <EnableAutoType>False</EnableAutoType><EnableSearching>False</EnableSearching>
               <Group><UUID>AQAAAAAAAAAAAAAAAAAAAA==</UUID><Name>Accounts</Name>
                 <Entry><UUID>AgAAAAAAAAAAAAAAAAAAAA==</UUID>
                   <String><Key>Title</Key><Value>synthetic root-default entry</Value></String>
@@ -136,10 +146,16 @@ public partial class VaultSecurityTests
               </Group>
             </Group>
             """);
-        List<PwEntry> imported = ImportExportService.ImportFromKeePassXml(xml, Guid.NewGuid());
+        using var plan = ImportExportService.ImportKeePassXmlWithMetadata(xml, Guid.NewGuid());
+        Assert.False(plan.RootEnableAutoType);
+        Assert.False(plan.RootEnableSearching);
+        List<PwEntry> imported = plan.TakeEntries();
         try
         {
-            Assert.Equal("{USERNAME}{ENTER}", Assert.Single(imported).AutoTypeSequence);
+            PwEntry entry = Assert.Single(imported);
+            Assert.Equal("{USERNAME}{ENTER}", entry.AutoTypeSequence);
+            Assert.Equal(new bool?[] { null }, entry.SourceGroupAutoTypeRules);
+            Assert.Equal(new bool?[] { null }, entry.SourceGroupSearchRules);
         }
         finally { foreach (PwEntry entry in imported) entry.ClearSecrets(); }
     }

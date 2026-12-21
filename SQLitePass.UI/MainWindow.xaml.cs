@@ -1007,11 +1007,14 @@ namespace SQLitePass.UI
                 return;
             }
 
-            var selected = _selectedGroup; var dlg = new GroupEditDialog(selected.Name, selected.DefaultAutoTypeSequence) { Owner = this };
+            var selected = _selectedGroup;
+            var dlg = new GroupEditDialog(selected.Name, selected.DefaultAutoTypeSequence,
+                selected.EnableAutoType, selected.EnableSearching) { Owner = this };
             if (dlg.ShowDialog() == true)
             {
                 if (_isLocked || generation != _sessionGeneration) return;
                 var draft = selected.DeepClone(); draft.Name = dlg.GroupName; draft.DefaultAutoTypeSequence = dlg.DefaultAutoTypeSequence;
+                draft.EnableAutoType = dlg.EnableAutoType; draft.EnableSearching = dlg.EnableSearching;
                 try
                 {
                     await _storage.SaveGroupAsync(draft, _crypto);

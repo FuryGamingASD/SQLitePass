@@ -10,17 +10,29 @@ namespace SQLitePass.UI.Dialogs
         public string GroupName => TxtGroupName.Text.Trim();
         public string? DefaultAutoTypeSequence => string.IsNullOrWhiteSpace(TxtDefaultAutoTypeSequence.Text)
             ? null : TxtDefaultAutoTypeSequence.Text;
+        public bool? EnableAutoType => RuleValue(CmbEnableAutoType.SelectedIndex);
+        public bool? EnableSearching => RuleValue(CmbEnableSearching.SelectedIndex);
 
-        public GroupEditDialog(string? initialName = null, string? defaultAutoTypeSequence = null)
+        public GroupEditDialog(string? initialName = null, string? defaultAutoTypeSequence = null,
+            bool? enableAutoType = null, bool? enableSearching = null)
         {
             InitializeComponent();
             var settings = AppSettingsManager.Load();
             SQLitePass.UI.Services.WindowSecurityService.ApplyProtection(this, settings.ProtectScreenCapture);
             TxtGroupName.Text = initialName ?? LocalizationManager.GetString("NewGroup");
             TxtDefaultAutoTypeSequence.Text = defaultAutoTypeSequence ?? "";
+            string[] choices = [LocalizationManager.GetString("GroupRuleInherit"),
+                LocalizationManager.GetString("GroupRuleEnabled"), LocalizationManager.GetString("GroupRuleDisabled")];
+            CmbEnableAutoType.ItemsSource = choices;
+            CmbEnableSearching.ItemsSource = choices;
+            CmbEnableAutoType.SelectedIndex = RuleIndex(enableAutoType);
+            CmbEnableSearching.SelectedIndex = RuleIndex(enableSearching);
             TxtGroupName.SelectAll();
             TxtGroupName.Focus();
         }
+
+        private static int RuleIndex(bool? value) => value.HasValue ? value.Value ? 1 : 2 : 0;
+        private static bool? RuleValue(int index) => index switch { 1 => true, 2 => false, _ => null };
 
         private void BtnSave_Click(object sender, RoutedEventArgs e)
         {

@@ -69,10 +69,14 @@ public static class KdbxImportService
                 group.Name.Equals(generalGroupName, StringComparison.OrdinalIgnoreCase) && !group.IsRecycleBin).ToArray();
             if (targets.Length != 1) throw new InvalidDataException("Il vault temporaneo non contiene un gruppo di importazione univoco.");
 
-            if (!string.IsNullOrWhiteSpace(plan.RootDefaultAutoTypeSequence))
+            if (!string.IsNullOrWhiteSpace(plan.RootDefaultAutoTypeSequence) ||
+                plan.RootEnableAutoType.HasValue || plan.RootEnableSearching.HasValue)
             {
                 PwGroup root = groups.Single(group => group.Id == rootId).DeepClone();
-                root.DefaultAutoTypeSequence = plan.RootDefaultAutoTypeSequence;
+                root.DefaultAutoTypeSequence = string.IsNullOrWhiteSpace(plan.RootDefaultAutoTypeSequence)
+                    ? null : plan.RootDefaultAutoTypeSequence;
+                root.EnableAutoType = plan.RootEnableAutoType;
+                root.EnableSearching = plan.RootEnableSearching;
                 await staging.Storage.SaveGroupAsync(root, staging.Crypto).ConfigureAwait(false);
             }
 
@@ -191,6 +195,9 @@ public static class KdbxImportService
             Guid templatesId = database.Metadata.EntryTemplatesGroupUuid;
             IReadOnlyList<string>? templatesPath = null;
             var groupDefaultSequences = new List<string?>();
+            var groupAutoTypeRules = new List<bool?>();
+            var groupSearchRules = new List<bool?>();
+            var sourceGroupRules = new List<(Guid Id, bool? AutoType, bool? Searching)>();
             bool preservedGroupAutoTypeDefaults = !string.IsNullOrEmpty(database.RootGroup.DefaultAutoTypeSequence);
             if (database.RootGroup.DefaultAutoTypeSequence.Length > 4096)
                 throw new InvalidDataException("La sequenza Auto-Type predefinita della radice supera 4096 caratteri.");
@@ -223,9 +230,13 @@ public static class KdbxImportService
                         throw new InvalidDataException("La sequenza Auto-Type predefinita di un gruppo supera 4096 caratteri.");
                     preservedGroupAutoTypeDefaults |= !string.IsNullOrEmpty(group.DefaultAutoTypeSequence);
                     groupDefaultSequences.Add(group.DefaultAutoTypeSequence);
+                    bool? inheritedAutoType = groupAutoTypeRules.Count == 0 ? database.RootGroup.EnableAutoType : groupAutoTypeRules[^1];
+                    bool? inheritedSearching = groupSearchRules.Count == 0 ? database.RootGroup.EnableSearching : groupSearchRules[^1];
+                    groupAutoTypeRules.Add(group.EnableAutoType ?? inheritedAutoType);
+                    groupSearchRules.Add(group.EnableSearching ?? inheritedSearching);
+                    sourceGroupRules.Add((group.Uuid, group.EnableAutoType, group.EnableSearching));
                     if (templatesId != Guid.Empty && group.Uuid == templatesId) templatesPath = groupSegments.ToArray();
                     AddUnsupported("KdbxUnsupportedGroupNotes", group.Notes.Length == 0 ? 0 : 1);
-                    AddUnsupported("KdbxUnsupportedGroupRules", group.EnableAutoType.HasValue || group.EnableSearching.HasValue ? 1 : 0);
                     AddUnsupported("KdbxUnsupportedCustomIcons", group.CustomIconUuid == Guid.Empty ? 0 : 1);
                     AddUnsupported("KdbxUnsupportedGroupDates", group.Times.CreationTime == default && group.Times.LastModificationTime == default ? 0 : 1);
                     AddUnsupported("KdbxUnsupportedDefaultFolderIcons", 1);
@@ -237,7 +248,7 @@ public static class KdbxImportService
                     if (inRecycleBin) { recycleBinEntries++; continue; }
                     if (entries.Count >= MaximumEntries) throw new InvalidDataException("Il database KeePass supera il limite di 100.000 voci.");
                     foreach (Guid id in groupIds) usedGroupIds.Add(id);
-                    PwEntry converted = ConvertEntry(entry, groupSegments, groupDefaultSequences);
+                    PwEntry converted = ConvertEntry(entry, groupSegments, groupDefaultSequences, groupAutoTypeRules, groupSearchRules);
                     if (converted.AutoTypeEnabled)
                     {
                         try { AutoTypeService.ValidateSequence(converted); }
@@ -273,6 +284,8 @@ public static class KdbxImportService
                     groupSegments.RemoveAt(groupSegments.Count - 1);
                     groupIds.RemoveAt(groupIds.Count - 1);
                     groupDefaultSequences.RemoveAt(groupDefaultSequences.Count - 1);
+                    groupAutoTypeRules.RemoveAt(groupAutoTypeRules.Count - 1);
+                    groupSearchRules.RemoveAt(groupSearchRules.Count - 1);
                 }
             }
 
@@ -281,6 +294,8 @@ public static class KdbxImportService
             if (entries.Count == 0) throw new InvalidDataException("Il database KeePass non contiene voci attive da importare.");
             int emptyGroups = groupCount - usedGroupIds.Count;
             AddUnsupported("KdbxUnsupportedEmptyGroups", emptyGroups);
+            AddUnsupported("KdbxUnsupportedGroupRules", sourceGroupRules.Count(rule =>
+                (rule.AutoType.HasValue || rule.Searching.HasValue) && !usedGroupIds.Contains(rule.Id)));
             AddUnsupported("KdbxUnsupportedCustomIcons", database.Metadata.CustomIcons.Count);
             AddUnsupported("KdbxUnsupportedRecycleBinEntries", recycleBinEntries);
             AddUnsupported("KdbxUnsupportedDatabaseMetadata", null);
@@ -308,11 +323,14 @@ public static class KdbxImportService
                 }
                     .Concat(templatesPath != null ? ["KdbxPreservedTemplatesGroup"] : Array.Empty<string>())
                     .Concat(preservedGroupAutoTypeDefaults ? ["KdbxPreservedGroupAutoTypeDefaults"] : Array.Empty<string>())
+                    .Concat(database.RootGroup.EnableAutoType.HasValue || database.RootGroup.EnableSearching.HasValue ||
+                        sourceGroupRules.Any(rule => usedGroupIds.Contains(rule.Id) && (rule.AutoType.HasValue || rule.Searching.HasValue))
+                        ? ["KdbxPreservedGroupBehaviorRules"] : Array.Empty<string>())
                     .Concat(string.IsNullOrEmpty(database.Metadata.DefaultUserName) ? Array.Empty<string>() : ["KdbxPreservedDefaultUserName"])
                     .ToArray(),
                 unsupportedItems);
             return new KdbxImportPlan(entries, report, templatesPath, database.Metadata.DefaultUserName ?? string.Empty,
-                database.RootGroup.DefaultAutoTypeSequence);
+                database.RootGroup.DefaultAutoTypeSequence, database.RootGroup.EnableAutoType, database.RootGroup.EnableSearching);
         }
         catch
         {
@@ -330,7 +348,8 @@ public static class KdbxImportService
     }
 
     private static PwEntry ConvertEntry(KdbxEntry source, IReadOnlyList<string> groupSegments,
-        IReadOnlyList<string?> groupDefaultAutoTypeSequences)
+        IReadOnlyList<string?> groupDefaultAutoTypeSequences, IReadOnlyList<bool?> groupAutoTypeRules,
+        IReadOnlyList<bool?> groupSearchRules)
     {
         var entry = new PwEntry
         {
@@ -338,6 +357,8 @@ public static class KdbxImportService
             GroupId = Guid.Empty,
             SourceGroupSegments = groupSegments.ToArray(),
             SourceGroupDefaultAutoTypeSequences = groupDefaultAutoTypeSequences.ToArray(),
+            SourceGroupAutoTypeRules = groupAutoTypeRules.ToArray(),
+            SourceGroupSearchRules = groupSearchRules.ToArray(),
             Title = source.Title,
             UserName = source.UserName,
             Password = source.Password,
@@ -378,7 +399,7 @@ public static class KdbxImportService
             PwEntry? snapshot = null;
             try
             {
-                snapshot = ConvertEntry(previous, groupSegments, groupDefaultAutoTypeSequences);
+                snapshot = ConvertEntry(previous, groupSegments, groupDefaultAutoTypeSequences, groupAutoTypeRules, groupSearchRules);
                 string json = EntrySerialization.Serialize(snapshot, includeHistory: false);
                 entry.History.Add(new PwEntryHistory
                 {

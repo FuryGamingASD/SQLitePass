@@ -30,6 +30,27 @@ public partial class VaultSecurityTests
     }
 
     [Fact]
+    public async Task SearchRulesAreInheritedAndCanBeIgnoredExplicitly()
+    {
+        using var vault = await TestVault.Create();
+        var disabled = new PwGroup { Name = "Archive", ParentId = vault.Root.Id, EnableSearching = false };
+        await vault.Storage.SaveGroupAsync(disabled, vault.Crypto);
+        var enabledChild = new PwGroup { Name = "Current", ParentId = disabled.Id, EnableSearching = true };
+        await vault.Storage.SaveGroupAsync(enabledChild, vault.Crypto);
+        var rootEntry = new PwEntry { GroupId = vault.Root.Id, Title = "matching search entry" };
+        var hiddenEntry = new PwEntry { GroupId = disabled.Id, Title = "matching search entry" };
+        var visibleChildEntry = new PwEntry { GroupId = enabledChild.Id, Title = "matching search entry" };
+        await vault.Storage.SaveEntriesBatchAsync([rootEntry, hiddenEntry, visibleChildEntry], vault.Crypto);
+
+        var query = new EntryPageQuery(SearchText: "matching search entry");
+        var normal = await vault.Storage.LoadEntryPageAsync(vault.Crypto, query);
+        Assert.Equal(new[] { rootEntry.Id, visibleChildEntry.Id }.Order(), normal.Entries.Select(entry => entry.Id).Order());
+        var ignored = await vault.Storage.LoadEntryPageAsync(vault.Crypto,
+            query with { AdvancedSearch = new(EntrySearchFields.Title, IgnoreGroupSearchSettings: true) });
+        Assert.Equal(3, ignored.MatchedCount);
+    }
+
+    [Fact]
     public async Task AdvancedSearchRequiresExplicitSecretFieldsAndNeverReturnsSearchOnlyValues()
     {
         using var vault = await TestVault.Create();

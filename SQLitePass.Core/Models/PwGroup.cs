@@ -13,6 +13,8 @@ namespace SQLitePass.Core.Models
         private bool _isSelected;
         private int _sortOrder = 0;
         private string? _defaultAutoTypeSequence;
+        private bool? _enableAutoType;
+        private bool? _enableSearching;
 
         public Guid Id { get; set; } = Guid.NewGuid();
         public Guid? ParentId { get; set; }
@@ -26,6 +28,7 @@ namespace SQLitePass.Core.Models
             IsEntryTemplatesGroup = IsEntryTemplatesGroup,
             Name = Name, IconIndex = IconIndex, IsExpanded = IsExpanded, IsSelected = IsSelected, SortOrder = SortOrder,
             DefaultAutoTypeSequence = DefaultAutoTypeSequence,
+            EnableAutoType = EnableAutoType, EnableSearching = EnableSearching,
             CreatedAt = CreatedAt, UpdatedAt = UpdatedAt
         };
 
@@ -34,6 +37,20 @@ namespace SQLitePass.Core.Models
         {
             get => _defaultAutoTypeSequence;
             set => _defaultAutoTypeSequence = string.IsNullOrWhiteSpace(value) ? null : value;
+        }
+
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public bool? EnableAutoType
+        {
+            get => _enableAutoType;
+            set => _enableAutoType = value;
+        }
+
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public bool? EnableSearching
+        {
+            get => _enableSearching;
+            set => _enableSearching = value;
         }
 
         public string Name

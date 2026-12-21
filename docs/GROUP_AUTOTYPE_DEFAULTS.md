@@ -1,25 +1,25 @@
-# Sequenze Auto-Type predefinite dei gruppi
+# Regole di gruppo e sequenze Auto-Type
 
-SQLitePass supporta una sequenza Auto-Type predefinita per gruppo, come KeePass 2.x. Un gruppo senza sequenza eredita il primo valore configurato risalendo verso la radice. Se nessun gruppo della gerarchia ha un valore, Auto-Type usa `{USERNAME}{TAB}{PASSWORD}{ENTER}`.
+SQLitePass conserva nel payload cifrato di ogni gruppo le proprietà comportamentali KeePass `EnableAutoType` e `EnableSearching`, oltre alla sequenza Auto-Type predefinita. Le regole booleane hanno tre stati. **Eredita** non scrive un override, mentre **Attivato** e **Disattivato** impostano un valore esplicito. La risoluzione parte dal gruppo della voce e risale agli antenati. Se nessun gruppo specifica il valore, Auto-Type e ricerca sono attivi.
 
 ## Configurazione
 
-Aprire la finestra di modifica del gruppo e compilare **Sequenza Auto-Type predefinita**. Lasciare il campo vuoto rimuove l’override e riattiva l’ereditarietà. Il valore può contenere fino a 4.096 caratteri. Gli editor dei gruppi sono disponibili nelle interfacce WPF e Avalonia.
+Aprire **Modifica gruppo** in WPF o Avalonia per impostare la sequenza Auto-Type e le due regole di comportamento. La sequenza vuota rimuove l’override e riattiva l’ereditarietà. È limitata a 4.096 caratteri.
 
-Le nuove voci iniziano con la sequenza vuota e usano quindi il valore del gruppo. Per una voce esistente, svuotare la sua sequenza predefinita per attivare l’ereditarietà. Una sequenza specifica della voce prevale sul gruppo. Se una regola Auto-Type associata alla finestra corrisponde, viene usata la sequenza dell’associazione.
+Una regola Auto-Type disattivata impedisce sia l’inserimento della voce tra i candidati globali sia la sua esecuzione dopo la conferma. La selezione della finestra, le associazioni e la regola del singolo gruppo vengono ricontrollate prima di eseguire l’inserimento.
 
-Le modifiche ai gruppi non riscrivono le voci. Di conseguenza una modifica al valore ereditato si applica subito alle voci che non hanno una sequenza specifica. Le voci con sequenza esplicita non cambiano.
+La regola di ricerca agisce sulle ricerche, inclusi testo, tag, scadenza e ricerca avanzata. La normale visualizzazione della cartella selezionata resta disponibile. Nel dialogo di ricerca avanzata si può scegliere **Ignora le impostazioni di ricerca dei gruppi** per includere anche gruppi disabilitati, come l’opzione corrispondente di KeePass.
+
+Le nuove voci iniziano senza override di sequenza. Per una voce esistente, una sequenza specifica prevale sul default ereditato. Un’associazione Auto-Type che corrisponde alla finestra attiva prevale sulla sequenza predefinita. Modificare le proprietà del gruppo non riscrive le voci.
 
 ## Importazione ed esportazione
 
-- KDBX conserva il valore della radice e i valori dei gruppi che hanno voci attive. I gruppi vuoti continuano a essere segnalati come non importati. L’esportazione KDBX scrive i valori presenti nella gerarchia.
-- KeePass XML conserva le sequenze dei gruppi esportati. In importazione, le sequenze dei gruppi vengono applicate ai gruppi materializzati dai percorsi delle voci. Se la sequenza XML della radice è l’unico valore predefinito applicabile, viene mantenuta sulle voci importate senza override.
-- Quando un percorso importato coincide con un gruppo già presente, SQLitePass mantiene le impostazioni del gruppo esistente. Per evitare modifiche indirette alle voci già salvate, un import non sostituisce un override preesistente del gruppo.
+- KDBX importa le proprietà della radice e dei gruppi che hanno voci attive, ed esporta i valori presenti nella gerarchia. I gruppi vuoti restano fuori dal modello di importazione e vengono riportati tra i dati non conservati.
+- KeePass XML esporta le regole e importa i valori dei sottogruppi materializzati dai percorsi delle voci. Quando un percorso corrisponde a un gruppo esistente, un valore esplicito sorgente viene applicato solo se il gruppo di destinazione non ha già un override.
+- Le regole esplicite del gruppo radice XML non vengono applicate durante l’unione in un vault esistente, perché cambierebbero il comportamento delle voci già presenti. L’interfaccia avvisa prima dell’importazione. L’import KDBX in un nuovo vault conserva invece le regole della radice.
 
-I campi aggiunti ai payload dei gruppi sono opzionali e omessi quando vuoti. I vault esistenti si aprono senza migrazione e i dati dei gruppi restano cifrati con autenticazione nel formato SQLitePass attuale.
+Le proprietà booleane sono opzionali e assenti dai payload SQLite quando impostate su **Eredita**. I vault esistenti si aprono senza migrazione e i dati dei gruppi restano cifrati e autenticati.
 
-La modifica del valore predefinito della radice non è esposta nell’editor dei gruppi. Può essere conservata tramite importazione KDBX e riutilizzata nell’esportazione.
+## Riferimenti KeePass
 
-## Riferimento KeePass
-
-KeePass documenta la sequenza predefinita Auto-Type e l’ereditarietà dai gruppi nella [guida Auto-Type](https://keepass.info/help/base/autotype.html).
+Le sequenze predefinite e le associazioni sono descritte nella [guida Auto-Type](https://keepass.info/help/base/autotype.html). Modalità e campi della ricerca sono documentati nella [guida Search](https://keepass.info/help/base/search.html). La struttura scambiata con KDBX è descritta nella [specifica ufficiale del formato](https://keepass.info/help/kb/kdbx.html).

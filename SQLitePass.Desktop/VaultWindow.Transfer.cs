@@ -39,6 +39,7 @@ public sealed partial class VaultWindow
         List<PwEntry> imported;
         IReadOnlyList<string>? templatesGroupSegments = null;
         bool templatesGroupReferenceUnsupported = false;
+        bool rootGroupBehaviorNotApplied = false;
         if (format == VaultImportFormat.GenericCsv)
         {
             var dialog = new GenericCsvDialog(source, key => Text(key));
@@ -54,6 +55,7 @@ public sealed partial class VaultWindow
             imported = plan.TakeEntries();
             templatesGroupSegments = plan.TemplatesGroupPath;
             templatesGroupReferenceUnsupported = plan.TemplatesGroupReferenceUnsupported;
+            rootGroupBehaviorNotApplied = plan.RootEnableAutoType.HasValue || plan.RootEnableSearching.HasValue;
         }
         else imported = await ImportExportService.ImportFromFileAsync(source, format, target, token);
         try
@@ -76,6 +78,7 @@ public sealed partial class VaultWindow
                     imported.Count(entry => entry.SourceItemType == 2), imported.Count(entry => entry.SourceItemType is not (1 or 2)));
             if (templatesGroupSegments != null) note += "\n\n" + Text("ImportTemplatesNote", string.Join(" / ", templatesGroupSegments));
             if (templatesGroupReferenceUnsupported) note += "\n\n" + Text("ImportTemplatesUnsupported");
+            if (rootGroupBehaviorNotApplied) note += "\n\n" + Text("ImportRootGroupRulesNotApplied");
             if (!await ConfirmAsync(Text("ImportReview"), Text("ImportConfirm", imported.Count, note))) return;
             token.ThrowIfCancellationRequested();
 

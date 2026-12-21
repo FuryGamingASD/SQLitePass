@@ -31,10 +31,13 @@ public sealed class KeePassXmlExportTests
         await using var session = await VaultSession.CreateAsync(vaultPath, master,
             new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
         List<PwGroup> groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
+        PwGroup root = groups.Single(group => group.IsRoot);
+        root.EnableAutoType = false;
+        await session.Storage.SaveGroupAsync(root, session.Crypto);
         PwGroup general = groups.Single(group => group.Name == "General");
         PwGroup trash = groups.Single(group => group.IsRecycleBin);
         var nested = new PwGroup { ParentId = general.Id, Name = "Accounts Ω", IconIndex = 42, SortOrder = 3,
-            DefaultAutoTypeSequence = "{USERNAME}{ENTER}" };
+            DefaultAutoTypeSequence = "{USERNAME}{ENTER}", EnableAutoType = false, EnableSearching = true };
         await session.Storage.SaveGroupAsync(nested, session.Crypto);
 
         byte[] attachment = Encoding.UTF8.GetBytes("synthetic XML attachment");
@@ -71,6 +74,8 @@ public sealed class KeePassXmlExportTests
         Assert.Contains("synthetic-xml-secret", xml, StringComparison.Ordinal);
         Assert.DoesNotContain("Protected=\"True\"", xml, StringComparison.Ordinal);
         Assert.Contains("ProtectInMemory=\"True\"", xml, StringComparison.Ordinal);
+        Assert.Contains("<EnableAutoType>False</EnableAutoType>", xml, StringComparison.Ordinal);
+        Assert.Contains("<EnableSearching>True</EnableSearching>", xml, StringComparison.Ordinal);
         Assert.DoesNotContain("synthetic-trash-secret", xml, StringComparison.Ordinal);
 
         List<PwEntry> imported = await ImportExportService.ImportFromFileAsync(destination, VaultImportFormat.KeePassXml, Guid.NewGuid());
@@ -82,6 +87,8 @@ public sealed class KeePassXmlExportTests
             Assert.Equal("synthetic;roundtrip", roundTrip.Tags);
             Assert.Equal(new[] { "General", "Accounts Ω" }, roundTrip.SourceGroupSegments);
             Assert.Equal(new[] { null, "{USERNAME}{ENTER}" }, roundTrip.SourceGroupDefaultAutoTypeSequences);
+            Assert.Equal(new bool?[] { null, false }, roundTrip.SourceGroupAutoTypeRules);
+            Assert.Equal(new bool?[] { null, true }, roundTrip.SourceGroupSearchRules);
             Assert.Contains("<IconID>42</IconID>", xml, StringComparison.Ordinal);
             Assert.Equal("synthetic-recovery", Assert.Single(roundTrip.CustomFields).Value);
             Assert.Equal("*Sign in*", Assert.Single(roundTrip.AutoTypeAssociations).Window);
