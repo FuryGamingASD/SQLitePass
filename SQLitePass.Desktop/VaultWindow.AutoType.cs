@@ -113,7 +113,8 @@ public sealed partial class VaultWindow
             StatusText.Text = Text("AutoTypeReturnToDestination");
             await WaitForAutoTypeTargetAsync(input, target, token);
 
-            var confirmed = await session.Storage.LoadAutoTypeEntryAsync(entry.Id, entry.Revision, session.Crypto, token);
+            using var confirmedContext = await session.Storage.LoadAutoTypeEntryContextAsync(entry.Id, entry.Revision, session.Crypto, token);
+            var confirmed = confirmedContext.Entry;
             long currentRevision = confirmed.Revision;
             try
             {
@@ -130,12 +131,11 @@ public sealed partial class VaultWindow
                             confirmed.Id, currentRevision, session.Crypto, generationToken);
                         currentRevision = generated.Revision;
                         return generated.Value;
-                    }, inheritedGroupSequence);
+                    }, inheritedGroupSequence, groupNotes: confirmedContext.GroupNotes);
                 StatusText.Text = "";
             }
             finally
             {
-                confirmed.ClearSecrets();
                 if (currentRevision != confirmed.Revision && ReferenceEquals(_session, session))
                     await RefreshEntryQueryAsync(session, _query, CancellationToken.None);
             }

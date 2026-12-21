@@ -8,4 +8,6 @@ L’invocazione globale considera anche le associazioni oltre al titolo e all’
 
 Le associazioni sono salvate nel payload cifrato della voce e nello storico. Le viste della griglia le escludono. Import ed export KDBX e XML KeePass 2.x le conservano entro i limiti indicati. Un import KDBX oltre 64 associazioni conserva le prime 64, disabilita Auto-Type e segnala le associazioni omesse. Un filtro o una sequenza non supportati disabilitano Auto-Type durante l’import. Per XML, più di 64 associazioni comportano il rifiuto dell’import. Le associazioni non autenticano l’origine di una pagina web.
 
+La sequenza supporta `{GROUP_NOTES}`, che inserisce le note del gruppo direttamente contenitore della voce. SQLitePass carica le note insieme alla voce confermata e le elimina dal contesto Auto-Type al termine. Resta il limite di 4.096 unità UTF-16 sul testo espanso, quindi note più lunghe non possono essere inviate con una singola sequenza.
+
 Restano da implementare l’espansione dei segnaposto nei filtri e l’offuscamento a due canali. [Guida Auto-Type KeePass](https://keepass.info/help/base/autotype.html).

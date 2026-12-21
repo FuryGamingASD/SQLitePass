@@ -62,6 +62,7 @@
   "AdvancedSearchCustomNames": "Namen benutzerdefinierter Felder",
   "AdvancedSearchCustomValues": "Werte ungeschützter Felder",
   "AdvancedSearchProtectedValues": "Werte geschützter Felder",
+  "AdvancedSearchGroupNotes": "Notizen der direkten übergeordneten Gruppe",
   "AdvancedSearchHint": "Begriffe mit Leerzeichen trennen, Phrasen in Anführungszeichen setzen und Ausschlüsse mit - beginnen. Sensible Begriffe bleiben in der Sitzung.",
   "AdvancedSearchInvalid": "Felder und Ausdruck prüfen. Lookarounds und Rückverweise werden nicht unterstützt.",
   "AdvancedSearchActive": "Erweiterte Suche aktiv",

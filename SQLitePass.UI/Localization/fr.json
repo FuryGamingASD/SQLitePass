@@ -62,6 +62,7 @@
   "AdvancedSearchCustomNames": "Noms des champs personnalisés",
   "AdvancedSearchCustomValues": "Valeurs des champs non protégés",
   "AdvancedSearchProtectedValues": "Valeurs des champs protégés",
+  "AdvancedSearchGroupNotes": "Notes du groupe parent direct",
   "AdvancedSearchHint": "Séparez les termes par des espaces, utilisez des guillemets pour les phrases et - pour exclure. Les termes sensibles restent dans la session.",
   "AdvancedSearchInvalid": "Vérifiez les champs et l’expression. Les assertions et références arrière ne sont pas prises en charge.",
   "AdvancedSearchActive": "Recherche avancée active",

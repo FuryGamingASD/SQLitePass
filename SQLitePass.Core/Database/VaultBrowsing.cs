@@ -56,7 +56,7 @@ public sealed partial class SqliteStorageProvider
         (entry.GridAutoTypeSequenceLength ?? entry.AutoTypeSequence?.Length ?? 0));
 
     private static bool Matches(PwEntry entry, EntryPageQuery query, VaultMetadata metadata, EntrySearchMatcher? matcher,
-        IReadOnlyDictionary<Guid, bool>? searchingEnabledByGroup)
+        IReadOnlyDictionary<Guid, bool>? searchingEnabledByGroup, string? groupNotes = null)
     {
         bool trash = entry.GroupId == metadata.RecycleBinGroupId;
         if (query.OnlyRecycleBin ? !trash : trash) return false;
@@ -77,7 +77,7 @@ public sealed partial class SqliteStorageProvider
         if (matcher != null)
         {
             if (query.AdvancedSearch!.Scope == EntrySearchScope.CurrentGroup && entry.GroupId != query.GroupId) return false;
-            return matcher.Matches(entry);
+            return matcher.Matches(entry, groupNotes);
         }
         string search = query.SearchText.Trim();
         if (search.Length == 0) return !query.GroupId.HasValue || entry.GroupId == query.GroupId;
@@ -126,7 +126,8 @@ public sealed partial class SqliteStorageProvider
             if (cursor != null && (cursor.SnapshotStamp != stamp || cursor.QueryStamp != queryStamp)) throw new VaultPageChangedException();
             var groups = ReadGroups(connection, transaction, key, metadata);
             ValidateTree(groups, []); ValidateSystemGroups(groups, metadata);
-            var groupIds = groups.Select(group => group.Id).ToHashSet();
+            var groupsById = groups.ToDictionary(group => group.Id);
+            var groupIds = groupsById.Keys.ToHashSet();
             var searchingEnabledByGroup = PwGroupRules.ResolveInherited(groups, group => group.EnableSearching, defaultValue: true);
             if (query.GroupId.HasValue && !groupIds.Contains(query.GroupId.Value)) throw new VaultPageChangedException();
             var order = OrderComparer(query.Descending);
@@ -143,7 +144,8 @@ public sealed partial class SqliteStorageProvider
                     cancellationToken: cancellationToken, projection: projection).SingleOrDefault();
                 try
                 {
-                    if (anchor != null && Matches(anchor, query, metadata, matcher, searchingEnabledByGroup))
+                    if (anchor != null && Matches(anchor, query, metadata, matcher, searchingEnabledByGroup,
+                        groupsById.GetValueOrDefault(anchor.GroupId)?.Notes))
                     {
                         startKey = OrderKey(anchor, query.SortBy);
                         start ??= new(anchor.Id, stamp, queryStamp, IncludeBoundary: true);
@@ -167,7 +169,8 @@ public sealed partial class SqliteStorageProvider
                     {
                         total++;
                         if (!groupIds.Contains(entry.GroupId)) throw new InvalidDataException("Entry without a group.");
-                        if (!Matches(entry, query, metadata, matcher, searchingEnabledByGroup)) continue;
+                        if (!Matches(entry, query, metadata, matcher, searchingEnabledByGroup,
+                            groupsById.GetValueOrDefault(entry.GroupId)?.Notes)) continue;
                         // Search-only fields never leave the scan. Preserve only the password needed for sorting.
                         foreach (var field in entry.CustomFields) field.Value = string.Empty;
                         entry.CustomFields.Clear();
@@ -308,7 +311,15 @@ public sealed partial class SqliteStorageProvider
         }, cancellationToken);
     }
 
-    public Task<PwEntry> LoadAutoTypeEntryAsync(Guid entryId, long expectedRevision, CryptoEngine crypto,
+    public async Task<PwEntry> LoadAutoTypeEntryAsync(Guid entryId, long expectedRevision, CryptoEngine crypto,
+        CancellationToken cancellationToken = default)
+    {
+        AutoTypeEntryContext context = await LoadAutoTypeEntryContextAsync(entryId, expectedRevision, crypto,
+            cancellationToken).ConfigureAwait(false);
+        return context.DetachEntry();
+    }
+
+    public Task<AutoTypeEntryContext> LoadAutoTypeEntryContextAsync(Guid entryId, long expectedRevision, CryptoEngine crypto,
         CancellationToken cancellationToken = default)
     {
         CheckCrypto(crypto);
@@ -320,10 +331,12 @@ public sealed partial class SqliteStorageProvider
             var entry = ReadEntries(connection, transaction, key, metadata, entryId: entryId,
                 cancellationToken: cancellationToken, projection: EntrySerialization.AutoTypeExecutionOptions).SingleOrDefault()
                 ?? throw new VaultConflictException("The Auto-Type entry no longer exists.");
+            var entryGroup = groups.FirstOrDefault(group => group.Id == entry.GroupId);
             if (entry.Revision != expectedRevision || !entry.AutoTypeEnabled || entry.GroupId == metadata.RecycleBinGroupId ||
-                !enabledByGroup.GetValueOrDefault(entry.GroupId))
+                !enabledByGroup.GetValueOrDefault(entry.GroupId) || entryGroup == null)
             { entry.ClearSecrets(); throw new VaultConflictException("The confirmed Auto-Type entry changed or is unavailable."); }
-            return entry;
+            string groupNotes = entryGroup.Notes ?? string.Empty;
+            return new AutoTypeEntryContext(entry, groupNotes);
         }, cancellationToken);
     }
 
