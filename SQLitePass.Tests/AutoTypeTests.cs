@@ -235,7 +235,7 @@ public class AutoTypeTests
         var relativeInput = new FakeInput();
         await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
         {
-            Url = "/relative/path?query=value",
+            Url = "relative/path?query=value",
             AutoTypeSequence = "{URL:HOST}{URL:PORT}{URL:PATH}{URL:QUERY}{URL:USERINFO}"
         }, new(123), 0, input: relativeInput);
         Assert.Empty(relativeInput.Characters);
