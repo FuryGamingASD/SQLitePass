@@ -63,6 +63,7 @@ namespace SQLitePass.UI.Dialogs
             ChkAutoTypeEnabled.IsChecked = _entry.AutoTypeEnabled;
             ChkTwoChannelAutoType.IsChecked = _entry.AutoTypeDataTransferObfuscation != 0;
             ChkUseKeePassModifiers.IsChecked = _entry.AutoTypeUseKeePassModifiers;
+            ChkUseKeePassEnterAlias.IsChecked = _entry.AutoTypeUseKeePassEnterAlias;
             TxtAutoTypeSeq.Text = _entry.AutoTypeSequence;
 
             DgCustomFields.ItemsSource = _entry.CustomFields;
@@ -290,6 +291,7 @@ namespace SQLitePass.UI.Dialogs
                             TxtTags.Text = snapshot.Tags; ChkExpires.IsChecked = snapshot.ExpiryDate.HasValue; DpExpiry.SelectedDate = snapshot.ExpiryDate;
                             ChkAutoTypeEnabled.IsChecked = snapshot.AutoTypeEnabled; TxtAutoTypeSeq.Text = snapshot.AutoTypeSequence;
                             ChkUseKeePassModifiers.IsChecked = snapshot.AutoTypeUseKeePassModifiers;
+                            ChkUseKeePassEnterAlias.IsChecked = snapshot.AutoTypeUseKeePassEnterAlias;
                             _entry.AutoTypeAssociations = snapshot.AutoTypeAssociations.Select(a =>
                                 new AutoTypeWindowAssociation { Window = a.Window, Sequence = a.Sequence }).ToList();
                             _entry.CustomFields.Clear(); foreach (var field in snapshot.CustomFields) _entry.CustomFields.Add(field);
@@ -338,6 +340,7 @@ namespace SQLitePass.UI.Dialogs
             _entry.AutoTypeEnabled = ChkAutoTypeEnabled.IsChecked == true;
             _entry.AutoTypeSequence = TxtAutoTypeSeq.Text;
             _entry.AutoTypeUseKeePassModifiers = ChkUseKeePassModifiers.IsChecked == true;
+            _entry.AutoTypeUseKeePassEnterAlias = ChkUseKeePassEnterAlias.IsChecked == true;
             if ((ChkTwoChannelAutoType.IsChecked == true) != (_entry.AutoTypeDataTransferObfuscation != 0))
                 _entry.AutoTypeDataTransferObfuscation = ChkTwoChannelAutoType.IsChecked == true ? 1 : 0;
             return await ValidateAutoTypeAsync();

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Add an independent per-entry option to interpret unescaped `~` as Enter. KeePass imports enable it, while existing entries retain literal tildes. Escape legacy literal tildes in KDBX/XML entry exports and preserve `{~}` as literal text.
 - Add opt-in KeePass Auto-Type Shift, Ctrl and Alt modifiers, combinations and nested groups. Enable the syntax on KeePass import and escape legacy literal modifiers when exporting entry sequences. Preserve existing Format 2 behavior and validate native keyboard layouts before modified input.
 - Add KeePass {DELAY=X} to configure the interval between subsequent Auto-Type key presses, alongside the existing {DELAY X} one-time wait. Apply the setting to following text, special keys and repeats. Limit a single key interval to 10 seconds and additional configured sequence waiting to 30 seconds. Preserve the existing default delay and Format 2 vault behavior.
 - Add KeePass Auto-Type special-key codes for navigation, editing, function and numeric-keypad keys, including documented aliases. Support case-insensitive key names, bounded repeats such as `{TAB 5}`, and escaped special characters such as `{{}` and `{}}`. Keep existing literal `~` sequences unchanged and preserve Format 2 vaults without migration.

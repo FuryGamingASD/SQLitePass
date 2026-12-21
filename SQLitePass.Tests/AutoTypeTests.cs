@@ -540,6 +540,50 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public async Task KeePassEnterAliasSendsEnterAndEscapedTildeRemainsText()
+    {
+        var input = new FakeInput();
+        await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
+        {
+            AutoTypeUseKeePassEnterAlias = true, AutoTypeSequence = "a~{~}b~"
+        }, new(123), 0, input: input);
+        Assert.Equal("a~b", new string(input.Characters.ToArray()));
+        Assert.Equal(new ushort[] { 13, 13 }, input.Keys);
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
+    public async Task EnterAliasIsIndependentOfModifiersAndNeverExpandsInsideFields()
+    {
+        var input = new FakeInput();
+        await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
+        {
+            AutoTypeUseKeePassEnterAlias = true, AutoTypeUseKeePassModifiers = true,
+            AutoTypeSequence = "^~{USERNAME}", UserName = "a~b"
+        }, new(123), 0, input: input);
+        Assert.Equal(("13", AutoTypeModifiers.Control), Assert.Single(input.ModifiedEvents));
+        Assert.Equal("a~b", new string(input.Characters.ToArray()));
+        Assert.Equal(new ushort[] { 13 }, input.Keys);
+    }
+
+    [Fact]
+    public async Task LegacyTildesRemainLiteralAndExportEscapesOnlyLegacySyntax()
+    {
+        var input = new FakeInput();
+        await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
+        {
+            AutoTypeUseKeePassModifiers = true, AutoTypeSequence = "~{~}^a"
+        }, new(123), 0, input: input);
+        Assert.Equal("~~a", new string(input.Characters.ToArray()));
+        Assert.Empty(input.Keys);
+        Assert.Equal("{~}{~}^a", AutoTypeService.EscapeLegacyKeysForKeePass("~{~}^a", true, false));
+        Assert.Equal("{+}a~{~}", AutoTypeService.EscapeLegacyKeysForKeePass("+a~{~}", false, true));
+        var stored = new PwEntry { AutoTypeUseKeePassEnterAlias = true };
+        Assert.True(EntrySerialization.Deserialize(EntrySerialization.Serialize(stored)).AutoTypeUseKeePassEnterAlias);
+        Assert.False(System.Text.Json.JsonSerializer.Deserialize<PwEntry>("{\"AutoTypeSequence\":\"~\"}")!.AutoTypeUseKeePassEnterAlias);
+    }
+
+    [Fact]
     public async Task KeePassModifiersApplyToKeysGroupsAndLiteralEscapes()
     {
         var entry = new PwEntry
@@ -604,7 +648,7 @@ public class AutoTypeTests
             System.Text.Json.JsonSerializer.Serialize(entry, EntrySerialization.AutoTypeExecutionOptions),
             EntrySerialization.AutoTypeExecutionOptions)!.AutoTypeUseKeePassModifiers);
         Assert.False(System.Text.Json.JsonSerializer.Deserialize<PwEntry>("{\"AutoTypeSequence\":\"+a\"}")!.AutoTypeUseKeePassModifiers);
-        Assert.Equal("{+}a{^}b{%}z{TAB}", AutoTypeService.EscapeLegacyModifiersForKeePass("+a^b%z{TAB}"));
+        Assert.Equal("{+}a{^}b{%}z{TAB}", AutoTypeService.EscapeLegacyKeysForKeePass("+a^b%z{TAB}", false, true));
     }
 
     [Fact]

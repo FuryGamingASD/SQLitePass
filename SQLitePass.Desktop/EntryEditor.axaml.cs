@@ -52,6 +52,7 @@ public sealed partial class EntryEditor : Window
         AutoTypeEnabled.Content = text("AutoTypeEnabled", []);
         SequenceLabel.Text = text("AutoTypeSequence", []);
         UseKeePassModifiers.Content = text("UseKeePassModifiers", []);
+        UseKeePassEnterAlias.Content = text("UseKeePassEnterAlias", []);
         TwoChannelAutoType.Content = text("TwoChannelAutoType", []);
         TwoChannelAutoTypeHint.Text = text("TwoChannelAutoTypeHint", []);
         ConfigureAssociations.Content = text("AutoTypeAssociations", []);
@@ -71,7 +72,7 @@ public sealed partial class EntryEditor : Window
             foreach (var command in new[] { Save, GeneratePassword, AddField, SaveField, RemoveField, AddAttachment,
                 RemoveAttachment, RestoreHistory, DeleteHistory, ClearHistory, ConfigureTimeOtp, ConfigureHmacOtp, ConfigureAssociations })
                 command.IsVisible = false;
-            EnableExpiry.IsEnabled = Expiry.IsEnabled = FieldProtected.IsEnabled = AutoTypeEnabled.IsEnabled = TwoChannelAutoType.IsEnabled = UseKeePassModifiers.IsEnabled = false;
+            EnableExpiry.IsEnabled = Expiry.IsEnabled = FieldProtected.IsEnabled = AutoTypeEnabled.IsEnabled = TwoChannelAutoType.IsEnabled = UseKeePassModifiers.IsEnabled = UseKeePassEnterAlias.IsEnabled = false;
             Cancel.Content = text("Close", []);
         }
         else TwoChannelAutoType.IsEnabled = OperatingSystem.IsWindows() || OperatingSystem.IsLinux();
@@ -83,6 +84,7 @@ public sealed partial class EntryEditor : Window
         AutoTypeEnabled.IsCheckedChanged += (_, _) => MarkCredentialChanges();
         TwoChannelAutoType.IsCheckedChanged += (_, _) => MarkCredentialChanges();
         UseKeePassModifiers.IsCheckedChanged += (_, _) => MarkCredentialChanges();
+        UseKeePassEnterAlias.IsCheckedChanged += (_, _) => MarkCredentialChanges();
         Opened += (_, _) => EntryTitle.Focus();
         Closed += (_, _) =>
         {
@@ -111,6 +113,7 @@ public sealed partial class EntryEditor : Window
         AutoTypeEnabled.IsChecked = entry.AutoTypeEnabled;
         TwoChannelAutoType.IsChecked = entry.AutoTypeDataTransferObfuscation != 0;
         UseKeePassModifiers.IsChecked = entry.AutoTypeUseKeePassModifiers;
+        UseKeePassEnterAlias.IsChecked = entry.AutoTypeUseKeePassEnterAlias;
         Sequence.Text = entry.AutoTypeSequence;
     }
 
@@ -136,7 +139,8 @@ public sealed partial class EntryEditor : Window
             (Sequence.Text ?? "") != _draft.AutoTypeSequence || expiry != _draft.ExpiryDate?.Date ||
             (AutoTypeEnabled.IsChecked == true) != _draft.AutoTypeEnabled ||
             (TwoChannelAutoType.IsChecked == true) != (_draft.AutoTypeDataTransferObfuscation != 0) ||
-            (UseKeePassModifiers.IsChecked == true) != _draft.AutoTypeUseKeePassModifiers)
+            (UseKeePassModifiers.IsChecked == true) != _draft.AutoTypeUseKeePassModifiers ||
+            (UseKeePassEnterAlias.IsChecked == true) != _draft.AutoTypeUseKeePassEnterAlias)
             MarkEdited();
     }
 
@@ -231,6 +235,7 @@ public sealed partial class EntryEditor : Window
         _draft.AutoTypeEnabled = AutoTypeEnabled.IsChecked == true;
         _draft.AutoTypeSequence = Sequence.Text ?? "";
         _draft.AutoTypeUseKeePassModifiers = UseKeePassModifiers.IsChecked == true;
+        _draft.AutoTypeUseKeePassEnterAlias = UseKeePassEnterAlias.IsChecked == true;
         if ((TwoChannelAutoType.IsChecked == true) != (_draft.AutoTypeDataTransferObfuscation != 0))
             _draft.AutoTypeDataTransferObfuscation = TwoChannelAutoType.IsChecked == true ? 1 : 0;
         if (_draft.AutoTypeEnabled)

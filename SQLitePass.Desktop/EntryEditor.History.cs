@@ -73,6 +73,7 @@ public sealed partial class EntryEditor
                 SetCredentialFields(snapshot);
                 AutoTypeEnabled.IsChecked = snapshot.AutoTypeEnabled;
                 UseKeePassModifiers.IsChecked = snapshot.AutoTypeUseKeePassModifiers;
+                UseKeePassEnterAlias.IsChecked = snapshot.AutoTypeUseKeePassEnterAlias;
                 Sequence.Text = snapshot.AutoTypeSequence;
                 foreach (var old in _draft.AutoTypeAssociations) old.Window = old.Sequence = "";
                 _draft.AutoTypeAssociations = snapshot.AutoTypeAssociations.Select(a =>

@@ -551,6 +551,13 @@ public static class AutoTypeService
                         }
                     }
                 }
+                if (current == '~' && entry.AutoTypeUseKeePassEnterAlias)
+                {
+                    FlushLiteral(scan);
+                    AddStep(new(Key: 0x0d));
+                    scan = literalStart = scan + 1;
+                    continue;
+                }
                 if (entry.AutoTypeUseKeePassModifiers)
                 {
                     AutoTypeModifiers modifier = current switch
@@ -703,9 +710,8 @@ public static class AutoTypeService
         name.IndexOfAny(['=', '\0']) < 0 &&
         (!modifierSyntax || name.IndexOfAny(['{', '}', '+', '^', '(', ')']) < 0);
 
-    // Preserve the literal modifier characters of older SQLitePass entry sequences when
-    // exporting them to KeePass, whose parser interprets these characters as modifiers.
-    internal static string EscapeLegacyModifiersForKeePass(string sequence)
+    // Escape literal keys in older entry sequences for KeePass's key syntax.
+    internal static string EscapeLegacyKeysForKeePass(string sequence, bool useModifiers, bool useEnterAlias)
     {
         var result = new StringBuilder(sequence.Length);
         for (int index = 0; index < sequence.Length; index++)
@@ -735,7 +741,8 @@ public static class AutoTypeService
                     continue;
                 }
             }
-            if (current is '+' or '^' or '%') result.Append('{').Append(current).Append('}');
+            if ((!useModifiers && current is ('+' or '^' or '%')) || (!useEnterAlias && current == '~'))
+                result.Append('{').Append(current).Append('}');
             else result.Append(current);
         }
         return result.ToString();

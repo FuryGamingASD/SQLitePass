@@ -425,6 +425,7 @@ public static class KdbxImportService
             AutoTypeSequence = source.AutoType.DefaultSequence,
             AutoTypeDataTransferObfuscation = source.AutoType.DataTransferObfuscation,
             AutoTypeUseKeePassModifiers = true,
+            AutoTypeUseKeePassEnterAlias = true,
             AutoTypeAssociations = source.AutoType.Associations.Take(AutoTypeWindowMatcher.MaximumAssociations)
                 .Select(a => new AutoTypeWindowAssociation { Window = a.Window, Sequence = a.Sequence }).ToList(),
             CreatedAt = Utc(source.Times.CreationTime),

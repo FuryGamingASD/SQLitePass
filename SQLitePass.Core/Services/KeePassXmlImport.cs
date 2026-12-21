@@ -228,6 +228,7 @@ public static partial class ImportExportService
                 AutoTypeEnabled = autoTypeEnabled,
                 AutoTypeSequence = sequence,
                 AutoTypeUseKeePassModifiers = true,
+                AutoTypeUseKeePassEnterAlias = true,
                 AutoTypeDataTransferObfuscation = ReadInteger(autoType, "DataTransferObfuscation", 0)
             };
 

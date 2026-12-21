@@ -133,6 +133,7 @@
                     <TextBox x:Name="Sequence" IsUndoEnabled="False" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="80"
                              AutomationProperties.LabeledBy="{Binding #SequenceLabel}" />
                     <CheckBox x:Name="UseKeePassModifiers" />
+                    <CheckBox x:Name="UseKeePassEnterAlias" />
                     <CheckBox x:Name="TwoChannelAutoType" />
                     <TextBlock x:Name="TwoChannelAutoTypeHint" TextWrapping="Wrap"
                                Foreground="{DynamicResource WorkspaceMuted}" />

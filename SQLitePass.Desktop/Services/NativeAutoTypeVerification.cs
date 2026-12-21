@@ -101,6 +101,14 @@ internal static class NativeAutoTypeVerification
             target.Hide();
             SaveResult();
         };
+        else if (scenario == "enter-alias")
+        {
+            int enters = 0;
+            target.AddHandler(InputElement.KeyDownEvent, (_, args) =>
+            {
+                if (args.Key == Key.Enter && ++enters == 2) SaveResult();
+            }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        }
         else if (scenario == "modifiers")
         {
             var receivedKeys = new List<string>();
@@ -194,6 +202,20 @@ internal static class NativeAutoTypeVerification
             finally { await StopPeerAsync(peer, timeout.Token); }
         }
         Console.WriteLine("Verified native KeePass Auto-Type modifier chords through a separate process.");
+
+        string aliasResult = Path.Combine(directory.FullName, "autotype-enter-alias.txt");
+        using (var peer = StartPeer(aliasResult, "enter-alias"))
+        {
+            try
+            {
+                IntPtr target = await WaitForPeerAsync(input, peer, timeout.Token);
+                await SendAsync(new PwEntry { AutoTypeUseKeePassEnterAlias = true, AutoTypeSequence = "a~b~" }, target, peer);
+                if (await ReadResultAsync(aliasResult, timeout.Token) != "ab\n")
+                    throw new InvalidOperationException("Auto-Type did not send the KeePass Enter aliases.");
+            }
+            finally { await StopPeerAsync(peer, timeout.Token); }
+        }
+        Console.WriteLine("Verified native KeePass Auto-Type Enter aliases through a separate process.");
 
         string abortResult = Path.Combine(directory.FullName, "autotype-focus-change.txt");
         using (var peer = StartPeer(abortResult, "focus-change"))

@@ -81,7 +81,7 @@ internal static class Program
                 if (language == "en" && scale == 1.0) VerifyContrast(theme, contrastResults);
                 using var importCancellation = new CancellationTokenSource();
                 using var exportCancellation = new CancellationTokenSource();
-                var entry = new PwEntry { GroupId = root.Id, Title = "Synthetic entry", UserName = "synthetic user", Password = "synthetic", Notes = "Synthetic notes for layout verification", AutoTypeDataTransferObfuscation = 1, AutoTypeUseKeePassModifiers = true };
+                var entry = new PwEntry { GroupId = root.Id, Title = "Synthetic entry", UserName = "synthetic user", Password = "synthetic", Notes = "Synthetic notes for layout verification", AutoTypeDataTransferObfuscation = 1, AutoTypeUseKeePassModifiers = true, AutoTypeUseKeePassEnterAlias = true };
                 var export = new OperationProgressDialog(exportCancellation, exporting: true);
                 var populated = new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false);
                 populated.ApplyVerificationPage(page with { Groups = page.Groups.Select(group => group.DeepClone()).ToList(), Entries = page.Entries.Select(item => item.CreateOverview()).ToList() });
@@ -93,6 +93,9 @@ internal static class Program
                 if (dirty.FindName("ChkUseKeePassModifiers") is not CheckBox modifiers ||
                     modifiers.IsChecked != true || modifiers.Content?.ToString() != LocalizationManager.GetString("UseKeePassModifiers"))
                     throw new InvalidDataException("The WPF Auto-Type editor did not load the KeePass modifier setting.");
+                if (dirty.FindName("ChkUseKeePassEnterAlias") is not CheckBox alias ||
+                    alias.IsChecked != true || alias.Content?.ToString() != LocalizationManager.GetString("UseKeePassEnterAlias"))
+                    throw new InvalidDataException("The WPF Auto-Type editor did not load the KeePass Enter alias setting.");
                 var historySource = entry.DeepClone(); historySource.History.Add(historySource.CreateHistorySnapshot());
                 var historyEditor = new EntryEditDialog(historySource);
                 if (historyEditor.FindName("BtnDeleteHistoryItem") is not Button deleteHistoryItem ||
