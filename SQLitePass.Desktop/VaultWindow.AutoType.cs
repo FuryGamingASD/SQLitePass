@@ -124,14 +124,14 @@ public sealed partial class VaultWindow
                     StatusText.Text = Text("HmacOtpCounterUnavailable");
                     return;
                 }
-                await AutoTypeService.ExecuteAutoTypeAsync(confirmed, target.Handle, 250, token, input, target.Title,
+                await AutoTypeService.ExecuteAutoTypeAsync(confirmedContext, target.Handle, 250, token, input, target.Title,
                     target.ProcessId, async generationToken =>
                     {
                         HmacOtpStoredCode generated = await session.Storage.GenerateHmacOtpAsync(
                             confirmed.Id, currentRevision, session.Crypto, generationToken);
                         currentRevision = generated.Revision;
                         return generated.Value;
-                    }, inheritedGroupSequence, groupNotes: confirmedContext.GroupNotes);
+                    }, inheritedGroupSequence);
                 StatusText.Text = "";
             }
             finally

@@ -335,8 +335,27 @@ public sealed partial class SqliteStorageProvider
             if (entry.Revision != expectedRevision || !entry.AutoTypeEnabled || entry.GroupId == metadata.RecycleBinGroupId ||
                 !enabledByGroup.GetValueOrDefault(entry.GroupId) || entryGroup == null)
             { entry.ClearSecrets(); throw new VaultConflictException("The confirmed Auto-Type entry changed or is unavailable."); }
+            var groupsById = groups.ToDictionary(group => group.Id);
+            var pathSegments = new List<string>();
+            PwGroup? pathGroup = entryGroup;
+            while (pathGroup != null)
+            {
+                pathSegments.Add(pathGroup.Name ?? string.Empty);
+                if (pathGroup.Id == metadata.RootGroupId)
+                {
+                    // KeePass group paths omit the topmost database group, except when the
+                    // entry itself is stored in that group.
+                    if (pathSegments.Count > 1) pathSegments.RemoveAt(pathSegments.Count - 1);
+                    break;
+                }
+                pathGroup = pathGroup.ParentId is { } parentId && groupsById.TryGetValue(parentId, out var parent)
+                    ? parent
+                    : null;
+            }
+            pathSegments.Reverse();
+            string groupPath = string.Join('.', pathSegments);
             string groupNotes = entryGroup.Notes ?? string.Empty;
-            return new AutoTypeEntryContext(entry, groupNotes);
+            return new AutoTypeEntryContext(entry, entryGroup.Name, groupPath, groupNotes);
         }, cancellationToken);
     }
 

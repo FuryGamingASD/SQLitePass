@@ -7,7 +7,7 @@ namespace SQLitePass.Tests;
 public partial class VaultSecurityTests
 {
     [Fact]
-    public async Task AutoTypeContextLoadsOnlyTheDirectParentGroupNotesAndClearsThemOnDispose()
+    public async Task AutoTypeContextLoadsParentGroupDataAndPathFromOneSnapshotAndClearsItOnDispose()
     {
         using var vault = await TestVault.Create();
         vault.Root.Notes = "root instructions";
@@ -21,11 +21,31 @@ public partial class VaultSecurityTests
 
         AutoTypeEntryContext context = await vault.Storage.LoadAutoTypeEntryContextAsync(
             entry.Id, entry.Revision, vault.Crypto);
+        Assert.Equal("Bank", context.GroupName);
+        // KeePass omits the database root from paths for entries in child groups.
+        Assert.Equal("Accounts.Bank", context.GroupPath);
         Assert.Equal("bank instructions", context.GroupNotes);
         Assert.Equal(entry.Id, context.Entry.Id);
         context.Dispose();
+        Assert.Empty(context.GroupName);
+        Assert.Empty(context.GroupPath);
         Assert.Empty(context.GroupNotes);
         Assert.Empty(context.Entry.Title);
+    }
+
+    [Fact]
+    public async Task AutoTypeContextUsesVaultRootNameForEntriesInTheRootGroup()
+    {
+        using var vault = await TestVault.Create();
+        vault.Root.Name = "Private root";
+        await vault.Storage.SaveGroupAsync(vault.Root, vault.Crypto);
+        var entry = new PwEntry { GroupId = vault.Root.Id, Title = "Root entry" };
+        await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
+
+        using AutoTypeEntryContext context = await vault.Storage.LoadAutoTypeEntryContextAsync(
+            entry.Id, entry.Revision, vault.Crypto);
+        Assert.Equal("Private root", context.GroupName);
+        Assert.Equal("Private root", context.GroupPath);
     }
 
     [Fact]
