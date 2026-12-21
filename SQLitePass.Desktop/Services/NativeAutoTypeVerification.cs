@@ -159,6 +159,12 @@ internal static class NativeAutoTypeVerification
                     using IAutoTypeClipboardSession? clipboard = input.BeginClipboardTransfer();
                     if (clipboard == null) throw new InvalidOperationException("The isolated Windows clipboard is unavailable for two-channel verification.");
                 }
+                else if (linuxInput != null && ownerWindow.Clipboard != null)
+                {
+                    using var clipboardProbe = X11SensitiveClipboard.TryCreate(ownerWindow.Clipboard);
+                    bool managerActive = clipboardProbe == null || await clipboardProbe.IsClipboardManagerActiveAsync();
+                    Console.WriteLine($"Linux TCATO preflight: selection owner {clipboardProbe?.CurrentClipboardOwner ?? 0}, clipboard manager active {managerActive}.");
+                }
                 await SendAsync(new PwEntry
                 {
                     UserName = UserName, Password = Password,
