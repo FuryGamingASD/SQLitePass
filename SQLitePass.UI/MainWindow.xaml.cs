@@ -845,6 +845,7 @@ namespace SQLitePass.UI
 
             CmAddSubgroup.IsEnabled = !isTrash;
             CmRenameGroup.IsEnabled = !isTrash && !isRoot;
+            CmTemplatesGroup.IsEnabled = !isTrash && !isRoot;
             CmDeleteGroup.IsEnabled = !isTrash && !isRoot;
             CmMoveGroupUp.IsEnabled = !isTrash && !isRoot;
             CmMoveGroupDown.IsEnabled = !isTrash && !isRoot;

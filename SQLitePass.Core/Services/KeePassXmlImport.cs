@@ -21,6 +21,13 @@ public static partial class ImportExportService
     /// <summary>Imports an unencrypted KeePass 2.x XML export into new entries.</summary>
     public static List<PwEntry> ImportFromKeePassXml(string xml, Guid defaultGroupId, CancellationToken cancellationToken = default)
     {
+        using var plan = ImportKeePassXmlWithMetadata(xml, defaultGroupId, cancellationToken);
+        return plan.TakeEntries();
+    }
+
+    public static VaultFileImportPlan ImportKeePassXmlWithMetadata(string xml, Guid defaultGroupId,
+        CancellationToken cancellationToken = default)
+    {
         ArgumentNullException.ThrowIfNull(xml);
         if (xml.Length > MaximumKeePassXmlBytes || System.Text.Encoding.UTF8.GetByteCount(xml) > MaximumKeePassXmlBytes)
             throw new InvalidDataException("L’XML KeePass supera il limite di importazione di 32 MiB.");
@@ -53,6 +60,10 @@ public static partial class ImportExportService
         XElement sourceRootGroup = SingleChild(dataRoot, "Group", required: true)!;
         XElement? meta = SingleChild(root, "Meta", required: false);
         Guid? recycleBinId = ReadUuid(meta is null ? null : SingleChild(meta, "RecycleBinUUID", required: false));
+        Guid? templatesGroupId = ReadUuid(meta is null ? null : SingleChild(meta, "EntryTemplatesGroup", required: false));
+        if (templatesGroupId == Guid.Empty) templatesGroupId = null;
+        IReadOnlyList<string>? templatesGroupPath = null;
+        bool templatesGroupReferenceUnsupported = false;
         Dictionary<string, byte[]> binaryPool = new(StringComparer.Ordinal);
         var entries = new List<PwEntry>();
         int groupCount = 0;
@@ -64,7 +75,8 @@ public static partial class ImportExportService
         {
             binaryPool = ReadBinaryPool(meta, cancellationToken);
             WalkGroup(sourceRootGroup, [], depth: 0, root: true, isRecycleBin: false);
-            return entries;
+            if (templatesGroupId.HasValue && templatesGroupPath == null) templatesGroupReferenceUnsupported = true;
+            return new VaultFileImportPlan(entries, templatesGroupPath, templatesGroupReferenceUnsupported);
         }
         catch
         {
@@ -87,6 +99,15 @@ public static partial class ImportExportService
             bool trash = isRecycleBin || groupId.HasValue && groupId == recycleBinId;
             string name = ReadText(group, "Name", required: !root) ?? string.Empty;
             IReadOnlyList<string> currentPath = root ? parentPath : parentPath.Append(ValidateGroupName(name)).ToArray();
+            if (groupId.HasValue && groupId == templatesGroupId)
+            {
+                if (root || trash || templatesGroupPath != null)
+                {
+                    templatesGroupReferenceUnsupported = true;
+                    templatesGroupPath = null;
+                }
+                else templatesGroupPath = currentPath;
+            }
             if (!root && ++groupCount > MaximumKeePassXmlGroups)
                 throw new InvalidDataException("Il file XML KeePass supera il limite di 10.000 gruppi.");
 

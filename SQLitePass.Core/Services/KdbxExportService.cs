@@ -161,6 +161,7 @@ public static class KdbxExportService
         database.Metadata.Name = snapshot.Metadata.VaultName;
         database.Metadata.RecycleBinEnabled = snapshot.Metadata.RecycleBinGroupId.HasValue;
         database.Metadata.RecycleBinUuid = snapshot.Metadata.RecycleBinGroupId ?? Guid.Empty;
+        database.Metadata.EntryTemplatesGroupUuid = snapshot.Groups.SingleOrDefault(g => g.IsEntryTemplatesGroup)?.Id ?? Guid.Empty;
         database.Metadata.HistoryMaxItems = MaximumHistoryEntries;
         database.Metadata.HistoryMaxSize = MaximumEstimatedPayloadBytes;
         CopyGroup(sourceRoot, database.RootGroup);

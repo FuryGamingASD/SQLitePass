@@ -37,6 +37,8 @@ public sealed partial class VaultWindow
         if (source == null) return;
         StatusText.Text = Text("ImportReading");
         List<PwEntry> imported;
+        IReadOnlyList<string>? templatesGroupSegments = null;
+        bool templatesGroupReferenceUnsupported = false;
         if (format == VaultImportFormat.GenericCsv)
         {
             var dialog = new GenericCsvDialog(source, key => Text(key));
@@ -46,10 +48,17 @@ public sealed partial class VaultWindow
             if (selection is null) return;
             imported = await ImportExportService.ImportGenericCsvAsync(source, selection.Options, selection.Columns, target, token, selection.Fingerprint);
         }
+        else if (format == VaultImportFormat.KeePassXml)
+        {
+            using var plan = await ImportExportService.ImportFromFilePlanAsync(source, format, target, token);
+            imported = plan.TakeEntries();
+            templatesGroupSegments = plan.TemplatesGroupPath;
+            templatesGroupReferenceUnsupported = plan.TemplatesGroupReferenceUnsupported;
+        }
         else imported = await ImportExportService.ImportFromFileAsync(source, format, target, token);
         try
         {
-            if (imported.Count == 0)
+            if (imported.Count == 0 && templatesGroupSegments == null)
             {
                 StatusText.Text = Text("ImportNoEntries");
                 return;
@@ -65,12 +74,14 @@ public sealed partial class VaultWindow
             if (format == VaultImportFormat.BitwardenJson)
                 note += "\n\n" + Text("ImportTypesSummary", imported.Count(entry => entry.SourceItemType == 1),
                     imported.Count(entry => entry.SourceItemType == 2), imported.Count(entry => entry.SourceItemType is not (1 or 2)));
+            if (templatesGroupSegments != null) note += "\n\n" + Text("ImportTemplatesNote", string.Join(" / ", templatesGroupSegments));
+            if (templatesGroupReferenceUnsupported) note += "\n\n" + Text("ImportTemplatesUnsupported");
             if (!await ConfirmAsync(Text("ImportReview"), Text("ImportConfirm", imported.Count, note))) return;
             token.ThrowIfCancellationRequested();
 
             var progress = new Progress<VaultImportProgress>(value =>
                 ReportTransferProgress(token, Text("ImportProgress", value.Completed, value.Total)));
-            var result = await session.Storage.ImportEntriesAsync(imported, target, session.Crypto, token, progress);
+            var result = await session.Storage.ImportEntriesAsync(imported, target, session.Crypto, token, progress, templatesGroupSegments);
             if (!ReferenceEquals(_session, session)) return;
             // The write may already be committed when the UI receives a cancellation.
             if (!token.IsCancellationRequested) await ReloadFolderAsync(session, target, token);

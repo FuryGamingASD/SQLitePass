@@ -9,6 +9,7 @@ public class Metadata {
 	public string             DefaultUserName   { get; set; } = "";
 	public bool               RecycleBinEnabled { get; set; } = true;
 	public Guid               RecycleBinUuid    { get; set; }
+	public Guid               EntryTemplatesGroupUuid { get; set; }
 	public int                HistoryMaxItems   { get; set; } = 10;
 	public long               HistoryMaxSize    { get; set; } = 6_291_456; // 6 MiB
 	public bool               ProtectPassword   { get; set; } = true;

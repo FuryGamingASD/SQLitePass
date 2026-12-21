@@ -46,6 +46,7 @@ public class KdbxXmlWriter {
 			new XElement("DefaultUserName",     meta.DefaultUserName),
 			new XElement("RecycleBinEnabled",   meta.RecycleBinEnabled ? "True" : "False"),
 			new XElement("RecycleBinUUID",      GuidToBase64(meta.RecycleBinUuid)),
+			new XElement("EntryTemplatesGroup", GuidToBase64(meta.EntryTemplatesGroupUuid)),
 			new XElement("HistoryMaxItems",     meta.HistoryMaxItems),
 			new XElement("HistoryMaxSize",      meta.HistoryMaxSize),
 			new XElement("MemoryProtection",

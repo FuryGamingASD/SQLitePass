@@ -65,7 +65,7 @@ internal sealed class GroupChoice(PwGroup? folder, string name)
     public string Name { get; } = name;
     public Guid? Id => Folder?.Id;
     public bool IsRecycleBin => Folder?.IsRecycleBin == true;
-    public string Caption => Folder?.Name ?? Name;
+    public string Caption => Folder?.IsEntryTemplatesGroup == true ? "★ " + Folder.Name : Folder?.Name ?? Name;
     public AppIconKind Icon => IsRecycleBin ? AppIconKind.Trash :
         Folder?.IsRoot == true ? AppIconKind.Shield : AppIconLabels.Group(Caption);
     public IReadOnlyList<GroupChoice> Children { get; set; } = [];

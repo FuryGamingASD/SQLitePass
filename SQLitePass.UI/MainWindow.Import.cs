@@ -51,15 +51,24 @@ public partial class MainWindow
         Guid target = _selectedGroup?.IsRecycleBin == false ? _selectedGroup.Id : _metadata.RootGroupId ?? Guid.Empty;
         using var cancellation = new CancellationTokenSource(); _importCancellation = cancellation;
         OperationProgressDialog? progressWindow = null; List<PwEntry>? imported = null;
+        IReadOnlyList<string>? templatesGroupSegments = null;
+        bool templatesGroupReferenceUnsupported = false;
         try
         {
             progressWindow = new OperationProgressDialog(cancellation) { Owner = this }; progressWindow.Show();
-            imported = selection is null
-                ? await ImportExportService.ImportFromFileAsync(dialog.FileName, format, target, cancellation.Token)
-                : await ImportExportService.ImportGenericCsvAsync(dialog.FileName, selection.Options, selection.Columns, target, cancellation.Token, selection.Fingerprint);
+            if (selection != null)
+                imported = await ImportExportService.ImportGenericCsvAsync(dialog.FileName, selection.Options, selection.Columns, target, cancellation.Token, selection.Fingerprint);
+            else if (format == VaultImportFormat.KeePassXml)
+            {
+                using var plan = await ImportExportService.ImportFromFilePlanAsync(dialog.FileName, format, target, cancellation.Token);
+                imported = plan.TakeEntries();
+                templatesGroupSegments = plan.TemplatesGroupPath;
+                templatesGroupReferenceUnsupported = plan.TemplatesGroupReferenceUnsupported;
+            }
+            else imported = await ImportExportService.ImportFromFileAsync(dialog.FileName, format, target, cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
             if (_isLocked || generation != _sessionGeneration) return;
-            if (imported.Count == 0) throw new UserInputException("ImportNoEntries");
+            if (imported.Count == 0 && templatesGroupSegments == null) throw new UserInputException("ImportNoEntries");
             string note = LocalizationManager.GetString(format switch
             {
                 VaultImportFormat.BitwardenJson => "ImportBitwardenNote",
@@ -69,12 +78,14 @@ public partial class MainWindow
             });
             if (format == VaultImportFormat.BitwardenJson)
                 note += "\n\n" + LocalizationManager.GetString("ImportTypesSummary", imported.Count(entry => entry.SourceItemType == 1), imported.Count(entry => entry.SourceItemType == 2), imported.Count(entry => entry.SourceItemType is not (1 or 2)));
+            if (templatesGroupSegments != null) note += "\n\n" + LocalizationManager.GetString("ImportTemplatesNote", string.Join(" / ", templatesGroupSegments));
+            if (templatesGroupReferenceUnsupported) note += "\n\n" + LocalizationManager.GetString("ImportTemplatesUnsupported");
             if (MessageBox.Show(this, LocalizationManager.GetString("ImportConfirm", imported.Count, note),
                 LocalizationManager.GetString("ImportReview"), MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
             cancellation.Token.ThrowIfCancellationRequested();
             if (_isLocked || generation != _sessionGeneration) return;
             var progress = new Progress<VaultImportProgress>(value => progressWindow.Report(value));
-            var result = await storage.ImportEntriesAsync(imported, target, crypto, cancellation.Token, progress);
+            var result = await storage.ImportEntriesAsync(imported, target, crypto, cancellation.Token, progress, templatesGroupSegments);
             // After commit, cancellation must not describe a completed import as rolled back.
             if (_isLocked || generation != _sessionGeneration) return;
             await RefreshDataAsync();
