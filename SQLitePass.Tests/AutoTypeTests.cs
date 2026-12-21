@@ -1,3 +1,4 @@
+using System.Globalization;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
 
@@ -251,6 +252,51 @@ public class AutoTypeTests
             new(123), 0, input: input);
         Assert.Equal("33221100554477668899AABBCCDDEEFF", new string(input.Characters.ToArray()));
         AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
+    public void DateTimePlaceholdersUseInvariantLocalAndUtcValuesFromOneSnapshot()
+    {
+        var entry = new PwEntry
+        {
+            AutoTypeSequence = "{DT_SIMPLE}|{DT_YEAR}|{DT_MONTH}|{DT_DAY}|{DT_HOUR}|{DT_MINUTE}|{DT_SECOND}|" +
+                "{DT_UTC_SIMPLE}|{DT_UTC_YEAR}|{DT_UTC_MONTH}|{DT_UTC_DAY}|{DT_UTC_HOUR}|{DT_UTC_MINUTE}|{DT_UTC_SECOND}"
+        };
+        CultureInfo previousCulture = CultureInfo.CurrentCulture;
+        IReadOnlyList<AutoTypeStep> steps = Array.Empty<AutoTypeStep>();
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+            DateTimeOffset before = DateTimeOffset.Now;
+            steps = AutoTypeService.Parse(entry);
+            DateTimeOffset after = DateTimeOffset.Now;
+            string[] values = string.Concat(steps.Select(step => step.Text)).Split('|');
+            Assert.Equal(14, values.Length);
+            Assert.Equal(14, values[0].Length);
+            Assert.Equal(14, values[7].Length);
+            Assert.Equal(values[0][..4], values[1]);
+            Assert.Equal(values[0].Substring(4, 2), values[2]);
+            Assert.Equal(values[0].Substring(6, 2), values[3]);
+            Assert.Equal(values[0].Substring(8, 2), values[4]);
+            Assert.Equal(values[0].Substring(10, 2), values[5]);
+            Assert.Equal(values[0].Substring(12, 2), values[6]);
+            Assert.Equal(values[7][..4], values[8]);
+            Assert.Equal(values[7].Substring(4, 2), values[9]);
+            Assert.Equal(values[7].Substring(6, 2), values[10]);
+            Assert.Equal(values[7].Substring(8, 2), values[11]);
+            Assert.Equal(values[7].Substring(10, 2), values[12]);
+            Assert.Equal(values[7].Substring(12, 2), values[13]);
+
+            DateTime localSnapshot = DateTime.ParseExact(values[0], "yyyyMMddHHmmss", CultureInfo.InvariantCulture);
+            DateTime utcSnapshot = DateTime.ParseExact(values[7], "yyyyMMddHHmmss", CultureInfo.InvariantCulture);
+            Assert.InRange(localSnapshot, before.LocalDateTime.AddSeconds(-1), after.LocalDateTime.AddSeconds(1));
+            Assert.InRange(utcSnapshot, before.UtcDateTime.AddSeconds(-1), after.UtcDateTime.AddSeconds(1));
+        }
+        finally
+        {
+            foreach (AutoTypeStep step in steps) step.ClearSensitiveText();
+            CultureInfo.CurrentCulture = previousCulture;
+        }
     }
 
     [Fact]

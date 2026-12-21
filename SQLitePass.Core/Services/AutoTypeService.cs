@@ -80,6 +80,8 @@ public static class AutoTypeService
         string configured = sequenceOverride ?? entry.AutoTypeSequence;
         string sequence = string.IsNullOrWhiteSpace(configured) ? "{USERNAME}{TAB}{PASSWORD}{ENTER}" : configured;
         if (sequence.Length > 4096) throw new InvalidDataException("Sequenza Auto-Type troppo lunga.");
+        DateTimeOffset localNow = DateTimeOffset.Now;
+        DateTimeOffset utcNow = localNow.ToUniversalTime();
         var steps = new List<AutoTypeStep>();
         try
         {
@@ -110,6 +112,7 @@ public static class AutoTypeService
                 else if (token.Equals("{GROUP}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: groupName ?? string.Empty));
                 else if (token.Equals("{GROUP_PATH}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: groupPath ?? string.Empty));
                 else if (token.Equals("{GROUP_NOTES}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: groupNotes ?? string.Empty));
+                else if (TryExpandDateTime(token, localNow, utcNow, out string dateTime)) steps.Add(new(Text: dateTime));
                 else if (TryExpandUrlComponent(token, entry.Url, out string urlComponent)) steps.Add(new(Text: urlComponent));
                 else if (token.Equals("{TIMEOTP}", StringComparison.OrdinalIgnoreCase))
                     steps.Add(deferTimeOtp
@@ -154,6 +157,35 @@ public static class AutoTypeService
     {
         foreach (var step in steps) step.ClearSensitiveText();
         steps.Clear();
+    }
+
+    private static bool TryExpandDateTime(ReadOnlySpan<char> token, DateTimeOffset localNow, DateTimeOffset utcNow,
+        out string value)
+    {
+        DateTimeOffset time = token.StartsWith("{DT_UTC_", StringComparison.OrdinalIgnoreCase) ? utcNow : localNow;
+        string format;
+        if (token.Equals("{DT_SIMPLE}", StringComparison.OrdinalIgnoreCase) ||
+            token.Equals("{DT_UTC_SIMPLE}", StringComparison.OrdinalIgnoreCase)) format = "yyyyMMddHHmmss";
+        else if (token.Equals("{DT_YEAR}", StringComparison.OrdinalIgnoreCase) ||
+            token.Equals("{DT_UTC_YEAR}", StringComparison.OrdinalIgnoreCase)) format = "yyyy";
+        else if (token.Equals("{DT_MONTH}", StringComparison.OrdinalIgnoreCase) ||
+            token.Equals("{DT_UTC_MONTH}", StringComparison.OrdinalIgnoreCase)) format = "MM";
+        else if (token.Equals("{DT_DAY}", StringComparison.OrdinalIgnoreCase) ||
+            token.Equals("{DT_UTC_DAY}", StringComparison.OrdinalIgnoreCase)) format = "dd";
+        else if (token.Equals("{DT_HOUR}", StringComparison.OrdinalIgnoreCase) ||
+            token.Equals("{DT_UTC_HOUR}", StringComparison.OrdinalIgnoreCase)) format = "HH";
+        else if (token.Equals("{DT_MINUTE}", StringComparison.OrdinalIgnoreCase) ||
+            token.Equals("{DT_UTC_MINUTE}", StringComparison.OrdinalIgnoreCase)) format = "mm";
+        else if (token.Equals("{DT_SECOND}", StringComparison.OrdinalIgnoreCase) ||
+            token.Equals("{DT_UTC_SECOND}", StringComparison.OrdinalIgnoreCase)) format = "ss";
+        else
+        {
+            value = string.Empty;
+            return false;
+        }
+
+        value = time.ToString(format, CultureInfo.InvariantCulture);
+        return true;
     }
 
     private static bool TryExpandUrlComponent(ReadOnlySpan<char> token, string? url, out string value)

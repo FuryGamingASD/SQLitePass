@@ -12,6 +12,8 @@ La sequenza supporta `{GROUP}`, `{GROUP_PATH}` e `{GROUP_NOTES}`. Il primo inser
 
 Sono supportati anche `{UUID}` e `{URL:RMVSCM}`, `{URL:SCM}`, `{URL:HOST}`, `{URL:PORT}`, `{URL:PATH}`, `{URL:QUERY}`, `{URL:USERINFO}`, `{URL:USERNAME}` e `{URL:PASSWORD}`. L’UUID è inviato in 32 caratteri esadecimali maiuscoli nell’ordine dei byte usato da KeePass. Le parti URL seguono le proprietà URI di KeePass. Se l’URL non è assoluto o non è valido, le parti che richiedono un URI assoluto diventano testo vuoto. Le parti `{URL:RMVSCM}` e `{URL:SCM}` usano direttamente la stringa memorizzata. `{URL:USERINFO}` e `{URL:PASSWORD}` possono includere credenziali incorporate nell’URL, quindi la sequenza va protetta come un segreto.
 
+Le sequenze supportano anche `{DT_SIMPLE}`, `{DT_YEAR}`, `{DT_MONTH}`, `{DT_DAY}`, `{DT_HOUR}`, `{DT_MINUTE}`, `{DT_SECOND}` e i corrispondenti `{DT_UTC_SIMPLE}`, `{DT_UTC_YEAR}`, `{DT_UTC_MONTH}`, `{DT_UTC_DAY}`, `{DT_UTC_HOUR}`, `{DT_UTC_MINUTE}` e `{DT_UTC_SECOND}`. `DT_SIMPLE` produce `yyyyMMddHHmmss`; i componenti numerici usano rispettivamente `yyyy`, `MM`, `dd`, `HH`, `mm` e `ss`. Valori locali e UTC derivano da un unico istante acquisito all’espansione della sequenza. La formattazione è indipendente dalla lingua e dalle impostazioni locali.
+
 Il testo Auto-Type espanso resta limitato a 4.096 unità UTF-16.
 
 Restano da implementare l’espansione dei segnaposto nei filtri e l’offuscamento a due canali. [Guida Auto-Type KeePass](https://keepass.info/help/base/autotype.html).
