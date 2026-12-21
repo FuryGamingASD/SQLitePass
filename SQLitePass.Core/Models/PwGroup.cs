@@ -12,6 +12,7 @@ namespace SQLitePass.Core.Models
         private bool _isExpanded = true;
         private bool _isSelected;
         private int _sortOrder = 0;
+        private string? _defaultAutoTypeSequence;
 
         public Guid Id { get; set; } = Guid.NewGuid();
         public Guid? ParentId { get; set; }
@@ -24,8 +25,16 @@ namespace SQLitePass.Core.Models
             Id = Id, ParentId = ParentId, Revision = Revision, IsRecycleBin = IsRecycleBin, IsRoot = IsRoot,
             IsEntryTemplatesGroup = IsEntryTemplatesGroup,
             Name = Name, IconIndex = IconIndex, IsExpanded = IsExpanded, IsSelected = IsSelected, SortOrder = SortOrder,
+            DefaultAutoTypeSequence = DefaultAutoTypeSequence,
             CreatedAt = CreatedAt, UpdatedAt = UpdatedAt
         };
+
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string? DefaultAutoTypeSequence
+        {
+            get => _defaultAutoTypeSequence;
+            set => _defaultAutoTypeSequence = string.IsNullOrWhiteSpace(value) ? null : value;
+        }
 
         public string Name
         {

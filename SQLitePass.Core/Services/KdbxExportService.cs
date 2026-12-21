@@ -212,6 +212,7 @@ public static class KdbxExportService
         destination.Name = source.Name;
         destination.IconId = Math.Max(0, source.IconIndex);
         destination.IsExpanded = source.IsExpanded;
+        destination.DefaultAutoTypeSequence = source.DefaultAutoTypeSequence ?? string.Empty;
         destination.Times = new Times
         {
             CreationTime = Utc(source.CreatedAt),

@@ -7,12 +7,14 @@ public sealed partial class FolderDialog : Window
 {
     public FolderDialog() : this((key, _) => key, null) { }
 
-    internal FolderDialog(Func<string, object[], string> text, string? currentName)
+    internal FolderDialog(Func<string, object[], string> text, string? currentName, string? defaultAutoTypeSequence = null)
     {
         InitializeComponent();
         Title = text(currentName == null ? "GroupNewTitle" : "GroupEditTitle", []);
         Prompt.Text = text("LblGroupName", []);
+        AutoTypePrompt.Text = text("LblGroupAutoTypeSequence", []);
         FolderName.Text = currentName ?? text("NewGroup", []);
+        DefaultAutoTypeSequence.Text = defaultAutoTypeSequence ?? "";
         AcceptAction.Content = text("Save", []);
         CancelAction.Content = text("Cancel", []);
         ValidationMessage.Text = text("GroupNameRequired", []);
@@ -28,6 +30,7 @@ public sealed partial class FolderDialog : Window
         Closed += (_, _) =>
         {
             FolderName.Clear();
+            DefaultAutoTypeSequence.Clear();
             FolderDestination.ItemsSource = null;
         };
     }
@@ -39,12 +42,15 @@ public sealed partial class FolderDialog : Window
         Prompt.Text = text(label, []);
         AcceptAction.Content = text("Ok", []);
         FolderName.IsVisible = false;
+        AutoTypePrompt.IsVisible = false;
+        DefaultAutoTypeSequence.IsVisible = false;
         FolderDestination.IsVisible = true;
         FolderDestination.ItemsSource = destinations;
         FolderDestination.SelectedIndex = 0;
     }
 
     internal string ResultName { get; private set; } = "";
+    internal string? ResultDefaultAutoTypeSequence { get; private set; }
     internal Guid? Destination { get; private set; }
 
     private void Cancel_Click(object? sender, RoutedEventArgs e) => Close(false);
@@ -65,6 +71,8 @@ public sealed partial class FolderDialog : Window
                 FolderName.Focus();
                 return;
             }
+            ResultDefaultAutoTypeSequence = string.IsNullOrWhiteSpace(DefaultAutoTypeSequence.Text)
+                ? null : DefaultAutoTypeSequence.Text;
         }
         Close(true);
     }

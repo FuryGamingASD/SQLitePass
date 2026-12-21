@@ -135,12 +135,14 @@ public sealed partial class VaultWindow
         if (_session is not { } session || _query.OnlyRecycleBin) return;
         var current = SelectedFolder;
         if (rename && current == null) return;
-        var editor = new FolderDialog(Text, rename ? current!.Name : null);
+        var editor = new FolderDialog(Text, rename ? current!.Name : null,
+            rename ? current!.DefaultAutoTypeSequence : null);
         if (!await ShowOwnedAsync(editor)) return;
         token.ThrowIfCancellationRequested();
 
         var group = rename ? current!.DeepClone() : new PwGroup { ParentId = current?.Id ?? RootFolderId };
         group.Name = editor.ResultName;
+        group.DefaultAutoTypeSequence = editor.ResultDefaultAutoTypeSequence;
         await session.Storage.SaveGroupAsync(group, session.Crypto);
         await ReloadFolderAsync(session, group.Id, token);
     });

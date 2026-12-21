@@ -64,6 +64,7 @@ public static partial class ImportExportService
         if (templatesGroupId == Guid.Empty) templatesGroupId = null;
         IReadOnlyList<string>? templatesGroupPath = null;
         bool templatesGroupReferenceUnsupported = false;
+        string? sourceRootAutoTypeSequence = null;
         Dictionary<string, byte[]> binaryPool = new(StringComparer.Ordinal);
         var entries = new List<PwEntry>();
         int groupCount = 0;
@@ -74,7 +75,7 @@ public static partial class ImportExportService
         try
         {
             binaryPool = ReadBinaryPool(meta, cancellationToken);
-            WalkGroup(sourceRootGroup, [], depth: 0, root: true, isRecycleBin: false);
+            WalkGroup(sourceRootGroup, [], [], depth: 0, root: true, isRecycleBin: false);
             if (templatesGroupId.HasValue && templatesGroupPath == null) templatesGroupReferenceUnsupported = true;
             return new VaultFileImportPlan(entries, templatesGroupPath, templatesGroupReferenceUnsupported);
         }
@@ -89,7 +90,8 @@ public static partial class ImportExportService
             foreach (byte[] bytes in binaryPool.Values) CryptographicOperations.ZeroMemory(bytes);
         }
 
-        void WalkGroup(XElement group, IReadOnlyList<string> parentPath, int depth, bool root, bool isRecycleBin)
+        void WalkGroup(XElement group, IReadOnlyList<string> parentPath, IReadOnlyList<string?> parentSequences,
+            int depth, bool root, bool isRecycleBin)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (depth > MaximumKeePassXmlDepth)
@@ -99,6 +101,12 @@ public static partial class ImportExportService
             bool trash = isRecycleBin || groupId.HasValue && groupId == recycleBinId;
             string name = ReadText(group, "Name", required: !root) ?? string.Empty;
             IReadOnlyList<string> currentPath = root ? parentPath : parentPath.Append(ValidateGroupName(name)).ToArray();
+            string? groupSequence = ReadText(group, "DefaultAutoTypeSequence", required: false);
+            if (groupSequence?.Length > 4096)
+                throw new InvalidDataException("La sequenza Auto-Type predefinita di un gruppo supera 4096 caratteri.");
+            if (root) sourceRootAutoTypeSequence = groupSequence;
+            IReadOnlyList<string?> currentSequences = root ? parentSequences :
+                parentSequences.Append(string.IsNullOrWhiteSpace(groupSequence) ? null : groupSequence).ToArray();
             if (groupId.HasValue && groupId == templatesGroupId)
             {
                 if (root || trash || templatesGroupPath != null)
@@ -118,18 +126,19 @@ public static partial class ImportExportService
                 if (trash) continue;
                 if (++entryCount > MaximumKeePassXmlEntries)
                     throw new InvalidDataException("Il file XML KeePass supera il limite di 100.000 voci.");
-                entries.Add(ReadEntry(entryElement, currentPath, includeHistory: true));
+                entries.Add(ReadEntry(entryElement, currentPath, currentSequences, sourceRootAutoTypeSequence, includeHistory: true));
             }
             foreach (XElement child in Children(group, "Group"))
             {
                 string childName = ValidateGroupName(ReadText(child, "Name", required: true)!);
                 if (!childNames.Add(childName))
                     throw new InvalidDataException("Il file XML KeePass contiene gruppi omonimi allo stesso livello, non importabili senza unirli.");
-                WalkGroup(child, currentPath, depth + 1, root: false, trash);
+                WalkGroup(child, currentPath, currentSequences, depth + 1, root: false, trash);
             }
         }
 
-        PwEntry ReadEntry(XElement element, IReadOnlyList<string> groupPath, bool includeHistory)
+        PwEntry ReadEntry(XElement element, IReadOnlyList<string> groupPath,
+            IReadOnlyList<string?> groupDefaultAutoTypeSequences, string? rootDefaultAutoTypeSequence, bool includeHistory)
         {
             var strings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var customFields = new List<PwCustomField>();
@@ -169,11 +178,15 @@ public static partial class ImportExportService
 
             XElement? autoType = SingleChild(element, "AutoType", required: false);
             bool autoTypeEnabled = ReadBoolean(autoType, "Enabled", defaultValue: true);
-            string sequence = ReadText(autoType, "DefaultSequence", required: false) ?? "{USERNAME}{TAB}{PASSWORD}{ENTER}";
+            string sequence = ReadText(autoType, "DefaultSequence", required: false) ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(sequence) && !groupDefaultAutoTypeSequences.Any(value => !string.IsNullOrWhiteSpace(value)) &&
+                !string.IsNullOrWhiteSpace(rootDefaultAutoTypeSequence))
+                sequence = rootDefaultAutoTypeSequence;
             var result = new PwEntry
             {
                 GroupId = defaultGroupId,
                 SourceGroupSegments = groupPath.ToArray(),
+                SourceGroupDefaultAutoTypeSequences = groupDefaultAutoTypeSequences.ToArray(),
                 Title = strings.GetValueOrDefault("Title", string.Empty),
                 UserName = strings.GetValueOrDefault("UserName", string.Empty),
                 Password = strings.GetValueOrDefault("Password", string.Empty),
@@ -219,7 +232,8 @@ public static partial class ImportExportService
                     {
                         if (++historyItemCount > MaximumKeePassXmlHistoryItems)
                             throw new InvalidDataException("L’XML KeePass supera il limite complessivo di 100.000 elementi di cronologia.");
-                        PwEntry snapshot = ReadEntry(oldEntry, groupPath, includeHistory: false);
+                        PwEntry snapshot = ReadEntry(oldEntry, groupPath, groupDefaultAutoTypeSequences,
+                            rootDefaultAutoTypeSequence, includeHistory: false);
                         try
                         {
                             result.History.Add(new PwEntryHistory

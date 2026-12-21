@@ -144,7 +144,7 @@ public static class KeePassXmlExportService
             writer.WriteElementString("IconID", StandardGroupIcon(group.IconIndex).ToString(CultureInfo.InvariantCulture));
             WriteGroupTimes(writer, group);
             writer.WriteElementString("IsExpanded", XmlConvert.ToString(group.IsExpanded));
-            writer.WriteElementString("DefaultAutoTypeSequence", string.Empty);
+            writer.WriteElementString("DefaultAutoTypeSequence", group.DefaultAutoTypeSequence ?? string.Empty);
             writer.WriteElementString("EnableAutoType", "Null");
             writer.WriteElementString("EnableSearching", "Null");
 

@@ -6,6 +6,22 @@ namespace SQLitePass.Core.Database;
 
 public sealed partial class SqliteStorageProvider
 {
+    public async Task<string?> LoadInheritedAutoTypeSequenceAsync(Guid groupId, CryptoEngine crypto)
+    {
+        var groups = await LoadAllGroupsAsync(crypto).ConfigureAwait(false);
+        var byId = groups.ToDictionary(group => group.Id);
+        var visited = new HashSet<Guid>();
+        Guid? current = groupId;
+        while (current.HasValue)
+        {
+            if (!visited.Add(current.Value) || !byId.TryGetValue(current.Value, out var group))
+                throw new InvalidDataException("La gerarchia dei gruppi non è valida.");
+            if (!string.IsNullOrWhiteSpace(group.DefaultAutoTypeSequence)) return group.DefaultAutoTypeSequence;
+            current = group.ParentId;
+        }
+        return null;
+    }
+
     public Task TrashGroupAsync(Guid groupId, CryptoEngine crypto) => TrashGroupAsync(groupId, null, null, crypto);
 
     public Task TrashGroupAsync(Guid groupId, long expectedRevision, string recycleBinName, CryptoEngine crypto) =>

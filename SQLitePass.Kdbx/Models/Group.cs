@@ -15,6 +15,7 @@ public class Group {
 	public Guid   Uuid            { get; set; } = Guid.NewGuid();
 	public string Name            { get; set; } = "";
 	public string Notes           { get; set; } = "";
+	public string DefaultAutoTypeSequence { get; set; } = "";
 	public int    IconId          { get; set; }
 	public Guid   CustomIconUuid  { get; set; }
 	public bool   IsExpanded      { get; set; } = true;
@@ -103,6 +104,7 @@ public class Group {
 			Uuid            = Guid.NewGuid(),
 			Name            = this.Name,
 			Notes           = this.Notes,
+			DefaultAutoTypeSequence = this.DefaultAutoTypeSequence,
 			IconId          = this.IconId,
 			CustomIconUuid  = this.CustomIconUuid,
 			IsExpanded      = this.IsExpanded,

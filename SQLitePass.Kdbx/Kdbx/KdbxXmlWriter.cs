@@ -95,6 +95,7 @@ public class KdbxXmlWriter {
 			new XElement("UUID",       GuidToBase64(group.Uuid)),
 			new XElement("Name",       group.Name),
 			new XElement("Notes",      group.Notes),
+			new XElement("DefaultAutoTypeSequence", group.DefaultAutoTypeSequence),
 			new XElement("IconID",     group.IconId),
 			new XElement("IsExpanded", group.IsExpanded ? "True" : "False"),
 			WriteTimes(group.Times)

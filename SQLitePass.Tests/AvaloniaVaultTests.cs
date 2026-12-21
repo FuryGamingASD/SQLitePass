@@ -516,7 +516,8 @@ public sealed partial class AvaloniaVaultTests
 
                     await NameFolderAsync(window, "Archive", false, timeout.Token);
                     await NameFolderAsync(window, "Projects", false, timeout.Token);
-                    await NameFolderAsync(window, "Work", true, timeout.Token);
+                    await NameFolderAsync(window, "Work", true, timeout.Token, "{USERNAME}{ENTER}");
+                    Assert.Equal("{USERNAME}{ENTER}", Folder("Work").Folder!.DefaultAutoTypeSequence);
                     Assert.Equal(Folder("Archive").Id, Folder("Work").Folder!.ParentId);
                     await ChooseFolderAsync(window, window.MoveFolderAsync(), "General", timeout.Token);
                     Assert.Equal(Folder("General").Id, Folder("Work").Folder!.ParentId);
@@ -575,11 +576,14 @@ public sealed partial class AvaloniaVaultTests
         finally { directory.Delete(recursive: true); }
     }
 
-    private static async Task NameFolderAsync(VaultWindow window, string name, bool rename, CancellationToken token)
+    private static async Task NameFolderAsync(VaultWindow window, string name, bool rename, CancellationToken token,
+        string? defaultAutoTypeSequence = null)
     {
         var operation = window.OpenFolderEditorAsync(rename);
         var dialog = await FindDialogAsync<FolderDialog>(window, operation, token);
         dialog.FindControl<TextBox>("FolderName")!.Text = name;
+        if (defaultAutoTypeSequence != null)
+            dialog.FindControl<TextBox>("DefaultAutoTypeSequence")!.Text = defaultAutoTypeSequence;
         dialog.Accept_Click(null, new RoutedEventArgs());
         await operation;
     }
