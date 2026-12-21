@@ -466,6 +466,7 @@
                                 </Grid>
                             </Border>
                             <ListBox x:Name="Entries" Grid.Row="1" Classes="entries-list" Background="Transparent" BorderThickness="0"
+                                     SelectionMode="Multiple"
                                      SelectionChanged="Entries_SelectionChanged" KeyDown="Entries_KeyDown">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="desktop:EntryRow">

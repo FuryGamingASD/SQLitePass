@@ -309,29 +309,69 @@ namespace SQLitePass.UI
         private void DgEntries_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             _selectedEntry = DgEntries.SelectedItem as PwEntry;
+            UpdateEntrySelectionCommands();
             UpdatePreviewPanel();
             UpdateStatusCounts();
         }
 
         private void DgEntries_ContextMenuOpening(object sender, ContextMenuEventArgs e)
         {
-            bool hasSelection = _selectedEntry != null;
+            int selectedCount = DgEntries.SelectedItems.Count;
+            var selectedEntries = DgEntries.SelectedItems.OfType<PwEntry>().ToArray();
+            bool hasSelection = selectedCount > 0;
+            bool singleSelection = selectedCount == 1;
+            bool inTrash = hasSelection && selectedEntries.All(IsInTrash);
 
-            CmCopyUser.IsEnabled = hasSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.UserName);
-            CmCopyPassword.IsEnabled = hasSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.Password);
-            CmOpenUrl.IsEnabled = hasSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.Url);
-            CmAutoType.IsEnabled = hasSelection && (!string.IsNullOrWhiteSpace(_selectedEntry?.UserName) || !string.IsNullOrWhiteSpace(_selectedEntry?.Password));
+            CmCopyUser.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.UserName);
+            CmCopyPassword.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.Password);
+            CmOpenUrl.IsEnabled = singleSelection && !inTrash && !string.IsNullOrWhiteSpace(_selectedEntry?.Url);
+            CmAutoType.IsEnabled = singleSelection && !inTrash && (!string.IsNullOrWhiteSpace(_selectedEntry?.UserName) || !string.IsNullOrWhiteSpace(_selectedEntry?.Password));
 
             CmCopyUser.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
             CmCopyPassword.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
             CmOpenUrl.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
             CmAutoType.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
             CmSep1.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
-            CmEdit.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
-            CmDuplicate.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
+            CmEdit.Visibility = singleSelection ? Visibility.Visible : Visibility.Collapsed;
+            CmDuplicate.Visibility = singleSelection ? Visibility.Visible : Visibility.Collapsed;
+            CmMoveSelectedEntries.Visibility = hasSelection && !inTrash ? Visibility.Visible : Visibility.Collapsed;
+            CmMoveSelectedEntries.IsEnabled = hasSelection && !inTrash;
+            CmMoveSelectedEntries.Header = LocalizationManager.GetString("MoveSelectedEntries");
             CmDelete.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
-            CmRestore.Visibility = hasSelection && IsInTrash(_selectedEntry!) ? Visibility.Visible : Visibility.Collapsed;
+            CmDelete.Header = LocalizationManager.GetString(selectedCount > 1
+                ? inTrash ? "DeleteSelectedEntries" : "MoveSelectedEntriesToTrash"
+                : "MenuDeleteEntry");
+            CmRestore.Visibility = inTrash ? Visibility.Visible : Visibility.Collapsed;
+            CmRestore.Header = LocalizationManager.GetString(selectedCount > 1 ? "RestoreSelectedEntries" : "RestoreEntry");
             CmSep2.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void UpdateEntrySelectionCommands()
+        {
+            int count = DgEntries.SelectedItems.Count;
+            var selectedEntries = DgEntries.SelectedItems.OfType<PwEntry>().ToArray();
+            bool hasSelection = count > 0;
+            bool singleSelection = count == 1;
+            bool inTrash = hasSelection && selectedEntries.All(IsInTrash);
+            MenuEditEntryCommand.IsEnabled = MenuDuplicateEntryCommand.IsEnabled = BtnEditToolbar.IsEnabled = singleSelection;
+            MenuDeleteEntryCommand.IsEnabled = hasSelection;
+            MenuMoveSelectedEntries.IsEnabled = hasSelection && !inTrash;
+            MenuRestoreSelectedEntries.IsEnabled = inTrash;
+            MenuDeleteEntryCommand.Header = LocalizationManager.GetString(count > 1
+                ? inTrash ? "DeleteSelectedEntries" : "MoveSelectedEntriesToTrash"
+                : "MenuDeleteEntry");
+            MenuRestoreSelectedEntries.Header = LocalizationManager.GetString(count > 1 ? "RestoreSelectedEntries" : "RestoreEntry");
+            MenuMoveSelectedEntries.Header = LocalizationManager.GetString("MoveSelectedEntries");
+            BtnCopyUserToolbar.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.UserName);
+            BtnCopyPasswordToolbar.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.Password);
+            BtnOpenUrlToolbar.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.Url) && !inTrash;
+            BtnPreviewCopyUsername.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.UserName);
+            BtnPreviewReveal.IsEnabled = singleSelection && !inTrash && !string.IsNullOrEmpty(_selectedEntry?.Password);
+            BtnPreviewCopyPassword.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.Password);
+            PrevUrl.IsEnabled = singleSelection && !inTrash && !string.IsNullOrWhiteSpace(_selectedEntry?.Url);
+            bool canAutoType = singleSelection && !inTrash && _selectedEntry != null &&
+                (!string.IsNullOrWhiteSpace(_selectedEntry.UserName) || !string.IsNullOrWhiteSpace(_selectedEntry.Password));
+            BtnAutoTypeToolbar.IsEnabled = MenuAutoTypeCommand.IsEnabled = canAutoType;
         }
 
         private void UpdateStatusCounts()
@@ -367,18 +407,19 @@ namespace SQLitePass.UI
 
         private void BtnPreviewTogglePassword_Click(object sender, RoutedEventArgs e)
         {
-            if (_selectedEntry == null) return;
+            if (DgEntries.SelectedItems.Count != 1 || _selectedEntry == null || IsInTrash(_selectedEntry)) return;
             _previewReveal.Toggle();
         }
 
         private void PrevUrl_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
+            if (DgEntries.SelectedItems.Count != 1 || _selectedEntry == null || IsInTrash(_selectedEntry)) return;
             OpenUrl(_selectedEntry?.Url);
         }
 
         private void DgEntries_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
-            if (_selectedEntry == null) return;
+            if (DgEntries.SelectedItems.Count != 1 || _selectedEntry == null) return;
 
             var depObj = e.OriginalSource as DependencyObject;
             while (depObj != null && depObj is not DataGridCell && depObj is not DataGrid)
@@ -422,7 +463,7 @@ namespace SQLitePass.UI
                     e.Handled = true;
                 }
             }
-            else if (e.Key == Key.Enter)
+            else if (e.Key == Key.Enter && DgEntries.SelectedItems.Count == 1)
             {
                 if (_selectedEntry != null)
                 {
@@ -441,7 +482,7 @@ namespace SQLitePass.UI
 
         private void DgEntries_PreviewMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
         {
-            if (e.LeftButton == System.Windows.Input.MouseButtonState.Pressed && _selectedEntry != null)
+            if (e.LeftButton == System.Windows.Input.MouseButtonState.Pressed && DgEntries.SelectedItems.Count == 1 && _selectedEntry != null)
             {
                 System.Windows.Point currentPoint = e.GetPosition(null);
                 System.Windows.Vector diff = _dragStartPoint - currentPoint;
@@ -860,6 +901,12 @@ namespace SQLitePass.UI
 
         private async void BtnDeleteEntry_Click(object sender, RoutedEventArgs e)
         {
+            var selectedEntries = DgEntries.SelectedItems.OfType<PwEntry>().ToArray();
+            if (selectedEntries.Length > 1)
+            {
+                await DeleteSelectedEntriesBatchAsync(selectedEntries);
+                return;
+            }
             int generation = _sessionGeneration;
             if (_isLocked || _isLocking) return;
             if (_selectedEntry == null) return;
@@ -1010,7 +1057,7 @@ namespace SQLitePass.UI
 
         private void BtnCopyUsername_Click(object sender, RoutedEventArgs e)
         {
-            if (_isLocked || _isLocking) return;
+            if (_isLocked || _isLocking || DgEntries.SelectedItems.Count != 1) return;
             if (_selectedEntry != null && !string.IsNullOrEmpty(_selectedEntry.UserName))
             {
                 _clipboardCoordinator.CopyWithAutoClear(_selectedEntry.UserName, LocalizationManager.GetString("ColUserName"));
@@ -1019,7 +1066,7 @@ namespace SQLitePass.UI
 
         private void BtnCopyPassword_Click(object sender, RoutedEventArgs e)
         {
-            if (_isLocked || _isLocking) return;
+            if (_isLocked || _isLocking || DgEntries.SelectedItems.Count != 1) return;
             if (_selectedEntry != null && !string.IsNullOrEmpty(_selectedEntry.Password))
             {
                 _clipboardCoordinator.CopyWithAutoClear(_selectedEntry.Password, LocalizationManager.GetString("ColPassword"));
@@ -1033,7 +1080,7 @@ namespace SQLitePass.UI
 
         private void BtnOpenUrl_Click(object sender, RoutedEventArgs e)
         {
-            if (_isLocked || _isLocking) return;
+            if (_isLocked || _isLocking || DgEntries.SelectedItems.Count != 1 || _selectedEntry is { } selected && IsInTrash(selected)) return;
             OpenUrl(_selectedEntry?.Url);
         }
 
@@ -1057,7 +1104,7 @@ namespace SQLitePass.UI
 
         private void BtnAutoType_Click(object sender, RoutedEventArgs e)
         {
-            if (_isLocked || _selectedEntry == null || !_selectedEntry.AutoTypeEnabled || IsInTrash(_selectedEntry)) return;
+            if (_isLocked || DgEntries.SelectedItems.Count != 1 || _selectedEntry == null || !_selectedEntry.AutoTypeEnabled || IsInTrash(_selectedEntry)) return;
             if (_hotkeyCoordinator?.IsRegistered != true)
             {
                 MessageBox.Show(this, LocalizationManager.GetString("HotkeyUnavailableMessage"), LocalizationManager.GetString("AutoTypeUnavailable"), MessageBoxButton.OK, MessageBoxImage.Warning);

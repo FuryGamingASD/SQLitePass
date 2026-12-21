@@ -4,6 +4,8 @@ Checklist delle funzioni integrate in KeePass 2.x confrontate con SQLitePass. Ri
 
 **Baseline verificata il 20 dicembre 2026.** Il codice di partenza è SQLitePass 1.3.1, commit locale `594ed41`. Gli incrementi del 20 dicembre aggiungono export cifrato KDBX 4.1, import KDBX 3.x e generazione stimata della qualità in bit compatibile con KeePass 2.62. La fixture di import KDBX 3.1 è stata generata da KeePass 2.62. Un export sintetico è stato aperto dallo stesso KeePass 2.62 e ha conservato password e campo personalizzato protetto. Import ed export restano parziali perché mancano verifiche su altre versioni, fixture più ricche e alcuni campi o algoritmi. La checklist descrive una funzione alla volta e non certifica la compatibilità complessiva con KeePass.
 
+**Aggiornamento delle operazioni batch del 20 dicembre 2026.** La selezione multipla nelle due interfacce può spostare, cestinare, ripristinare ed eliminare permanentemente le voci visibili nella pagina corrente. Spostamento, cestinamento e ripristino controllano le revisioni e sono atomici. Una revisione obsoleta annulla l’intera operazione. Campi protetti, allegati e cronologia sono conservati. La modifica di campi in batch e la selezione tra pagine restano mancanti. La build Release non ha avvisi o errori e la suite completa ha superato **403 test**. Coverlet continua a segnalare U+0001 nella Cobertura, ma lo script CI termina e individua 110 report. La [guida](../BATCH_ENTRY_OPERATIONS.md) espone i limiti.
+
 **Aggiornamento TOTP del 20 dicembre 2026.** SQLitePass legge i campi personalizzati KeePass `TimeOtp-Secret`, `TimeOtp-Secret-Hex`, `TimeOtp-Secret-Base32` e `TimeOtp-Secret-Base64`, richiede che il segreto sia protetto, genera RFC 6238 con SHA-1/SHA-256/SHA-512 e supporta `{TIMEOTP}` e la copia temporizzata del codice. Il formato del vault resta invariato. La funzione è parziale perché mancano la finestra di configurazione e anteprima OTP, la visualizzazione con timer e HOTP. Le prove automatiche verificano i vettori RFC 6238, le codifiche KeePass, la configurazione e la proiezione dati SQLite.
 
 **Aggiornamento interfaccia OTP del 20 dicembre 2026.** La scheda dei campi personalizzati include la configurazione guidata con anteprima, codifica, algoritmo, durata e numero di cifre. La finestra del codice mostra il TOTP corrente e il conto alla rovescia, con azione di copia protetta. I test headless coprono editor, finestre, preview, copia e pulizia dei controlli. La build Release ha completato con zero avvisi o errori e la suite completa ha superato **258 test su 258**. La funzione resta parziale per HOTP, import QR/`otpauth://` e verifica dello scostamento orologio.
@@ -45,12 +47,12 @@ La verifica è stata fatta su sorgenti, test, documentazione e release notes. I 
 
 ## Riepilogo dell’audit
 
-Le 48 unità tracciate si distribuiscono in **15 complete, 20 parziali, 12 mancanti e 1 fuori ambito**. Il conteggio non pesa la complessità delle funzioni e non rappresenta una percentuale di parità.
+Le 48 unità tracciate si distribuiscono in **15 complete, 21 parziali, 11 mancanti e 1 fuori ambito**. Il conteggio non pesa la complessità delle funzioni e non rappresenta una percentuale di parità.
 
 | Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Database e protezione | 4 | 3 | 2 | 0 | 9 |
-| Voci, gruppi e organizzazione | 4 | 4 | 1 | 0 | 9 |
+| Voci, gruppi e organizzazione | 4 | 5 | 0 | 0 | 9 |
 | Navigazione e uso quotidiano | 2 | 3 | 2 | 0 | 7 |
 | Password, codici e Auto-Type | 1 | 4 | 3 | 0 | 8 |
 | Importazione, esportazione e portabilità | 2 | 5 | 1 | 0 | 8 |
@@ -78,7 +80,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 20 parziali, 12 manca
 - [~] **Parziale** — Tag, icone e identificazione visiva. I tag sono conservati e filtrabili, mentre icone personalizzate e proprietà avanzate di gruppo non sono disponibili.
 - [~] **Parziale** — Gruppo cifrato di modelli, selezione nelle due interfacce e draft indipendente. KDBX e XML conservano il gruppo, anche vuoto, nell’import e nell’export. Restano valori predefiniti e verifica indipendente con KeePass. [Guida](../ENTRY_TEMPLATES.md).
 - [~] **Parziale** — Protezione selezionabile dei campi personalizzati. Manca la configurazione equivalente per i campi standard e per gli altri oggetti.
-- [ ] **Mancante** — Selezione multipla completa con operazioni batch e modifica di più voci.
+- [~] **Parziale** — Selezione multipla delle voci visibili con spostamento, cestinamento, ripristino ed eliminazione permanente atomici, con controllo delle revisioni. Restano modifica batch dei campi e selezione che attraversa pagine di risultati. [Guida e limiti](../BATCH_ENTRY_OPERATIONS.md).
 
 ## Navigazione e uso quotidiano
 

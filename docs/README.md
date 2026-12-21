@@ -14,6 +14,7 @@ The root [README](../README.md), [security policy](../SECURITY.md), [changelog](
 - [Ricerca avanzata e limiti](ADVANCED_SEARCH.md)
 - [Associazioni Auto-Type per finestra](AUTOTYPE_ASSOCIATIONS.md)
 - [Modelli di voce e compatibilità](ENTRY_TEMPLATES.md)
+- [Operazioni su più voci e limiti di selezione](BATCH_ENTRY_OPERATIONS.md)
 - [Memory handling](MEMORY_HANDLING.md)
 - [Backup and recovery](BACKUP_AND_RECOVERY.md)
 - [Disaster recovery](DISASTER_RECOVERY.md)

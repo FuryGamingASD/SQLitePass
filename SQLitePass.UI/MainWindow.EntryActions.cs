@@ -57,7 +57,7 @@ public partial class MainWindow
 
     private async void BtnEditEntry_Click(object sender, RoutedEventArgs e)
     {
-        if (_isLocked || _isLocking || _entryCommandBusy || _selectedEntry == null) return;
+        if (_isLocked || _isLocking || _entryCommandBusy || DgEntries.SelectedItems.Count != 1 || _selectedEntry == null) return;
         _entryCommandBusy = true; int generation = _sessionGeneration;
         var storage = _storage; var crypto = _crypto; var overview = _selectedEntry;
         try
@@ -78,7 +78,7 @@ public partial class MainWindow
 
     private async void BtnDuplicateEntry_Click(object sender, RoutedEventArgs e)
     {
-        if (_isLocked || _isLocking || _entryCommandBusy || _selectedEntry == null) return;
+        if (_isLocked || _isLocking || _entryCommandBusy || DgEntries.SelectedItems.Count != 1 || _selectedEntry == null) return;
         _entryCommandBusy = true; int generation = _sessionGeneration;
         var storage = _storage; var crypto = _crypto;
         using var cancellation = new CancellationTokenSource(); _entryDetailsCancellation = cancellation;
@@ -107,6 +107,12 @@ public partial class MainWindow
 
     private async void BtnRestoreEntry_Click(object sender, RoutedEventArgs e)
     {
+        var selectedRows = DgEntries.SelectedItems.OfType<PwEntry>().ToArray();
+        if (selectedRows.Length > 1)
+        {
+            await MoveSelectedEntriesAsync(restore: true);
+            return;
+        }
         if (_isLocked || _isLocking || _entryCommandBusy || _selectedEntry is not { } selected || !IsInTrash(selected)) return;
         int generation = _sessionGeneration; var storage = _storage; var crypto = _crypto;
         _entryCommandBusy = true;

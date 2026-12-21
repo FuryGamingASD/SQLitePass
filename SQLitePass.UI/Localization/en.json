@@ -1,4 +1,13 @@
 {
+  "MoveSelectedEntries": "Move selected entries",
+  "MoveSelectedEntriesToTrash": "Move selected entries to recycle bin",
+  "DeleteSelectedEntries": "Permanently delete selected entries",
+  "RestoreSelectedEntries": "Restore selected entries",
+  "BatchTrashConfirm": "Move the {0} selected entries to the recycle bin?",
+  "BatchPermanentDeleteConfirm": "Permanently delete the {0} selected entries? This cannot be undone.",
+  "EntriesTrashed": "{0} entries moved to the recycle bin.",
+  "EntriesDeleted": "{0} entries permanently deleted.",
+  "EntriesRestored": "{0} entries restored.",
   "ImportTemplatesNote": "The KeePass templates group will be created or updated below the destination folder: {0}. It will replace the vault's existing templates group.",
   "ImportTemplatesUnsupported": "The KeePass templates-group UUID is duplicated, does not identify an active group, or points to the root or recycle bin. Other data will be imported without changing the vault's templates group.",
   "KdbxPreservedTemplatesGroup": "Entry templates group",

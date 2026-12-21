@@ -80,6 +80,106 @@ public sealed partial class AvaloniaVaultTests
     }
 
     [Fact]
+    public async Task SharedDesktopMovesTrashesAndRestoresMultipleSelectedEntries()
+    {
+        const string password = "Synthetic-batch-actions-password";
+        var directory = Directory.CreateTempSubdirectory("SQLitePass-batch-");
+        string path = Path.Combine(directory.FullName, "batch.kpd");
+        var settings = new AppSettings { Language = "en", LastOpenedVaultPath = path, EnableDualFileBackup = false };
+        Guid[] originalIds = [];
+        try
+        {
+            using var master = new MasterKey(password);
+            await using (var vault = await VaultSession.CreateAsync(path, master, settings, "General", "Recycle bin"))
+            {
+                var general = (await vault.Storage.LoadAllGroupsAsync(vault.Crypto)).Single(group => group.Name == "General");
+                await vault.Storage.SaveEntriesBatchAsync([
+                    new PwEntry { GroupId = general.Id, Title = "Synthetic batch one", Password = "sample-one" },
+                    new PwEntry { GroupId = general.Id, Title = "Synthetic batch two", Password = "sample-two" }
+                ], vault.Crypto);
+            }
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+            await desktop.Dispatch(async () =>
+            {
+                var window = new VaultWindow(settings, useNativeSession: false);
+                var entries = window.FindControl<ListBox>("Entries")!;
+                GroupChoice Folder(string name) => window.FolderChoices.Single(choice => choice.Folder?.Name == name);
+                window.Show();
+                try
+                {
+                    window.FindControl<TextBox>("MasterPassword")!.Text = password;
+                    await window.OpenVaultAsync();
+                    await NameFolderAsync(window, "Work", rename: false, timeout.Token);
+                    await window.SelectGroupAsync(Folder("General"));
+                    var selected = entries.Items.OfType<EntryRow>().ToArray();
+                    Assert.Equal(2, selected.Length);
+                    originalIds = selected.Select(row => row.Id).ToArray();
+                    var selectedItems = entries.SelectedItems ?? throw new InvalidOperationException("The multiple-selection collection is unavailable.");
+                    selectedItems.Add(selected[0]);
+                    selectedItems.Add(selected[1]);
+                    Assert.Equal(2, selectedItems.Count);
+                    Assert.False(window.FindControl<MenuItem>("EditEntryCommand")!.IsEnabled);
+                    Assert.False(window.FindControl<MenuItem>("DuplicateEntry")!.IsEnabled);
+                    Assert.False(window.FindControl<MenuItem>("CopyPassword")!.IsEnabled);
+                    Assert.True(window.FindControl<MenuItem>("MoveEntryCommand")!.IsEnabled);
+
+                    await ChooseFolderAsync(window, window.MoveEntriesBatchAsync(selected, restore: false), "Work", timeout.Token);
+                    await window.SelectGroupAsync(Folder("Work"));
+                    var moved = entries.Items.OfType<EntryRow>().ToArray();
+                    Assert.Equal(2, moved.Length);
+
+                    await ConfirmAsync(window, window.DeleteEntriesBatchAsync(moved), accept: true, timeout.Token);
+                    await window.SelectGroupAsync(Folder("Recycle bin"));
+                    var trashed = entries.Items.OfType<EntryRow>().ToArray();
+                    Assert.Equal(2, trashed.Length);
+
+                    await ChooseFolderAsync(window, window.MoveEntriesBatchAsync(trashed, restore: true), "General", timeout.Token);
+                    await window.SelectGroupAsync(Folder("General"));
+                    Assert.Equal(2, entries.Items.Count);
+                    Assert.Equal(originalIds.Order(), entries.Items.OfType<EntryRow>().Select(row => row.Id).Order());
+
+                    var restoredRows = entries.Items.OfType<EntryRow>().ToArray();
+                    var restoredSelection = entries.SelectedItems ?? throw new InvalidOperationException("The multiple-selection collection is unavailable.");
+                    restoredSelection.Clear();
+                    foreach (var row in restoredRows) restoredSelection.Add(row);
+                    await ConfirmAsync(window, window.DeleteEntriesBatchAsync(restoredRows), accept: true, timeout.Token);
+                    await window.SelectGroupAsync(Folder("Recycle bin"));
+                    var finalTrash = entries.Items.OfType<EntryRow>().ToArray();
+                    Assert.Equal(2, finalTrash.Length);
+                    await ConfirmAsync(window, window.DeleteEntriesBatchAsync(finalTrash), accept: true, timeout.Token);
+                    Assert.Empty(entries.Items);
+                }
+                finally
+                {
+                    var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    window.Closed += (_, _) => closed.TrySetResult();
+                    window.Close();
+                    await closed.Task.WaitAsync(timeout.Token);
+                }
+                return true;
+            }, timeout.Token);
+            await using var reopened = await VaultSession.OpenAsync(path, master, settings, () => Task.FromResult(false));
+            Assert.NotNull(reopened);
+            var restored = await reopened.Storage.LoadSnapshotAsync(reopened.Crypto, includeDetails: false);
+            try
+            {
+                Assert.Empty(restored.Entries);
+            }
+            finally { foreach (var entry in restored.Entries) entry.ClearSecrets(); }
+        }
+        finally
+        {
+            string resolved = Path.GetFullPath(directory.FullName);
+            if (!resolved.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) ||
+                !Path.GetFileName(resolved).StartsWith("SQLitePass-batch-", StringComparison.Ordinal))
+                throw new InvalidOperationException("Invalid batch-operation test cleanup path.");
+            if (Directory.Exists(resolved)) Directory.Delete(resolved, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task SharedDesktopRejectsBadCredentialsAndClearsThePageOnLock()
     {
         const string password = "Synthetic-only-Passphrase-2026!";

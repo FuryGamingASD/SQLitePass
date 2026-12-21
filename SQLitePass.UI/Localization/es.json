@@ -1,4 +1,13 @@
 {
+  "MoveSelectedEntries": "Mover entradas seleccionadas",
+  "MoveSelectedEntriesToTrash": "Mover entradas seleccionadas a la papelera",
+  "DeleteSelectedEntries": "Eliminar definitivamente las entradas seleccionadas",
+  "RestoreSelectedEntries": "Restaurar entradas seleccionadas",
+  "BatchTrashConfirm": "¿Mover las {0} entradas seleccionadas a la papelera?",
+  "BatchPermanentDeleteConfirm": "¿Eliminar definitivamente las {0} entradas seleccionadas? Esta acción no se puede deshacer.",
+  "EntriesTrashed": "{0} entradas movidas a la papelera.",
+  "EntriesDeleted": "{0} entradas eliminadas definitivamente.",
+  "EntriesRestored": "{0} entradas restauradas.",
   "ImportTemplatesNote": "El grupo de plantillas de KeePass se creará o actualizará bajo la carpeta de destino: {0}. Sustituirá el grupo actual del vault.",
   "ImportTemplatesUnsupported": "El UUID del grupo de plantillas de KeePass está duplicado, no identifica un grupo activo o apunta a la raíz o a la papelera. Se importarán los demás datos sin cambiar el grupo actual.",
   "KdbxPreservedTemplatesGroup": "Grupo de plantillas de entrada",

@@ -46,6 +46,8 @@ Una verifica Windows ha rilevato una gara tra l’avvio dell’interfaccia, che 
 
 ## Sintesi dello stato
 
+Diciannovesimo incremento del 20 dicembre 2026: le interfacce WPF e Avalonia supportano selezione multipla nella pagina corrente per spostare, cestinare, ripristinare ed eliminare definitivamente le voci selezionate. SQLite controlla tutte le revisioni e applica spostamento, cestinamento e ripristino in una transazione unica. Un conflitto annulla l’intero batch. La selezione disabilita le azioni riservate alla singola voce e chiede conferma per cestinamento ed eliminazione permanente. I test verificano il rollback, la conservazione di campi protetti e allegati e il flusso desktop completo. Il vault non cambia e non serve una migrazione. Build Release senza avvisi o errori e **403 test su 403**. Coverlet segnala U+0001 nella serializzazione Cobertura, mentre lo script CI termina e trova 110 report. La [guida](../BATCH_ENTRY_OPERATIONS.md) descrive i limiti. Restano modifica batch e selezione tra pagine.
+
 Diciottesimo incremento del 20 dicembre 2026: un gruppo cifrato per vault identifica i modelli di voce. WPF e Avalonia aprono un draft indipendente con nuove identità e senza cronologia. KDBX e XML conservano il riferimento anche per gruppi vuoti e l’import avvisa prima di sostituire la designazione. KeePass 2.62.1 ha aperto un export sintetico e risolto il riferimento al gruppo. Build Release senza avvisi o errori e **401 test su 401**. Coverlet segnala U+0001 nella serializzazione Cobertura, mentre lo script CI termina e trova 110 report. [Guida e limiti](../ENTRY_TEMPLATES.md).
 
 Diciassettesimo incremento del 20 dicembre 2026: quando Auto-Type trova più voci, il dialogo consente di filtrare e scegliere esplicitamente tra un massimo di 100 candidati. Mostra titolo, nome utente e identificatore, senza password o sequenze. La conferma della destinazione e la verifica della revisione restano attive. Oltre il limite occorre avviare Auto-Type dalla voce selezionata. Build Release senza avvisi o errori e **395 test su 395**. Coverlet segnala U+0001, mentre lo script CI termina e trova 110 report. [Guida](../AUTOTYPE_ASSOCIATIONS.md).
@@ -59,7 +61,7 @@ SQLitePass possiede già fondamenta solide per sicurezza, recupero, sessione, gr
 | Area | Stato osservato | Principali lacune |
 | --- | --- | --- |
 | Sicurezza del vault e recupero | Ampia copertura, con limiti documentati | Interfaccia per KDF e impostazioni database più estese |
-| Voci, gruppi e cronologia | Ampia copertura, modelli di voce disponibili | Valori predefiniti, metadati avanzati, icone personalizzate, manutenzione configurabile dello storico |
+| Voci, gruppi e cronologia | Ampia copertura, modelli di voce e operazioni batch per le voci selezionate | Valori predefiniti, modifica batch, selezione tra pagine, metadati avanzati, icone personalizzate, manutenzione configurabile dello storico |
 | Ricerca e trasferimento credenziali | Copertura di base buona | Ricerca avanzata, copia di più campi e drag-and-drop verso altre applicazioni |
 | Generatore e Auto-Type | Copertura parziale | Valutazione della qualità KeePass, associazioni di finestra, altri placeholder, offuscamento a due canali e avviso verificato sullo scostamento orologio |
 | Interoperabilità | Import KDBX 3/4, export KDBX 4.1, XML KeePass 2.x in ingresso e uscita e alcuni CSV/JSON | Verifiche più ampie con KeePass, XML 1.x, HTML/TXT, formati import aggiuntivi e stampa |
@@ -72,12 +74,12 @@ Conteggio delle voci atomiche del catalogo, senza pesi per complessità o impatt
 | Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Database e protezione | 4 | 3 | 2 | 0 | 9 |
-| Voci, gruppi e organizzazione | 4 | 4 | 1 | 0 | 9 |
+| Voci, gruppi e organizzazione | 4 | 5 | 0 | 0 | 9 |
 | Navigazione e uso quotidiano | 2 | 3 | 2 | 0 | 7 |
 | Password, codici e Auto-Type | 1 | 4 | 3 | 0 | 8 |
 | Importazione, esportazione e portabilità | 2 | 5 | 1 | 0 | 8 |
 | Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
-| **Totale** | **15** | **19** | **13** | **1** | **48** |
+| **Totale** | **15** | **21** | **11** | **1** | **48** |
 
 ## Matrice tecnica
 
@@ -127,7 +129,7 @@ Le fasi sono incrementali. L’ordine può essere riordinato in base alla priori
 
 - [ ] Completare tag, icone personalizzate, metadati dei gruppi e gestione della cronologia.
 - [~] Implementare template di voce e valori predefiniti per database e gruppo. Il gruppo modelli, lo scambio KDBX/XML e la creazione da modello sono disponibili; valori predefiniti per database e gruppo restano aperti.
-- [ ] Completare ricerca per campo, filtri combinati e selezione multipla, conservando paging e protezione della memoria.
+- [~] Completare ricerca per campo, filtri combinati e selezione multipla. Ricerca e filtri combinati sono disponibili. Le azioni batch funzionano sulle voci visibili con controllo delle revisioni atomico. Modifica batch e selezione tra pagine restano aperte.
 - [ ] Migliorare navigazione da tastiera, accessibilità e impostazioni di colonne mantenendo l’esperienza attuale.
 
 ### Fase 2 — Interoperabilità bidirezionale

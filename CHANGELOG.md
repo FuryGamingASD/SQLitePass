@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Add multi-selection entry operations in WPF and Avalonia for moving, trashing, restoring and permanently deleting selected entries. Check every revision and commit each move, trash or restore batch atomically. Keep individual entry commands disabled in WPF when multiple entries are selected.
 - Add encrypted entry templates groups, draft creation in WPF and Avalonia, and KDBX/XML group-reference round trips with transactional import.
 - Offer explicit, filtered selection when multiple Auto-Type entries match, with a 100-candidate limit and the existing destination confirmation.
 - Add ordered Auto-Type window associations with bounded wildcard and regular-expression matching, desktop editing, and KeePass KDBX/XML round-trip support.
