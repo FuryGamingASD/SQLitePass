@@ -73,7 +73,7 @@ public sealed partial class EntryEditor : Window
             EnableExpiry.IsEnabled = Expiry.IsEnabled = FieldProtected.IsEnabled = AutoTypeEnabled.IsEnabled = TwoChannelAutoType.IsEnabled = false;
             Cancel.Content = text("Close", []);
         }
-        else TwoChannelAutoType.IsEnabled = OperatingSystem.IsWindows();
+        else TwoChannelAutoType.IsEnabled = OperatingSystem.IsWindows() || OperatingSystem.IsLinux();
         EditedIndicator.Text = text("EntryUnsavedChanges", []);
         foreach (var field in new[] { EntryTitle, UserName, Password, Url, Tags, Notes, Sequence })
             field.TextChanged += (_, _) => MarkCredentialChanges();

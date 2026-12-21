@@ -444,7 +444,7 @@
   "AutoTypeEnabled": "Auto-Type für diesen Eintrag aktivieren",
   "AutoTypeSequence": "Eingabesequenz (leer übernimmt die Gruppe):",
   "TwoChannelAutoType": "Zwei-Kanal-Verschleierung für Auto-Type",
-  "TwoChannelAutoTypeHint": "Unter Windows verfügbar. Verwendet vorübergehend die Zwischenablage und stellt den vorherigen Text nach Möglichkeit wieder her. Enthält die Zwischenablage andere Formate oder ist sie nicht verfügbar, wird normal getippt.",
+  "TwoChannelAutoTypeHint": "Unter Windows und Linux X11 verfügbar, wenn die Zwischenablage leer und kein Zwischenablage-Manager aktiv ist. Verwendet die Zwischenablage vorübergehend. Windows stellt unterstützte Textformate wieder her. Linux leert die temporäre Auswahl. Ist die Zwischenablageübertragung nicht verfügbar, wird normal getippt.",
   "AutoTypePlaceholders": "Platzhalter:",
   "AttachmentsTab": "Anhänge",
   "AddAttachment": "Datei hinzufügen…",

@@ -444,7 +444,7 @@
   "AutoTypeEnabled": "Activar Auto-Type para esta entrada",
   "AutoTypeSequence": "Secuencia de escritura (en blanco hereda del grupo):",
   "TwoChannelAutoType": "Ofuscación de Auto-Type de dos canales",
-  "TwoChannelAutoTypeHint": "Disponible en Windows. Usa temporalmente el portapapeles y restaura el texto anterior cuando es posible. Si el portapapeles contiene otros formatos o no está disponible, se usa la escritura normal.",
+  "TwoChannelAutoTypeHint": "Disponible en Windows y Linux X11 cuando el portapapeles está vacío y no hay un gestor activo. Usa temporalmente el portapapeles. Windows restaura los formatos de texto compatibles. Linux vacía la selección temporal. Si la transferencia por portapapeles no está disponible, se usa la escritura normal.",
   "AutoTypePlaceholders": "Marcadores:",
   "AttachmentsTab": "Adjuntos",
   "AddAttachment": "Añadir archivo…",

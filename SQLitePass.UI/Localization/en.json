@@ -444,7 +444,7 @@
   "AutoTypeEnabled": "Enable Auto-Type for this entry",
   "AutoTypeSequence": "Typing sequence (blank inherits from group):",
   "TwoChannelAutoType": "Two-channel Auto-Type obfuscation",
-  "TwoChannelAutoTypeHint": "Available on Windows. Temporarily uses the clipboard and restores its previous text when possible. Normal typing is used when the clipboard contains non-text formats or is unavailable.",
+  "TwoChannelAutoTypeHint": "Available on Windows and Linux X11 when the clipboard is empty and no clipboard manager is active. Uses the clipboard temporarily. Windows restores supported text. Linux clears the temporary selection. If clipboard transfer is unavailable, normal typing is used.",
   "AutoTypePlaceholders": "Placeholders:",
   "AttachmentsTab": "Attachments",
   "AddAttachment": "Add file…",

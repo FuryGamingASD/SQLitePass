@@ -444,7 +444,7 @@
   "AutoTypeEnabled": "Abilita Auto-Type per questa voce",
   "AutoTypeSequence": "Sequenza di digitazione (vuoto eredita dal gruppo):",
   "TwoChannelAutoType": "Offuscamento Auto-Type a due canali",
-  "TwoChannelAutoTypeHint": "Disponibile su Windows. Usa temporaneamente gli appunti e ripristina il testo precedente quando possibile. Se il contenuto degli appunti non è solo testo o non è accessibile, viene usata la digitazione normale.",
+  "TwoChannelAutoTypeHint": "Disponibile su Windows e Linux X11 quando gli appunti sono vuoti e non è attivo un gestore degli appunti. Usa temporaneamente gli appunti. Windows ripristina i formati di testo supportati. Linux svuota la selezione temporanea. Se il trasferimento tramite appunti non è disponibile, viene usata la digitazione normale.",
   "AutoTypePlaceholders": "Segnaposto:",
   "AttachmentsTab": "Allegati",
   "AddAttachment": "Aggiungi file…",
