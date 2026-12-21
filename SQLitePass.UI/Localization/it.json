@@ -442,6 +442,8 @@
   "SaveAttachment": "Esporta file…",
   "ClearHistory": "Rimuovi cronologia",
   "ClearHistoryConfirm": "Rimuovere le revisioni al prossimo salvataggio? Le copie di backup precedenti restano invariate.",
+  "DeleteHistoryItem": "Elimina revisione selezionata",
+  "DeleteHistoryItemConfirm": "Rimuovere definitivamente la revisione del {0:g}? Le copie di backup precedenti possono conservarla.",
   "TitleRequired": "Inserire un titolo.",
   "GroupNameRequired": "Inserire un nome per la cartella.",
   "GeneratorCharacters": "Caratteri",

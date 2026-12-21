@@ -442,6 +442,8 @@
   "SaveAttachment": "Datei exportieren…",
   "ClearHistory": "Verlauf löschen",
   "ClearHistoryConfirm": "Versionen beim nächsten Speichern entfernen? Bestehende Sicherungen bleiben erhalten.",
+  "DeleteHistoryItem": "Ausgewählte Version löschen",
+  "DeleteHistoryItemConfirm": "Die Version vom {0:g} endgültig entfernen? Bestehende Sicherungen können sie weiterhin enthalten.",
   "TitleRequired": "Geben Sie einen Titel ein.",
   "GroupNameRequired": "Geben Sie einen Ordnernamen ein.",
   "GeneratorCharacters": "Zeichen",

@@ -34,7 +34,13 @@ public sealed partial class AvaloniaVaultTests
                 entryId = entry.Id;
                 entry.CustomFields.Add(new PwCustomField { EntryId = entry.Id, Key = "Recovery hint", Value = "history-only", IsProtected = true });
                 entry.Attachments.Add(new PwAttachment { EntryId = entry.Id, FileName = "earlier.bin", FileSize = 3, Data = [4, 5, 6] });
-                entry.History.Add(entry.CreateHistorySnapshot());
+                PwEntryHistory earlierRevision = entry.CreateHistorySnapshot();
+                earlierRevision.SavedAt = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+                entry.History.Add(earlierRevision);
+                entry.Title = "Revision to delete";
+                PwEntryHistory removedRevision = entry.CreateHistorySnapshot();
+                removedRevision.SavedAt = new DateTime(2021, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+                entry.History.Add(removedRevision);
                 entry.Title = "Current entry";
                 entry.ExpiryDate = null;
                 try { await vault.Storage.SaveEntryAsync(entry, vault.Crypto); }
@@ -94,7 +100,13 @@ public sealed partial class AvaloniaVaultTests
 
                     sections.SelectedItem = editor.FindControl<TabItem>("HistoryTab");
                     await editor.WaitForOperationsAsync();
+                    Assert.Equal(2, history.Items.Count);
+                    history.SelectedIndex = 0;
+                    Assert.True(editor.FindControl<Button>("DeleteHistory")!.IsEnabled);
+                    await ConfirmAsync(editor, editor.DeleteSelectedHistoryAsync(), true, timeout.Token);
                     Assert.Single(history.Items);
+                    Assert.False(editor.FindControl<Button>("DeleteHistory")!.IsEnabled);
+                    Assert.Contains("Earlier entry", history.Items[0]!.ToString());
                     history.SelectedIndex = 0;
                     await ConfirmAsync(editor, editor.RestoreSelectedHistoryAsync(), true, timeout.Token);
                     Assert.Equal("Earlier entry", editor.FindControl<TextBox>("EntryTitle")!.Text);
@@ -140,6 +152,7 @@ public sealed partial class AvaloniaVaultTests
                 Assert.Equal("saved-inline", saved.CustomFields.Single(field => field.Key == "New field").Value);
                 Assert.Equal(new byte[] { 4, 5, 6 }, Assert.Single(saved.Attachments).Data);
                 Assert.Equal(2, saved.History.Count);
+                Assert.DoesNotContain(saved.History, revision => revision.Title == "Revision to delete");
                 var former = Assert.Single(saved.History, revision => revision.Title == "Current entry");
                 var previous = EntrySerialization.Deserialize(former.SnapshotJson);
                 try

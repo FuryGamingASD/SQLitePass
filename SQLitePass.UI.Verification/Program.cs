@@ -87,6 +87,11 @@ internal static class Program
                 populated.ApplyVerificationPage(page with { Groups = page.Groups.Select(group => group.DeepClone()).ToList(), Entries = page.Entries.Select(item => item.CreateOverview()).ToList() });
                 populated.DgEntries.SelectedIndex = 0;
                 var dirty = new EntryEditDialog(entry); dirty.TxtTitle.Text = "Changed synthetic title";
+                var historySource = entry.DeepClone(); historySource.History.Add(historySource.CreateHistorySnapshot());
+                var historyEditor = new EntryEditDialog(historySource);
+                if (historyEditor.FindName("BtnDeleteHistoryItem") is not Button deleteHistoryItem ||
+                    deleteHistoryItem.Content?.ToString() != LocalizationManager.GetString("DeleteHistoryItem"))
+                    throw new InvalidDataException("The selected-history delete action is missing from the WPF editor.");
                 var invalid = new EntryEditDialog(entry); invalid.TxtTitle.Clear();
                 var invalidAutoType = new EntryEditDialog(entry); invalidAutoType.EntryTabs.SelectedIndex = 2;
                 invalidAutoType.TxtAutoTypeSeq.Text = "{UNSUPPORTED}";
@@ -107,7 +112,7 @@ internal static class Program
                     vaultDefaults.FindName("TxtHistoryMaxItems") is not TextBox historyMaxItems || historyMaxItems.Text != "10" ||
                     vaultDefaults.FindName("TxtHistoryMaxSizeMiB") is not TextBox historyMaxSize || historyMaxSize.Text != "6")
                     throw new InvalidDataException("Vault-default controls do not reflect the synthetic root settings.");
-                Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, invalid, invalidAutoType, fields, attachments, new SettingsDialog(), new ChangeMasterPasswordDialog(crypto, page.Metadata), new PasswordGeneratorDialog(), new BatchEntryEditDialog(2), new GroupEditDialog(), vaultDefaults, new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id), new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"), new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false), populated];
+                Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, historyEditor, invalid, invalidAutoType, fields, attachments, new SettingsDialog(), new ChangeMasterPasswordDialog(crypto, page.Metadata), new PasswordGeneratorDialog(), new BatchEntryEditDialog(2), new GroupEditDialog(), vaultDefaults, new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id), new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"), new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false), populated];
                 foreach (var window in windows)
                 {
                     window.ShowInTaskbar = false;

@@ -19,6 +19,7 @@ public sealed partial class EntryEditor
     private void InitializeHistory()
     {
         RestoreHistory.Content = _text("HistoryRestoreTitle", []);
+        DeleteHistory.Content = _text("DeleteHistoryItem", []);
         ClearHistory.Content = _text("ClearHistory", []);
         RefreshHistory();
     }
@@ -29,12 +30,33 @@ public sealed partial class EntryEditor
         ClearHistory.IsEnabled = _draft.History.Count != 0;
     }
 
-    private void History_SelectionChanged(object? sender, SelectionChangedEventArgs e) => RestoreHistory.IsEnabled = History.SelectedItem is HistoryChoice;
+    private void History_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        bool selected = History.SelectedItem is HistoryChoice;
+        RestoreHistory.IsEnabled = selected;
+        DeleteHistory.IsEnabled = selected;
+    }
 
     private async void RestoreHistory_Click(object? sender, RoutedEventArgs e) => await RestoreSelectedHistoryAsync();
 
     internal Task RestoreSelectedHistoryAsync() => History.SelectedItem is HistoryChoice selected
         ? RestoreHistoryAsync(selected.Revision) : Task.CompletedTask;
+
+    private async void DeleteHistory_Click(object? sender, RoutedEventArgs e) => await DeleteSelectedHistoryAsync();
+
+    internal Task DeleteSelectedHistoryAsync() => History.SelectedItem is HistoryChoice selected
+        ? DeleteHistoryAsync(selected.Revision) : Task.CompletedTask;
+
+    private Task DeleteHistoryAsync(PwEntryHistory history) => RunEditorOperationAsync(async token =>
+    {
+        if (!await ConfirmHistoryAsync(_text("DeleteHistoryItem", []),
+                _text("DeleteHistoryItemConfirm", [history.SavedAt.ToLocalTime()]), token)) return;
+        token.ThrowIfCancellationRequested();
+        history.ClearSensitiveValues();
+        if (!_draft.History.Remove(history)) return;
+        MarkEdited();
+        RefreshHistory();
+    }, "HistoryRestoreFailed");
 
     private Task RestoreHistoryAsync(PwEntryHistory history) => RunEditorOperationAsync(async token =>
     {

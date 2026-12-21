@@ -121,6 +121,7 @@
                     <ListBox x:Name="History" SelectionChanged="History_SelectionChanged" />
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
                         <Button x:Name="RestoreHistory" Click="RestoreHistory_Click" IsEnabled="False" />
+                        <Button x:Name="DeleteHistory" Click="DeleteHistory_Click" IsEnabled="False" AutomationProperties.Name="{DynamicResource DeleteHistoryItem}" />
                         <Button x:Name="ClearHistory" Click="ClearHistory_Click" />
                     </StackPanel>
                 </Grid>
