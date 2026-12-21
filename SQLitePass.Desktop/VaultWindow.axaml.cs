@@ -412,6 +412,47 @@ public sealed partial class VaultWindow : Window
         if (Entries.SelectedItem is EntryRow row) await OpenSelectedEntryAsync(row);
     }
 
+    private async void EditSelectedEntries_Click(object? sender, RoutedEventArgs e) => await EditSelectedEntriesAsync();
+
+    internal Task EditSelectedEntriesAsync() => RunOperationAsync(async token =>
+    {
+        if (_session is not { Storage.IsReadOnly: false } session || _query.OnlyRecycleBin) return;
+        var rows = Entries.SelectedItems?.OfType<EntryRow>().ToArray() ?? [];
+        if (rows.Length < 2) return;
+
+        var entries = new List<PwEntry>(rows.Length);
+        BatchEntryEditor? editor = null;
+        try
+        {
+            foreach (var row in rows)
+            {
+                token.ThrowIfCancellationRequested();
+                entries.Add(await session.Storage.LoadEntryAsync(row.Id, session.Crypto, row.Revision, token));
+            }
+            token.ThrowIfCancellationRequested();
+            if (_session != session) return;
+
+            editor = new BatchEntryEditor(entries.Count, Text);
+            if (!await ShowOwnedAsync(editor)) return;
+            token.ThrowIfCancellationRequested();
+            var patch = editor.TakePatch();
+            if (patch == null) return;
+            var changed = EntryBatchEdit.Apply(entries, patch);
+            if (changed.Count == 0) return;
+            token.ThrowIfCancellationRequested();
+            await session.Storage.SaveEntriesBatchAsync(changed, session.Crypto);
+            token.ThrowIfCancellationRequested();
+            if (_session != session) return;
+            await LoadPageAsync(session, _query, null, token);
+            StatusText.Text = Text("EntriesBatchEdited", changed.Count);
+        }
+        finally
+        {
+            editor?.ClearSensitiveValues();
+            foreach (var entry in entries) entry.ClearSecrets();
+        }
+    });
+
     internal Task OpenEditorAsync(EntryRow? row) => RunOperationAsync(async token =>
     {
         if (_session is not { } session || _query.OnlyRecycleBin) return;
@@ -467,6 +508,7 @@ public sealed partial class VaultWindow : Window
         var finished = _operationFinished?.Task;
         _operation?.Cancel();
         if (_ownedDialog is EntryEditor editor) editor.CloseForVaultLock();
+        else if (_ownedDialog is BatchEntryEditor batchEditor) batchEditor.CancelForLock();
         else _ownedDialog?.Close(false);
         var session = _session;
         _session = null;

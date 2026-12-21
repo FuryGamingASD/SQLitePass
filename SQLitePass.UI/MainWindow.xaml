@@ -300,6 +300,7 @@
             <MenuItem Header="{DynamicResource MenuEdit}">
                 <MenuItem x:Name="MenuEditEntryCommand" Header="{DynamicResource MenuEditEntry}" InputGestureText="Enter" Click="BtnEditEntry_Click"
                           IsEnabled="{Binding SelectedItem, ElementName=DgEntries, Converter={StaticResource NotNullToBoolConverter}}"/>
+                <MenuItem x:Name="MenuBatchEditEntries" Header="{DynamicResource BatchEditEntries}" Click="BtnBatchEditEntries_Click" IsEnabled="False"/>
                 <MenuItem x:Name="MenuDuplicateEntryCommand" Header="{DynamicResource MenuDuplicateEntry}" Click="BtnDuplicateEntry_Click"
                           IsEnabled="{Binding SelectedItem, ElementName=DgEntries, Converter={StaticResource NotNullToBoolConverter}}"/>
                 <MenuItem x:Name="MenuMoveSelectedEntries" Header="{DynamicResource MoveSelectedEntries}" Click="BtnMoveSelectedEntries_Click"/>
@@ -629,6 +630,7 @@
                             <MenuItem x:Name="CmAutoType" Header="{DynamicResource TbAutoType}" Click="BtnAutoType_Click"/>
                             <Separator x:Name="CmSep2"/>
                             <MenuItem x:Name="CmEdit" Header="{DynamicResource MenuEditEntry}" Click="BtnEditEntry_Click"/>
+                            <MenuItem x:Name="CmBatchEdit" Header="{DynamicResource BatchEditEntries}" Click="BtnBatchEditEntries_Click"/>
                             <MenuItem x:Name="CmDuplicate" Header="{DynamicResource MenuDuplicateEntry}" Click="BtnDuplicateEntry_Click"/>
                             <MenuItem x:Name="CmMoveSelectedEntries" Header="{DynamicResource MoveSelectedEntries}" Click="BtnMoveSelectedEntries_Click"/>
                             <MenuItem x:Name="CmRestore" Header="{DynamicResource RestoreEntry}" Click="BtnRestoreEntry_Click" Visibility="Collapsed"/>

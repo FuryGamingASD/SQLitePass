@@ -85,7 +85,7 @@ public sealed partial class VaultWindow
         MasterPassword.AddHandler(TextBox.CuttingToClipboardEvent, (_, args) => args.Handled = true);
 
         Entries.ContextMenu = ContextActions(NewEntryCommand, EditEntryCommand, CopyUser, CopyPassword, ShowTimeOtp, CopyTimeOtp,
-            ShowHmacOtp, CopyHmacOtp, OpenUrlCommand,
+            ShowHmacOtp, CopyHmacOtp, OpenUrlCommand, BatchEditEntriesCommand,
             AutoTypeEntry, DuplicateEntry, MoveEntryCommand, RestoreEntry, DeleteEntry);
         Groups.ContextMenu = ContextActions(NewEntryCommand, CreateFolder, RenameFolder, TemplatesFolder, MoveFolder, MoveFolderToRoot,
             MoveFolderUp, MoveFolderDown, DeleteFolder, EmptyRecycleBin);

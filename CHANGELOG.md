@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Add KeePass-style batch editing in WPF and Avalonia for title, username, password, URL, notes, tags and Auto-Type settings. Each field has an explicit apply switch, so empty values can be cleared deliberately while mixed values remain unchanged by default. Preserve history, custom fields and attachments, and save changed entries in one revision-checked SQLite transaction.
 - Add multi-selection entry operations in WPF and Avalonia for moving, trashing, restoring and permanently deleting selected entries. Check every revision and commit each move, trash or restore batch atomically. Keep individual entry commands disabled in WPF when multiple entries are selected.
 - Add encrypted entry templates groups, draft creation in WPF and Avalonia, and KDBX/XML group-reference round trips with transactional import.
 - Offer explicit, filtered selection when multiple Auto-Type entries match, with a 100-candidate limit and the existing destination confirmation.

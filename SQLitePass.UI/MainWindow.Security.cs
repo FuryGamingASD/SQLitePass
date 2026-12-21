@@ -17,6 +17,7 @@ public partial class MainWindow
             SensitiveWindowService.ClearControls(owned);
             if (owned is SQLitePass.UI.Dialogs.ChangeMasterPasswordDialog change) { change.CancelForLock(); continue; }
             if (owned is SQLitePass.UI.Dialogs.EntryEditDialog editor) { editor.CancelForLock(); continue; }
+            if (owned is SQLitePass.UI.Dialogs.BatchEntryEditDialog batchEditor) { batchEditor.CancelForLock(); continue; }
             owned.Visibility = Visibility.Hidden; owned.Close();
         }
     }

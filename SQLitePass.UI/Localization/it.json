@@ -1,5 +1,12 @@
 {
   "MoveSelectedEntries": "Sposta voci selezionate",
+  "BatchEditEntries": "Modifica voci selezionate",
+  "BatchEntriesSelected": "Applica i valori a {0} voci selezionate",
+  "BatchEditHint": "Vengono applicati solo i campi selezionati. Un campo selezionato e vuoto cancella quel valore. I campi non selezionati, inclusi i valori diversi, restano invariati. Campi personalizzati, scadenza, allegati e cronologia non vengono modificati.",
+  "BatchApplyField": "Applica {0}",
+  "BatchSetAutoTypeEnabled": "Imposta Auto-Type come attivo per tutte le voci selezionate",
+  "BatchApply": "Applica modifiche",
+  "EntriesBatchEdited": "Aggiornate {0} voci.",
   "MoveSelectedEntriesToTrash": "Sposta voci selezionate nel cestino",
   "DeleteSelectedEntries": "Elimina definitivamente le voci selezionate",
   "RestoreSelectedEntries": "Ripristina voci selezionate",

@@ -180,6 +180,104 @@ public sealed partial class AvaloniaVaultTests
     }
 
     [Fact]
+    public async Task SharedDesktopBatchEditorAppliesCheckedFieldsAndPreservesMixedValuesAndDetails()
+    {
+        const string password = "Synthetic-batch-editor-password";
+        var directory = Directory.CreateTempSubdirectory("SQLitePass-batch-edit-");
+        string path = Path.Combine(directory.FullName, "batch-edit.kpd");
+        var settings = new AppSettings { Language = "en", LastOpenedVaultPath = path, EnableDualFileBackup = false };
+        try
+        {
+            using var master = new MasterKey(password);
+            await using (var seed = await VaultSession.CreateAsync(path, master, settings, "General", "Recycle bin"))
+            {
+                var general = (await seed.Storage.LoadAllGroupsAsync(seed.Crypto)).Single(group => group.Name == "General");
+                var first = new PwEntry { GroupId = general.Id, Title = "Before one", UserName = "alice", Password = "first-secret", AutoTypeEnabled = false };
+                first.CustomFields.Add(new PwCustomField { Key = "Recovery", Value = "protected detail", IsProtected = true });
+                first.Attachments.Add(new PwAttachment { FileName = "fixture.bin", Data = [7, 8, 9] });
+                first.History.Add(first.CreateHistorySnapshot());
+                var second = new PwEntry { GroupId = general.Id, Title = "Before two", UserName = "bob", Password = "second-secret", AutoTypeEnabled = true };
+                second.History.Add(second.CreateHistorySnapshot());
+                await seed.Storage.SaveEntriesBatchAsync([first, second], seed.Crypto);
+                first.ClearSecrets(); second.ClearSecrets();
+            }
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(35));
+            await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+            await desktop.Dispatch(async () =>
+            {
+                var window = new VaultWindow(settings, useNativeSession: false);
+                window.Show();
+                try
+                {
+                    window.FindControl<TextBox>("MasterPassword")!.Text = password;
+                    await window.OpenVaultAsync();
+                    var entries = window.FindControl<ListBox>("Entries")!;
+                    var rows = entries.Items.OfType<EntryRow>().ToArray();
+                    Assert.Equal(2, rows.Length);
+                    var selected = entries.SelectedItems!;
+                    selected.Add(rows[0]); selected.Add(rows[1]);
+                    Assert.True(window.FindControl<MenuItem>("BatchEditEntriesCommand")!.IsEnabled);
+
+                    Task editing = window.EditSelectedEntriesAsync();
+                    var editor = await FindDialogAsync<BatchEntryEditor>(window, editing, timeout.Token);
+                    Assert.Contains("2", editor.FindControl<TextBlock>("Summary")!.Text);
+                    Assert.False(editor.FindControl<TextBox>("TitleValue")!.IsEnabled);
+                    editor.FindControl<CheckBox>("ApplyTitle")!.IsChecked = true;
+                    editor.FindControl<TextBox>("TitleValue")!.Text = "Shared title";
+                    editor.FindControl<CheckBox>("ApplyPassword")!.IsChecked = true;
+                    editor.FindControl<TextBox>("PasswordValue")!.Text = "";
+                    Assert.True(editor.FindControl<TextBox>("PasswordValue")!.IsEnabled);
+                    var passwordCopy = new RoutedEventArgs(TextBox.CopyingToClipboardEvent);
+                    editor.FindControl<TextBox>("PasswordValue")!.RaiseEvent(passwordCopy);
+                    Assert.True(passwordCopy.Handled);
+                    editor.FindControl<Button>("Apply")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    await editing;
+                    Assert.Empty(editor.FindControl<TextBox>("PasswordValue")!.Text!);
+                    Assert.Equal("Updated 2 entries.", window.FindControl<TextBlock>("StatusText")!.Text);
+                    Assert.All(entries.Items.OfType<EntryRow>(), row => Assert.Equal("Shared title", row.Title));
+                }
+                finally
+                {
+                    await window.LockVaultAsync();
+                    var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    window.Closed += (_, _) => closed.TrySetResult();
+                    window.Close();
+                    await closed.Task.WaitAsync(timeout.Token);
+                }
+            }, timeout.Token);
+
+        }
+        finally
+        {
+            string resolved = Path.GetFullPath(directory.FullName);
+            if (!resolved.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) ||
+                !Path.GetFileName(resolved).StartsWith("SQLitePass-batch-edit-", StringComparison.Ordinal))
+                throw new InvalidOperationException("Invalid batch edit test cleanup path.");
+            if (Directory.Exists(resolved))
+            {
+                IOException? cleanupError = null;
+                for (int attempt = 0; attempt < 60 && Directory.Exists(resolved); attempt++)
+                {
+                    try
+                    {
+                        Directory.Delete(resolved, recursive: true);
+                        cleanupError = null;
+                        break;
+                    }
+                    catch (IOException ex) when (attempt < 59)
+                    {
+                        cleanupError = ex;
+                        await Task.Delay(TimeSpan.FromMilliseconds(50));
+                    }
+                }
+                if (Directory.Exists(resolved) && cleanupError != null) throw cleanupError;
+            }
+        }
+    }
+
+
+    [Fact]
     public async Task SharedDesktopRejectsBadCredentialsAndClearsThePageOnLock()
     {
         const string password = "Synthetic-only-Passphrase-2026!";

@@ -19,6 +19,7 @@ public sealed partial class VaultWindow
         NewFolderCommand.Header = Text("MenuAddGroup");
         LockCommand.Header = Text("MenuLockVault");
         EditEntryCommand.Header = Text("MenuEditEntry");
+        BatchEditEntriesCommand.Header = Text("BatchEditEntries");
         ChangeCredential.Header = Text("MenuChangeMasterPassword");
         ImportKeePass.Header = Text("MenuImportCsv");
         ImportGenericCsv.Header = Text("MenuImportGenericCsv");
@@ -100,6 +101,7 @@ public sealed partial class VaultWindow
         EmptyNewEntry.IsVisible = NewEntryCommand.IsEnabled;
         EmptyNewEntry.IsEnabled = NewEntryCommand.IsEnabled && _operation == null;
         EditEntry.IsEnabled = EditEntryCommand.IsEnabled = oneEntry;
+        BatchEditEntriesCommand.IsEnabled = writable && multipleEntries && !_query.OnlyRecycleBin;
         DuplicateEntry.IsEnabled = writable && oneEntry && !_query.OnlyRecycleBin;
         MoveEntryCommand.Header = Text(multipleEntries ? "MoveSelectedEntries" : "MoveEntryToFolder");
         RestoreEntry.Header = Text(multipleEntries ? "RestoreSelectedEntries" : "RestoreEntry");

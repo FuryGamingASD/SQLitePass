@@ -261,6 +261,7 @@
                         </MenuItem>
                         <MenuItem x:Name="EntryMenu">
                             <MenuItem x:Name="EditEntryCommand" Click="EditEntry_Click" InputGesture="Enter" />
+                            <MenuItem x:Name="BatchEditEntriesCommand" Click="EditSelectedEntries_Click" />
                             <MenuItem x:Name="CopyUser" Click="CopyUser_Click" />
                             <MenuItem x:Name="CopyPassword" Click="CopyPassword_Click" />
                             <MenuItem x:Name="ShowTimeOtp" Click="ShowTimeOtp_Click" />
