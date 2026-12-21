@@ -37,7 +37,7 @@ public partial class EntryEditDialog
     {
         foreach (var box in new[] { TxtTitle, TxtUserName, TxtUrl, TxtNotes, TxtTags, TxtAutoTypeSeq })
             box.TextChanged += (_, _) => MarkEdited();
-        foreach (var box in new[] { ChkExpires, ChkAutoTypeEnabled, ChkTwoChannelAutoType, ChkUseKeePassModifiers })
+        foreach (var box in new[] { ChkExpires, ChkAutoTypeEnabled, ChkTwoChannelAutoType, ChkUseKeePassModifiers, ChkUseKeePassEnterAlias })
         { box.Checked += (_, _) => MarkEdited(); box.Unchecked += (_, _) => MarkEdited(); }
         DpExpiry.SelectedDateChanged += (_, _) => { _expiryInvalid = false; MarkEdited(); };
         DpExpiry.DateValidationError += (_, args) => { args.ThrowException = false; _expiryInvalid = true; MarkEdited(); };
@@ -72,7 +72,8 @@ public partial class EntryEditDialog
         var validation = new PwEntry
         {
             Title = _entry.Title, UserName = _entry.UserName, Password = _entry.Password, Url = _entry.Url,
-            Notes = _entry.Notes, AutoTypeSequence = _entry.AutoTypeSequence, AutoTypeUseKeePassModifiers = _entry.AutoTypeUseKeePassModifiers
+            Notes = _entry.Notes, AutoTypeSequence = _entry.AutoTypeSequence, AutoTypeUseKeePassModifiers = _entry.AutoTypeUseKeePassModifiers,
+            AutoTypeUseKeePassEnterAlias = _entry.AutoTypeUseKeePassEnterAlias
         };
         foreach (var field in _entry.CustomFields) validation.CustomFields.Add(new PwCustomField { Key = field.Key, Value = field.Value });
         validation.AutoTypeAssociations = _entry.AutoTypeAssociations.Select(a =>

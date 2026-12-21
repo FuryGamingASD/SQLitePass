@@ -19,6 +19,7 @@ namespace SQLitePass.Core.Models
         private string _autoTypeSequence = string.Empty;
         private int _autoTypeDataTransferObfuscation;
         private bool _autoTypeUseKeePassModifiers;
+        private bool _autoTypeUseKeePassEnterAlias;
         private DateTime _createdAt = DateTime.UtcNow;
         private DateTime _updatedAt = DateTime.UtcNow;
         private DateTime _lastAccessAt = DateTime.UtcNow;
@@ -121,6 +122,13 @@ namespace SQLitePass.Core.Models
             set { if (_autoTypeUseKeePassModifiers != value) { _autoTypeUseKeePassModifiers = value; OnPropertyChanged(); } }
         }
 
+        /// <summary>Interprets an unescaped tilde as Enter in Auto-Type sequences.</summary>
+        public bool AutoTypeUseKeePassEnterAlias
+        {
+            get => _autoTypeUseKeePassEnterAlias;
+            set { if (_autoTypeUseKeePassEnterAlias != value) { _autoTypeUseKeePassEnterAlias = value; OnPropertyChanged(); } }
+        }
+
         public DateTime CreatedAt
         {
             get => _createdAt;
@@ -186,6 +194,7 @@ namespace SQLitePass.Core.Models
                 AutoTypeEnabled = AutoTypeEnabled, AutoTypeSequence = AutoTypeSequence,
                 AutoTypeDataTransferObfuscation = AutoTypeDataTransferObfuscation,
                 AutoTypeUseKeePassModifiers = AutoTypeUseKeePassModifiers,
+                AutoTypeUseKeePassEnterAlias = AutoTypeUseKeePassEnterAlias,
                 CreatedAt = CreatedAt, UpdatedAt = UpdatedAt, LastAccessAt = LastAccessAt
             };
             copy.MarkAsOverview(); return copy;

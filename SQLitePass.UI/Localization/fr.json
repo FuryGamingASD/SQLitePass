@@ -443,6 +443,7 @@
   "AutoTypeTab": "Saisie automatique",
   "AutoTypeEnabled": "Activer la saisie automatique pour cette entrée",
   "AutoTypeSequence": "Séquence de saisie (vide, héritée du groupe) :",
+  "UseKeePassEnterAlias": "Utiliser ~ comme touche Entrée (KeePass)",
   "UseKeePassModifiers": "Utiliser les modificateurs KeePass (+, ^, %)",
   "TwoChannelAutoType": "Obfuscation Auto-Type à deux canaux",
   "TwoChannelAutoTypeHint": "Disponible sous Windows et Linux X11 lorsque le presse-papiers est vide et qu’aucun gestionnaire n’est actif. Utilise temporairement le presse-papiers. Windows restaure les formats texte pris en charge. Linux vide la sélection temporaire. Si le transfert par presse-papiers est indisponible, la saisie normale est utilisée.",
