@@ -443,6 +443,7 @@
   "AutoTypeTab": "Auto-Type",
   "AutoTypeEnabled": "Abilita Auto-Type per questa voce",
   "AutoTypeSequence": "Sequenza di digitazione (vuoto eredita dal gruppo):",
+  "UseKeePassModifiers": "Usa i modificatori KeePass (+, ^, %)",
   "TwoChannelAutoType": "Offuscamento Auto-Type a due canali",
   "TwoChannelAutoTypeHint": "Disponibile su Windows e Linux X11 quando gli appunti sono vuoti e non è attivo un gestore degli appunti. Usa temporaneamente gli appunti. Windows ripristina i formati di testo supportati. Linux svuota la selezione temporanea. Se il trasferimento tramite appunti non è disponibile, viene usata la digitazione normale.",
   "AutoTypePlaceholders": "Segnaposto:",

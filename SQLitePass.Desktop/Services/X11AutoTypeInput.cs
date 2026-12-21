@@ -5,8 +5,6 @@ using static SQLitePass.Desktop.Services.X11AutoTypeNative;
 
 namespace SQLitePass.Desktop.Services;
 
-internal sealed class AutoTypeLayoutException(string message) : Exception(message);
-
 internal sealed class X11AutoTypeInput : IAutoTypeInput, IDisposable
 {
     private const uint CoreKeyboard = 0x100;
@@ -81,6 +79,10 @@ internal sealed class X11AutoTypeInput : IAutoTypeInput, IDisposable
         var wantedKeys = steps.Where(step => step.Key != 0).Select(step => step.Key)
             .Concat(new ushort[] { 0x25, 0x27 }).ToHashSet();
         _plan = BuildPlan(wantedCharacters, wantedKeys);
+        AutoTypeModifiers modifiers = steps.Aggregate(AutoTypeModifiers.None, (all, step) => all | step.GroupModifiers | step.FirstModifiers);
+        foreach (var (flag, symbol) in new[] { (AutoTypeModifiers.Shift, ShiftLeft), (AutoTypeModifiers.Control, ControlLeft), (AutoTypeModifiers.Alt, 0xffe9u) })
+            if ((modifiers & flag) != 0 && XKeysymToKeycode(_display, symbol) == 0)
+                throw new AutoTypeLayoutException("The active X11 keymap cannot produce the requested modifier.");
     }
 
     private TypingPlan BuildPlan(IReadOnlySet<char> wantedCharacters, IReadOnlySet<ushort> wantedKeys)
@@ -138,6 +140,8 @@ internal sealed class X11AutoTypeInput : IAutoTypeInput, IDisposable
     };
 
     public void Character(char character) => Send(_plan.Characters[character]);
+    public void ModifiedCharacter(char character, AutoTypeModifiers modifiers) => Send(_plan.Characters[character], modifiers);
+    public void ModifiedKey(ushort key, AutoTypeModifiers modifiers) => Send(_plan.Keys[key], modifiers);
     public void Key(ushort key)
     {
         Send(_plan.Keys[key]);
@@ -222,7 +226,7 @@ internal sealed class X11AutoTypeInput : IAutoTypeInput, IDisposable
         finally { Marshal.FreeHGlobal(message); }
     }
 
-    private void Send(Stroke stroke)
+    private void Send(Stroke stroke, AutoTypeModifiers modifiers = AutoTypeModifiers.None)
     {
         if (_target is not { } target) throw new OperationCanceledException();
         XGrabServer(_display);
@@ -244,17 +248,22 @@ internal sealed class X11AutoTypeInput : IAutoTypeInput, IDisposable
             // An active keyboard grab can redirect the global keyboard stream even with the expected window focused.
             if (XGrabKeyboard(_display, target.Window, 0, 1, 1, 0) != 0) throw new OperationCanceledException();
             XUngrabKeyboard(_display, 0);
+            uint[] held = new[]
+            {
+                (modifiers & AutoTypeModifiers.Control) != 0 ? XKeysymToKeycode(_display, ControlLeft) : 0u,
+                (modifiers & AutoTypeModifiers.Alt) != 0 ? XKeysymToKeycode(_display, 0xffe9) : 0u,
+                (modifiers & AutoTypeModifiers.Shift) != 0 ? XKeysymToKeycode(_display, ShiftLeft) : 0u,
+                (uint)stroke.FirstModifier, (uint)stroke.SecondModifier
+            }.Where(code => code != 0).Distinct().ToArray();
             try
             {
-                Emit(stroke.FirstModifier, pressed: true);
-                Emit(stroke.SecondModifier, pressed: true);
+                foreach (uint code in held) Emit(code, pressed: true);
                 Emit(stroke.Keycode, pressed: true);
             }
             finally
             {
                 Emit(stroke.Keycode, pressed: false);
-                Emit(stroke.SecondModifier, pressed: false);
-                Emit(stroke.FirstModifier, pressed: false);
+                foreach (uint code in held.Reverse()) Emit(code, pressed: false);
             }
         }
         finally

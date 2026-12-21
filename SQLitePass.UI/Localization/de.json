@@ -443,6 +443,7 @@
   "AutoTypeTab": "Auto-Type",
   "AutoTypeEnabled": "Auto-Type für diesen Eintrag aktivieren",
   "AutoTypeSequence": "Eingabesequenz (leer übernimmt die Gruppe):",
+  "UseKeePassModifiers": "KeePass-Modifikatortasten verwenden (+, ^, %)",
   "TwoChannelAutoType": "Zwei-Kanal-Verschleierung für Auto-Type",
   "TwoChannelAutoTypeHint": "Unter Windows und Linux X11 verfügbar, wenn die Zwischenablage leer und kein Zwischenablage-Manager aktiv ist. Verwendet die Zwischenablage vorübergehend. Windows stellt unterstützte Textformate wieder her. Linux leert die temporäre Auswahl. Ist die Zwischenablageübertragung nicht verfügbar, wird normal getippt.",
   "AutoTypePlaceholders": "Platzhalter:",

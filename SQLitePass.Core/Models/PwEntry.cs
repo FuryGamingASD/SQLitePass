@@ -18,6 +18,7 @@ namespace SQLitePass.Core.Models
         private bool _autoTypeEnabled = true;
         private string _autoTypeSequence = string.Empty;
         private int _autoTypeDataTransferObfuscation;
+        private bool _autoTypeUseKeePassModifiers;
         private DateTime _createdAt = DateTime.UtcNow;
         private DateTime _updatedAt = DateTime.UtcNow;
         private DateTime _lastAccessAt = DateTime.UtcNow;
@@ -113,6 +114,13 @@ namespace SQLitePass.Core.Models
             set { if (_autoTypeDataTransferObfuscation != value) { _autoTypeDataTransferObfuscation = value; OnPropertyChanged(); } }
         }
 
+        /// <summary>Enables KeePass modifier syntax for this entry's Auto-Type sequences.</summary>
+        public bool AutoTypeUseKeePassModifiers
+        {
+            get => _autoTypeUseKeePassModifiers;
+            set { if (_autoTypeUseKeePassModifiers != value) { _autoTypeUseKeePassModifiers = value; OnPropertyChanged(); } }
+        }
+
         public DateTime CreatedAt
         {
             get => _createdAt;
@@ -177,6 +185,7 @@ namespace SQLitePass.Core.Models
                 Url = Url, Notes = Notes, Tags = Tags, IconIndex = IconIndex, ExpiryDate = ExpiryDate,
                 AutoTypeEnabled = AutoTypeEnabled, AutoTypeSequence = AutoTypeSequence,
                 AutoTypeDataTransferObfuscation = AutoTypeDataTransferObfuscation,
+                AutoTypeUseKeePassModifiers = AutoTypeUseKeePassModifiers,
                 CreatedAt = CreatedAt, UpdatedAt = UpdatedAt, LastAccessAt = LastAccessAt
             };
             copy.MarkAsOverview(); return copy;

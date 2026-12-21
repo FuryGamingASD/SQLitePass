@@ -227,6 +227,7 @@ public static partial class ImportExportService
                 ExpiryDate = expiry,
                 AutoTypeEnabled = autoTypeEnabled,
                 AutoTypeSequence = sequence,
+                AutoTypeUseKeePassModifiers = true,
                 AutoTypeDataTransferObfuscation = ReadInteger(autoType, "DataTransferObfuscation", 0)
             };
 

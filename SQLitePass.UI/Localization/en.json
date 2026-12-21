@@ -443,6 +443,7 @@
   "AutoTypeTab": "Auto-Type",
   "AutoTypeEnabled": "Enable Auto-Type for this entry",
   "AutoTypeSequence": "Typing sequence (blank inherits from group):",
+  "UseKeePassModifiers": "Use KeePass modifiers (+, ^, %)",
   "TwoChannelAutoType": "Two-channel Auto-Type obfuscation",
   "TwoChannelAutoTypeHint": "Available on Windows and Linux X11 when the clipboard is empty and no clipboard manager is active. Uses the clipboard temporarily. Windows restores supported text. Linux clears the temporary selection. If clipboard transfer is unavailable, normal typing is used.",
   "AutoTypePlaceholders": "Placeholders:",

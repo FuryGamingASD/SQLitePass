@@ -299,13 +299,15 @@ public static class KeePassXmlExportService
     {
         writer.WriteStartElement("AutoType");
         writer.WriteElementString("Enabled", XmlConvert.ToString(entry.AutoTypeEnabled));
-        writer.WriteElementString("DefaultSequence", entry.AutoTypeSequence ?? string.Empty);
+        writer.WriteElementString("DefaultSequence", entry.AutoTypeUseKeePassModifiers ? entry.AutoTypeSequence :
+            AutoTypeService.EscapeLegacyModifiersForKeePass(entry.AutoTypeSequence ?? string.Empty));
         writer.WriteElementString("DataTransferObfuscation", XmlConvert.ToString(entry.AutoTypeDataTransferObfuscation));
         foreach (var association in entry.AutoTypeAssociations)
         {
             writer.WriteStartElement("Association");
             writer.WriteElementString("Window", association.Window);
-            writer.WriteElementString("KeystrokeSequence", association.Sequence);
+            writer.WriteElementString("KeystrokeSequence", entry.AutoTypeUseKeePassModifiers ? association.Sequence :
+                AutoTypeService.EscapeLegacyModifiersForKeePass(association.Sequence));
             writer.WriteEndElement();
         }
         writer.WriteEndElement();

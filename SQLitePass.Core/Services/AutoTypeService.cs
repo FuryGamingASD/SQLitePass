@@ -17,8 +17,15 @@ public interface IAutoTypeInput
     bool Activate(IntPtr window);
     void Character(char character);
     void Key(ushort key);
+    void ModifiedCharacter(char character, AutoTypeModifiers modifiers) =>
+        throw new PlatformNotSupportedException("Modified Auto-Type input is unavailable.");
+    void ModifiedKey(ushort key, AutoTypeModifiers modifiers) =>
+        throw new PlatformNotSupportedException("Modified Auto-Type input is unavailable.");
     void PasteFromClipboard() => throw new PlatformNotSupportedException("Clipboard paste is unavailable for this Auto-Type input.");
 }
+
+[Flags]
+public enum AutoTypeModifiers { None = 0, Shift = 1, Control = 2, Alt = 4 }
 
 public interface IAutoTypeClipboardSession : IDisposable
 {
@@ -42,6 +49,8 @@ public sealed record AutoTypeStep
     public ushort Key { get; init; }
     public int DelayMilliseconds { get; init; }
     internal int KeypressDelayMilliseconds { get; set; } = 10;
+    public AutoTypeModifiers GroupModifiers { get; internal set; }
+    public AutoTypeModifiers FirstModifiers { get; internal set; }
     internal int RepeatCount { get; init; } = 1;
     internal bool GenerateTimeOtpOnExecution { get; init; }
     internal bool GenerateHmacOtpOnExecution { get; init; }
@@ -500,38 +509,98 @@ public static class AutoTypeService
         var steps = new List<AutoTypeStep>();
         int repeatedKeyPresses = 0;
         int keypressDelayMilliseconds = DefaultKeypressDelayMilliseconds;
+        AutoTypeModifiers pendingModifiers = AutoTypeModifiers.None;
+        AutoTypeModifiers groupModifiers = AutoTypeModifiers.None;
+        var modifierGroups = new Stack<AutoTypeModifiers>();
         void AddStep(AutoTypeStep step)
         {
             step.KeypressDelayMilliseconds = keypressDelayMilliseconds;
+            if (step.DelayMilliseconds == 0)
+            {
+                step.GroupModifiers = groupModifiers;
+                step.FirstModifiers = pendingModifiers;
+                pendingModifiers = AutoTypeModifiers.None;
+            }
             steps.Add(step);
         }
         try
         {
             int literalStart = 0;
             int scan = 0;
+            void FlushLiteral(int end)
+            {
+                if (end > literalStart) AddStep(new(Text: sequence[literalStart..end]));
+            }
             while (scan < sequence.Length)
             {
-                int open = sequence.IndexOf('{', scan);
-                int variableOpen = sequence.IndexOf('%', scan);
-                if (variableOpen >= 0 && (open < 0 || variableOpen < open))
+                char current = sequence[scan];
+                if (current == '%')
                 {
-                    int variableClose = sequence.IndexOf('%', variableOpen + 1);
-                    if (variableClose > variableOpen + 1 && variableClose - variableOpen <= 257)
+                    int variableClose = sequence.IndexOf('%', scan + 1);
+                    if (variableClose > scan + 1 && variableClose - scan <= 257)
                     {
-                        string variableName = sequence[(variableOpen + 1)..variableClose];
-                        string? variableValue = Environment.GetEnvironmentVariable(variableName);
+                        string variableName = sequence[(scan + 1)..variableClose];
+                        string? variableValue = IsEnvironmentVariableName(variableName, entry.AutoTypeUseKeePassModifiers)
+                            ? Environment.GetEnvironmentVariable(variableName) : null;
                         if (variableValue != null)
                         {
-                            if (variableOpen > literalStart) AddStep(new(Text: sequence[literalStart..variableOpen]));
+                            FlushLiteral(scan);
                             AddStep(new(Text: variableValue));
                             scan = literalStart = variableClose + 1;
                             continue;
                         }
                     }
-                    scan = variableOpen + 1;
+                }
+                if (entry.AutoTypeUseKeePassModifiers)
+                {
+                    AutoTypeModifiers modifier = current switch
+                    {
+                        '+' => AutoTypeModifiers.Shift,
+                        '^' => AutoTypeModifiers.Control,
+                        '%' => AutoTypeModifiers.Alt,
+                        _ => AutoTypeModifiers.None
+                    };
+                    if (modifier != AutoTypeModifiers.None)
+                    {
+                        FlushLiteral(scan);
+                        pendingModifiers |= modifier;
+                        scan = literalStart = scan + 1;
+                        continue;
+                    }
+                    if (current == '(' && pendingModifiers != AutoTypeModifiers.None)
+                    {
+                        if (modifierGroups.Count >= 12) throw new AutoTypeSyntaxException("Gruppi modificatori Auto-Type troppo annidati.");
+                        FlushLiteral(scan);
+                        modifierGroups.Push(groupModifiers);
+                        groupModifiers |= pendingModifiers;
+                        pendingModifiers = AutoTypeModifiers.None;
+                        scan = literalStart = scan + 1;
+                        continue;
+                    }
+                    if (current == ')' && modifierGroups.Count != 0)
+                    {
+                        if (pendingModifiers != AutoTypeModifiers.None) throw new AutoTypeSyntaxException("Modificatore Auto-Type senza tasto.");
+                        FlushLiteral(scan);
+                        groupModifiers = modifierGroups.Pop();
+                        scan = literalStart = scan + 1;
+                        continue;
+                    }
+                    if (current == ')' && pendingModifiers != AutoTypeModifiers.None)
+                        throw new AutoTypeSyntaxException("Parentesi Auto-Type senza gruppo.");
+                    if (pendingModifiers != AutoTypeModifiers.None && current != '{')
+                    {
+                        FlushLiteral(scan);
+                        AddStep(new(Text: current.ToString()));
+                        scan = literalStart = scan + 1;
+                        continue;
+                    }
+                }
+                if (current != '{')
+                {
+                    scan++;
                     continue;
                 }
-                if (open < 0) break;
+                int open = scan;
                 int close = sequence.AsSpan(open).StartsWith("{}}", StringComparison.Ordinal) ||
                     sequence.AsSpan(open).StartsWith("{{}", StringComparison.Ordinal)
                     ? open + 2 : FindPlaceholderClose(sequence, open);
@@ -542,8 +611,10 @@ public static class AutoTypeService
                     continue;
                 }
 
-                if (open > literalStart) AddStep(new(Text: sequence[literalStart..open]));
+                FlushLiteral(open);
                 ReadOnlySpan<char> token = sequence.AsSpan(open, close - open + 1);
+                if (pendingModifiers != AutoTypeModifiers.None && token.StartsWith("{DELAY", StringComparison.OrdinalIgnoreCase))
+                    throw new AutoTypeSyntaxException("Un modificatore Auto-Type richiede un tasto o un campo.");
                 if (TryCompileTextTransformation(token, entry, groupNotes, groupName, groupPath, localNow, utcNow,
                     validateOnly, referenceResolver, state, depth: 0, out string transformed)) AddStep(new(Text: transformed));
                 else if (TryExpandFieldReference(token, entry, groupNotes, groupName, groupPath, localNow, utcNow,
@@ -595,12 +666,16 @@ public static class AutoTypeService
                     int.TryParse(token[7..^1], NumberStyles.None, CultureInfo.InvariantCulture, out int delay) &&
                     delay is > 0 and <= MaximumKeypressDelayMilliseconds)
                     AddStep(new(DelayMilliseconds: delay));
+                else if (entry.AutoTypeUseKeePassModifiers)
+                    throw new AutoTypeSyntaxException("Segnaposto Auto-Type non supportato.");
                 else throw new InvalidDataException("Segnaposto Auto-Type non supportato.");
 
                 scan = literalStart = close + 1;
             }
 
-            if (literalStart < sequence.Length) AddStep(new(Text: sequence[literalStart..]));
+            if (pendingModifiers != AutoTypeModifiers.None || modifierGroups.Count != 0)
+                throw new AutoTypeSyntaxException("Gruppo o modificatore Auto-Type incompleto.");
+            FlushLiteral(sequence.Length);
             long configuredKeypressDelay = steps.Sum(step =>
                 (long)Math.Max(0, step.KeypressDelayMilliseconds - DefaultKeypressDelayMilliseconds) *
                 ((entry.AutoTypeDataTransferObfuscation == 0 ? 1L : 2L) * step.Text.Length +
@@ -622,6 +697,48 @@ public static class AutoTypeService
     {
         foreach (var step in steps) step.ClearSensitiveText();
         steps.Clear();
+    }
+
+    private static bool IsEnvironmentVariableName(string name, bool modifierSyntax) =>
+        name.IndexOfAny(['=', '\0']) < 0 &&
+        (!modifierSyntax || name.IndexOfAny(['{', '}', '+', '^', '(', ')']) < 0);
+
+    // Preserve the literal modifier characters of older SQLitePass entry sequences when
+    // exporting them to KeePass, whose parser interprets these characters as modifiers.
+    internal static string EscapeLegacyModifiersForKeePass(string sequence)
+    {
+        var result = new StringBuilder(sequence.Length);
+        for (int index = 0; index < sequence.Length; index++)
+        {
+            char current = sequence[index];
+            if (current == '{')
+            {
+                int close = sequence.AsSpan(index).StartsWith("{{}", StringComparison.Ordinal) ||
+                    sequence.AsSpan(index).StartsWith("{}}", StringComparison.Ordinal)
+                    ? index + 2 : FindPlaceholderClose(sequence, index);
+                if (close >= index)
+                {
+                    result.Append(sequence, index, close - index + 1);
+                    index = close;
+                    continue;
+                }
+            }
+            if (current == '%')
+            {
+                int close = sequence.IndexOf('%', index + 1);
+                if (close > index + 1 && close - index <= 257 &&
+                    IsEnvironmentVariableName(sequence[(index + 1)..close], modifierSyntax: false) &&
+                    Environment.GetEnvironmentVariable(sequence[(index + 1)..close]) != null)
+                {
+                    result.Append(sequence, index, close - index + 1);
+                    index = close;
+                    continue;
+                }
+            }
+            if (current is '+' or '^' or '%') result.Append('{').Append(current).Append('}');
+            else result.Append(current);
+        }
+        return result.ToString();
     }
 
     private static bool TryParseSpecialAutoTypeKey(ReadOnlySpan<char> token, out ushort key, out int repeatCount)
@@ -835,15 +952,21 @@ public static class AutoTypeService
                     input.ProcessId(targetWindow) != expectedProcessId)
                     throw new OperationCanceledException("Auto-Type interrotto: il destinatario è cambiato.");
             }
-            async Task SendCharacter(char character, int keypressDelayMilliseconds)
+            async Task SendCharacter(char character, int keypressDelayMilliseconds, AutoTypeModifiers modifiers = AutoTypeModifiers.None)
             {
-                VerifyTarget(); input.Character(character); VerifyTarget();
+                VerifyTarget();
+                if (modifiers == AutoTypeModifiers.None) input.Character(character);
+                else input.ModifiedCharacter(character, modifiers);
+                VerifyTarget();
                 if (keypressDelayMilliseconds > 0)
                     await Task.Delay(keypressDelayMilliseconds, cancellationToken).ConfigureAwait(false);
             }
-            async Task SendKey(ushort key, int keypressDelayMilliseconds)
+            async Task SendKey(ushort key, int keypressDelayMilliseconds, AutoTypeModifiers modifiers = AutoTypeModifiers.None)
             {
-                VerifyTarget(); input.Key(key); VerifyTarget();
+                VerifyTarget();
+                if (modifiers == AutoTypeModifiers.None) input.Key(key);
+                else input.ModifiedKey(key, modifiers);
+                VerifyTarget();
                 if (keypressDelayMilliseconds > 0)
                     await Task.Delay(keypressDelayMilliseconds, cancellationToken).ConfigureAwait(false);
             }
@@ -858,10 +981,12 @@ public static class AutoTypeService
                 }
                 if (step.GenerateTimeOtpOnExecution) step.SetSensitiveText(TimeOtpService.Generate(entry).Value);
                 VerifyTarget();
-                if (clipboard == null)
+                AutoTypeModifiers CharacterModifiers(int index) => step.GroupModifiers |
+                    (index == 0 ? step.FirstModifiers : AutoTypeModifiers.None);
+                if (clipboard == null || step.GroupModifiers != AutoTypeModifiers.None || step.FirstModifiers != AutoTypeModifiers.None)
                 {
                     for (int index = 0; index < step.Text.Length; index++)
-                        await SendCharacter(step.Text[index], step.KeypressDelayMilliseconds).ConfigureAwait(false);
+                        await SendCharacter(step.Text[index], step.KeypressDelayMilliseconds, CharacterModifiers(index)).ConfigureAwait(false);
                 }
                 else
                 {
@@ -909,7 +1034,7 @@ public static class AutoTypeService
                 if (step.Key != 0)
                 {
                     for (int repeat = 0; repeat < step.RepeatCount; repeat++)
-                        await SendKey(step.Key, step.KeypressDelayMilliseconds).ConfigureAwait(false);
+                        await SendKey(step.Key, step.KeypressDelayMilliseconds, step.GroupModifiers | step.FirstModifiers).ConfigureAwait(false);
                 }
                 if (step.DelayMilliseconds > 0)
                     await Task.Delay(step.DelayMilliseconds, cancellationToken).ConfigureAwait(false);
