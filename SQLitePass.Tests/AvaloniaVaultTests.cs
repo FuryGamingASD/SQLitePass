@@ -417,7 +417,7 @@ public sealed partial class AvaloniaVaultTests
                         await Task.Delay(10, timeout.Token);
                     Assert.True(window.FindControl<TextBox>("SearchBox")!.IsReadOnly);
                     window.FindControl<Button>("ResetFilters")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    while (entryList.Items.Count != 2) await Task.Delay(10, timeout.Token);
+                    while (entryList.Items.Count != 2 || !entryList.IsEnabled) await Task.Delay(10, timeout.Token);
                     Assert.False(window.FindControl<TextBox>("SearchBox")!.IsReadOnly);
                     window.FindControl<TextBox>("SearchBox")!.Text = "portal";
                     await window.SearchAsync();
