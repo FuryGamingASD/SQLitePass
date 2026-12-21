@@ -80,6 +80,7 @@ public sealed partial class AvaloniaVaultTests
                     Assert.True(window.CanResize);
                     Assert.Equal("SQLitePass", window.FindControl<TextBlock>("WorkspaceTitle")!.Text);
                     Assert.True(window.FindControl<Button>("VaultSettings")!.IsVisible);
+                    Assert.True(window.FindControl<Button>("VaultDefaultUserName")!.IsVisible);
                     Assert.True(window.FindControl<Button>("VaultTheme")!.IsVisible);
                     Assert.True(window.FindControl<StackPanel>("VaultToolbar")!.IsVisible);
                     foreach (string name in new[] { "WindowMinimize", "WindowMaximize", "WindowClose" })

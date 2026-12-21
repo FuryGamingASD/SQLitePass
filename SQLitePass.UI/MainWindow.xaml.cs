@@ -1156,6 +1156,7 @@ namespace SQLitePass.UI
                     if (_isLocked) { newCrypto.Dispose(); return; }
                     _crypto = newCrypto;
                     _metadata = await _storage.LoadVaultMetadataAsync() ?? throw new InvalidDataException("Header mancante dopo il cambio chiave.");
+                    _metadata.DefaultUserName = await _storage.LoadDefaultUserNameAsync();
                     oldCrypto.Dispose();
 
                     // Refresh in-memory data
@@ -1186,6 +1187,26 @@ namespace SQLitePass.UI
                 await storage.ConfigureBackupAsync(settings.EnableDualFileBackup, settings.SecondaryBackupDir);
                 if (_isLocked || generation != _sessionGeneration) return;
                 UpdateBackupStatus();
+            }
+        }
+
+        private async void MenuVaultDefaults_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isLocked || _isLocking) return;
+            int generation = _sessionGeneration;
+            var dialog = new VaultDefaultsDialog(_metadata.DefaultUserName) { Owner = this };
+            if (dialog.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
+            try
+            {
+                await _storage.SaveDefaultUserNameAsync(dialog.DefaultUserName);
+                if (_isLocked || generation != _sessionGeneration) return;
+                _metadata.DefaultUserName = dialog.DefaultUserName;
+                TxtOperationStatus.Text = LocalizationManager.GetString("VaultDefaultUserNameSaved");
+            }
+            catch (Exception error)
+            {
+                AppLogger.LogError("Could not save vault defaults", error);
+                ShowGroupError(error, generation);
             }
         }
 

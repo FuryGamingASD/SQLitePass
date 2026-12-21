@@ -1,0 +1,20 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SQLitePass.Desktop.VaultDefaultsWindow"
+        Width="480" Height="260" MinWidth="400" MinHeight="240"
+        WindowStartupLocation="CenterOwner" CanResize="False">
+  <Grid RowDefinitions="Auto,*,Auto" Margin="20">
+    <TextBlock x:Name="Heading" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12" />
+    <StackPanel Grid.Row="1" Spacing="8">
+      <TextBlock x:Name="Description" TextWrapping="Wrap" Classes="muted" />
+      <TextBlock x:Name="UserNameLabel" />
+      <TextBox x:Name="DefaultUserName" MaxLength="1024" />
+      <TextBlock x:Name="Validation" TextWrapping="Wrap" IsVisible="False"
+                 AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,14,0,0">
+      <Button x:Name="Cancel" IsCancel="True" />
+      <Button x:Name="Save" Classes="accent" IsDefault="True" Click="Save_Click" />
+    </StackPanel>
+  </Grid>
+</Window>

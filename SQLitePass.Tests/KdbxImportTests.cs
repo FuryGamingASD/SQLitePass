@@ -96,6 +96,7 @@ public sealed class KdbxImportTests
         Assert.Equal(2, plan.Report.GroupsImported);
         Assert.Equal(1, plan.Report.RecycleBinEntriesSkipped);
         Assert.Contains("KdbxPreservedAttachments", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedDefaultUserName", plan.Report.PreservedData);
         Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedGroupNotes" && item.Count == 1);
         Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedRecycleBinEntries" && item.Count == 1);
         Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedCustomIcons" && item.Count > 0);
@@ -105,6 +106,7 @@ public sealed class KdbxImportTests
         var created = await KdbxImportService.CreateNewVaultAsync(plan, destination,
             destinationMaster, new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
         await using var session = created.Session;
+        Assert.Equal("synthetic-default-user", session.Metadata.DefaultUserName);
         Assert.Equal("4.1", created.Report.FormatVersion);
         Assert.True(File.Exists(destination));
         Assert.Equal(destination, session.Storage.FilePath);
@@ -354,6 +356,7 @@ public sealed class KdbxImportTests
             ? KdbxDatabase.Create(password, settings)
             : KdbxDatabase.Create(password, sourceKeyFile, settings);
         database.Metadata.Name = "Synthetic encrypted import fixture";
+        database.Metadata.DefaultUserName = "synthetic-default-user";
         database.Metadata.RecycleBinEnabled = true;
         Guid customIcon = Guid.NewGuid();
         database.Metadata.CustomIcons.Add(new CustomIcon { Uuid = customIcon, Data = [0x89, 0x50, 0x4E, 0x47] });

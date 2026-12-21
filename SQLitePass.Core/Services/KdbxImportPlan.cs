@@ -6,15 +6,18 @@ public sealed class KdbxImportPlan : IDisposable
 {
     private List<PwEntry>? _entries;
 
-    internal KdbxImportPlan(List<PwEntry> entries, KdbxImportReport report, IReadOnlyList<string>? templatesPath = null)
+    internal KdbxImportPlan(List<PwEntry> entries, KdbxImportReport report, IReadOnlyList<string>? templatesPath = null,
+        string defaultUserName = "")
     {
         _entries = entries;
         Report = report;
         TemplatesPath = templatesPath;
+        DefaultUserName = defaultUserName;
     }
 
     public KdbxImportReport Report { get; }
     internal IReadOnlyList<string>? TemplatesPath { get; }
+    internal string DefaultUserName { get; }
 
     internal IReadOnlyList<PwEntry> Entries => _entries ?? throw new ObjectDisposedException(nameof(KdbxImportPlan));
 

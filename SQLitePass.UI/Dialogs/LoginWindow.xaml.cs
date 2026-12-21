@@ -154,6 +154,7 @@ public partial class LoginWindow : Window
             await Task.Run(() => provider.AuthenticateAsync(crypto));
             if (_sessionLocked || generation != _credentialGeneration) throw new OperationCanceledException(LocalizationManager.GetString("WindowsLockCancelled"));
             Metadata = await provider.LoadVaultMetadataAsync();
+            Metadata!.DefaultUserName = await provider.LoadDefaultUserNameAsync();
             if (_sessionLocked || generation != _credentialGeneration) throw new OperationCanceledException(LocalizationManager.GetString("WindowsLockCancelled"));
             StorageProvider = provider; AuthenticatedCrypto = crypto; provider = null; crypto = null;
             RememberVault(path); SetBusy(false); DialogResult = true;
@@ -191,6 +192,7 @@ public partial class LoginWindow : Window
             provider = await SqliteStorageProvider.CreateVaultAsync(dialog.FileName, metadata, crypto, [root, general, trash], [], settings.EnableDualFileBackup, settings.SecondaryBackupDir);
             RequireCurrentCredential(generation);
             Metadata = await provider.LoadVaultMetadataAsync();
+            Metadata!.DefaultUserName = string.Empty;
             RequireCurrentCredential(generation);
             StorageProvider = provider; AuthenticatedCrypto = crypto; provider = null; crypto = null;
             RememberVault(dialog.FileName); SetBusy(false); DialogResult = true;
