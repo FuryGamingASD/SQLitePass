@@ -60,6 +60,53 @@ public sealed class EntryBatchEditTests
     }
 
     [Fact]
+    public void ExpiryBatchSetsAndClearsDatesWithHistoryOnlyForChangedEntries()
+    {
+        var targetDate = new DateTime(2027, 6, 15, 18, 30, 0, DateTimeKind.Local);
+        var firstOldDate = new DateTime(2026, 1, 4, 9, 15, 0, DateTimeKind.Utc);
+        var first = new PwEntry { Revision = 1, ExpiryDate = firstOldDate };
+        var second = new PwEntry { Revision = 2 };
+        var alreadyTargeted = new PwEntry { Revision = 3, ExpiryDate = targetDate.Date };
+
+        var set = EntryBatchEdit.Apply([first, second, alreadyTargeted], new EntryBatchEditPatch
+        {
+            ExpiryChange = new EntryBatchExpiryChange { ExpiryDate = targetDate }
+        });
+
+        Assert.Equal(new[] { first, second }, set);
+        Assert.Equal(targetDate.Date, first.ExpiryDate);
+        Assert.Equal(targetDate.Date, second.ExpiryDate);
+        Assert.Equal(targetDate.Date, alreadyTargeted.ExpiryDate);
+        Assert.Single(first.History);
+        Assert.Single(second.History);
+        Assert.Empty(alreadyTargeted.History);
+        var firstSnapshot = EntrySerialization.Deserialize(first.History.Single().SnapshotJson);
+        var secondSnapshot = EntrySerialization.Deserialize(second.History.Single().SnapshotJson);
+        try
+        {
+            Assert.Equal(firstOldDate, firstSnapshot.ExpiryDate);
+            Assert.Null(secondSnapshot.ExpiryDate);
+        }
+        finally { firstSnapshot.ClearSecrets(); secondSnapshot.ClearSecrets(); }
+
+        var clear = EntryBatchEdit.Apply([first, second, alreadyTargeted], new EntryBatchEditPatch
+        {
+            ExpiryChange = new EntryBatchExpiryChange { ExpiryDate = null }
+        });
+
+        Assert.Equal(new[] { first, second, alreadyTargeted }, clear);
+        Assert.All(new[] { first, second, alreadyTargeted }, entry => Assert.Null(entry.ExpiryDate));
+        Assert.Equal(2, first.History.Count);
+        Assert.Equal(2, second.History.Count);
+        Assert.Single(alreadyTargeted.History);
+        Assert.Empty(EntryBatchEdit.Apply([first, second], new EntryBatchEditPatch
+        {
+            ExpiryChange = new EntryBatchExpiryChange { ExpiryDate = null }
+        }));
+        first.ClearSecrets(); second.ClearSecrets(); alreadyTargeted.ClearSecrets();
+    }
+
+    [Fact]
     public void CustomFieldSetUpdatesExistingValuesAndAddsMissingValuesWithoutChangingProtection()
     {
         var first = new PwEntry { Revision = 1 };
@@ -177,6 +224,7 @@ public partial class VaultSecurityTests
         {
             Title = "shared title",
             Password = "",
+            ExpiryChange = new EntryBatchExpiryChange { ExpiryDate = new DateTime(2027, 6, 15) },
             CustomFieldChange = new EntryBatchCustomFieldChange
             {
                 Key = "Recovery", Action = EntryBatchCustomFieldAction.SetOrAdd, Value = "shared value"
@@ -196,6 +244,8 @@ public partial class VaultSecurityTests
         {
             Assert.Equal("shared title", loadedFirst.Title);
             Assert.Equal("shared title", loadedSecond.Title);
+            Assert.Equal(new DateTime(2027, 6, 15), loadedFirst.ExpiryDate);
+            Assert.Equal(new DateTime(2027, 6, 15), loadedSecond.ExpiryDate);
             Assert.Equal("shared value", Assert.Single(loadedFirst.CustomFields).Value);
             Assert.True(loadedFirst.CustomFields.Single().IsProtected);
             Assert.Equal("shared value", Assert.Single(loadedSecond.CustomFields).Value);

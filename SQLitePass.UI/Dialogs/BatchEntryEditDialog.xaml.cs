@@ -25,6 +25,9 @@ public partial class BatchEntryEditDialog : Window
         ApplyAutoTypeEnabled.Content = LocalizationManager.GetString("BatchSetAutoTypeEnabled");
         AutoTypeEnabledValue.Content = LocalizationManager.GetString("AutoTypeEnabled");
         ApplyAutoTypeSequence.Content = FieldCaption("AutoTypeSequence");
+        ApplyExpiry.Content = LocalizationManager.GetString("BatchApplyExpiry");
+        ExpiryEnabledValue.Content = LocalizationManager.GetString("ChkEnableExpiry");
+        ExpiryDateValue.SelectedDate = DateTime.Today.AddMonths(3);
         ApplyCustomField.Content = LocalizationManager.GetString("BatchApplyCustomField");
         CustomFieldAction.Items.Add(LocalizationManager.GetString("BatchCustomFieldSet"));
         CustomFieldAction.Items.Add(LocalizationManager.GetString("BatchCustomFieldRemove"));
@@ -50,26 +53,34 @@ public partial class BatchEntryEditDialog : Window
             nameof(ApplyTags) => TagsValue,
             nameof(ApplyAutoTypeEnabled) => AutoTypeEnabledValue,
             nameof(ApplyAutoTypeSequence) => AutoTypeSequenceValue,
+            nameof(ApplyExpiry) => ExpiryEditor,
             nameof(ApplyCustomField) => CustomFieldEditor,
             _ => null
         };
         if (field != null) field.IsEnabled = checkBox.IsChecked == true;
-        UpdateCustomFieldControls();
+        UpdateApplyControls();
     }
 
-    private void CustomFieldAction_Changed(object sender, SelectionChangedEventArgs e) => UpdateCustomFieldControls();
-    private void CustomFieldKey_Changed(object sender, System.Windows.Controls.TextChangedEventArgs e) => UpdateCustomFieldControls();
+    private void ExpiryEnabledValue_Changed(object sender, RoutedEventArgs e) => UpdateApplyControls();
+    private void ExpiryDateValue_Changed(object sender, SelectionChangedEventArgs e) => UpdateApplyControls();
+    private void CustomFieldAction_Changed(object sender, SelectionChangedEventArgs e) => UpdateApplyControls();
+    private void CustomFieldKey_Changed(object sender, System.Windows.Controls.TextChangedEventArgs e) => UpdateApplyControls();
 
-    private void UpdateCustomFieldControls()
+    private void UpdateApplyControls()
     {
         bool applyCustomField = ApplyCustomField.IsChecked == true;
         bool setOrAdd = CustomFieldAction.SelectedIndex == 0;
         CustomFieldEditor.IsEnabled = applyCustomField;
         CustomFieldValue.IsEnabled = applyCustomField && setOrAdd;
         ProtectNewCustomField.IsEnabled = applyCustomField && setOrAdd;
+        bool applyExpiry = ApplyExpiry.IsChecked == true;
+        ExpiryEditor.IsEnabled = applyExpiry;
+        ExpiryEnabledValue.IsEnabled = applyExpiry;
+        ExpiryDateValue.IsEnabled = applyExpiry && ExpiryEnabledValue.IsChecked == true;
         bool anyFieldSelected = new[] { ApplyTitle, ApplyUserName, ApplyPassword, ApplyUrl, ApplyNotes, ApplyTags,
-            ApplyAutoTypeEnabled, ApplyAutoTypeSequence, ApplyCustomField }.Any(item => item.IsChecked == true);
-        BtnApply.IsEnabled = anyFieldSelected && (!applyCustomField || !string.IsNullOrWhiteSpace(CustomFieldKey.Text));
+            ApplyAutoTypeEnabled, ApplyAutoTypeSequence, ApplyExpiry, ApplyCustomField }.Any(item => item.IsChecked == true);
+        bool expiryDateValid = !applyExpiry || ExpiryEnabledValue.IsChecked != true || ExpiryDateValue.SelectedDate.HasValue;
+        BtnApply.IsEnabled = anyFieldSelected && expiryDateValid && (!applyCustomField || !string.IsNullOrWhiteSpace(CustomFieldKey.Text));
     }
 
     private void Apply_Click(object sender, RoutedEventArgs e)
@@ -84,6 +95,10 @@ public partial class BatchEntryEditDialog : Window
             Tags = ApplyTags.IsChecked == true ? TagsValue.Text : null,
             AutoTypeEnabled = ApplyAutoTypeEnabled.IsChecked == true ? AutoTypeEnabledValue.IsChecked == true : null,
             AutoTypeSequence = ApplyAutoTypeSequence.IsChecked == true ? AutoTypeSequenceValue.Text : null,
+            ExpiryChange = ApplyExpiry.IsChecked == true ? new EntryBatchExpiryChange
+            {
+                ExpiryDate = ExpiryEnabledValue.IsChecked == true ? ExpiryDateValue.SelectedDate?.Date : null
+            } : null,
             CustomFieldChange = ApplyCustomField.IsChecked == true ? new EntryBatchCustomFieldChange
             {
                 Key = CustomFieldKey.Text.Trim(),
@@ -122,6 +137,8 @@ public partial class BatchEntryEditDialog : Window
     {
         PasswordValue.Clear();
         CustomFieldValue.Clear();
+        ExpiryEnabledValue.IsChecked = false;
+        ExpiryDateValue.SelectedDate = null;
         TitleValue.Clear(); UserNameValue.Clear(); UrlValue.Clear(); NotesValue.Clear(); TagsValue.Clear(); AutoTypeSequenceValue.Clear();
     }
 }

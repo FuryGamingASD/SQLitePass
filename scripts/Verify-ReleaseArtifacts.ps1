@@ -6,8 +6,8 @@ param(
     [string]$UiResultsDirectory = 'ui-editing',
     [string]$VulnerabilityResults = 'editing-nuget-vulnerabilities.json',
     # Keep aligned with the regression suite; the exact count also detects test discovery drift.
-    [ValidateRange(1, 100000)][int]$ExpectedTests = 425,
-    [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1140,
+    [ValidateRange(1, 100000)][int]$ExpectedTests = 426,
+    [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1200,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )
 Set-StrictMode -Version Latest

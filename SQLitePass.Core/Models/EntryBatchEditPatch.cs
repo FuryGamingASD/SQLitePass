@@ -15,6 +15,12 @@ public sealed record EntryBatchCustomFieldChange
     public bool ProtectNewField { get; init; } = true;
 }
 
+/// <summary>Sets a shared calendar-date expiry, or clears expiry when the date is null.</summary>
+public sealed record EntryBatchExpiryChange
+{
+    public DateTime? ExpiryDate { get; init; }
+}
+
 /// <summary>
 /// Explicit edits for a set of entries. A null value means keep each entry's current value.
 /// Empty strings and false are valid, explicit values.
@@ -30,9 +36,11 @@ public sealed record EntryBatchEditPatch
     public bool? AutoTypeEnabled { get; init; }
     public string? AutoTypeSequence { get; init; }
     public EntryBatchCustomFieldChange? CustomFieldChange { get; init; }
+    public EntryBatchExpiryChange? ExpiryChange { get; init; }
 
     public bool HasChanges => Title != null || UserName != null || Password != null || Url != null ||
-        Notes != null || Tags != null || AutoTypeEnabled.HasValue || AutoTypeSequence != null || CustomFieldChange != null;
+        Notes != null || Tags != null || AutoTypeEnabled.HasValue || AutoTypeSequence != null ||
+        CustomFieldChange != null || ExpiryChange != null;
 }
 
 /// <summary>Applies an explicit patch to complete, persisted entries while preserving per-entry history.</summary>
@@ -52,6 +60,7 @@ public static class EntryBatchEdit
         if (!patch.HasChanges) return [];
 
         var customFieldChange = patch.CustomFieldChange;
+        DateTime? expiryDate = patch.ExpiryChange?.ExpiryDate?.Date;
         if (customFieldChange != null &&
             (string.IsNullOrWhiteSpace(customFieldChange.Key) ||
              !string.Equals(customFieldChange.Key, customFieldChange.Key.Trim(), StringComparison.Ordinal) ||
@@ -89,6 +98,7 @@ public static class EntryBatchEdit
                     patch.Tags != null && !string.Equals(entry.Tags, patch.Tags, StringComparison.Ordinal) ||
                     patch.AutoTypeEnabled.HasValue && entry.AutoTypeEnabled != patch.AutoTypeEnabled.Value ||
                     patch.AutoTypeSequence != null && !string.Equals(entry.AutoTypeSequence, patch.AutoTypeSequence, StringComparison.Ordinal) ||
+                    patch.ExpiryChange != null && entry.ExpiryDate?.Date != expiryDate ||
                     customFieldDiffers;
                 if (!differs) continue;
                 updates.Add((entry, entry.CreateHistorySnapshot(), matchingField));
@@ -111,6 +121,7 @@ public static class EntryBatchEdit
             if (patch.Tags != null) entry.Tags = patch.Tags;
             if (patch.AutoTypeEnabled.HasValue) entry.AutoTypeEnabled = patch.AutoTypeEnabled.Value;
             if (patch.AutoTypeSequence != null) entry.AutoTypeSequence = patch.AutoTypeSequence;
+            if (patch.ExpiryChange != null) entry.ExpiryDate = expiryDate;
             if (customFieldChange?.Action == EntryBatchCustomFieldAction.Remove)
             {
                 matchingField!.Value = string.Empty;
