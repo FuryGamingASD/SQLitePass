@@ -239,6 +239,7 @@ public sealed partial class AvaloniaVaultTests
                 }
                 finally
                 {
+                    await window.LockVaultAsync();
                     var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                     window.Closed += (_, _) => closed.TrySetResult();
                     window.Close();
@@ -253,7 +254,25 @@ public sealed partial class AvaloniaVaultTests
             if (!resolved.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) ||
                 !Path.GetFileName(resolved).StartsWith("SQLitePass-batch-edit-", StringComparison.Ordinal))
                 throw new InvalidOperationException("Invalid batch edit test cleanup path.");
-            if (Directory.Exists(resolved)) Directory.Delete(resolved, recursive: true);
+            if (Directory.Exists(resolved))
+            {
+                IOException? cleanupError = null;
+                for (int attempt = 0; attempt < 60 && Directory.Exists(resolved); attempt++)
+                {
+                    try
+                    {
+                        Directory.Delete(resolved, recursive: true);
+                        cleanupError = null;
+                        break;
+                    }
+                    catch (IOException ex) when (attempt < 59)
+                    {
+                        cleanupError = ex;
+                        await Task.Delay(TimeSpan.FromMilliseconds(50));
+                    }
+                }
+                if (Directory.Exists(resolved) && cleanupError != null) throw cleanupError;
+            }
         }
     }
 
