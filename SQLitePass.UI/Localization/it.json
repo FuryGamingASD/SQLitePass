@@ -1,4 +1,13 @@
 {
+  "MoveSelectedEntries": "Sposta voci selezionate",
+  "MoveSelectedEntriesToTrash": "Sposta voci selezionate nel cestino",
+  "DeleteSelectedEntries": "Elimina definitivamente le voci selezionate",
+  "RestoreSelectedEntries": "Ripristina voci selezionate",
+  "BatchTrashConfirm": "Spostare {0} voci selezionate nel cestino?",
+  "BatchPermanentDeleteConfirm": "Eliminare definitivamente {0} voci selezionate? L’operazione non può essere annullata.",
+  "EntriesTrashed": "{0} voci spostate nel cestino.",
+  "EntriesDeleted": "{0} voci eliminate definitivamente.",
+  "EntriesRestored": "{0} voci ripristinate.",
   "ImportTemplatesNote": "Il gruppo modelli KeePass verrà creato o aggiornato sotto la cartella di destinazione: {0}. Sostituirà l’eventuale gruppo modelli del vault.",
   "ImportTemplatesUnsupported": "L’UUID del gruppo modelli KeePass è duplicato, non indica un gruppo attivo o indica la radice o il cestino. Il resto dei dati verrà importato senza modificare il gruppo modelli.",
   "KdbxPreservedTemplatesGroup": "Gruppo dei modelli di voce",

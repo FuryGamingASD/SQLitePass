@@ -1,4 +1,13 @@
 {
+  "MoveSelectedEntries": "Ausgewählte Einträge verschieben",
+  "MoveSelectedEntriesToTrash": "Ausgewählte Einträge in den Papierkorb verschieben",
+  "DeleteSelectedEntries": "Ausgewählte Einträge endgültig löschen",
+  "RestoreSelectedEntries": "Ausgewählte Einträge wiederherstellen",
+  "BatchTrashConfirm": "{0} ausgewählte Einträge in den Papierkorb verschieben?",
+  "BatchPermanentDeleteConfirm": "{0} ausgewählte Einträge endgültig löschen? Dieser Vorgang kann nicht rückgängig gemacht werden.",
+  "EntriesTrashed": "{0} Einträge in den Papierkorb verschoben.",
+  "EntriesDeleted": "{0} Einträge endgültig gelöscht.",
+  "EntriesRestored": "{0} Einträge wiederhergestellt.",
   "ImportTemplatesNote": "Die KeePass-Vorlagengruppe wird unter dem Zielordner erstellt oder aktualisiert: {0}. Sie ersetzt die bisherige Vorlagengruppe.",
   "ImportTemplatesUnsupported": "Die KeePass-UUID der Vorlagengruppe ist doppelt, bezeichnet keine aktive Gruppe oder verweist auf die Wurzel oder den Papierkorb. Andere Daten werden importiert, ohne die Vorlagengruppe zu ändern.",
   "KdbxPreservedTemplatesGroup": "Vorlagengruppe",

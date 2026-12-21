@@ -298,14 +298,15 @@
                 <MenuItem Header="{DynamicResource MenuExit}" Click="MenuExit_Click"/>
             </MenuItem>
             <MenuItem Header="{DynamicResource MenuEdit}">
-                <MenuItem Header="{DynamicResource MenuEditEntry}" InputGestureText="Enter" Click="BtnEditEntry_Click"
+                <MenuItem x:Name="MenuEditEntryCommand" Header="{DynamicResource MenuEditEntry}" InputGestureText="Enter" Click="BtnEditEntry_Click"
                           IsEnabled="{Binding SelectedItem, ElementName=DgEntries, Converter={StaticResource NotNullToBoolConverter}}"/>
-                <MenuItem Header="{DynamicResource MenuDuplicateEntry}" Click="BtnDuplicateEntry_Click"
+                <MenuItem x:Name="MenuDuplicateEntryCommand" Header="{DynamicResource MenuDuplicateEntry}" Click="BtnDuplicateEntry_Click"
                           IsEnabled="{Binding SelectedItem, ElementName=DgEntries, Converter={StaticResource NotNullToBoolConverter}}"/>
-                <MenuItem Header="{DynamicResource MenuDeleteEntry}" InputGestureText="Del" Click="BtnDeleteEntry_Click"
+                <MenuItem x:Name="MenuMoveSelectedEntries" Header="{DynamicResource MoveSelectedEntries}" Click="BtnMoveSelectedEntries_Click"/>
+                <MenuItem x:Name="MenuDeleteEntryCommand" Header="{DynamicResource MenuDeleteEntry}" InputGestureText="Del" Click="BtnDeleteEntry_Click"
                           IsEnabled="{Binding SelectedItem, ElementName=DgEntries, Converter={StaticResource NotNullToBoolConverter}}"/>
                 <Separator Background="{DynamicResource BorderColor}"/>
-                <MenuItem Header="{DynamicResource RestoreEntry}" Click="BtnRestoreEntry_Click" IsEnabled="{Binding SelectedItem, ElementName=DgEntries, Converter={StaticResource NotNullToBoolConverter}}"/>
+                <MenuItem x:Name="MenuRestoreSelectedEntries" Header="{DynamicResource RestoreSelectedEntries}" Click="BtnRestoreEntry_Click"/>
                 <MenuItem Header="{DynamicResource MenuRenameGroup}" Click="MenuRenameGroup_Click"/>
                 <MenuItem Header="{DynamicResource TemplateSetGroup}" Click="MenuTemplatesGroup_Click"/>
                 <MenuItem Header="{DynamicResource MenuDeleteGroup}" Click="MenuDeleteGroup_Click"/>
@@ -323,7 +324,7 @@
             </MenuItem>
             <MenuItem Header="{DynamicResource MenuTools}">
                 <MenuItem Header="{DynamicResource MenuPasswordGenerator}" InputGestureText="Ctrl+W" Click="BtnPasswordGenerator_Click"/>
-                <MenuItem Header="{DynamicResource MenuAutoType}" InputGestureText="Ctrl+V" Click="BtnAutoType_Click"
+                <MenuItem x:Name="MenuAutoTypeCommand" Header="{DynamicResource MenuAutoType}" InputGestureText="Ctrl+V" Click="BtnAutoType_Click"
                           IsEnabled="{Binding SelectedItem, ElementName=DgEntries, Converter={StaticResource CanAutoTypeConverter}}"/>
                 <Separator Background="{DynamicResource BorderColor}"/>
                 <MenuItem Header="{DynamicResource MenuClearClipboard}" Click="BtnClearClipboard_Click"/>
@@ -353,7 +354,7 @@
                         </StackPanel>
                     </Button>
 
-                    <Button Style="{StaticResource ToolButton}" Click="BtnEditEntry_Click" ToolTip="{DynamicResource TbEdit}"
+                    <Button x:Name="BtnEditToolbar" Style="{StaticResource ToolButton}" Click="BtnEditEntry_Click" ToolTip="{DynamicResource TbEdit}"
                             IsEnabled="{Binding SelectedItem, ElementName=DgEntries, Converter={StaticResource NotNullToBoolConverter}}" AutomationProperties.Name="{DynamicResource TbEdit}">
                         <ui:AppIcon Kind="Edit" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                     </Button>
@@ -364,19 +365,19 @@
 
                     <Border Width="1" Height="18" Background="{DynamicResource BorderColor}" Margin="8,0" VerticalAlignment="Center"/>
 
-                    <Button Style="{StaticResource ToolButton}" Click="BtnCopyUsername_Click" ToolTip="{DynamicResource TbCopyUser}"
+                    <Button x:Name="BtnCopyUserToolbar" Style="{StaticResource ToolButton}" Click="BtnCopyUsername_Click" ToolTip="{DynamicResource TbCopyUser}"
                             IsEnabled="{Binding SelectedItem.UserName, ElementName=DgEntries, Converter={StaticResource StringNotEmptyToBoolConverter}}" AutomationProperties.Name="{DynamicResource TbCopyUser}">
                         <ui:AppIcon Kind="User" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                     </Button>
-                    <Button Style="{StaticResource ToolButton}" Click="BtnCopyPassword_Click" ToolTip="{DynamicResource TbCopyPassword}"
+                    <Button x:Name="BtnCopyPasswordToolbar" Style="{StaticResource ToolButton}" Click="BtnCopyPassword_Click" ToolTip="{DynamicResource TbCopyPassword}"
                             IsEnabled="{Binding SelectedItem.Password, ElementName=DgEntries, Converter={StaticResource StringNotEmptyToBoolConverter}}" AutomationProperties.Name="{DynamicResource TbCopyPassword}">
                         <ui:AppIcon Kind="Key" Foreground="{DynamicResource WarningText}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                     </Button>
-                    <Button Style="{StaticResource ToolButton}" Click="BtnOpenUrl_Click" ToolTip="{DynamicResource TbOpenUrl}"
+                    <Button x:Name="BtnOpenUrlToolbar" Style="{StaticResource ToolButton}" Click="BtnOpenUrl_Click" ToolTip="{DynamicResource TbOpenUrl}"
                             IsEnabled="{Binding SelectedItem.Url, ElementName=DgEntries, Converter={StaticResource StringNotEmptyToBoolConverter}}" AutomationProperties.Name="{DynamicResource TbOpenUrl}">
                         <ui:AppIcon Kind="Globe" Foreground="{DynamicResource LinkColor}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                     </Button>
-                    <Button Style="{StaticResource ToolButton}" Click="BtnAutoType_Click" ToolTip="{DynamicResource TbAutoType}"
+                    <Button x:Name="BtnAutoTypeToolbar" Style="{StaticResource ToolButton}" Click="BtnAutoType_Click" ToolTip="{DynamicResource TbAutoType}"
                             IsEnabled="{Binding SelectedItem, ElementName=DgEntries, Converter={StaticResource CanAutoTypeConverter}}" AutomationProperties.Name="{DynamicResource TbAutoType}">
                         <ui:AppIcon Kind="Keyboard" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                     </Button>
@@ -546,7 +547,7 @@
                 <DataGrid x:Name="DgEntries" AutomationProperties.Name="{DynamicResource EntriesList}" AutoGenerateColumns="False" IsReadOnly="True"
                           CanUserSortColumns="True"
                           Sorting="DgEntries_Sorting"
-                          SelectionMode="Single" SelectionUnit="FullRow"
+                          SelectionMode="Extended" SelectionUnit="FullRow"
                           GridLinesVisibility="None" HeadersVisibility="Column"
                           Background="{DynamicResource CardBg}"
                           RowBackground="{DynamicResource CardBg}"
@@ -629,6 +630,7 @@
                             <Separator x:Name="CmSep2"/>
                             <MenuItem x:Name="CmEdit" Header="{DynamicResource MenuEditEntry}" Click="BtnEditEntry_Click"/>
                             <MenuItem x:Name="CmDuplicate" Header="{DynamicResource MenuDuplicateEntry}" Click="BtnDuplicateEntry_Click"/>
+                            <MenuItem x:Name="CmMoveSelectedEntries" Header="{DynamicResource MoveSelectedEntries}" Click="BtnMoveSelectedEntries_Click"/>
                             <MenuItem x:Name="CmRestore" Header="{DynamicResource RestoreEntry}" Click="BtnRestoreEntry_Click" Visibility="Collapsed"/>
                             <MenuItem x:Name="CmDelete" Header="{DynamicResource MenuDeleteEntry}" Click="BtnDeleteEntry_Click"/>
                         </ContextMenu>
@@ -660,7 +662,7 @@
                                 <StackPanel Orientation="Horizontal" Margin="0,5">
                                     <TextBlock Text="{DynamicResource PrevUser}" FontWeight="SemiBold" Width="80" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
                                     <TextBlock x:Name="PrevUserName" FontWeight="Medium" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
-                                    <Button Content="{DynamicResource Copy}" Click="BtnCopyUsername_Click" Margin="10,0,0,0"
+                                    <Button x:Name="BtnPreviewCopyUsername" Content="{DynamicResource Copy}" Click="BtnCopyUsername_Click" Margin="10,0,0,0"
                                             Style="{StaticResource PreviewSmallButton}"/>
                                 </StackPanel>
 
@@ -669,7 +671,7 @@
                                     <TextBlock Text="{DynamicResource PrevPassword}" FontWeight="SemiBold" Width="80" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
                                     <TextBlock x:Name="PrevPassword" Text="••••••••" FontFamily="Consolas" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
                                     <Button x:Name="BtnPreviewReveal" Click="BtnPreviewTogglePassword_Click" ToolTip="{DynamicResource ShowPassword}" AutomationProperties.Name="{DynamicResource ShowPassword}" Margin="8,0,4,0" Style="{StaticResource PreviewSmallButton}"><ui:AppIcon Kind="Eye"/></Button>
-                                    <Button Content="{DynamicResource Copy}" Click="BtnCopyPassword_Click" Margin="4,0,0,0" Style="{StaticResource PreviewSmallButton}"/>
+                                    <Button x:Name="BtnPreviewCopyPassword" Content="{DynamicResource Copy}" Click="BtnCopyPassword_Click" Margin="4,0,0,0" Style="{StaticResource PreviewSmallButton}"/>
                                 </StackPanel>
 
                                 <Grid Margin="0,4,0,8">

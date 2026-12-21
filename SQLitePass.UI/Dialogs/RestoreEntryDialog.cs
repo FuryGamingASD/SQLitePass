@@ -12,14 +12,15 @@ internal sealed class RestoreEntryDialog : Window
     public Guid? DestinationId => (_destinations.SelectedItem as Destination)?.Id;
     public sealed record Destination(Guid Id, string Path);
 
-    public RestoreEntryDialog(IReadOnlyDictionary<Guid, string> destinations, Guid? defaultDestination)
+    public RestoreEntryDialog(IReadOnlyDictionary<Guid, string> destinations, Guid? defaultDestination,
+        string titleKey = "RestoreEntry", string descriptionKey = "RestoreDestination", string actionKey = "RestoreEntry")
     {
-        SetResourceReference(TitleProperty, "RestoreEntry"); Width = 520; Height = 260; MinWidth = 320; MinHeight = 220;
+        SetResourceReference(TitleProperty, titleKey); Width = 520; Height = 260; MinWidth = 320; MinHeight = 220;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         SetResourceReference(BackgroundProperty, "AppBg"); SetResourceReference(ForegroundProperty, "TextPrimary");
         var panel = new StackPanel { Margin = new Thickness(24) };
         var description = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16) };
-        description.SetResourceReference(TextBlock.TextProperty, "RestoreDestination"); panel.Children.Add(description);
+        description.SetResourceReference(TextBlock.TextProperty, descriptionKey); panel.Children.Add(description);
         _destinations = new ComboBox { MinHeight = 36, DisplayMemberPath = nameof(Destination.Path), MaxDropDownHeight = 260 };
         _destinations.SetResourceReference(AutomationProperties.NameProperty, "RestoreDestination");
         var choices = destinations.OrderBy(pair => pair.Value, StringComparer.CurrentCultureIgnoreCase).Select(pair => new Destination(pair.Key, pair.Value)).ToArray();
@@ -30,7 +31,7 @@ internal sealed class RestoreEntryDialog : Window
         var cancel = new Button { IsCancel = true, MinWidth = 90, Margin = new Thickness(0, 0, 8, 8) };
         cancel.SetResourceReference(ContentControl.ContentProperty, "Cancel"); cancel.Click += (_, _) => DialogResult = false;
         var restore = new Button { IsDefault = true, MinWidth = 100, IsEnabled = choices.Length > 0, Margin = new Thickness(0, 0, 0, 8) };
-        restore.SetResourceReference(ContentControl.ContentProperty, "RestoreEntry");
+        restore.SetResourceReference(ContentControl.ContentProperty, actionKey);
         restore.Click += (_, _) => { if (DestinationId.HasValue) DialogResult = true; };
         actions.Children.Add(cancel); actions.Children.Add(restore); panel.Children.Add(actions);
         Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = panel };

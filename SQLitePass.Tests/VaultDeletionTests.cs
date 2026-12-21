@@ -56,4 +56,51 @@ public partial class VaultSecurityTests
         await Assert.ThrowsAsync<VaultConflictException>(() => vault.Storage.RestoreEntryAsync(entry.Id, revision - 1, vault.Root.Id, vault.Crypto));
         Assert.Equal(vault.Trash.Id, (await vault.Storage.LoadEntryAsync(entry.Id, vault.Crypto)).GroupId);
     }
+
+    [Fact]
+    public async Task BatchMoveAndRestoreCheckAllRevisionsAndCommitAtomically()
+    {
+        using var vault = await TestVault.Create();
+        var first = await vault.Add("synthetic-one");
+        var second = await vault.Add("synthetic-two");
+        first.Title = "synthetic-one";
+        first.CustomFields.Add(new PwCustomField { Key = "protected", Value = "retained", IsProtected = true });
+        first.Attachments.Add(new PwAttachment { FileName = "synthetic.bin", Data = [1, 2, 3], FileSize = 3 });
+        first.History.Add(first.CreateHistorySnapshot());
+        await vault.Storage.SaveEntryAsync(first, vault.Crypto);
+        var work = new PwGroup { Name = "Work", ParentId = vault.Root.Id };
+        await vault.Storage.SaveGroupAsync(work, vault.Crypto);
+        var revisions = new Dictionary<Guid, long> { [first.Id] = first.Revision, [second.Id] = second.Revision };
+
+        second.Notes = "concurrent edit";
+        await vault.Storage.SaveEntryAsync(second, vault.Crypto);
+        await Assert.ThrowsAsync<VaultConflictException>(() => vault.Storage.MoveEntriesBatchAsync(revisions, work.Id, vault.Crypto));
+        Assert.All(await vault.Storage.LoadEntriesAsync(vault.Root.Id, vault.Crypto), entry =>
+        {
+            Assert.Contains(entry.Id, revisions.Keys);
+            entry.ClearSecrets();
+        });
+        Assert.Empty(await vault.Storage.LoadEntriesAsync(work.Id, vault.Crypto));
+
+        revisions[second.Id] = second.Revision;
+        await vault.Storage.TrashEntriesBatchAsync(revisions, "Trash", vault.Crypto);
+        var inTrash = await vault.Storage.LoadEntriesAsync(vault.Trash.Id, vault.Crypto);
+        Assert.Equal(2, inTrash.Count);
+        foreach (var entry in inTrash) entry.ClearSecrets();
+        await Assert.ThrowsAsync<VaultConflictException>(() =>
+            vault.Storage.RestoreEntriesBatchAsync(new Dictionary<Guid, long> { [first.Id] = first.Revision }, work.Id, vault.Crypto));
+
+        var trashed = await vault.Storage.LoadEntriesAsync(vault.Trash.Id, vault.Crypto);
+        var trashedRevisions = trashed.ToDictionary(entry => entry.Id, entry => entry.Revision);
+        foreach (var entry in trashed) entry.ClearSecrets();
+        await vault.Storage.RestoreEntriesBatchAsync(trashedRevisions, work.Id, vault.Crypto);
+        var moved = await vault.Storage.LoadEntriesAsync(work.Id, vault.Crypto);
+        Assert.Equal(2, moved.Count);
+        var preserved = moved.Single(entry => entry.Id == first.Id);
+        Assert.Equal("retained", Assert.Single(preserved.CustomFields).Value);
+        Assert.Equal(new byte[] { 1, 2, 3 }, Assert.Single(preserved.Attachments).Data);
+        Assert.Equal("synthetic-one", Assert.Single(preserved.History).Title);
+        foreach (var entry in moved) entry.ClearSecrets();
+        Assert.Empty(await vault.Storage.LoadEntriesAsync(vault.Trash.Id, vault.Crypto));
+    }
 }
