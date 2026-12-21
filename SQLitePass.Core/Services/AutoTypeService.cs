@@ -58,6 +58,7 @@ public static class AutoTypeService
 {
     internal const ushort LeftKey = 0x25;
     internal const ushort RightKey = 0x27;
+    private const int ClipboardPasteProcessingDelayMilliseconds = 100;
     private readonly record struct ReferenceKey(char WantedField, char SearchField, string SearchText);
 
     private sealed class SprCompilationState
@@ -795,7 +796,7 @@ public static class AutoTypeService
                             VerifyTarget();
                             input.PasteFromClipboard();
                             VerifyTarget();
-                            await Task.Delay(10, cancellationToken).ConfigureAwait(false);
+                            await Task.Delay(ClipboardPasteProcessingDelayMilliseconds, cancellationToken).ConfigureAwait(false);
                             VerifyTarget();
                             if (!clipboard.IsCurrentTransfer())
                                 throw new OperationCanceledException("Auto-Type interrotto: la clipboard è cambiata durante l’incolla.");
