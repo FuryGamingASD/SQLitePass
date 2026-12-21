@@ -37,8 +37,9 @@ public static class KdbxImportService
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(destinationMasterKey);
         ArgumentNullException.ThrowIfNull(settings);
-        if (plan.Report.EntriesImported is < 1 or > MaximumEntries)
-            throw new InvalidDataException("Il database KeePass non contiene voci importabili o supera il limite supportato.");
+        if (plan.Report.EntriesImported is < 0 or > MaximumEntries || plan.Report.GroupsImported is < 0 or > MaximumGroups ||
+            plan.Report.EntriesImported == 0 && plan.Groups.Count == 0)
+            throw new InvalidDataException("Il database KeePass non contiene voci o gruppi attivi importabili o supera i limiti supportati.");
 
         string destination = Path.GetFullPath(destinationPath);
         if (File.Exists(destination) || Directory.Exists(destination))
@@ -81,7 +82,7 @@ public static class KdbxImportService
             }
 
             await staging.Storage.ImportEntriesAsync(plan.Entries, targets[0].Id, staging.Crypto,
-                cancellationToken, progress).ConfigureAwait(false);
+                cancellationToken, progress, sourceGroups: plan.Groups).ConfigureAwait(false);
             if (plan.TemplatesPath is { Count: > 0 } path)
             {
                 var existing = await staging.Storage.LoadAllGroupsAsync(staging.Crypto).ConfigureAwait(false);
@@ -185,10 +186,9 @@ public static class KdbxImportService
             token.ThrowIfCancellationRequested();
             if ((database.Metadata.DefaultUserName ?? string.Empty).Length > 1024)
                 throw new InvalidDataException("Il nome utente predefinito KDBX supera 1024 unità UTF-16.");
-            var usedGroupIds = new HashSet<Guid>();
             var unsupported = new Dictionary<string, int?>(StringComparer.Ordinal);
             var groupSegments = new List<string>();
-            var groupIds = new List<Guid>();
+            var importedGroups = new List<VaultImportGroup>();
             int groupCount = 0;
             int recycleBinEntries = 0;
             Guid recycleBinId = database.Metadata.RecycleBinUuid;
@@ -197,7 +197,7 @@ public static class KdbxImportService
             var groupDefaultSequences = new List<string?>();
             var groupAutoTypeRules = new List<bool?>();
             var groupSearchRules = new List<bool?>();
-            var sourceGroupRules = new List<(Guid Id, bool? AutoType, bool? Searching)>();
+            bool preservedGroupBehaviorRules = database.RootGroup.EnableAutoType.HasValue || database.RootGroup.EnableSearching.HasValue;
             bool preservedGroupAutoTypeDefaults = !string.IsNullOrEmpty(database.RootGroup.DefaultAutoTypeSequence);
             if (database.RootGroup.DefaultAutoTypeSequence.Length > 4096)
                 throw new InvalidDataException("La sequenza Auto-Type predefinita della radice supera 4096 caratteri.");
@@ -225,7 +225,8 @@ public static class KdbxImportService
                     if (string.IsNullOrWhiteSpace(group.Name) || group.Name.Length > 256)
                         throw new InvalidDataException("Il database KeePass contiene un nome di gruppo vuoto o superiore a 256 caratteri.");
                     groupSegments.Add(group.Name);
-                    groupIds.Add(group.Uuid);
+                    importedGroups.Add(new VaultImportGroup(groupSegments.ToArray(), group.DefaultAutoTypeSequence,
+                        group.EnableAutoType, group.EnableSearching));
                     if (group.DefaultAutoTypeSequence.Length > 4096)
                         throw new InvalidDataException("La sequenza Auto-Type predefinita di un gruppo supera 4096 caratteri.");
                     preservedGroupAutoTypeDefaults |= !string.IsNullOrEmpty(group.DefaultAutoTypeSequence);
@@ -234,7 +235,7 @@ public static class KdbxImportService
                     bool? inheritedSearching = groupSearchRules.Count == 0 ? database.RootGroup.EnableSearching : groupSearchRules[^1];
                     groupAutoTypeRules.Add(group.EnableAutoType ?? inheritedAutoType);
                     groupSearchRules.Add(group.EnableSearching ?? inheritedSearching);
-                    sourceGroupRules.Add((group.Uuid, group.EnableAutoType, group.EnableSearching));
+                    preservedGroupBehaviorRules |= group.EnableAutoType.HasValue || group.EnableSearching.HasValue;
                     if (templatesId != Guid.Empty && group.Uuid == templatesId) templatesPath = groupSegments.ToArray();
                     AddUnsupported("KdbxUnsupportedGroupNotes", group.Notes.Length == 0 ? 0 : 1);
                     AddUnsupported("KdbxUnsupportedCustomIcons", group.CustomIconUuid == Guid.Empty ? 0 : 1);
@@ -247,7 +248,6 @@ public static class KdbxImportService
                     token.ThrowIfCancellationRequested();
                     if (inRecycleBin) { recycleBinEntries++; continue; }
                     if (entries.Count >= MaximumEntries) throw new InvalidDataException("Il database KeePass supera il limite di 100.000 voci.");
-                    foreach (Guid id in groupIds) usedGroupIds.Add(id);
                     PwEntry converted = ConvertEntry(entry, groupSegments, groupDefaultSequences, groupAutoTypeRules, groupSearchRules);
                     if (converted.AutoTypeEnabled)
                     {
@@ -282,7 +282,6 @@ public static class KdbxImportService
                 if (!root && !inRecycleBin)
                 {
                     groupSegments.RemoveAt(groupSegments.Count - 1);
-                    groupIds.RemoveAt(groupIds.Count - 1);
                     groupDefaultSequences.RemoveAt(groupDefaultSequences.Count - 1);
                     groupAutoTypeRules.RemoveAt(groupAutoTypeRules.Count - 1);
                     groupSearchRules.RemoveAt(groupSearchRules.Count - 1);
@@ -291,11 +290,8 @@ public static class KdbxImportService
 
             Walk(database.RootGroup, 0, root: true, underRecycleBin: false);
             if (templatesId != Guid.Empty && templatesPath == null) AddUnsupported("KdbxUnsupportedTemplatesGroup", 1);
-            if (entries.Count == 0) throw new InvalidDataException("Il database KeePass non contiene voci attive da importare.");
-            int emptyGroups = groupCount - usedGroupIds.Count;
-            AddUnsupported("KdbxUnsupportedEmptyGroups", emptyGroups);
-            AddUnsupported("KdbxUnsupportedGroupRules", sourceGroupRules.Count(rule =>
-                (rule.AutoType.HasValue || rule.Searching.HasValue) && !usedGroupIds.Contains(rule.Id)));
+            if (entries.Count == 0 && importedGroups.Count == 0)
+                throw new InvalidDataException("Il database KeePass non contiene voci o gruppi attivi da importare.");
             AddUnsupported("KdbxUnsupportedCustomIcons", database.Metadata.CustomIcons.Count);
             AddUnsupported("KdbxUnsupportedRecycleBinEntries", recycleBinEntries);
             AddUnsupported("KdbxUnsupportedDatabaseMetadata", null);
@@ -307,7 +303,7 @@ public static class KdbxImportService
             var unsupportedItems = unsupported.Select(pair => new KdbxUnsupportedData(pair.Key, pair.Value)).ToArray();
             var report = new KdbxImportReport(
                 database.Version.ToString(),
-                usedGroupIds.Count,
+                importedGroups.Count,
                 entries.Count,
                 recycleBinEntries,
                 new[]
@@ -323,14 +319,13 @@ public static class KdbxImportService
                 }
                     .Concat(templatesPath != null ? ["KdbxPreservedTemplatesGroup"] : Array.Empty<string>())
                     .Concat(preservedGroupAutoTypeDefaults ? ["KdbxPreservedGroupAutoTypeDefaults"] : Array.Empty<string>())
-                    .Concat(database.RootGroup.EnableAutoType.HasValue || database.RootGroup.EnableSearching.HasValue ||
-                        sourceGroupRules.Any(rule => usedGroupIds.Contains(rule.Id) && (rule.AutoType.HasValue || rule.Searching.HasValue))
-                        ? ["KdbxPreservedGroupBehaviorRules"] : Array.Empty<string>())
+                    .Concat(preservedGroupBehaviorRules ? ["KdbxPreservedGroupBehaviorRules"] : Array.Empty<string>())
                     .Concat(string.IsNullOrEmpty(database.Metadata.DefaultUserName) ? Array.Empty<string>() : ["KdbxPreservedDefaultUserName"])
                     .ToArray(),
                 unsupportedItems);
             return new KdbxImportPlan(entries, report, templatesPath, database.Metadata.DefaultUserName ?? string.Empty,
-                database.RootGroup.DefaultAutoTypeSequence, database.RootGroup.EnableAutoType, database.RootGroup.EnableSearching);
+                database.RootGroup.DefaultAutoTypeSequence, database.RootGroup.EnableAutoType,
+                database.RootGroup.EnableSearching, importedGroups);
         }
         catch
         {

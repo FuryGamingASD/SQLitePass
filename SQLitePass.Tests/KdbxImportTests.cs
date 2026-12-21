@@ -145,6 +145,37 @@ public sealed class KdbxImportTests
     }
 
     [Fact]
+    public async Task ImportsKdbxWithOnlyEmptyGroupsIntoNewVault()
+    {
+        using var scratch = new Scratch();
+        string source = CreateKdbx4(scratch.Path, entryCount: 0);
+        using var plan = await KdbxImportService.ReadAsync(source, SourcePassword);
+        Assert.Equal(0, plan.Report.EntriesImported);
+        Assert.Equal(2, plan.Report.GroupsImported);
+        Assert.Contains("KdbxPreservedActiveFolderHierarchy", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedGroupAutoTypeDefaults", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedGroupBehaviorRules", plan.Report.PreservedData);
+        Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedEmptyGroups");
+
+        using var destinationMaster = new MasterKey("new synthetic SQLitePass password");
+        string destination = System.IO.Path.Combine(scratch.Path, "empty-groups-import.kpd");
+        var created = await KdbxImportService.CreateNewVaultAsync(plan, destination,
+            destinationMaster, new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        await using var session = created.Session;
+        var snapshot = await session.Storage.LoadSnapshotAsync(session.Crypto);
+        Assert.Empty(snapshot.Entries);
+        PwGroup general = snapshot.Groups.Single(group => group.Name == "General");
+        PwGroup accounts = snapshot.Groups.Single(group => group.Name == "Accounts/Personal");
+        PwGroup nested = snapshot.Groups.Single(group => group.Name == "Ω");
+        Assert.Equal(general.Id, accounts.ParentId);
+        Assert.Equal(accounts.Id, nested.ParentId);
+        Assert.Equal("{USERNAME}{ENTER}", accounts.DefaultAutoTypeSequence);
+        Assert.False(accounts.EnableAutoType);
+        Assert.True(accounts.EnableSearching);
+        Assert.True(await session.Storage.CheckDatabaseIntegrityAsync());
+    }
+
+    [Fact]
     public async Task ImportsEncryptedKeePass262ProducerFixture()
     {
         using var scratch = new Scratch();
