@@ -2,6 +2,7 @@ using Microsoft.Data.Sqlite;
 using SQLitePass.Core.Crypto;
 using SQLitePass.Core.Database;
 using SQLitePass.Core.Models;
+using SQLitePass.Core.Services;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -597,6 +598,33 @@ public partial class VaultSecurityTests
         using var v = await TestVault.Create();
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => v.Storage.DeleteHistoryOlderThanDaysAsync(0, v.Crypto));
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => v.Storage.DeleteHistoryOlderThanDaysAsync(365_001, v.Crypto));
+    }
+
+    [Fact]
+    public async Task NewVaultUsesTheSelectedKeyDerivationParametersAndReopens()
+    {
+        var directory = Directory.CreateTempSubdirectory("SQLitePass-kdf-vault-");
+        string path = Path.Combine(directory.FullName, "calibrated.kpd");
+        using var master = new MasterKey("synthetic-kdf-test-password");
+        var parameters = new KdfParameters(1, 8192, 1);
+        try
+        {
+            await using (var created = await VaultSession.CreateAsync(path, master,
+                new AppSettings { EnableDualFileBackup = false }, "General", "Recycle bin",
+                kdfParameters: parameters))
+            {
+                Assert.Equal(parameters.Iterations, created.Metadata.KdfIterations);
+                Assert.Equal(parameters.MemoryKb, created.Metadata.KdfMemoryKb);
+                Assert.Equal(parameters.Parallelism, created.Metadata.KdfParallelism);
+            }
+
+            await using var reopened = await VaultSession.OpenAsync(path, master,
+                new AppSettings { EnableDualFileBackup = false }, () => Task.FromResult(true));
+            Assert.NotNull(reopened);
+            Assert.Equal(parameters, new KdfParameters(reopened.Metadata.KdfIterations,
+                reopened.Metadata.KdfMemoryKb, reopened.Metadata.KdfParallelism));
+        }
+        finally { directory.Delete(recursive: true); }
     }
 
     private static void AddHistory(PwEntry entry, string title, DateTime savedAt)

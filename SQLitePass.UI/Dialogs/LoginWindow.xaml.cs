@@ -177,12 +177,17 @@ public partial class LoginWindow : Window
             var dialog = new SaveFileDialog { Filter = "SQLitePass (*.kpd)|*.kpd", FileName = "PasswordVault.kpd", DefaultExt = ".kpd" };
             if (dialog.ShowDialog(this) != true) return;
             if (File.Exists(dialog.FileName)) throw new UserInputException("VaultCreationNoOverwrite");
+            var kdfDialog = new KdfSettingsDialog(master) { Owner = this };
+            if (kdfDialog.ShowDialog() != true) return;
             SetBusy(true); byte[] salt = RandomNumberGenerator.GetBytes(16);
-            crypto = await Task.Run(() => CryptoEngine.FromMasterKey(master, salt));
+            KdfParameters kdf = kdfDialog.Parameters;
+            crypto = await Task.Run(() => CryptoEngine.FromMasterKey(master, salt,
+                kdf.Iterations, kdf.MemoryKb, kdf.Parallelism));
             var metadata = new VaultMetadata
             {
                 VaultName = Path.GetFileNameWithoutExtension(dialog.FileName), SaltBase64 = Convert.ToBase64String(salt),
-                VerificationCanary = crypto.GenerateCanaryToken(), UsesKeyFile = ChkUseKeyFile.IsChecked == true
+                VerificationCanary = crypto.GenerateCanaryToken(), UsesKeyFile = ChkUseKeyFile.IsChecked == true,
+                KdfIterations = kdf.Iterations, KdfMemoryKb = kdf.MemoryKb, KdfParallelism = kdf.Parallelism
             };
             var root = new PwGroup { Name = metadata.VaultName, IsRoot = true };
             var general = new PwGroup { ParentId = root.Id, Name = LocalizationManager.GetString("DefaultGeneralGroup") };

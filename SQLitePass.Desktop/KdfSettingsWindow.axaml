@@ -1,0 +1,29 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:automation="using:Avalonia.Automation"
+        x:Class="SQLitePass.Desktop.KdfSettingsWindow"
+        Width="520" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource AppBg}">
+  <StackPanel Margin="24" Spacing="12">
+    <TextBlock x:Name="Heading" FontSize="20" FontWeight="SemiBold" />
+    <TextBlock x:Name="Description" TextWrapping="Wrap" />
+    <Grid ColumnDefinitions="*,160" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+      <TextBlock x:Name="IterationsLabel" Grid.Row="0" VerticalAlignment="Center" />
+      <TextBox x:Name="Iterations" Grid.Row="0" Grid.Column="1" Text="3" MaxLength="2" />
+      <TextBlock x:Name="MemoryLabel" Grid.Row="1" VerticalAlignment="Center" />
+      <TextBox x:Name="MemoryMiB" Grid.Row="1" Grid.Column="1" Text="64" MaxLength="3" />
+      <TextBlock x:Name="ParallelismLabel" Grid.Row="2" VerticalAlignment="Center" />
+      <TextBox x:Name="Parallelism" Grid.Row="2" Grid.Column="1" Text="2" MaxLength="2" />
+      <TextBlock x:Name="TargetLabel" Grid.Row="3" VerticalAlignment="Center" />
+      <TextBox x:Name="TargetMilliseconds" Grid.Row="3" Grid.Column="1" Text="1000" MaxLength="5" />
+    </Grid>
+    <TextBlock x:Name="Status" TextWrapping="Wrap" Foreground="{DynamicResource SuccessText}" IsVisible="False" />
+    <TextBlock x:Name="Validation" TextWrapping="Wrap" Foreground="{DynamicResource DangerText}" IsVisible="False" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,8,0,0">
+      <Button x:Name="Cancel" MinWidth="90" IsCancel="True" />
+      <Button x:Name="Calibrate" MinWidth="150" Click="Calibrate_Click" />
+      <Button x:Name="Apply" MinWidth="100" IsDefault="True" Click="Apply_Click" />
+    </StackPanel>
+  </StackPanel>
+</Window>
