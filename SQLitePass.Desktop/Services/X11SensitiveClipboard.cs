@@ -54,7 +54,9 @@ internal sealed class X11SensitiveClipboard : ISensitiveClipboard
         {
             // X11 cannot snapshot arbitrary clipboard targets or atomically compare-and-set a selection.
             // TCATO therefore only starts when the selection is empty and no manager can retain it.
-            if (backend.CurrentClipboardOwner != 0 || backend.IsClipboardManagerActiveAsync().GetAwaiter().GetResult())
+            bool managerActive = backend.IsClipboardManagerActiveAsync().GetAwaiter().GetResult();
+            bool syntheticProbe = AppContext.GetData("SQLitePass.AllowLinuxClipboardManagerProbe") is true;
+            if (backend.CurrentClipboardOwner != 0 || (managerActive && !syntheticProbe))
             {
                 backend.Dispose();
                 return null;
