@@ -159,12 +159,6 @@ internal static class NativeAutoTypeVerification
                     using IAutoTypeClipboardSession? clipboard = input.BeginClipboardTransfer();
                     if (clipboard == null) throw new InvalidOperationException("The isolated Windows clipboard is unavailable for two-channel verification.");
                 }
-                else if (linuxInput != null)
-                {
-                    if (!input.Activate(target)) throw new InvalidOperationException("The two-channel verification target could not be activated.");
-                    using IAutoTypeClipboardSession? clipboard = input.BeginClipboardTransfer();
-                    if (clipboard == null) throw new InvalidOperationException("The isolated X11 clipboard is unavailable or not empty for two-channel verification.");
-                }
                 await SendAsync(new PwEntry
                 {
                     UserName = UserName, Password = Password,
@@ -174,6 +168,8 @@ internal static class NativeAutoTypeVerification
                 string obfuscatedText = await ReadResultAsync(obfuscatedResult, timeout.Token);
                 if (obfuscatedText != UserName + "\n" + Password)
                     throw new InvalidOperationException($"Two-channel Auto-Type did not enter the synthetic sequence into both fields. Received '{obfuscatedText.Replace("\r", "\\r", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal)}'.");
+                if (linuxInput != null && !linuxInput.ClipboardTransferSessionStarted)
+                    throw new InvalidOperationException("Linux two-channel Auto-Type did not acquire an X11 clipboard transfer session.");
                 if (OperatingSystem.IsLinux())
                 {
                     using var clipboardProbe = ownerWindow.Clipboard == null ? null : X11SensitiveClipboard.TryCreate(ownerWindow.Clipboard);

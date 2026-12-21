@@ -46,6 +46,8 @@ internal sealed class X11SensitiveClipboard : ISensitiveClipboard
 
     internal static X11AutoTypeClipboardSession? TryCreateAutoTypeSession(IClipboard clipboard)
     {
+        // The interface is synchronous. Avoid blocking Avalonia's dispatcher on the asynchronous D-Bus probe.
+        if (Dispatcher.UIThread.CheckAccess()) return null;
         var backend = TryCreate(clipboard);
         if (backend == null) return null;
         try

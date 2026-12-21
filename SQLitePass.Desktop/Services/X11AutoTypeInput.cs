@@ -22,6 +22,7 @@ internal sealed class X11AutoTypeInput : IAutoTypeInput, IDisposable
     private TypingPlan _plan = new([], []);
     private Target? _target;
     private uint _keyboardState;
+    internal bool ClipboardTransferSessionStarted { get; private set; }
 
     private X11AutoTypeInput(IntPtr display, IClipboard? clipboard)
     {
@@ -124,8 +125,12 @@ internal sealed class X11AutoTypeInput : IAutoTypeInput, IDisposable
 
     public void Character(char character) => Send(_plan.Characters[character]);
     public void Key(ushort key) => Send(_plan.Keys[key]);
-    public IAutoTypeClipboardSession? BeginClipboardTransfer() => _clipboard == null
-        ? null : X11SensitiveClipboard.TryCreateAutoTypeSession(_clipboard);
+    public IAutoTypeClipboardSession? BeginClipboardTransfer()
+    {
+        IAutoTypeClipboardSession? session = _clipboard == null ? null : X11SensitiveClipboard.TryCreateAutoTypeSession(_clipboard);
+        ClipboardTransferSessionStarted |= session != null;
+        return session;
+    }
 
     public void PasteFromClipboard()
     {
