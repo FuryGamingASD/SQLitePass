@@ -1,4 +1,6 @@
 {
+  "ImportTemplatesNote": "El grupo de plantillas de KeePass se creará o actualizará bajo la carpeta de destino: {0}. Sustituirá el grupo actual del vault.",
+  "ImportTemplatesUnsupported": "El UUID del grupo de plantillas de KeePass está duplicado, no identifica un grupo activo o apunta a la raíz o a la papelera. Se importarán los demás datos sin cambiar el grupo actual.",
   "KdbxPreservedTemplatesGroup": "Grupo de plantillas de entrada",
   "KdbxUnsupportedTemplatesGroup": "El grupo de plantillas es la raíz, la papelera o un grupo no disponible.",
   "TemplateNewEntry": "Nueva entrada desde plantilla",

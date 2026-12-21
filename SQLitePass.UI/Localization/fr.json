@@ -1,4 +1,6 @@
 {
+  "ImportTemplatesNote": "Le groupe de modèles KeePass sera créé ou mis à jour sous le dossier de destination : {0}. Il remplacera le groupe actuel du coffre.",
+  "ImportTemplatesUnsupported": "L’UUID du groupe de modèles KeePass est dupliqué, ne désigne aucun groupe actif ou pointe vers la racine ou la corbeille. Les autres données seront importées sans modifier le groupe actuel.",
   "KdbxPreservedTemplatesGroup": "Groupe de modèles d’entrées",
   "KdbxUnsupportedTemplatesGroup": "Le groupe de modèles est la racine, la corbeille ou un groupe indisponible.",
   "TemplateNewEntry": "Nouvelle entrée depuis un modèle",

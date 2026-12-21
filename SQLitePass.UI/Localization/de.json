@@ -1,4 +1,6 @@
 {
+  "ImportTemplatesNote": "Die KeePass-Vorlagengruppe wird unter dem Zielordner erstellt oder aktualisiert: {0}. Sie ersetzt die bisherige Vorlagengruppe.",
+  "ImportTemplatesUnsupported": "Die KeePass-UUID der Vorlagengruppe ist doppelt, bezeichnet keine aktive Gruppe oder verweist auf die Wurzel oder den Papierkorb. Andere Daten werden importiert, ohne die Vorlagengruppe zu ändern.",
   "KdbxPreservedTemplatesGroup": "Vorlagengruppe",
   "KdbxUnsupportedTemplatesGroup": "Die Vorlagengruppe ist die Wurzel, der Papierkorb oder eine nicht verfügbare Gruppe.",
   "TemplateNewEntry": "Neuer Eintrag aus Vorlage",

@@ -46,7 +46,7 @@ Una verifica Windows ha rilevato una gara tra l’avvio dell’interfaccia, che 
 
 ## Sintesi dello stato
 
-Diciottesimo incremento del 20 dicembre 2026: un gruppo cifrato per vault identifica i modelli di voce. WPF e Avalonia aprono un draft indipendente con nuove identità e senza cronologia. KDBX conserva il riferimento anche per gruppi vuoti, mentre XML lo esporta e richiede una designazione manuale dopo l’import. Build Release senza avvisi o errori e **399 test su 399**. Coverlet segnala U+0001 nella serializzazione Cobertura, mentre lo script CI termina e trova 110 report. [Guida e limiti](../ENTRY_TEMPLATES.md).
+Diciottesimo incremento del 20 dicembre 2026: un gruppo cifrato per vault identifica i modelli di voce. WPF e Avalonia aprono un draft indipendente con nuove identità e senza cronologia. KDBX e XML conservano il riferimento anche per gruppi vuoti e l’import avvisa prima di sostituire la designazione. KeePass 2.62.1 ha aperto un export sintetico e risolto il riferimento al gruppo. Build Release senza avvisi o errori e **401 test su 401**. Coverlet segnala U+0001 nella serializzazione Cobertura, mentre lo script CI termina e trova 110 report. [Guida e limiti](../ENTRY_TEMPLATES.md).
 
 Diciassettesimo incremento del 20 dicembre 2026: quando Auto-Type trova più voci, il dialogo consente di filtrare e scegliere esplicitamente tra un massimo di 100 candidati. Mostra titolo, nome utente e identificatore, senza password o sequenze. La conferma della destinazione e la verifica della revisione restano attive. Oltre il limite occorre avviare Auto-Type dalla voce selezionata. Build Release senza avvisi o errori e **395 test su 395**. Coverlet segnala U+0001, mentre lo script CI termina e trova 110 report. [Guida](../AUTOTYPE_ASSOCIATIONS.md).
 
@@ -59,7 +59,7 @@ SQLitePass possiede già fondamenta solide per sicurezza, recupero, sessione, gr
 | Area | Stato osservato | Principali lacune |
 | --- | --- | --- |
 | Sicurezza del vault e recupero | Ampia copertura, con limiti documentati | Interfaccia per KDF e impostazioni database più estese |
-| Voci, gruppi e cronologia | Ampia copertura, modelli di voce disponibili | Import XML della designazione dei modelli, metadati avanzati, icone personalizzate, manutenzione configurabile dello storico |
+| Voci, gruppi e cronologia | Ampia copertura, modelli di voce disponibili | Valori predefiniti, metadati avanzati, icone personalizzate, manutenzione configurabile dello storico |
 | Ricerca e trasferimento credenziali | Copertura di base buona | Ricerca avanzata, copia di più campi e drag-and-drop verso altre applicazioni |
 | Generatore e Auto-Type | Copertura parziale | Valutazione della qualità KeePass, associazioni di finestra, altri placeholder, offuscamento a due canali e avviso verificato sullo scostamento orologio |
 | Interoperabilità | Import KDBX 3/4, export KDBX 4.1, XML KeePass 2.x in ingresso e uscita e alcuni CSV/JSON | Verifiche più ampie con KeePass, XML 1.x, HTML/TXT, formati import aggiuntivi e stampa |
@@ -126,7 +126,7 @@ Le fasi sono incrementali. L’ordine può essere riordinato in base alla priori
 ### Fase 1 — Modello di dominio e produttività
 
 - [ ] Completare tag, icone personalizzate, metadati dei gruppi e gestione della cronologia.
-- [~] Implementare template di voce e valori predefiniti per database e gruppo. Il gruppo modelli e la creazione da modello sono disponibili, restano import XML della designazione e valori predefiniti per database e gruppo.
+- [~] Implementare template di voce e valori predefiniti per database e gruppo. Il gruppo modelli, lo scambio KDBX/XML e la creazione da modello sono disponibili; valori predefiniti per database e gruppo restano aperti.
 - [ ] Completare ricerca per campo, filtri combinati e selezione multipla, conservando paging e protezione della memoria.
 - [ ] Migliorare navigazione da tastiera, accessibilità e impostazioni di colonne mantenendo l’esperienza attuale.
 

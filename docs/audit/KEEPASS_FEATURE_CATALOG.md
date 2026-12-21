@@ -76,7 +76,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 20 parziali, 12 manca
 - [x] **Completa** — Cestino con ripristino e svuotamento.
 - [~] **Parziale** — Cronologia della voce e ripristino di revisioni. Esiste una scheda dedicata, mentre limiti e politiche di conservazione non equivalgono alle opzioni KeePass.
 - [~] **Parziale** — Tag, icone e identificazione visiva. I tag sono conservati e filtrabili, mentre icone personalizzate e proprietà avanzate di gruppo non sono disponibili.
-- [~] **Parziale** — Gruppo cifrato di modelli, selezione nelle due interfacce e draft indipendente. KDBX conserva il gruppo, XML lo esporta. Restano import XML della designazione e verifica indipendente con KeePass. [Guida](../ENTRY_TEMPLATES.md).
+- [~] **Parziale** — Gruppo cifrato di modelli, selezione nelle due interfacce e draft indipendente. KDBX e XML conservano il gruppo, anche vuoto, nell’import e nell’export. Restano valori predefiniti e verifica indipendente con KeePass. [Guida](../ENTRY_TEMPLATES.md).
 - [~] **Parziale** — Protezione selezionabile dei campi personalizzati. Manca la configurazione equivalente per i campi standard e per gli altri oggetti.
 - [ ] **Mancante** — Selezione multipla completa con operazioni batch e modifica di più voci.
 

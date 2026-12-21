@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Add encrypted entry templates groups, draft creation in WPF and Avalonia, and KDBX group-reference round trips. Write the reference in KeePass XML exports.
+- Add encrypted entry templates groups, draft creation in WPF and Avalonia, and KDBX/XML group-reference round trips with transactional import.
 - Offer explicit, filtered selection when multiple Auto-Type entries match, with a 100-candidate limit and the existing destination confirmation.
 - Add ordered Auto-Type window associations with bounded wildcard and regular-expression matching, desktop editing, and KeePass KDBX/XML round-trip support.
 - Add field-aware advanced search with simple terms, exclusions, bounded regular expressions, group scope and explicit opt-in for protected values. Keep search-only values out of grid results.

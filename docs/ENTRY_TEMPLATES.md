@@ -15,6 +15,6 @@ Il draft copia campi, password, allegati e associazioni Auto-Type. Riceve nuovi 
 
 Il contrassegno è memorizzato nel payload cifrato del gruppo. I vault esistenti non richiedono migrazioni. È consentito un solo gruppo modelli, distinto dalla radice e dal cestino. Eliminare il gruppo elimina anche la designazione.
 
-L’import KDBX conserva il gruppo modelli attivo e i suoi antenati, anche se vuoti. L’export KDBX 4.1 e XML KeePass 2.x scrive il riferimento al gruppo. L’import XML generico conserva le voci e i percorsi, mentre la designazione del gruppo va impostata manualmente. Un riferimento KDBX alla radice, al cestino o a un gruppo assente viene segnalato come non supportato.
+L’import e l’export KDBX conservano il gruppo modelli attivo e i suoi antenati, anche se vuoti. KeePass 2.62.1 ha aperto un export KDBX di prova e ha risolto il riferimento al gruppo previsto. L’export XML KeePass 2.x e l’import XML generico conservano anche la designazione. Durante l’import, il gruppo e i suoi antenati vengono creati sotto la cartella di destinazione e sostituiscono il gruppo modelli esistente. Una radice, un cestino o un riferimento XML duplicato o assente vengono segnalati nella schermata di conferma. L’import ignora la designazione non valida senza rimuovere quella esistente.
 
 La guida KeePass descrive il comportamento di riferimento nella sezione [Templates](https://keepass.info/help/v2/dbsettings.html).

@@ -127,4 +127,90 @@ public sealed class EntryTemplateTests
         Assert.Equal(withTemplate ? 1 : 0, choices.Count);
         if (withTemplate) Assert.Equal("Template", choices[0].Title);
     }
+
+    [Fact]
+    public async Task XmlImportRestoresAnEmptyTemplatesGroupAndReportsInvalidReferences()
+    {
+        using var scratch = new Scratch();
+        using var sourceMaster = new MasterKey("synthetic template XML source");
+        await using var source = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "source.kpd"), sourceMaster,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        var sourceGroups = await source.Storage.LoadAllGroupsAsync(source.Crypto);
+        var sourceRoot = sourceGroups.Single(g => g.IsRoot);
+        var general = sourceGroups.Single(g => g.Name == "General");
+        var templates = new PwGroup { Name = "Templates", ParentId = sourceRoot.Id };
+        await source.Storage.SaveGroupAsync(templates, source.Crypto);
+        await source.Storage.SetEntryTemplatesGroupAsync(templates.Id, templates.Revision, null, source.Crypto);
+        var entry = new PwEntry { GroupId = general.Id, Title = "Ordinary entry", Password = "synthetic" };
+        await source.Storage.SaveEntryAsync(entry, source.Crypto);
+        entry.ClearSecrets();
+        string xmlPath = System.IO.Path.Combine(scratch.Path, "source.xml");
+        await source.Storage.ExportKeePassXmlAsync(xmlPath, source.Crypto);
+
+        using var destinationMaster = new MasterKey("synthetic template XML destination");
+        await using var destination = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "destination.kpd"), destinationMaster,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        var destinationRoot = (await destination.Storage.LoadAllGroupsAsync(destination.Crypto)).Single(g => g.IsRoot);
+        using (var plan = await ImportExportService.ImportFromFilePlanAsync(xmlPath, VaultImportFormat.KeePassXml, destinationRoot.Id))
+        {
+            Assert.Equal(new[] { "Templates" }, plan.TemplatesGroupPath);
+            Assert.False(plan.TemplatesGroupReferenceUnsupported);
+            await destination.Storage.ImportEntriesAsync(plan.Entries, destinationRoot.Id, destination.Crypto,
+                templatesGroupSegments: plan.TemplatesGroupPath);
+        }
+        var groups = await destination.Storage.LoadAllGroupsAsync(destination.Crypto);
+        var restored = Assert.Single(groups, g => g.IsEntryTemplatesGroup);
+        Assert.Equal("Templates", restored.Name);
+        Assert.Empty(await destination.Storage.ListEntryTemplatesAsync(destination.Crypto));
+
+        XDocument document = XDocument.Load(xmlPath);
+        document.Root!.Element("Meta")!.Element("EntryTemplatesGroup")!.Value =
+            Convert.ToBase64String(GuidRfc4122.ToBytes(Guid.NewGuid()));
+        using (var absent = ImportExportService.ImportKeePassXmlWithMetadata(document.ToString(), destinationRoot.Id))
+        {
+            Assert.Null(absent.TemplatesGroupPath);
+            Assert.True(absent.TemplatesGroupReferenceUnsupported);
+        }
+        document.Root!.Element("Meta")!.Element("EntryTemplatesGroup")!.Value =
+            Convert.ToBase64String(GuidRfc4122.ToBytes(Guid.Empty));
+        using (var noDesignation = ImportExportService.ImportKeePassXmlWithMetadata(document.ToString(), destinationRoot.Id))
+        {
+            Assert.Null(noDesignation.TemplatesGroupPath);
+            Assert.False(noDesignation.TemplatesGroupReferenceUnsupported);
+        }
+        document.Root!.Element("Meta")!.Element("EntryTemplatesGroup")!.Value =
+            Convert.ToBase64String(GuidRfc4122.ToBytes(Guid.NewGuid()));
+        using var invalid = ImportExportService.ImportKeePassXmlWithMetadata(document.ToString(), destinationRoot.Id);
+        Assert.Null(invalid.TemplatesGroupPath);
+        Assert.True(invalid.TemplatesGroupReferenceUnsupported);
+        Assert.Single(invalid.Entries);
+    }
+
+    [Fact]
+    public async Task XmlImportCanRestoreOnlyAnEmptyTemplatesGroupWithoutActiveEntries()
+    {
+        using var scratch = new Scratch();
+        using var sourceMaster = new MasterKey("synthetic empty template XML source");
+        await using var source = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "empty-source.kpd"), sourceMaster,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        var root = (await source.Storage.LoadAllGroupsAsync(source.Crypto)).Single(g => g.IsRoot);
+        var templates = new PwGroup { Name = "Empty templates", ParentId = root.Id };
+        await source.Storage.SaveGroupAsync(templates, source.Crypto);
+        await source.Storage.SetEntryTemplatesGroupAsync(templates.Id, templates.Revision, null, source.Crypto);
+        string xmlPath = System.IO.Path.Combine(scratch.Path, "empty-source.xml");
+        await source.Storage.ExportKeePassXmlAsync(xmlPath, source.Crypto);
+
+        using var destinationMaster = new MasterKey("synthetic empty template XML destination");
+        await using var destination = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "empty-destination.kpd"), destinationMaster,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        var destinationRoot = (await destination.Storage.LoadAllGroupsAsync(destination.Crypto)).Single(g => g.IsRoot);
+        using var plan = await ImportExportService.ImportFromFilePlanAsync(xmlPath, VaultImportFormat.KeePassXml, destinationRoot.Id);
+        Assert.Empty(plan.Entries);
+        Assert.Equal(new[] { "Empty templates" }, plan.TemplatesGroupPath);
+        var result = await destination.Storage.ImportEntriesAsync(plan.Entries, destinationRoot.Id, destination.Crypto,
+            templatesGroupSegments: plan.TemplatesGroupPath);
+        Assert.Equal(0, result.EntriesImported);
+        Assert.Equal("Empty templates",
+            Assert.Single(await destination.Storage.LoadAllGroupsAsync(destination.Crypto), g => g.IsEntryTemplatesGroup).Name);
+    }
 }

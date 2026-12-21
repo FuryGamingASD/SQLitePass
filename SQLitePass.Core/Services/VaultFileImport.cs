@@ -10,7 +10,17 @@ public enum VaultImportFormat { KeePassCsv, KeePassXml, BitwardenJson, BrowserCs
 public static partial class ImportExportService
 {
     public static Task<List<PwEntry>> ImportFromFileAsync(string path, VaultImportFormat format, Guid destination,
-        CancellationToken token = default) => Task.Run(() =>
+        CancellationToken token = default) => TakeImportedEntriesAsync(path, format, destination, token);
+
+    private static async Task<List<PwEntry>> TakeImportedEntriesAsync(string path, VaultImportFormat format,
+        Guid destination, CancellationToken token)
+    {
+        using var plan = await ImportFromFilePlanAsync(path, format, destination, token).ConfigureAwait(false);
+        return plan.TakeEntries();
+    }
+
+    public static Task<VaultFileImportPlan> ImportFromFilePlanAsync(string path, VaultImportFormat format,
+        Guid destination, CancellationToken token = default) => Task.Run(() =>
     {
         const int maximumBytes = 32 * 1024 * 1024;
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
@@ -49,17 +59,26 @@ public static partial class ImportExportService
                 using var reader = new StreamReader(data);
                 content = reader.ReadToEnd();
             }
-            items = format switch
+            IReadOnlyList<string>? templatesGroupPath = null;
+            bool templatesGroupReferenceUnsupported = false;
+            if (format == VaultImportFormat.KeePassXml)
             {
-                VaultImportFormat.KeePassCsv => ImportFromKeePassCsv(content, destination),
-                VaultImportFormat.KeePassXml => ImportFromKeePassXml(content, destination, token),
-                VaultImportFormat.BitwardenJson => ImportFromBitwardenJson(content, destination),
-                VaultImportFormat.BrowserCsv => ImportFromBrowserCsv(content, destination),
-                VaultImportFormat.GenericCsv => throw new ArgumentException("L’import CSV generico richiede opzioni e associazioni delle colonne.", nameof(format)),
-                _ => throw new ArgumentOutOfRangeException(nameof(format))
-            };
+                using var xmlPlan = ImportKeePassXmlWithMetadata(content, destination, token);
+                items = xmlPlan.TakeEntries();
+                templatesGroupPath = xmlPlan.TemplatesGroupPath;
+                templatesGroupReferenceUnsupported = xmlPlan.TemplatesGroupReferenceUnsupported;
+            }
+            else
+                items = format switch
+                {
+                    VaultImportFormat.KeePassCsv => ImportFromKeePassCsv(content, destination),
+                    VaultImportFormat.BitwardenJson => ImportFromBitwardenJson(content, destination),
+                    VaultImportFormat.BrowserCsv => ImportFromBrowserCsv(content, destination),
+                    VaultImportFormat.GenericCsv => throw new ArgumentException("L’import CSV generico richiede opzioni e associazioni delle colonne.", nameof(format)),
+                    _ => throw new ArgumentOutOfRangeException(nameof(format))
+                };
             token.ThrowIfCancellationRequested();
-            return items;
+            return new VaultFileImportPlan(items, templatesGroupPath, templatesGroupReferenceUnsupported);
         }
         catch
         {

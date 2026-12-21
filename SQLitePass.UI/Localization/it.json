@@ -1,4 +1,6 @@
 {
+  "ImportTemplatesNote": "Il gruppo modelli KeePass verrà creato o aggiornato sotto la cartella di destinazione: {0}. Sostituirà l’eventuale gruppo modelli del vault.",
+  "ImportTemplatesUnsupported": "L’UUID del gruppo modelli KeePass è duplicato, non indica un gruppo attivo o indica la radice o il cestino. Il resto dei dati verrà importato senza modificare il gruppo modelli.",
   "KdbxPreservedTemplatesGroup": "Gruppo dei modelli di voce",
   "KdbxUnsupportedTemplatesGroup": "Il gruppo modelli indicato è la radice, il cestino o un gruppo non disponibile.",
   "TemplateNewEntry": "Nuova voce da modello",
