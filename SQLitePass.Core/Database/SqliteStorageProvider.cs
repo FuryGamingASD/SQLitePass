@@ -562,6 +562,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
     }
     private static void WriteGroup(SqliteConnection c, SqliteTransaction tx, PwGroup group, CryptoEngine crypto, VaultMetadata m)
     {
+        if (group.DefaultAutoTypeSequence?.Length > 4096)
+            throw new InvalidDataException("La sequenza Auto-Type predefinita del gruppo supera 4096 caratteri.");
         var copy = JsonSerializer.Deserialize<PwGroup>(JsonSerializer.Serialize(group, EntrySerialization.Options), EntrySerialization.Options)!;
         copy.Revision = group.Revision + 1; copy.UpdatedAt = DateTime.UtcNow;
         byte[] plain = JsonSerializer.SerializeToUtf8Bytes(copy, EntrySerialization.Options);

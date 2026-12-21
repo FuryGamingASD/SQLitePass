@@ -61,10 +61,12 @@ public static class AutoTypeService
         }
     }
 
-    public static string ResolveSequence(PwEntry entry, string windowTitle)
+    public static string ResolveSequence(PwEntry entry, string windowTitle, string? inheritedGroupSequence = null)
     {
         string? sequence = new AutoTypeWindowMatcher().FirstMatch(entry.AutoTypeAssociations, windowTitle)?.Sequence;
-        return string.IsNullOrWhiteSpace(sequence) ? entry.AutoTypeSequence : sequence;
+        if (!string.IsNullOrWhiteSpace(sequence)) return sequence;
+        if (!string.IsNullOrWhiteSpace(entry.AutoTypeSequence)) return entry.AutoTypeSequence;
+        return string.IsNullOrWhiteSpace(inheritedGroupSequence) ? "{USERNAME}{TAB}{PASSWORD}{ENTER}" : inheritedGroupSequence;
     }
 
     private static List<AutoTypeStep> ParseSteps(PwEntry entry, bool deferTimeOtp = false, string? sequenceOverride = null)
@@ -161,7 +163,8 @@ public static class AutoTypeService
 
     public static async Task ExecuteAutoTypeAsync(PwEntry? entry, IntPtr targetWindow, int initialDelayMs = 500,
         CancellationToken cancellationToken = default, IAutoTypeInput? input = null, string? expectedTitle = null,
-        uint? expectedProcessId = null, Func<CancellationToken, Task<string>>? generateHmacOtp = null)
+        uint? expectedProcessId = null, Func<CancellationToken, Task<string>>? generateHmacOtp = null,
+        string? inheritedGroupSequence = null)
     {
         ArgumentNullException.ThrowIfNull(entry);
         if (targetWindow == IntPtr.Zero) throw new InvalidOperationException("Selezionare esplicitamente una finestra destinataria.");
@@ -172,7 +175,7 @@ public static class AutoTypeService
         if (expectedProcessId == 0) throw new InvalidOperationException("La finestra destinataria non è più disponibile.");
         if (input.ProcessId(targetWindow) != expectedProcessId || input.WindowTitle(targetWindow) != expectedTitle)
             throw new OperationCanceledException("Auto-Type interrotto: il destinatario è cambiato.");
-        var steps = ParseSteps(entry, deferTimeOtp: true, sequenceOverride: ResolveSequence(entry, expectedTitle));
+        var steps = ParseSteps(entry, deferTimeOtp: true, sequenceOverride: ResolveSequence(entry, expectedTitle, inheritedGroupSequence));
         try
         {
             input.Prepare(steps);

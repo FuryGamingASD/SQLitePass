@@ -8,13 +8,16 @@ namespace SQLitePass.UI.Dialogs
     public partial class GroupEditDialog : Window
     {
         public string GroupName => TxtGroupName.Text.Trim();
+        public string? DefaultAutoTypeSequence => string.IsNullOrWhiteSpace(TxtDefaultAutoTypeSequence.Text)
+            ? null : TxtDefaultAutoTypeSequence.Text;
 
-        public GroupEditDialog(string? initialName = null)
+        public GroupEditDialog(string? initialName = null, string? defaultAutoTypeSequence = null)
         {
             InitializeComponent();
             var settings = AppSettingsManager.Load();
             SQLitePass.UI.Services.WindowSecurityService.ApplyProtection(this, settings.ProtectScreenCapture);
             TxtGroupName.Text = initialName ?? LocalizationManager.GetString("NewGroup");
+            TxtDefaultAutoTypeSequence.Text = defaultAutoTypeSequence ?? "";
             TxtGroupName.SelectAll();
             TxtGroupName.Focus();
         }

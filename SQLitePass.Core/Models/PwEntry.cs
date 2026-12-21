@@ -16,7 +16,7 @@ namespace SQLitePass.Core.Models
         private int _iconIndex = 0;
         private DateTime? _expiryDate;
         private bool _autoTypeEnabled = true;
-        private string _autoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}";
+        private string _autoTypeSequence = string.Empty;
         private DateTime _createdAt = DateTime.UtcNow;
         private DateTime _updatedAt = DateTime.UtcNow;
         private DateTime _lastAccessAt = DateTime.UtcNow;
@@ -38,6 +38,8 @@ namespace SQLitePass.Core.Models
         public string? SourceGroupPath { get; set; }
         [System.Text.Json.Serialization.JsonIgnore]
         public IReadOnlyList<string>? SourceGroupSegments { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore]
+        public IReadOnlyList<string?>? SourceGroupDefaultAutoTypeSequences { get; set; }
 
         public string Title
         {

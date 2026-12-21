@@ -141,6 +141,7 @@ Group?    ParentGroup     { get; }
 Guid      Uuid            { get; set; }
 string    Name            { get; set; }
 string    Notes           { get; set; }
+string    DefaultAutoTypeSequence { get; set; }
 int       IconId          { get; set; }   // built-in icon index
 Guid      CustomIconUuid  { get; set; }   // Guid.Empty = none
 bool      IsExpanded      { get; set; }

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add inherited group-level Auto-Type defaults to WPF and Avalonia. New entries inherit the nearest configured group sequence, and KDBX/XML import and export preserve supported values without changing existing vault payloads when unset.
+- Refresh the archived WPF release package inventory with its already-restored BouncyCastle dependency, and align the legacy artifact verifier with the current 415-test suite.
 - Add a per-vault default username for new entries in WPF and Avalonia. Store it encrypted in the authenticated SQLite metadata, preserve it through credential rotation and KDBX import/export, and leave existing entries unchanged.
 - Keep explicit Avalonia entry selections across result pages in the same query. Show the selected count and a clear-selection command, and discard off-page selections when the authenticated vault snapshot changes. Batch operations continue to validate expected revisions and remain atomic.
 - Add KeePass-style batch editing in WPF and Avalonia for title, username, password, URL, notes, tags and Auto-Type settings. Each field has an explicit apply switch, so empty values can be cleared deliberately while mixed values remain unchanged by default. Preserve history, custom fields and attachments, and save changed entries in one revision-checked SQLite transaction.

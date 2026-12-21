@@ -131,6 +131,22 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public async Task EmptyEntrySequenceUsesInheritedGroupDefaultAndAssociationsStillWin()
+    {
+        var entry = new PwEntry { UserName = "alice", Password = "synthetic", AutoTypeSequence = "" };
+        Assert.Equal("{USERNAME}{ENTER}", AutoTypeService.ResolveSequence(entry, "Login", "{USERNAME}{ENTER}"));
+        entry.AutoTypeAssociations.Add(new() { Window = "Login", Sequence = "{PASSWORD}" });
+        Assert.Equal("{PASSWORD}", AutoTypeService.ResolveSequence(entry, "Login", "{USERNAME}{ENTER}"));
+
+        var input = new FakeInput { Title = "Other window" };
+        await AutoTypeService.ExecuteAutoTypeAsync(entry, new(123), 0, input: input,
+            inheritedGroupSequence: "{USERNAME}{ENTER}");
+        Assert.Equal("alice", new string(input.Characters.ToArray()));
+        Assert.Equal(new ushort[] { 13 }, input.Keys);
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
     public void WindowAssociationsRejectUnsupportedPatternsAndSequences()
     {
         var entry = new PwEntry { AutoTypeSequence = "{USERNAME}" };

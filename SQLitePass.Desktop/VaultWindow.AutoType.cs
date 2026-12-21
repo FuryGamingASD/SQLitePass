@@ -117,7 +117,8 @@ public sealed partial class VaultWindow
             long currentRevision = confirmed.Revision;
             try
             {
-                if (session.Storage.IsReadOnly && AutoTypeService.ResolveSequence(confirmed, target.Title).Contains("{HMACOTP}", StringComparison.OrdinalIgnoreCase))
+                string? inheritedGroupSequence = await session.Storage.LoadInheritedAutoTypeSequenceAsync(confirmed.GroupId, session.Crypto);
+                if (session.Storage.IsReadOnly && AutoTypeService.ResolveSequence(confirmed, target.Title, inheritedGroupSequence).Contains("{HMACOTP}", StringComparison.OrdinalIgnoreCase))
                 {
                     StatusText.Text = Text("HmacOtpCounterUnavailable");
                     return;
@@ -129,7 +130,7 @@ public sealed partial class VaultWindow
                             confirmed.Id, currentRevision, session.Crypto, generationToken);
                         currentRevision = generated.Revision;
                         return generated.Value;
-                    });
+                    }, inheritedGroupSequence);
                 StatusText.Text = "";
             }
             finally

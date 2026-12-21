@@ -20,6 +20,7 @@ public sealed partial class SqliteStorageProvider
             var target = groups.FirstOrDefault(g => g.Id == targetGroupId)
                 ?? throw new InvalidDataException("Il gruppo di destinazione non esiste più. Aggiornare il vault e riprovare.");
             if (target.Id == metadata.RecycleBinGroupId) throw new InvalidDataException("Non è possibile importare nel cestino.");
+            var groupsById = groups.ToDictionary(group => group.Id);
             var children = new Dictionary<Guid, Dictionary<string, List<PwGroup>>>();
             void Index(PwGroup group)
             {
@@ -41,8 +42,17 @@ public sealed partial class SqliteStorageProvider
                 if (explicitSegments == null && target.Id == metadata.RootGroupId && names.Length > 0 && names[0].Equals(target.Name, StringComparison.OrdinalIgnoreCase))
                     names = names[1..];
                 if (names.Length > 63) throw new InvalidDataException("Percorso delle cartelle troppo profondo.");
-                foreach (string name in names)
+                int sourceSequenceOffset = explicitSegments != null && names.Length < explicitSegments.Count
+                    ? explicitSegments.Count - names.Length : 0;
+                IReadOnlyList<string?>? sourceSequences = entry.SourceGroupDefaultAutoTypeSequences;
+                string? sourceInheritedSequence = null;
+                for (int nameIndex = 0; nameIndex < names.Length; nameIndex++)
                 {
+                    string name = names[nameIndex];
+                    int sourceIndex = nameIndex + sourceSequenceOffset;
+                    if (sourceSequences != null && sourceIndex < sourceSequences.Count &&
+                        !string.IsNullOrWhiteSpace(sourceSequences[sourceIndex]))
+                        sourceInheritedSequence = sourceSequences[sourceIndex];
                     if (string.IsNullOrWhiteSpace(name) || name.Length > 256) throw new InvalidDataException("Nome cartella non valido o superiore a 256 caratteri.");
                     if (children.TryGetValue(parent, out var siblings) && siblings.TryGetValue(name, out var matches))
                     {
@@ -53,12 +63,35 @@ public sealed partial class SqliteStorageProvider
                     else
                     {
                         if (++createdCount > 10000) throw new InvalidDataException("L'importazione crea più di 10.000 cartelle.");
-                        var group = new PwGroup { Name = name, ParentId = parent };
-                        WriteGroup(c, tx, group, key, metadata); group.Revision++; groups.Add(group); Index(group); parent = group.Id;
+                        string? inheritedSequence = sourceSequences != null && sourceIndex < sourceSequences.Count
+                            ? sourceSequences[sourceIndex] : null;
+                        if (inheritedSequence?.Length > 4096)
+                            throw new InvalidDataException("La sequenza Auto-Type predefinita del gruppo supera 4096 caratteri.");
+                        var group = new PwGroup { Name = name, ParentId = parent, DefaultAutoTypeSequence = inheritedSequence };
+                        WriteGroup(c, tx, group, key, metadata); group.Revision++; groups.Add(group); groupsById.Add(group.Id, group); Index(group); parent = group.Id;
                     }
                 }
                 var copy = entry.DeepClone();
-                try { copy.GroupId = parent; WriteEntry(c, tx, copy, key, metadata); }
+                try
+                {
+                    copy.GroupId = parent;
+                    if (string.IsNullOrWhiteSpace(copy.AutoTypeSequence) && !string.IsNullOrWhiteSpace(sourceInheritedSequence))
+                    {
+                        string? destinationInheritedSequence = null;
+                        Guid? currentGroupId = parent;
+                        while (currentGroupId.HasValue && groupsById.TryGetValue(currentGroupId.Value, out var currentGroup))
+                        {
+                            if (!string.IsNullOrWhiteSpace(currentGroup.DefaultAutoTypeSequence))
+                            {
+                                destinationInheritedSequence = currentGroup.DefaultAutoTypeSequence;
+                                break;
+                            }
+                            currentGroupId = currentGroup.ParentId;
+                        }
+                        if (destinationInheritedSequence == null) copy.AutoTypeSequence = sourceInheritedSequence;
+                    }
+                    WriteEntry(c, tx, copy, key, metadata);
+                }
                 finally { copy.ClearSecrets(); }
                 if ((index + 1) % 50 == 0 || index + 1 == source.Count) progress?.Report(new(index + 1, source.Count));
             }

@@ -69,6 +69,13 @@ public static class KdbxImportService
                 group.Name.Equals(generalGroupName, StringComparison.OrdinalIgnoreCase) && !group.IsRecycleBin).ToArray();
             if (targets.Length != 1) throw new InvalidDataException("Il vault temporaneo non contiene un gruppo di importazione univoco.");
 
+            if (!string.IsNullOrWhiteSpace(plan.RootDefaultAutoTypeSequence))
+            {
+                PwGroup root = groups.Single(group => group.Id == rootId).DeepClone();
+                root.DefaultAutoTypeSequence = plan.RootDefaultAutoTypeSequence;
+                await staging.Storage.SaveGroupAsync(root, staging.Crypto).ConfigureAwait(false);
+            }
+
             await staging.Storage.ImportEntriesAsync(plan.Entries, targets[0].Id, staging.Crypto,
                 cancellationToken, progress).ConfigureAwait(false);
             if (plan.TemplatesPath is { Count: > 0 } path)
@@ -183,6 +190,10 @@ public static class KdbxImportService
             Guid recycleBinId = database.Metadata.RecycleBinUuid;
             Guid templatesId = database.Metadata.EntryTemplatesGroupUuid;
             IReadOnlyList<string>? templatesPath = null;
+            var groupDefaultSequences = new List<string?>();
+            bool preservedGroupAutoTypeDefaults = !string.IsNullOrEmpty(database.RootGroup.DefaultAutoTypeSequence);
+            if (database.RootGroup.DefaultAutoTypeSequence.Length > 4096)
+                throw new InvalidDataException("La sequenza Auto-Type predefinita della radice supera 4096 caratteri.");
 
             void AddUnsupported(string code, int? count)
             {
@@ -208,6 +219,10 @@ public static class KdbxImportService
                         throw new InvalidDataException("Il database KeePass contiene un nome di gruppo vuoto o superiore a 256 caratteri.");
                     groupSegments.Add(group.Name);
                     groupIds.Add(group.Uuid);
+                    if (group.DefaultAutoTypeSequence.Length > 4096)
+                        throw new InvalidDataException("La sequenza Auto-Type predefinita di un gruppo supera 4096 caratteri.");
+                    preservedGroupAutoTypeDefaults |= !string.IsNullOrEmpty(group.DefaultAutoTypeSequence);
+                    groupDefaultSequences.Add(group.DefaultAutoTypeSequence);
                     if (templatesId != Guid.Empty && group.Uuid == templatesId) templatesPath = groupSegments.ToArray();
                     AddUnsupported("KdbxUnsupportedGroupNotes", group.Notes.Length == 0 ? 0 : 1);
                     AddUnsupported("KdbxUnsupportedGroupRules", group.EnableAutoType.HasValue || group.EnableSearching.HasValue ? 1 : 0);
@@ -222,7 +237,7 @@ public static class KdbxImportService
                     if (inRecycleBin) { recycleBinEntries++; continue; }
                     if (entries.Count >= MaximumEntries) throw new InvalidDataException("Il database KeePass supera il limite di 100.000 voci.");
                     foreach (Guid id in groupIds) usedGroupIds.Add(id);
-                    PwEntry converted = ConvertEntry(entry, groupSegments);
+                    PwEntry converted = ConvertEntry(entry, groupSegments, groupDefaultSequences);
                     if (converted.AutoTypeEnabled)
                     {
                         try { AutoTypeService.ValidateSequence(converted); }
@@ -257,6 +272,7 @@ public static class KdbxImportService
                 {
                     groupSegments.RemoveAt(groupSegments.Count - 1);
                     groupIds.RemoveAt(groupIds.Count - 1);
+                    groupDefaultSequences.RemoveAt(groupDefaultSequences.Count - 1);
                 }
             }
 
@@ -291,10 +307,12 @@ public static class KdbxImportService
                     "KdbxPreservedDestinationEncryption"
                 }
                     .Concat(templatesPath != null ? ["KdbxPreservedTemplatesGroup"] : Array.Empty<string>())
+                    .Concat(preservedGroupAutoTypeDefaults ? ["KdbxPreservedGroupAutoTypeDefaults"] : Array.Empty<string>())
                     .Concat(string.IsNullOrEmpty(database.Metadata.DefaultUserName) ? Array.Empty<string>() : ["KdbxPreservedDefaultUserName"])
                     .ToArray(),
                 unsupportedItems);
-            return new KdbxImportPlan(entries, report, templatesPath, database.Metadata.DefaultUserName ?? string.Empty);
+            return new KdbxImportPlan(entries, report, templatesPath, database.Metadata.DefaultUserName ?? string.Empty,
+                database.RootGroup.DefaultAutoTypeSequence);
         }
         catch
         {
@@ -311,13 +329,15 @@ public static class KdbxImportService
         }
     }
 
-    private static PwEntry ConvertEntry(KdbxEntry source, IReadOnlyList<string> groupSegments)
+    private static PwEntry ConvertEntry(KdbxEntry source, IReadOnlyList<string> groupSegments,
+        IReadOnlyList<string?> groupDefaultAutoTypeSequences)
     {
         var entry = new PwEntry
         {
             Id = Guid.NewGuid(),
             GroupId = Guid.Empty,
             SourceGroupSegments = groupSegments.ToArray(),
+            SourceGroupDefaultAutoTypeSequences = groupDefaultAutoTypeSequences.ToArray(),
             Title = source.Title,
             UserName = source.UserName,
             Password = source.Password,
@@ -358,7 +378,7 @@ public static class KdbxImportService
             PwEntry? snapshot = null;
             try
             {
-                snapshot = ConvertEntry(previous, groupSegments);
+                snapshot = ConvertEntry(previous, groupSegments, groupDefaultAutoTypeSequences);
                 string json = EntrySerialization.Serialize(snapshot, includeHistory: false);
                 entry.History.Add(new PwEntryHistory
                 {

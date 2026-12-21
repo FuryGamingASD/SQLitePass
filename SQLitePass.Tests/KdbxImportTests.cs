@@ -97,6 +97,7 @@ public sealed class KdbxImportTests
         Assert.Equal(1, plan.Report.RecycleBinEntriesSkipped);
         Assert.Contains("KdbxPreservedAttachments", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedDefaultUserName", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedGroupAutoTypeDefaults", plan.Report.PreservedData);
         Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedGroupNotes" && item.Count == 1);
         Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedRecycleBinEntries" && item.Count == 1);
         Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedCustomIcons" && item.Count > 0);
@@ -123,6 +124,9 @@ public sealed class KdbxImportTests
         Assert.Equal("{USERNAME}{TAB}{PASSWORD}{ENTER}", imported.AutoTypeSequence);
         Assert.Equal(new[] { "Accounts/Personal", "Ω" },
             GroupPath(snapshot.Groups, imported.GroupId, session.Metadata.RootGroupId!.Value));
+        Assert.Equal("{USERNAME}{ENTER}", await session.Storage.LoadInheritedAutoTypeSequenceAsync(imported.GroupId, session.Crypto));
+        PwGroup rootGroup = snapshot.Groups.Single(group => group.Id == session.Metadata.RootGroupId);
+        Assert.Equal("{URL}{ENTER}", rootGroup.DefaultAutoTypeSequence);
         Assert.Equal("recovery-key", Assert.Single(imported.CustomFields).Key);
         Assert.Equal("protected synthetic field", imported.CustomFields[0].Value);
         Assert.True(imported.CustomFields[0].IsProtected);
@@ -365,11 +369,13 @@ public sealed class KdbxImportTests
         {
             Name = "Accounts/Personal",
             Notes = "synthetic group note",
-            CustomIconUuid = customIcon
+            CustomIconUuid = customIcon,
+            DefaultAutoTypeSequence = "{USERNAME}{ENTER}"
         };
         var unicode = new KdbxGroup { Name = "Ω" };
         accounts.AddGroup(unicode);
         database.RootGroup.AddGroup(accounts);
+        database.RootGroup.DefaultAutoTypeSequence = "{URL}{ENTER}";
 
         for (int i = 0; i < entryCount; i++)
         {

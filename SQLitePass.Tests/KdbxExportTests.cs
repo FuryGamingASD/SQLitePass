@@ -78,7 +78,8 @@ public sealed class KdbxExportTests
         var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
         var general = groups.Single(group => group.Name == "General");
         var recycleBin = groups.Single(group => group.IsRecycleBin);
-        var nested = new PwGroup { ParentId = general.Id, Name = "Accounts Ω", IconIndex = 42, SortOrder = 3 };
+        var nested = new PwGroup { ParentId = general.Id, Name = "Accounts Ω", IconIndex = 42, SortOrder = 3,
+            DefaultAutoTypeSequence = "{USERNAME}{ENTER}" };
         await session.Storage.SaveGroupAsync(nested, session.Crypto);
 
         var current = new PwEntry
@@ -141,6 +142,7 @@ public sealed class KdbxExportTests
         Assert.NotNull(exportedRecycleEntry);
         Assert.Equal("synthetic-deleted-secret", exportedRecycleEntry!.Password);
         Assert.Contains(exported.RootGroup.Groups, group => group.Uuid == general.Id);
+        Assert.Equal("{USERNAME}{ENTER}", exported.FindGroup("Accounts Ω")!.DefaultAutoTypeSequence);
         Assert.Contains(exported.FindGroup("Accounts Ω")!.Entries, entry => entry.Uuid == validExportedEntry.Uuid);
     }
 

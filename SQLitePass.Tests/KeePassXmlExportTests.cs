@@ -33,7 +33,8 @@ public sealed class KeePassXmlExportTests
         List<PwGroup> groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
         PwGroup general = groups.Single(group => group.Name == "General");
         PwGroup trash = groups.Single(group => group.IsRecycleBin);
-        var nested = new PwGroup { ParentId = general.Id, Name = "Accounts Ω", IconIndex = 42, SortOrder = 3 };
+        var nested = new PwGroup { ParentId = general.Id, Name = "Accounts Ω", IconIndex = 42, SortOrder = 3,
+            DefaultAutoTypeSequence = "{USERNAME}{ENTER}" };
         await session.Storage.SaveGroupAsync(nested, session.Crypto);
 
         byte[] attachment = Encoding.UTF8.GetBytes("synthetic XML attachment");
@@ -80,6 +81,7 @@ public sealed class KeePassXmlExportTests
             Assert.Equal("synthetic-xml-secret", roundTrip.Password);
             Assert.Equal("synthetic;roundtrip", roundTrip.Tags);
             Assert.Equal(new[] { "General", "Accounts Ω" }, roundTrip.SourceGroupSegments);
+            Assert.Equal(new[] { null, "{USERNAME}{ENTER}" }, roundTrip.SourceGroupDefaultAutoTypeSequences);
             Assert.Contains("<IconID>42</IconID>", xml, StringComparison.Ordinal);
             Assert.Equal("synthetic-recovery", Assert.Single(roundTrip.CustomFields).Value);
             Assert.Equal("*Sign in*", Assert.Single(roundTrip.AutoTypeAssociations).Window);
