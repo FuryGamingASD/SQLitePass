@@ -31,7 +31,11 @@ public sealed class WindowsAutoTypeInput(bool allowActivation = true, IntPtr cli
     internal static uint GetWindowProcessId(IntPtr window) => GetWindowThreadProcessId(window, out var processId) == 0 ? 0 : processId;
 
     public void Character(char character) => Send(new KeyboardInput { ScanCode = character, Flags = 4 });
-    public void Key(ushort key) => Send(new KeyboardInput { VirtualKey = key });
+    public void Key(ushort key) => Send(new KeyboardInput
+    {
+        VirtualKey = key,
+        Flags = key is 0x25 or 0x27 ? 1u : 0u // VK_LEFT and VK_RIGHT are extended keys.
+    });
     public IAutoTypeClipboardSession? BeginClipboardTransfer() => clipboardOwner == IntPtr.Zero || _target == IntPtr.Zero
         ? null : WindowsAutoTypeClipboardSession.TryCreate(clipboardOwner);
 

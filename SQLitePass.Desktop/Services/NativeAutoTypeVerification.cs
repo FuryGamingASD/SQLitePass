@@ -165,8 +165,9 @@ internal static class NativeAutoTypeVerification
                     AutoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}",
                     AutoTypeDataTransferObfuscation = 1
                 }, target, peer);
-                if (await ReadResultAsync(obfuscatedResult, timeout.Token) != UserName + "\n" + Password)
-                    throw new InvalidOperationException("Two-channel Auto-Type did not enter the synthetic sequence into both fields.");
+                string obfuscatedText = await ReadResultAsync(obfuscatedResult, timeout.Token);
+                if (obfuscatedText != UserName + "\n" + Password)
+                    throw new InvalidOperationException($"Two-channel Auto-Type did not enter the synthetic sequence into both fields. Received '{obfuscatedText.Replace("\r", "\\r", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal)}'.");
                 if (OperatingSystem.IsWindows() && ownerWindow.Clipboard != null &&
                     (await ownerWindow.Clipboard.TryGetTextAsync())?.Contains(Password, StringComparison.Ordinal) == true)
                     throw new InvalidOperationException("Two-channel Auto-Type left the synthetic password in the clipboard.");
