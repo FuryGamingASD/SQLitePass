@@ -159,6 +159,7 @@ public static class KdbxExportService
             throw new InvalidDataException("La gerarchia del vault non contiene una radice valida.");
 
         database.Metadata.Name = snapshot.Metadata.VaultName;
+        database.Metadata.DefaultUserName = snapshot.Metadata.DefaultUserName;
         database.Metadata.RecycleBinEnabled = snapshot.Metadata.RecycleBinGroupId.HasValue;
         database.Metadata.RecycleBinUuid = snapshot.Metadata.RecycleBinGroupId ?? Guid.Empty;
         database.Metadata.EntryTemplatesGroupUuid = snapshot.Groups.SingleOrDefault(g => g.IsEntryTemplatesGroup)?.Id ?? Guid.Empty;

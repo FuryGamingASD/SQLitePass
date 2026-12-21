@@ -61,6 +61,8 @@ public static class KdbxImportService
             var stagingSettings = new AppSettings { EnableDualFileBackup = false };
             staging = await VaultSession.CreateAsync(stagingPath, destinationMasterKey, stagingSettings,
                 generalGroupName, recycleBinName, cancellationToken).ConfigureAwait(false);
+            await staging.Storage.SaveDefaultUserNameAsync(plan.DefaultUserName, cancellationToken).ConfigureAwait(false);
+            staging.Metadata.DefaultUserName = plan.DefaultUserName;
             var groups = await staging.Storage.LoadAllGroupsAsync(staging.Crypto).ConfigureAwait(false);
             Guid rootId = staging.Metadata.RootGroupId ?? throw new InvalidDataException("Il vault temporaneo non ha un gruppo principale.");
             var targets = groups.Where(group => group.ParentId == rootId &&
@@ -170,6 +172,8 @@ public static class KdbxImportService
         {
             new KdbxReader(database).ReadFrom(sourceStream);
             token.ThrowIfCancellationRequested();
+            if ((database.Metadata.DefaultUserName ?? string.Empty).Length > 1024)
+                throw new InvalidDataException("Il nome utente predefinito KDBX supera 1024 unità UTF-16.");
             var usedGroupIds = new HashSet<Guid>();
             var unsupported = new Dictionary<string, int?>(StringComparer.Ordinal);
             var groupSegments = new List<string>();
@@ -285,9 +289,12 @@ public static class KdbxImportService
                     "KdbxPreservedHistory",
                     "KdbxPreservedAutoType",
                     "KdbxPreservedDestinationEncryption"
-                }.Concat(templatesPath != null ? ["KdbxPreservedTemplatesGroup"] : Array.Empty<string>()).ToArray(),
+                }
+                    .Concat(templatesPath != null ? ["KdbxPreservedTemplatesGroup"] : Array.Empty<string>())
+                    .Concat(string.IsNullOrEmpty(database.Metadata.DefaultUserName) ? Array.Empty<string>() : ["KdbxPreservedDefaultUserName"])
+                    .ToArray(),
                 unsupportedItems);
-            return new KdbxImportPlan(entries, report, templatesPath);
+            return new KdbxImportPlan(entries, report, templatesPath, database.Metadata.DefaultUserName ?? string.Empty);
         }
         catch
         {

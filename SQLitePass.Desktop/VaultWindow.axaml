@@ -346,6 +346,9 @@
                     <Button x:Name="VaultTheme" Classes="icon-tool" Margin="0,0,4,4" Click="ToggleTheme_Click">
                         <desktop:DesktopIcon x:Name="VaultThemeIcon" Kind="Sun" />
                     </Button>
+                    <Button x:Name="VaultDefaultUserName" Classes="icon-tool" Margin="0,0,4,4" Click="VaultDefaults_Click">
+                        <desktop:DesktopIcon Kind="User" />
+                    </Button>
                     <Button x:Name="VaultSettings" Classes="icon-tool" Margin="0,0,4,4" Click="Settings_Click">
                         <StackPanel Orientation="Horizontal" Spacing="7">
                             <desktop:DesktopIcon Kind="Settings" />

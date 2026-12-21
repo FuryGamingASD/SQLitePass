@@ -41,7 +41,8 @@ public partial class MainWindow
             draft = EntryEditDraft.Create(new PwEntry
             {
                 GroupId = _selectedGroup?.Id ?? _metadata.RootGroupId ?? Guid.Empty,
-                Title = LocalizationManager.GetString("NewEntryDefault")
+                Title = LocalizationManager.GetString("NewEntryDefault"),
+                UserName = _metadata.DefaultUserName
             });
             var dialog = new EntryEditDialog(draft) { Owner = this };
             if (dialog.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;

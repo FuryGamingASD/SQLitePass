@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Add a per-vault default username for new entries in WPF and Avalonia. Store it encrypted in the authenticated SQLite metadata, preserve it through credential rotation and KDBX import/export, and leave existing entries unchanged.
 - Keep explicit Avalonia entry selections across result pages in the same query. Show the selected count and a clear-selection command, and discard off-page selections when the authenticated vault snapshot changes. Batch operations continue to validate expected revisions and remain atomic.
 - Add KeePass-style batch editing in WPF and Avalonia for title, username, password, URL, notes, tags and Auto-Type settings. Each field has an explicit apply switch, so empty values can be cleared deliberately while mixed values remain unchanged by default. Preserve history, custom fields and attachments, and save changed entries in one revision-checked SQLite transaction.
 - Add multi-selection entry operations in WPF and Avalonia for moving, trashing, restoring and permanently deleting selected entries. Check every revision and commit each move, trash or restore batch atomically. Keep individual entry commands disabled in WPF when multiple entries are selected.

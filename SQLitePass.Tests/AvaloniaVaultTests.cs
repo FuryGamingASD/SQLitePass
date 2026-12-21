@@ -47,9 +47,15 @@ public sealed partial class AvaloniaVaultTests
                 {
                     window.FindControl<TextBox>("MasterPassword")!.Text = password;
                     await window.OpenVaultAsync();
+                    Task savingDefaults = window.OpenVaultDefaultsAsync();
+                    var defaults = await FindDialogAsync<VaultDefaultsWindow>(window, savingDefaults, timeout.Token);
+                    defaults.FindControl<TextBox>("DefaultUserName")!.Text = "synthetic-default-user";
+                    defaults.FindControl<Button>("Save")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    await savingDefaults;
                     Task creating = window.OpenEditorAsync(null);
                     var editor = await FindDialogAsync<EntryEditor>(window, creating, timeout.Token);
                     string generated = editor.FindControl<TextBox>("Password")!.Text!;
+                    Assert.Equal("synthetic-default-user", editor.FindControl<TextBox>("UserName")!.Text);
                     Assert.Equal(12, generated.Length);
                     Assert.All(generated, character => Assert.Contains(character, "0123456789ABCDEF"));
                     editor.FindControl<Button>("Cancel")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -66,8 +72,9 @@ public sealed partial class AvaloniaVaultTests
 
             await using var reopened = await VaultSession.OpenAsync(path, master, settings, () => Task.FromResult(false));
             Assert.NotNull(reopened);
-            var group = (await reopened.Storage.LoadAllGroupsAsync(reopened.Crypto)).Single(item => item.Name == "General");
+            var group = (await reopened!.Storage.LoadAllGroupsAsync(reopened.Crypto)).Single(item => item.Name == "General");
             Assert.Empty(await reopened.Storage.LoadEntriesAsync(group.Id, reopened.Crypto));
+
         }
         finally
         {

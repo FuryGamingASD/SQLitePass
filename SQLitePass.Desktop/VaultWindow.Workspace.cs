@@ -55,7 +55,8 @@ public sealed partial class VaultWindow
             (LockVault, "TbLock"), (AddEntry, "TbNewEntry"), (EditEntry, "TbEdit"), (ToolbarDelete, "TbDelete"),
             (ToolbarCopyUser, "TbCopyUser"), (ToolbarCopyPassword, "TbCopyPassword"), (ToolbarOpenUrl, "TbOpenUrl"),
             (ToolbarAutoType, "TbAutoType"), (ToolbarGenerator, "TbGenerator"), (SidebarAddFolder, "NewGroup"),
-            (LoginSettings, "TbSettings"), (VaultSettings, "TbSettings")
+            (LoginSettings, "TbSettings"), (VaultSettings, "TbSettings"),
+            (VaultDefaultUserName, "VaultDefaultUserNameTitle")
         }) LabelAction(control, key);
 
         ApplyWorkspaceTheme(_settings.DarkMode);

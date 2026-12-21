@@ -8,6 +8,21 @@ namespace SQLitePass.Desktop;
 
 public sealed partial class VaultWindow
 {
+    private async void VaultDefaults_Click(object? sender, RoutedEventArgs e) => await OpenVaultDefaultsAsync();
+
+    internal Task OpenVaultDefaultsAsync() => RunOperationAsync(async token =>
+    {
+        if (_session is not { } session) return;
+        var dialog = new VaultDefaultsWindow(session.Metadata.DefaultUserName, Text);
+        if (!await ShowOwnedAsync(dialog)) return;
+        token.ThrowIfCancellationRequested();
+        await session.Storage.SaveDefaultUserNameAsync(dialog.Value, token);
+        token.ThrowIfCancellationRequested();
+        if (_session != session) return;
+        session.Metadata.DefaultUserName = dialog.Value;
+        StatusText.Text = Text("VaultDefaultUserNameSaved");
+    });
+
     private async void Settings_Click(object? sender, RoutedEventArgs e)
     {
         bool allowWindowsStartup = OperatingSystem.IsWindows() && _desktopSession != null &&

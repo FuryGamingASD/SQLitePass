@@ -72,6 +72,8 @@ public sealed class KdbxExportTests
         using var vaultMaster = new MasterKey(vaultPassword);
         await using var session = await VaultSession.CreateAsync(vaultPath, vaultMaster,
             new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        await session.Storage.SaveDefaultUserNameAsync("synthetic-default-user");
+        session.Metadata.DefaultUserName = "synthetic-default-user";
 
         var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
         var general = groups.Single(group => group.Name == "General");
@@ -111,6 +113,7 @@ public sealed class KdbxExportTests
         exported.Open();
         Assert.Equal("4.1", exported.Version.ToString());
         Assert.Equal("vault", exported.Metadata.Name);
+        Assert.Equal("synthetic-default-user", exported.Metadata.DefaultUserName);
         Assert.Equal(recycleBin.Id, exported.Metadata.RecycleBinUuid);
         var exportedEntry = exported.FindEntry("KeePass export Ω");
         Assert.NotNull(exportedEntry);
@@ -124,6 +127,7 @@ public sealed class KdbxExportTests
         Assert.Equal("Sign in*Browser", Assert.Single(validExportedEntry.AutoType.Associations).Window);
         using (var imported = await KdbxImportService.ReadAsync(destination, exportPassword))
         {
+            Assert.Equal("synthetic-default-user", imported.DefaultUserName);
             var association = Assert.Single(imported.Entries.Single(entry => entry.Title == "KeePass export Ω").AutoTypeAssociations);
             Assert.Equal("Sign in*Browser", association.Window);
             Assert.Equal("{PASSWORD}{ENTER}", association.Sequence);

@@ -116,6 +116,22 @@ public sealed partial class SqliteStorageProvider : IDisposable
     }
     public Task<VaultMetadata?> LoadVaultMetadataAsync() => Task.Run(() => { using var c = Open(true); return ReadMetadata(c); });
 
+    private static string DefaultUserNameContext(VaultMetadata metadata) => $"SQLitePass/default-username/{metadata.VaultId:D}";
+
+    public Task<string> LoadDefaultUserNameAsync(CancellationToken cancellationToken = default) =>
+        ReadAsync((_, _, crypto, metadata) => string.IsNullOrEmpty(metadata.DefaultUserNameProtected)
+            ? string.Empty
+            : crypto.DecryptString(metadata.DefaultUserNameProtected, DefaultUserNameContext(metadata)), cancellationToken);
+
+    public Task SaveDefaultUserNameAsync(string? defaultUserName, CancellationToken cancellationToken = default)
+    {
+        defaultUserName ??= string.Empty;
+        if (defaultUserName.Length > 1024) throw new ArgumentOutOfRangeException(nameof(defaultUserName), "Il nome utente predefinito supera 1024 unità UTF-16.");
+        string value = defaultUserName;
+        return WriteAsync((_, _, crypto, metadata) =>
+            metadata.DefaultUserNameProtected = value.Length == 0 ? null : crypto.EncryptString(value, DefaultUserNameContext(metadata)), cancellationToken);
+    }
+
     // Bootstrap only; an initialized header cannot be replaced through this API.
     public Task SaveVaultMetadataAsync(VaultMetadata m) => Task.Run(() =>
     {
@@ -478,7 +494,12 @@ public sealed partial class SqliteStorageProvider : IDisposable
         {
             var groups = ReadGroups(c, tx, key, metadata);
             var entries = ReadEntries(c, tx, key, metadata, includeDetails: includeDetails, cancellationToken: cancellationToken, progress: progress);
-            try { ValidateTree(groups, entries); ValidateSystemGroups(groups, metadata); return new VaultSnapshot(metadata, groups, entries); }
+            try
+            {
+                ValidateTree(groups, entries); ValidateSystemGroups(groups, metadata);
+                metadata.DefaultUserName = string.IsNullOrEmpty(metadata.DefaultUserNameProtected) ? string.Empty : crypto.DecryptString(metadata.DefaultUserNameProtected, DefaultUserNameContext(metadata));
+                return new VaultSnapshot(metadata, groups, entries);
+            }
             catch { foreach (var entry in entries) entry.ClearSecrets(); throw; }
         }, cancellationToken, progress);
     }
@@ -500,7 +521,12 @@ public sealed partial class SqliteStorageProvider : IDisposable
 
             var groups = ReadGroups(c, tx, key, metadata);
             var entries = ReadEntries(c, tx, key, metadata, includeDetails: true, cancellationToken: cancellationToken, progress: progress);
-            try { ValidateTree(groups, entries); ValidateSystemGroups(groups, metadata); return new VaultSnapshot(metadata, groups, entries); }
+            try
+            {
+                ValidateTree(groups, entries); ValidateSystemGroups(groups, metadata);
+                metadata.DefaultUserName = string.IsNullOrEmpty(metadata.DefaultUserNameProtected) ? string.Empty : crypto.DecryptString(metadata.DefaultUserNameProtected, DefaultUserNameContext(metadata));
+                return new VaultSnapshot(metadata, groups, entries);
+            }
             catch { foreach (var entry in entries) entry.ClearSecrets(); throw; }
         }, cancellationToken, progress);
     }
@@ -632,11 +658,17 @@ public sealed partial class SqliteStorageProvider : IDisposable
         await WriteAsync((c, tx, key, m) =>
         {
             if (!ReferenceEquals(key, oldCrypto)) throw new VaultConflictException("The vault credential has already changed.");
+            string defaultUserName = string.IsNullOrEmpty(m.DefaultUserNameProtected)
+                ? string.Empty
+                : key.DecryptString(m.DefaultUserNameProtected, DefaultUserNameContext(m));
             var groups = ReadGroups(c, tx, key, m); var entries = EntryIdentities(c, tx);
             var originalMetadata = JsonSerializer.Deserialize<VaultMetadata>(JsonSerializer.Serialize(m))!;
             CreateSnapshot(PreservedBackupPath("pre-rekey"));
             m.SaltBase64 = salt; m.KdfIterations = iterations; m.KdfMemoryKb = memoryKb; m.KdfParallelism = parallelism;
             m.VerificationCanary = newCrypto.GenerateCanaryToken(); m.KeyEpoch = Guid.NewGuid(); m.UsesKeyFile = newCrypto.DerivedWithKeyFile ?? usesKeyFile; m.EncryptUsernameUrl = true;
+            m.DefaultUserNameProtected = defaultUserName.Length == 0
+                ? string.Empty
+                : newCrypto.EncryptString(defaultUserName, DefaultUserNameContext(m));
             foreach (var group in groups)
             {
                 cancellationToken.ThrowIfCancellationRequested();

@@ -36,6 +36,7 @@ public sealed class VaultSession : IAsyncDisposable
         {
             var updated = await Storage.RotateMasterKeyAsync(currentCrypto, replacementCrypto, Convert.ToBase64String(salt),
                 metadata.KdfIterations, metadata.KdfMemoryKb, metadata.KdfParallelism, replacement.UsesKeyFile, cancellationToken).ConfigureAwait(false);
+            updated.DefaultUserName = metadata.DefaultUserName;
             Crypto = replacementCrypto;
             Metadata = updated;
         }
@@ -69,6 +70,7 @@ public sealed class VaultSession : IAsyncDisposable
             cancellationToken.ThrowIfCancellationRequested();
             await Task.Run(() => storage.AuthenticateAsync(crypto, allowLegacyMigration: legacy), cancellationToken);
             metadata = await ReadMetadataAsync(storage);
+            metadata.DefaultUserName = await storage.LoadDefaultUserNameAsync(cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
 
             opened = true;
