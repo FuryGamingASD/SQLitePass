@@ -10,6 +10,56 @@ namespace SQLitePass.Tests;
 public partial class VaultSecurityTests
 {
     [Fact]
+    public async Task KeePassXmlImportPreservesEmptyGroupsAndMergesExistingPathsSafely()
+    {
+        using var vault = await TestVault.Create();
+        var existingGroup = new PwGroup
+        {
+            Name = "Container", ParentId = vault.Root.Id,
+            DefaultAutoTypeSequence = "{TITLE}", EnableAutoType = true
+        };
+        await vault.Storage.SaveGroupAsync(existingGroup, vault.Crypto);
+        string xml = KeePassXml("""
+            <Group><UUID>AAAAAAAAAAAAAAAAAAAAAA==</UUID><Name>Root</Name>
+              <Group><UUID>AQAAAAAAAAAAAAAAAAAAAA==</UUID><Name>Container</Name>
+                <DefaultAutoTypeSequence>{USERNAME}{ENTER}</DefaultAutoTypeSequence>
+                <EnableAutoType>False</EnableAutoType>
+                <Group><UUID>AgAAAAAAAAAAAAAAAAAAAA==</UUID><Name>Nested empty</Name>
+                  <DefaultAutoTypeSequence>{PASSWORD}</DefaultAutoTypeSequence>
+                  <EnableSearching>False</EnableSearching>
+                </Group>
+              </Group>
+              <Group><UUID>AwAAAAAAAAAAAAAAAAAAAA==</UUID><Name>Standalone empty</Name></Group>
+            </Group>
+            """);
+        string path = Path.Combine(Path.GetTempPath(), $"sqlitepass-empty-groups-{Guid.NewGuid():N}.xml");
+        try
+        {
+            await File.WriteAllTextAsync(path, xml, new UTF8Encoding(false));
+            using var plan = await ImportExportService.ImportFromFilePlanAsync(path,
+                VaultImportFormat.KeePassXml, vault.Root.Id);
+            Assert.Empty(plan.Entries);
+            Assert.Equal(3, plan.Groups.Count);
+            var result = await vault.Storage.ImportEntriesAsync(plan.Entries, vault.Root.Id, vault.Crypto,
+                sourceGroups: plan.Groups);
+
+            Assert.Equal(0, result.EntriesImported);
+            Assert.Equal(2, result.GroupsCreated);
+            var groups = await vault.Storage.LoadAllGroupsAsync(vault.Crypto);
+            PwGroup container = groups.Single(group => group.Id == existingGroup.Id);
+            Assert.Equal("{TITLE}", container.DefaultAutoTypeSequence);
+            Assert.True(container.EnableAutoType);
+            PwGroup nested = Assert.Single(groups, group => group.Name == "Nested empty");
+            Assert.Equal(existingGroup.Id, nested.ParentId);
+            Assert.Equal("{PASSWORD}", nested.DefaultAutoTypeSequence);
+            Assert.False(nested.EnableSearching);
+            PwGroup standalone = Assert.Single(groups, group => group.Name == "Standalone empty");
+            Assert.Equal(vault.Root.Id, standalone.ParentId);
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
     public async Task KeePassXmlImportPreservesSupportedEntryDataAndGroupPaths()
     {
         using var vault = await TestVault.Create();

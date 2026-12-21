@@ -15,7 +15,7 @@ Le nuove voci iniziano senza override di sequenza. Per una voce esistente, una s
 ## Importazione ed esportazione
 
 - KDBX importa le proprietà della radice e dei gruppi che hanno voci attive, ed esporta i valori presenti nella gerarchia. I gruppi vuoti restano fuori dal modello di importazione e vengono riportati tra i dati non conservati.
-- KeePass XML esporta le regole e importa i valori dei sottogruppi materializzati dai percorsi delle voci. Quando un percorso corrisponde a un gruppo esistente, un valore esplicito sorgente viene applicato solo se il gruppo di destinazione non ha già un override.
+- KeePass XML esporta le regole e importa tutti i sottogruppi, inclusi i gruppi vuoti e annidati senza voci. Quando un percorso corrisponde a un gruppo esistente, un valore esplicito sorgente viene applicato solo se il gruppo di destinazione non ha già un override. I default Auto-Type dei gruppi esistenti restano invariati.
 - Le regole esplicite del gruppo radice XML non vengono applicate durante l’unione in un vault esistente, perché cambierebbero il comportamento delle voci già presenti. L’interfaccia avvisa prima dell’importazione. L’import KDBX in un nuovo vault conserva invece le regole della radice.
 
 Le proprietà booleane sono opzionali e assenti dai payload SQLite quando impostate su **Eredita**. I vault esistenti si aprono senza migrazione e i dati dei gruppi restano cifrati e autenticati.

@@ -52,6 +52,7 @@ public partial class MainWindow
         using var cancellation = new CancellationTokenSource(); _importCancellation = cancellation;
         OperationProgressDialog? progressWindow = null; List<PwEntry>? imported = null;
         IReadOnlyList<string>? templatesGroupSegments = null;
+        IReadOnlyList<VaultImportGroup>? sourceGroups = null;
         bool templatesGroupReferenceUnsupported = false;
         bool rootGroupBehaviorNotApplied = false;
         try
@@ -64,13 +65,15 @@ public partial class MainWindow
                 using var plan = await ImportExportService.ImportFromFilePlanAsync(dialog.FileName, format, target, cancellation.Token);
                 imported = plan.TakeEntries();
                 templatesGroupSegments = plan.TemplatesGroupPath;
+                sourceGroups = plan.Groups;
                 templatesGroupReferenceUnsupported = plan.TemplatesGroupReferenceUnsupported;
                 rootGroupBehaviorNotApplied = plan.RootEnableAutoType.HasValue || plan.RootEnableSearching.HasValue;
             }
             else imported = await ImportExportService.ImportFromFileAsync(dialog.FileName, format, target, cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
             if (_isLocked || generation != _sessionGeneration) return;
-            if (imported.Count == 0 && templatesGroupSegments == null) throw new UserInputException("ImportNoEntries");
+            if (imported.Count == 0 && templatesGroupSegments == null && sourceGroups is not { Count: > 0 })
+                throw new UserInputException("ImportNoEntries");
             string note = LocalizationManager.GetString(format switch
             {
                 VaultImportFormat.BitwardenJson => "ImportBitwardenNote",
@@ -81,6 +84,8 @@ public partial class MainWindow
             if (format == VaultImportFormat.BitwardenJson)
                 note += "\n\n" + LocalizationManager.GetString("ImportTypesSummary", imported.Count(entry => entry.SourceItemType == 1), imported.Count(entry => entry.SourceItemType == 2), imported.Count(entry => entry.SourceItemType is not (1 or 2)));
             if (templatesGroupSegments != null) note += "\n\n" + LocalizationManager.GetString("ImportTemplatesNote", string.Join(" / ", templatesGroupSegments));
+            if (format == VaultImportFormat.KeePassXml && sourceGroups is { Count: > 0 })
+                note += "\n\n" + LocalizationManager.GetString("ImportKeePassXmlGroupsNote", sourceGroups.Count);
             if (templatesGroupReferenceUnsupported) note += "\n\n" + LocalizationManager.GetString("ImportTemplatesUnsupported");
             if (rootGroupBehaviorNotApplied) note += "\n\n" + LocalizationManager.GetString("ImportRootGroupRulesNotApplied");
             if (MessageBox.Show(this, LocalizationManager.GetString("ImportConfirm", imported.Count, note),
@@ -88,7 +93,8 @@ public partial class MainWindow
             cancellation.Token.ThrowIfCancellationRequested();
             if (_isLocked || generation != _sessionGeneration) return;
             var progress = new Progress<VaultImportProgress>(value => progressWindow.Report(value));
-            var result = await storage.ImportEntriesAsync(imported, target, crypto, cancellation.Token, progress, templatesGroupSegments);
+            var result = await storage.ImportEntriesAsync(imported, target, crypto, cancellation.Token, progress,
+                templatesGroupSegments, sourceGroups);
             // After commit, cancellation must not describe a completed import as rolled back.
             if (_isLocked || generation != _sessionGeneration) return;
             await RefreshDataAsync();

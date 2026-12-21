@@ -69,6 +69,7 @@ public static partial class ImportExportService
         bool? sourceRootEnableSearching = null;
         Dictionary<string, byte[]> binaryPool = new(StringComparer.Ordinal);
         var entries = new List<PwEntry>();
+        var groups = new List<VaultImportGroup>();
         int groupCount = 0;
         int entryCount = 0;
         int historyItemCount = 0;
@@ -80,7 +81,7 @@ public static partial class ImportExportService
             WalkGroup(sourceRootGroup, [], [], [], [], depth: 0, root: true, isRecycleBin: false);
             if (templatesGroupId.HasValue && templatesGroupPath == null) templatesGroupReferenceUnsupported = true;
             return new VaultFileImportPlan(entries, templatesGroupPath, templatesGroupReferenceUnsupported,
-                sourceRootEnableAutoType, sourceRootEnableSearching);
+                sourceRootEnableAutoType, sourceRootEnableSearching, groups);
         }
         catch
         {
@@ -129,6 +130,9 @@ public static partial class ImportExportService
             }
             if (!root && ++groupCount > MaximumKeePassXmlGroups)
                 throw new InvalidDataException("Il file XML KeePass supera il limite di 10.000 gruppi.");
+            if (!root && !trash)
+                groups.Add(new VaultImportGroup(currentPath.ToArray(),
+                    string.IsNullOrWhiteSpace(groupSequence) ? null : groupSequence, groupAutoType, groupSearching));
 
             var childNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (XElement entryElement in Children(group, "Entry"))
