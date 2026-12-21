@@ -1,25 +1,24 @@
-# Handoff for SQLitePass KeePass parity work
+# SQLitePass KeePass parity handoff
 
 ## Objective & Scope
 
-The continuing objective is to reach functional parity with built-in KeePass 2.x capabilities while retaining SQLitePass's SQLite-native architecture and existing vault compatibility. The authoritative scope and progress are tracked in `docs/audit/KEEPASS_PARITY.md` and `docs/audit/KEEPASS_FEATURE_CATALOG.md`.
+Continue implementing the built-in KeePass 2.x capabilities tracked in `docs/audit/KEEPASS_PARITY.md` and `docs/audit/KEEPASS_FEATURE_CATALOG.md`. Preserve SQLitePass's SQLite-native vault architecture and existing Format 2 vault compatibility. The overall parity objective remains open. The audit tracks 48 capability units, with 15 complete, 22 partial, 10 missing and one third-party plugin ecosystem item outside scope. These are checklist counts rather than a weighted parity score.
 
-The latest completed milestone implements KeePass field references in Auto-Type and was merged as PR #82. The overall parity objective remains active. The catalog currently tracks 48 capability units, with 15 complete, 21 partial, 11 missing and one third-party plugin ecosystem item outside scope. Completion means every in-scope built-in capability is implemented or explicitly justified as out of scope, with tests and interoperability evidence appropriate to that capability.
+The latest feature milestone adds KeePass two-channel Auto-Type obfuscation, or TCATO, for Windows. It is complete as a Windows capability with import/export persistence and synthetic native verification. Linux retains imported `DataTransferObfuscation` values while using normal keyboard Auto-Type. Further platform support, broader real-KeePass interoperability and the remaining catalog gaps are still in scope. See the [KeePass TCATO description](https://keepass.info/help/v2/autotype_obfuscation.html) and [Auto-Type guide](https://keepass.info/help/base/autotype.html).
 
-Constraints for future work:
+Definition of done for the wider project means implementing or explicitly justifying every in-scope built-in KeePass feature, preserving existing vaults, documenting platform and security limits, and providing appropriate automated and interoperability evidence. For each user-facing milestone, update the README, changelog, relevant guide and both audit documents. Run Release verification, open a `codex/` pull request, wait for required checks, and merge after they pass.
 
-- Preserve existing SQLitePass Format 2 vaults and avoid schema or payload changes unless a compatibility migration is required and tested.
-- Retain authenticated storage transactions, expected-revision checks, explicit confirmation before Auto-Type and cleanup of temporary secret-bearing values.
-- Keep the documented limits and platform differences visible. Do not claim overall KeePass parity from a single milestone or from UI presence alone.
-- Update the README, changelog, relevant feature documentation and both parity audit documents for each user-facing milestone. Run the release gates, open a PR and merge after available checks pass.
+Keep authenticated storage reads and writes inside storage transaction APIs. Preserve revision checks and the explicit destination confirmation for Auto-Type. Clear temporary entry data, compiled steps and secret buffers. Never put real credentials in tests, fixtures, logs or documentation.
 
 ## Current Git & Environment State
 
-The repository state was inspected immediately before these two documents were written. At that checkpoint, the worktree was clean on `main`, with no staged or unstaged diff, and the root `AGENTS.md` did not exist. The latest commit was `b7219d3590c0c57c01fa10d71c42bf77b2ee302d`, the squash merge of PR #82. `HANDOFF.md` and `AGENTS.md` are being added together in a documentation-only follow-up PR. The checkpoint hash above anchors the code state described here. The PR's resulting commit can be read from `git log -n 10` after merge.
+The required `git status`, `git diff` and `git log -n 10` inspection was performed after PR #84 merged and before this handoff update. At that checkpoint, `main` was clean and up to date at `cfc125eef7982bdf6cae27f385a47a64a6cfac10`. The handoff update is being prepared on `codex/refresh-keepass-handoff`, starting from that commit. Before this document is committed, `HANDOFF.md` is the only changed file and nothing is staged. After its docs PR merges, the main branch hash advances by the handoff commit, so use `git log -n 10` for the latest checkout state.
 
-The preceding ten commits at the time of inspection were:
+The checkpoint log was:
 
 ```text
+cfc125e Add KeePass two-channel Auto-Type (#84)
+8105421 docs: add parity work handoff and repository guidance (#83)
 b7219d3 feat: resolve KeePass Auto-Type field references (#82)
 05afc9e feat: add KeePass Auto-Type text transformations (#81)
 dcf1373 Expand Auto-Type placeholders in window filters (#80)
@@ -28,77 +27,80 @@ dcf1373 Expand Auto-Type placeholders in window filters (#80)
 7f5ca73 feat: add KeePass group Auto-Type placeholders (#77)
 ac6486c feat: search and type group notes (#76)
 4b06cc3 feat: add KeePass-compatible group notes (#75)
-0b797d2 Merge pull request #74 from FuryGamingASD/codex/database-name
-0333e1b Verify named vault in native workspace probe
 ```
 
-Environment and tools observed locally:
+`AGENTS.md` exists in the repository root. PR #84 added the permanent Windows Auto-Type clipboard lease convention. It also documents architecture, compatibility, required release gates, documentation expectations and PR workflow. No additional permanent convention from this session needs to be added there.
 
-- Windows PowerShell 7.6.9.
+Environment observed on the development machine:
+
+- Windows host with PowerShell 7.6.9.
 - .NET SDK 10.0.404, pinned by `global.json`.
-- Local .NET tool `vpk` 1.2.161, pinned by `.config/dotnet-tools.json`.
-- GitHub CLI 2.103.2. GitHub authentication was available in the original environment. A new machine must authenticate independently before using `gh` or pushing branches.
-- The listed local build, test and UI verification commands require no extra environment variables. CI release-candidate packaging reads the repository variable `UPDATE_SIGNING_PUBLIC_KEY`. `RELEASE_REHEARSAL` is an optional workflow input/environment setting. GitHub Actions also supplies its standard `GITHUB_*` variables. Values are intentionally omitted.
+- Git 2.56.0.windows.3.
+- GitHub CLI 2.103.2.
+- Local .NET tool `vpk` 1.2.161, pinned in `.config/dotnet-tools.json`.
 
-PR #82 is merged into `main` at `b7219d3590c0c57c01fa10d71c42bf77b2ee302d`. Its post-merge Verify run `50841301535` completed successfully. Linux x64, Windows and candidate assembly passed. Release artifact attestation was skipped by the non-release workflow as expected.
+Local build, test and UI verification commands have no required environment variables. Candidate packaging and isolated native CI verification use the names `RUNNER_ENVIRONMENT`, `PACKAGE_IDENTITY` and `UPDATE_SIGNING_PUBLIC_KEY`. The release plan uses `RELEASE_REHEARSAL`. GitHub Actions scripts also read standard names including `GITHUB_ACTIONS`, `GITHUB_EVENT_NAME`, `GITHUB_REF`, `GITHUB_SHA`, `GITHUB_OUTPUT`, `GITHUB_REPOSITORY` and `GITHUB_STEP_SUMMARY`. Linux desktop checks use `DISPLAY`, `XDG_CURRENT_DESKTOP` and `XDG_SESSION_ID`. Optional platform verification reads `APPIMAGE`, `SQLITEPASS_VERIFY_WAYLAND_CLIPBOARD`, `SQLITEPASS_VERIFY_WINDOWS_CLIPBOARD_HISTORY`, `SQLITEPASS_VERIFY_XWAYLAND_DESKTOP` and `SQLITEPASS_TRAY_PROBE_WATCHER`. Values are omitted.
+
+PR [#84, Add KeePass two-channel Auto-Type](https://github.com/FuryGamingASD/SQLitePass/pull/84) merged on 2026-12-21. Its squash commit is `cfc125eef7982bdf6cae27f385a47a64a6cfac10`.
 
 ## Completed Work & Key Files
 
-- `SQLitePass.Core/Services/AutoTypeService.cs` compiles `{REF:<WantedField>@<SearchIn>:<Text>}` in Auto-Type sequences and window filters. It supports standard wanted fields `T`, `U`, `P`, `A`, `N` and `I`, and search fields `T`, `U`, `P`, `A`, `N`, `I` and `O`. `O` locates entries through custom-field names or values but cannot return a custom field. Nested placeholder compilation, cycle tracking and a 12-level recursion limit are included.
-- `SQLitePass.Core/Services/AutoTypeReferenceException.cs` distinguishes malformed, unresolved and cyclic user-authored references from storage-integrity failures. This matters because `SqliteStorageProvider.ReadAsync` marks the vault read-only for integrity exceptions.
-- `SQLitePass.Core/Services/AutoTypeReferenceTarget.cs` owns a temporary referenced entry and group context. It also contains `AutoTypeExecutionPlan`, which clears the confirmed entry and compiled steps when disposed.
-- `SQLitePass.Core/Database/VaultBrowsing.cs` adds `AutoTypeReferenceLookup.Resolve`, used by `FindAutoTypeCandidatesCoreAsync` and `LoadAutoTypeExecutionPlanAsync`. Search resolution, selected entry and sequence preparation use the authenticated SQLite read transaction. Cached lookup keys use an ephemeral HMAC, while cached targets retain only entry IDs.
-- `SQLitePass.Core/Database/SqliteStorageProvider.cs` adds an opt-in `stableOrder` argument to `EnumerateEntries`. Only REF lookup requests stable `ORDER BY rowid`, leaving other entry scans unchanged.
-- `SQLitePass.Core/Models/EntrySerialization.cs` adds the `AutoTypeReferenceOptions` projection, excluding attachments and history from REF lookups.
-- `SQLitePass.Desktop/VaultWindow.AutoType.cs` loads and executes the disposable plan. `SQLitePass.Desktop/EntryEditor.axaml.cs` and `SQLitePass.UI/Dialogs/EntryEditDialog.State.cs` handle REF validation errors in the entry editors.
-- `SQLitePass.Tests/AutoTypeTests.cs` covers cross-entry references, UUID formatting, custom-field `O` search, nested transformation use, syntax validation and cycles. `SQLitePass.Tests/AutoTypeAssociationStorageTests.cs` covers storage integration, one-snapshot plan preparation and the invariant that invalid references do not make a vault read-only.
-- `docs/AUTOTYPE_ASSOCIATIONS.md`, `README.md`, `CHANGELOG.md`, `docs/audit/KEEPASS_PARITY.md` and `docs/audit/KEEPASS_FEATURE_CATALOG.md` document the feature, limits and SQLite ordering approximation. `scripts/Verify-ReleaseArtifacts.ps1` expects 467 tests.
-
-PR #82 is [feat: resolve KeePass Auto-Type field references](https://github.com/FuryGamingASD/SQLitePass/pull/82). The branch head before squash was `1db992f9262b0ed2ec5bf77e73e938ea1375cf6a`.
+- `SQLitePass.Core/Models/PwEntry.cs` adds `AutoTypeDataTransferObfuscation` and copies it into overview entries. `SQLitePass.Core/Models/EntrySerialization.cs` includes it in the authenticated Auto-Type execution projection and encrypted entry payload.
+- `SQLitePass.Core/Services/AutoTypeService.cs` adds the clipboard-session interface and the TCATO path in `ExecuteAutoTypeCoreAsync`. Safe text fragments alternate between clipboard paste and simulated keys. Whitespace, controls, Auto-Type syntax characters and UTF-16 surrogate units stay on the keyboard channel. The service checks the target before input, checks the clipboard lease before paste, waits 100 ms for the destination to process Ctrl+V, checks the lease again and stops the remaining sequence if it changed.
+- `SQLitePass.Core/Services/AutoTypeObfuscationSplit.cs` creates a deterministic, text-derived character mask. It guarantees that each eligible fragment uses both channels and clears temporary source, seed, mask and clipboard text buffers.
+- `SQLitePass.Core/Services/WindowsAutoTypeClipboardSession.cs` snapshots only an empty clipboard or `CF_TEXT` and `CF_UNICODETEXT` formats. It installs Windows privacy formats and an identifying lease, clears transient fragments, and restores the previous plain-text formats only while its lease remains recognizable. Unsupported formats or a lease change detected before paste cause keyboard fallback.
+- `SQLitePass.Core/Services/WindowsAutoTypeInput.cs` sends Ctrl+V and sets the Win32 extended-key flag for left and right arrows used by TCATO.
+- `SQLitePass.Desktop/VaultWindow.AutoType.cs` and `SQLitePass.UI/MainWindow.xaml.cs` pass the respective window handle into the Windows input adapter. `SQLitePass.Desktop/EntryEditor.axaml` and `SQLitePass.UI/Dialogs/EntryEditDialog.xaml` expose the option on Windows. The Avalonia editor shows imported settings as unavailable on Linux.
+- `SQLitePass.Core/Services/KdbxImportService.cs`, `KdbxExportService.cs`, `KeePassXmlImport.cs` and `KeePassXmlExportService.cs` preserve `DataTransferObfuscation` in KDBX and KeePass XML. Format 2 vaults remain readable without a schema migration.
+- `SQLitePass.Tests/AutoTypeTests.cs`, `KdbxImportTests.cs`, `KdbxExportTests.cs`, `KeePassXmlImportTests.cs` and `KeePassXmlExportTests.cs` cover splitting, exact reconstruction, fallback, lease replacement, cleanup and import/export persistence.
+- `SQLitePass.Desktop/Services/NativeAutoTypeVerification.cs` runs a synthetic two-channel Auto-Type scenario against a separate target process on isolated CI desktops. It reports the received synthetic text on mismatch. `SQLitePass.Desktop/Services/X11AutoTypeInput.cs` includes arrow keys in its native preparation plan, while Linux TCATO execution remains unavailable.
+- `README.md`, `CHANGELOG.md`, `docs/AUTOTYPE_ASSOCIATIONS.md`, `docs/audit/KEEPASS_PARITY.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md` and `scripts/Verify-ReleaseArtifacts.ps1` document the milestone, limits and 472-test expectation. `AGENTS.md` records the clipboard lease rule.
 
 ## Architectural Decisions & Trade-offs
 
-- A field reference lookup is performed within the same authenticated SQLite read transaction as candidate matching or execution-plan preparation. This prevents a target entry from changing between lookup and preparation and avoids a second storage snapshot.
-- REF search uses the KeePass simple-search semantics supported by `EntrySearchMatcher`, including case-insensitive substring terms, quoted phrases and exclusions. Group `EnableSearching` is not applied to reference lookup, matching KeePass's reference search behavior.
-- KeePass uses the first match. SQLitePass orders only REF lookup scans by `rowid` to make its first match stable. This is an explicit SQLite-specific approximation. KeePass traverses its in-memory group tree, so duplicate-match selection can differ.
-- `O` searches custom-field names and values, including protected values, but is rejected as a wanted field. Returned fields are standard entry fields.
-- Malformed, cyclic and unresolved references abort compilation before input is sent. Silently typing the literal reference could produce unsafe credentials. The UI catches these errors as user configuration failures.
-- REF-specific input errors derive from `ArgumentException` so they do not trip the storage integrity handler. Integrity failures encountered while decrypting or reading entries still propagate through the normal integrity path.
-- A first draft placed `ORDER BY rowid` in every `EnumerateEntries` query. That was narrowed before merge to the opt-in `stableOrder` argument so ordinary search and entry enumeration retain their prior ordering behavior.
-- No SQLite schema or payload migration was needed. REF targets are loaded through projections that omit attachments and history, and temporary entries, HMAC key material and execution steps are cleared on disposal.
+- Store the integer KeePass field in the encrypted JSON entry payload. No SQLite schema change is needed, and old Format 2 entries deserialize with the disabled default.
+- Keep the feature opt-in per entry, matching KeePass. Windows editors can enable it. Linux editors retain an imported value and show it unavailable until there is an appropriate native clipboard implementation and test evidence.
+- Use a deterministic text-derived split so repeated Auto-Type sends the same partition of a given string. KeePass documents this property as a defense against combining fragments captured across repeated sends. This remains an obfuscation layer and does not protect against a dedicated process observing both keyboard and clipboard.
+- Restrict eligible clipboard contents to plain text. Rich clipboard formats are rejected because their ownership and restoration semantics are not covered. The normal keyboard route remains available when the clipboard is unavailable or changed before paste.
+- Identify SQLitePass's temporary clipboard contents with a lease format and ID. A prior owner handle alone is not sufficient for restoration because another clipboard operation from the same application window could have replaced the temporary data. Restore only when the exact lease still matches, which preserves newer clipboard contents.
+- Wait 100 ms after Ctrl+V before clearing the fragment. An earlier 10 ms delay failed on a Windows PR runner because the target had not consumed the clipboard fragment. Sending left/right arrows without the extended-key flag also proved unreliable, so the Windows adapter sets it for both navigation keys.
+- Keep Linux on keyboard fallback for now. X11 and Wayland selection ownership, clipboard-manager persistence and safe restoration need separate implementation and native coverage before enabling TCATO there.
+- A first CI failure exposed missing username fragments while keyboard-channel characters arrived. The reported text was `ynthUs42\nSynthetic!@#�93`. After the longer paste-processing wait and extended-arrow correction, the native test passed on both push and PR verification runs.
 
 ## Verification & Test Results
 
-The following exact local commands passed on the merged code:
+The final feature commit was `d6dd48146718515c2d8f882796272e25e6938a00`. These local Release commands passed against it:
 
 ```powershell
 dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
 dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
 dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
-dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/ui-autotype-field-references-final
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/autotype-tcato-20261221-run4
 git diff --check
 ```
 
-Results were zero build warnings and errors, 467 tests passed, and 1,380 in-memory WPF layout cases rendered without showing windows or sending desktop input. `git diff --check` passed.
+Both builds completed with zero warnings and zero errors. All **472 tests passed**. The UI verifier rendered **1,380 in-memory WPF layout cases** without showing windows or sending desktop input. The five localization JSON files parsed successfully. There are no currently failing tests or checks.
 
-The post-merge Verify workflow is [run 50841301535](https://github.com/FuryGamingASD/SQLitePass/actions/runs/50841301535) and completed successfully. The PR workflow also passed Linux x64, Windows, Analyze C#, Semgrep OSS and Semgrep SAST. Attestation jobs were skipped because the change was not a release workflow. The previous PR #80 Linux check had an apt repository 403 on its first attempt and passed on retry. Its successful main-branch Verify run is `50827428225`.
+Native verification uses disposable GitHub-hosted desktop runners. The final head passed the push Verify run [50878836338](https://github.com/FuryGamingASD/SQLitePass/actions/runs/50878836338) and PR Verify run [50878848730](https://github.com/FuryGamingASD/SQLitePass/actions/runs/50878848730). Linux x64 and Windows passed in both runs. Candidate assembly passed. Analyze C#, Semgrep OSS and Semgrep SAST passed. Release artifact attestation was skipped because this was not a release workflow. The Windows job logged successful native clipboard, TCATO, focus-loss and global-shortcut verification.
 
-There are no currently failing tests or checks. The superseded PR #82 CI run was cancelled after the branch received a scope-limiting ordering refinement. The final head was rechecked with full local Release builds, the complete test suite and new CI runs before merge.
+The first PR-run failure on an earlier commit was resolved before merge. Its last observed result showed that the clipboard fragment could be cleared before the target processed Ctrl+V. The final CI runs passed with the 100 ms delay and corrected arrow flags.
 
 ## Known Issues, Risks & Open Questions
 
-- Overall KeePass parity is incomplete. Auto-Type still lacks two-channel data-transfer obfuscation and some KeePass placeholders. The audit also lists browser integration, the OTP clock-drift warning, multiple open vaults, conflict-aware SQLite synchronization, additional KDBX coverage and remaining import/export formats.
-- SQLite `rowid` order approximates KeePass's first-match behavior but does not reproduce its group-tree traversal order. Add a KeePass-generated duplicate-match fixture or an interoperability probe before claiming exact ordering parity.
-- REF behavior has unit and storage integration tests, but this milestone did not verify an Auto-Type `{REF:...}` sequence against a live KeePass installation or fixture. Compare unresolved/cyclic reference behavior with KeePass 2.x before broadening the compatibility claim.
-- A malformed or unresolved REF in a candidate's window filter aborts global candidate search with an Auto-Type error instead of silently turning into a non-match. This is documented behavior and prevents unsafe typing, but it may merit a UX-specific error presentation.
-- References are limited to entries in the current vault. There is no cross-vault reference mechanism.
-- The documentation-only handoff and conventions change should be merged before switching machines so both files are present on `main`.
+- KeePass parity remains incomplete. The current audit is 15 complete, 22 partial, 10 missing and one out of scope. Continue to treat the two audit documents as the source of truth.
+- TCATO is currently executed only on Windows. Linux imports preserve the setting and use standard keyboard input.
+- The native TCATO target is a synthetic Avalonia text-entry window. It proves the clipboard and key reconstruction path on CI, while interoperability with real KeePass installations and a broader set of target controls remains open.
+- Clipboard replacement can occur in the short interval after a successful lease check and before the destination processes Ctrl+V. The post-paste lease check stops the rest of the sequence when a change is detected, though Windows has no atomic operation that binds clipboard ownership to a destination paste. Keep this limitation documented.
+- Clipboard cleanup and restoration are bounded by Windows clipboard availability. If another process holds the clipboard throughout all clearing retries, the service surfaces a cleanup error and disposal retries. Under persistent contention, the transient fragment could remain until the system releases the clipboard. If contention affects only final restoration, the prior plain-text value may not be restored. A clipboard replacement by another application is preserved.
+- TCATO requires editable controls that accept paste and left/right navigation. Controls that move focus at a maximum length or reinterpret arrow keys may not reconstruct correctly, as KeePass also documents.
+- UI verification confirms localization and layout, while native input behavior is covered in CI. The development host did not run `--verify-desktop` because that command is intentionally gated to isolated GitHub-hosted runners.
+- The `UPDATE_SIGNING_PUBLIC_KEY` value is intentionally not present in this handoff. No API keys, tokens, passwords or private signing material belong in it.
 
 ## Immediate Next Steps (Ordered)
 
-1. Start with `SQLitePass.Core/Services/AutoTypeService.cs`. Design and test an explicit execution-plan representation for KeePass Auto-Type data-transfer obfuscation, using the existing `AutoTypeStep` and `IAutoTypeInput.Prepare` contract. First confirm KeePass's exact two-channel ordering semantics from the official documentation/source. Keep the un-obfuscated path byte-for-byte behaviorally compatible.
-2. Add focused Core tests in `SQLitePass.Tests/AutoTypeTests.cs` for ordering, delays, OTP-generated text and cleanup across both channels. Then adapt `SQLitePass.Core/Services/WindowsAutoTypeInput.cs` and `SQLitePass.Desktop/Services/X11AutoTypeInput.cs` to the verified plan without introducing clipboard exposure or weakening target-window checks.
-3. Check KDBX import/export handling of `DataTransferObfuscation` in `SQLitePass.Core/Services/KdbxImportService.cs` and `SQLitePass.Core/Services/KdbxExportService.cs`. Add round-trip or explicit unsupported-data reporting as appropriate.
-4. Update the Auto-Type guide, README, changelog, parity catalog, parity roadmap and `ExpectedTests` in `scripts/Verify-ReleaseArtifacts.ps1` when the test count changes.
-5. Run both Release solution builds, the full test suite, the UI layout verifier and `git diff --check`. Open a `codex/` feature branch PR, wait for Windows/Linux and analysis checks, merge only when green, then verify the post-merge `main` workflow.
-6. After the obfuscation milestone, re-audit the catalog and prioritize the remaining built-in KeePass gaps. Keep the overall parity goal active until each in-scope capability has evidence.
+1. Start with `SQLitePass.Desktop/Services/X11AutoTypeInput.cs`. Add an opt-in Linux clipboard-session path for TCATO, using the existing X11 selection ownership approach in `SQLitePass.Desktop/Services/X11SensitiveClipboard.cs` only after confirming that prior clipboard contents can be safely handled and restored. Refuse the clipboard channel when a clipboard manager or ownership change makes it unsafe, and preserve keyboard fallback.
+2. Add Linux-focused tests in `SQLitePass.Tests/AutoTypeTests.cs` for split reconstruction, clipboard-manager refusal, replacement and cleanup. Add native XWayland verification in `SQLitePass.Desktop/Services/NativeAutoTypeVerification.cs` before making the option editable on Linux.
+3. If Linux native evidence is insufficient, keep the option unavailable there and document that result. Do not claim cross-platform TCATO from the Windows implementation.
+4. Re-run both Release builds, the full test suite, the UI layout verifier and `git diff --check`. Update `scripts/Verify-ReleaseArtifacts.ps1` whenever the test count changes.
+5. Open a draft PR from a `codex/` branch, inspect Linux and Windows native check diagnostics, then mark the PR ready and squash merge after required checks pass. Verify the merged main workflow.
+6. Re-audit the remaining KeePass capabilities in `docs/audit/KEEPASS_FEATURE_CATALOG.md` and continue until each in-scope item has completion evidence or a documented reason to remain outside scope.
