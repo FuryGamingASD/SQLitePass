@@ -1203,12 +1203,16 @@ namespace SQLitePass.UI
                 if (_isLocked || generation != _sessionGeneration) return;
                 var root = groups.SingleOrDefault(group => group.IsRoot)
                     ?? throw new InvalidDataException("Gruppo radice mancante.");
-                var dialog = new VaultDefaultsDialog(_metadata.DefaultUserName, root) { Owner = this };
+                var dialog = new VaultDefaultsDialog(_metadata.DefaultUserName, root,
+                    _metadata.EffectiveHistoryMaxItems, _metadata.EffectiveHistoryMaxSize) { Owner = this };
                 if (dialog.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
                 await _storage.SaveVaultDefaultsAsync(dialog.DefaultUserName,
-                    dialog.RootDraft ?? throw new InvalidOperationException("Impostazioni predefinite mancanti."), _crypto);
+                    dialog.RootDraft ?? throw new InvalidOperationException("Impostazioni predefinite mancanti."), _crypto,
+                    historyMaxItems: dialog.HistoryMaxItems, historyMaxSize: dialog.HistoryMaxSize);
                 if (_isLocked || generation != _sessionGeneration) return;
                 _metadata.DefaultUserName = dialog.DefaultUserName;
+                _metadata.HistoryMaxItems = VaultMetadata.NormalizeHistoryMaxItems(dialog.HistoryMaxItems);
+                _metadata.HistoryMaxSize = VaultMetadata.NormalizeHistoryMaxSize(dialog.HistoryMaxSize);
                 await RefreshDataAsync();
                 if (_isLocked || generation != _sessionGeneration) return;
                 TxtOperationStatus.Text = LocalizationManager.GetString("VaultDefaultsSaved");

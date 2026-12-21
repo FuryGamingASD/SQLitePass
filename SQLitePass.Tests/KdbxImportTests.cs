@@ -193,16 +193,40 @@ public sealed class KdbxImportTests
         Assert.Equal("4.0", plan.Report.FormatVersion);
         Assert.Equal(1, plan.Report.EntriesImported);
         Assert.Equal(1, plan.Report.GroupsImported);
+        Assert.Equal(VaultMetadata.DefaultHistoryMaxItems, plan.HistoryMaxItems);
+        Assert.Equal(VaultMetadata.DefaultHistoryMaxSize, plan.HistoryMaxSize);
 
         using var destinationMaster = new MasterKey("new synthetic SQLitePass password");
         var created = await KdbxImportService.CreateNewVaultAsync(plan, System.IO.Path.Combine(scratch.Path, "independent.kpd"),
             destinationMaster, new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
         await using var session = created.Session;
+        Assert.Equal(VaultMetadata.DefaultHistoryMaxItems, session.Metadata.EffectiveHistoryMaxItems);
+        Assert.Equal(VaultMetadata.DefaultHistoryMaxSize, session.Metadata.EffectiveHistoryMaxSize);
         var imported = Assert.Single((await session.Storage.LoadSnapshotAsync(session.Crypto)).Entries);
         Assert.Equal("KeePass 2.62 Ω fixture", imported.Title);
         Assert.Equal("synthetic-user", imported.UserName);
         Assert.Equal("synthetic-password-2.62", imported.Password);
         Assert.Equal("https://example.invalid/keepass-2.62", imported.Url);
+    }
+
+    [Fact]
+    public async Task ReportsHistoryRemovedBySourceRetentionPolicy()
+    {
+        using var scratch = new Scratch();
+        string source = CreateKdbx4(scratch.Path, entryCount: 1, historyMaxItems: 0);
+        using var plan = await KdbxImportService.ReadAsync(source, SourcePassword);
+        Assert.Equal(0, plan.HistoryMaxItems);
+        Assert.Contains(plan.Report.UnsupportedData,
+            item => item.TextKey == "KdbxUnsupportedHistoryRetention" && item.Count == 1);
+
+        using var destinationMaster = new MasterKey("new synthetic SQLitePass password");
+        var created = await KdbxImportService.CreateNewVaultAsync(plan,
+            System.IO.Path.Combine(scratch.Path, "history-policy.kpd"), destinationMaster,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        await using var session = created.Session;
+        PwEntry imported = Assert.Single((await session.Storage.LoadSnapshotAsync(session.Crypto)).Entries);
+        Assert.Empty(imported.History);
+        imported.ClearSecrets();
     }
 
     [Fact]
@@ -385,7 +409,9 @@ public sealed class KdbxImportTests
     }
 
     private static string CreateKdbx4(string directory, int entryCount, string password = SourcePassword,
-        string? keyFilePath = null, CipherAlgorithm cipher = CipherAlgorithm.ChaCha20, IKdf? kdf = null)
+        string? keyFilePath = null, CipherAlgorithm cipher = CipherAlgorithm.ChaCha20, IKdf? kdf = null,
+        int historyMaxItems = VaultMetadata.DefaultHistoryMaxItems,
+        long historyMaxSize = VaultMetadata.DefaultHistoryMaxSize)
     {
         string path = System.IO.Path.Combine(directory, $"fixture-{Guid.NewGuid():N}.kdbx");
         string? sourceKeyFile = keyFilePath;
@@ -400,6 +426,8 @@ public sealed class KdbxImportTests
             : KdbxDatabase.Create(password, sourceKeyFile, settings);
         database.Metadata.Name = "Synthetic encrypted import fixture";
         database.Metadata.DefaultUserName = "synthetic-default-user";
+        database.Metadata.HistoryMaxItems = historyMaxItems;
+        database.Metadata.HistoryMaxSize = historyMaxSize;
         database.Metadata.RecycleBinEnabled = true;
         Guid customIcon = Guid.NewGuid();
         database.Metadata.CustomIcons.Add(new CustomIcon { Uuid = customIcon, Data = [0x89, 0x50, 0x4E, 0x47] });

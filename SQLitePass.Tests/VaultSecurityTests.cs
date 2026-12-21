@@ -3,6 +3,7 @@ using SQLitePass.Core.Crypto;
 using SQLitePass.Core.Database;
 using SQLitePass.Core.Models;
 using System.Security.Cryptography;
+using System.Text.Json;
 
 namespace SQLitePass.Tests;
 
@@ -410,5 +411,114 @@ public partial class VaultSecurityTests
         var savedRoot = Assert.Single(await v.Storage.LoadAllGroupsAsync(v.Crypto), group => group.IsRoot);
         Assert.False(savedRoot.EnableAutoType);
         Assert.Null(savedRoot.EnableSearching);
+    }
+
+    [Fact]
+    public async Task HistoryRetentionUsesCountAndSerializedSizeLimitsAndSurvivesReopen()
+    {
+        using var v = await TestVault.Create();
+        Assert.Equal(VaultMetadata.DefaultHistoryMaxItems, (await v.Storage.LoadVaultMetadataAsync())!.EffectiveHistoryMaxItems);
+        Assert.Equal(VaultMetadata.DefaultHistoryMaxSize, (await v.Storage.LoadVaultMetadataAsync())!.EffectiveHistoryMaxSize);
+
+        var entry = new PwEntry { GroupId = v.Root.Id, Title = "Version 0" };
+        for (int index = 0; index < 5; index++)
+        {
+            PwEntryHistory snapshot = entry.CreateHistorySnapshot();
+            snapshot.SavedAt = DateTime.UtcNow.AddMinutes(index - 5);
+            entry.History.Add(snapshot);
+            entry.Title = $"Version {index + 1}";
+        }
+
+        await v.Storage.SaveHistoryRetentionAsync(historyMaxItems: 2, historyMaxSize: -1, v.Crypto);
+        await v.Storage.SaveEntryAsync(entry, v.Crypto);
+        Assert.Equal(new[] { "Version 3", "Version 4" }, entry.History.Select(history => history.Title));
+
+        PwEntry loaded = Assert.Single(await v.Storage.LoadEntriesAsync(v.Root.Id, v.Crypto));
+        Assert.Equal(entry.History.Select(history => history.Id), loaded.History.Select(history => history.Id));
+        Assert.Equal(2, (await v.Storage.LoadVaultMetadataAsync())!.EffectiveHistoryMaxItems);
+
+        PwEntryHistory newest = loaded.History.Last();
+        long newestSize = EntryHistoryRetention.GetSerializedSizeBytes(newest);
+        await v.Storage.SaveHistoryRetentionAsync(historyMaxItems: -1, historyMaxSize: newestSize, v.Crypto);
+        await v.Storage.SaveEntryAsync(loaded, v.Crypto);
+        Assert.Equal(new[] { "Version 4" }, loaded.History.Select(history => history.Title));
+
+        await v.Storage.CloseAsync();
+        using var reopened = new SqliteStorageProvider(v.Storage.FilePath, enableBackup: false);
+        using var master = new MasterKey("test-only-password");
+        var metadata = (await reopened.LoadVaultMetadataAsync())!;
+        using var crypto = CryptoEngine.FromMasterKey(master, Convert.FromBase64String(metadata.SaltBase64),
+            metadata.KdfIterations, metadata.KdfMemoryKb, metadata.KdfParallelism);
+        await reopened.AuthenticateAsync(crypto);
+        Assert.Equal(-1, (await reopened.LoadVaultMetadataAsync())!.EffectiveHistoryMaxItems);
+        Assert.Equal(newestSize, (await reopened.LoadVaultMetadataAsync())!.EffectiveHistoryMaxSize);
+        PwEntry persisted = Assert.Single(await reopened.LoadEntriesAsync(v.Root.Id, crypto));
+        Assert.Equal(new[] { "Version 4" }, persisted.History.Select(history => history.Title));
+        persisted.ClearSecrets();
+        loaded.ClearSecrets();
+    }
+
+    [Fact]
+    public async Task FailedBatchDoesNotApplyHistoryPruningToCallerModels()
+    {
+        using var v = await TestVault.Create();
+        var first = new PwEntry { GroupId = v.Root.Id, Title = "First" };
+        var second = new PwEntry { GroupId = v.Root.Id, Title = "Second" };
+        await v.Storage.SaveEntriesBatchAsync([first, second], v.Crypto);
+        var staleSecond = second.DeepClone();
+
+        for (int index = 0; index < 3; index++)
+        {
+            PwEntryHistory history = first.CreateHistorySnapshot();
+            history.SavedAt = DateTime.UtcNow.AddMinutes(index - 3);
+            first.History.Add(history);
+        }
+        first.Title = "First edited";
+        second.Title = "Second changed elsewhere";
+        await v.Storage.SaveEntryAsync(second, v.Crypto);
+        staleSecond.History.Add(staleSecond.CreateHistorySnapshot());
+        staleSecond.History.Add(staleSecond.CreateHistorySnapshot());
+
+        await v.Storage.SaveHistoryRetentionAsync(1, -1, v.Crypto);
+        await Assert.ThrowsAsync<VaultConflictException>(() => v.Storage.SaveEntriesBatchAsync([first, staleSecond], v.Crypto));
+
+        Assert.Equal(3, first.History.Count);
+        Assert.Equal(2, staleSecond.History.Count);
+        PwEntry persistedFirst = (await v.Storage.LoadEntriesAsync(v.Root.Id, v.Crypto)).Single(entry => entry.Id == first.Id);
+        Assert.Empty(persistedFirst.History);
+        first.ClearSecrets();
+        second.ClearSecrets();
+        staleSecond.ClearSecrets();
+        persistedFirst.ClearSecrets();
+    }
+
+    [Fact]
+    public async Task HistoryRetentionRejectsInvalidLimitsBeforeWriting()
+    {
+        using var v = await TestVault.Create();
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => v.Storage.SaveHistoryRetentionAsync(-2, -1, v.Crypto));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => v.Storage.SaveHistoryRetentionAsync(1, -2, v.Crypto));
+        Assert.Equal(VaultMetadata.DefaultHistoryMaxItems, (await v.Storage.LoadVaultMetadataAsync())!.EffectiveHistoryMaxItems);
+    }
+
+    [Fact]
+    public void DefaultHistoryRetentionDoesNotChangeLegacyMetadataSerialization()
+    {
+        string json = JsonSerializer.Serialize(new VaultMetadata());
+        Assert.DoesNotContain("HistoryMaxItems", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("HistoryMaxSize", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void HistorySerializedSizeMatchesUtf8JsonLengthIncludingEscapes()
+    {
+        var history = new PwEntryHistory
+        {
+            Title = "Ω \"quoted\" <title>",
+            Password = "line one\nline two",
+            SnapshotJson = "{\"notes\":\"\u0001\uD83D\uDD10\"}"
+        };
+        int expectedBytes = System.Text.Encoding.UTF8.GetByteCount(JsonSerializer.Serialize(history, EntrySerialization.Options));
+        Assert.Equal(expectedBytes, EntryHistoryRetention.GetSerializedSizeBytes(history));
     }
 }

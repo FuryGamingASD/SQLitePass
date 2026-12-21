@@ -111,6 +111,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
         if (cmd.ExecuteScalar() is not string json) return null;
         var m = JsonSerializer.Deserialize<VaultMetadata>(json) ?? throw new InvalidDataException("Header vuoto.");
         if (m.FormatVersion != CurrentFormat) throw new InvalidDataException("Versione del vault non supportata. Aggiornare SQLitePass.");
+        try { VaultMetadata.ValidateHistoryRetention(m.EffectiveHistoryMaxItems, m.EffectiveHistoryMaxSize); }
+        catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I limiti della cronologia del vault non sono validi.", error); }
         CryptoEngine.ValidateKdf(Convert.FromBase64String(m.SaltBase64), m.KdfIterations, m.KdfMemoryKb, m.KdfParallelism);
         return m;
     }
@@ -133,10 +135,14 @@ public sealed partial class SqliteStorageProvider : IDisposable
     }
 
     public Task SaveVaultDefaultsAsync(string? defaultUserName, PwGroup rootGroup, CryptoEngine crypto,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, int? historyMaxItems = null, long? historyMaxSize = null)
     {
         ArgumentNullException.ThrowIfNull(rootGroup);
         CheckCrypto(crypto);
+        if (historyMaxItems.HasValue && historyMaxItems.Value < -1)
+            throw new ArgumentOutOfRangeException(nameof(historyMaxItems), "Il numero massimo di revisioni deve essere almeno -1.");
+        if (historyMaxSize.HasValue && historyMaxSize.Value < -1)
+            throw new ArgumentOutOfRangeException(nameof(historyMaxSize), "La dimensione massima della cronologia deve essere almeno -1.");
         defaultUserName ??= string.Empty;
         if (defaultUserName.Length > 1024)
             throw new ArgumentOutOfRangeException(nameof(defaultUserName), "Il nome utente predefinito supera 1024 unità UTF-16.");
@@ -159,6 +165,22 @@ public sealed partial class SqliteStorageProvider : IDisposable
             WriteGroup(connection, transaction, storedRoot, key, metadata);
             metadata.DefaultUserNameProtected = value.Length == 0
                 ? null : key.EncryptString(value, DefaultUserNameContext(metadata));
+            if (historyMaxItems.HasValue)
+                metadata.HistoryMaxItems = VaultMetadata.NormalizeHistoryMaxItems(historyMaxItems.Value);
+            if (historyMaxSize.HasValue)
+                metadata.HistoryMaxSize = VaultMetadata.NormalizeHistoryMaxSize(historyMaxSize.Value);
+        }, cancellationToken);
+    }
+
+    public Task SaveHistoryRetentionAsync(int historyMaxItems, long historyMaxSize, CryptoEngine crypto,
+        CancellationToken cancellationToken = default)
+    {
+        CheckCrypto(crypto);
+        VaultMetadata.ValidateHistoryRetention(historyMaxItems, historyMaxSize);
+        return WriteAsync((_, _, _, metadata) =>
+        {
+            metadata.HistoryMaxItems = VaultMetadata.NormalizeHistoryMaxItems(historyMaxItems);
+            metadata.HistoryMaxSize = VaultMetadata.NormalizeHistoryMaxSize(historyMaxSize);
         }, cancellationToken);
     }
 
@@ -600,17 +622,25 @@ public sealed partial class SqliteStorageProvider : IDisposable
         try { Upsert(c, tx, "sp_groups", "parent_id", copy.Id, copy.ParentId, group.Revision, crypto.EncryptBytes(plain, Context(m, "groups", copy.Id, copy.ParentId, copy.Revision))); }
         finally { CryptographicOperations.ZeroMemory(plain); }
     }
-    private static void WriteEntry(SqliteConnection c, SqliteTransaction tx, PwEntry entry, CryptoEngine crypto, VaultMetadata m)
+    private static HashSet<Guid> WriteEntry(SqliteConnection c, SqliteTransaction tx, PwEntry entry, CryptoEngine crypto, VaultMetadata m)
     {
         if (!entry.HasLoadedDetails) throw new InvalidOperationException("Una vista parziale non può essere salvata. Caricare prima i dettagli completi.");
         var copy = entry.CreateStorageCopy(); copy.Revision = entry.Revision + 1; copy.UpdatedAt = DateTime.UtcNow;
-        byte[] plain = JsonSerializer.SerializeToUtf8Bytes(copy, EntrySerialization.Options);
+        byte[]? plain = null;
         try
         {
+            HashSet<Guid> retainedHistoryIds = EntryHistoryRetention.Prune(copy, m.EffectiveHistoryMaxItems, m.EffectiveHistoryMaxSize);
+            plain = JsonSerializer.SerializeToUtf8Bytes(copy, EntrySerialization.Options);
             if (plain.Length > 64 * 1024 * 1024 - 28) throw new InvalidDataException("La voce e la sua cronologia superano 64 MB. Ridurre allegati o revisioni.");
             Upsert(c, tx, "sp_entries", "group_id", copy.Id, copy.GroupId, entry.Revision, crypto.EncryptBytes(plain, Context(m, "entries", copy.Id, copy.GroupId, copy.Revision)));
+            return retainedHistoryIds;
         }
-        finally { CryptographicOperations.ZeroMemory(plain); }
+        finally
+        {
+            if (plain != null) CryptographicOperations.ZeroMemory(plain);
+            foreach (var history in copy.History) history.ClearSensitiveValues();
+            copy.History.Clear();
+        }
     }
     private static void Upsert(SqliteConnection c, SqliteTransaction tx, string table, string parentColumn, Guid id, Guid? parent, long expected, byte[] payload)
     {
@@ -640,7 +670,20 @@ public sealed partial class SqliteStorageProvider : IDisposable
     {
         CheckCrypto(crypto); var list = entries.ToList();
         if (list.Count > 100000) throw new InvalidDataException("Troppe voci in una singola operazione.");
-        await WriteAsync((c, tx, key, m) => { foreach (var entry in list) WriteEntry(c, tx, entry, key, m); }).ConfigureAwait(false);
+        var retainedHistory = new List<(PwEntry Entry, HashSet<Guid> HistoryIds)>(list.Count);
+        await WriteAsync((c, tx, key, m) =>
+        {
+            foreach (var entry in list)
+                retainedHistory.Add((entry, WriteEntry(c, tx, entry, key, m)));
+        }).ConfigureAwait(false);
+        foreach (var (entry, historyIds) in retainedHistory)
+        {
+            foreach (PwEntryHistory history in entry.History.Where(history => !historyIds.Contains(history.Id)).ToArray())
+            {
+                history.ClearSensitiveValues();
+                entry.History.Remove(history);
+            }
+        }
         foreach (var entry in list) { entry.Revision++; entry.UpdatedAt = DateTime.UtcNow; }
     }
     public Task DeleteEntryAsync(Guid entryId) => DeleteEntriesBatchAsync([entryId]);

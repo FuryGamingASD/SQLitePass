@@ -72,6 +72,8 @@ public sealed class KdbxExportTests
         using var vaultMaster = new MasterKey(vaultPassword);
         await using var session = await VaultSession.CreateAsync(vaultPath, vaultMaster,
             new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        await session.Storage.SaveHistoryRetentionAsync(historyMaxItems: 100,
+            historyMaxSize: 8L * 1024 * 1024 + 123, crypto: session.Crypto);
         await session.Storage.SaveDefaultUserNameAsync("synthetic-default-user");
         session.Metadata.DefaultUserName = "synthetic-default-user";
 
@@ -100,7 +102,12 @@ public sealed class KdbxExportTests
         current.CustomFields.Add(new PwCustomField { Key = "pin", Value = "123456", IsProtected = true });
         current.AutoTypeAssociations.Add(new() { Window = "Sign in*Browser", Sequence = "{PASSWORD}{ENTER}" });
         current.Attachments.Add(new PwAttachment { FileName = "fixture.bin", Data = [0x00, 0x11, 0x22, 0xFF], FileSize = 4 });
-        current.History.Add(current.CreateHistorySnapshot());
+        for (int index = 0; index < 55; index++)
+        {
+            current.Title = $"KeePass export history {index}";
+            current.History.Add(current.CreateHistorySnapshot());
+        }
+        current.Title = "KeePass export Ω";
         try { await session.Storage.SaveEntryAsync(current, session.Crypto); }
         finally { current.ClearSecrets(); }
 
@@ -118,6 +125,8 @@ public sealed class KdbxExportTests
         Assert.Equal("4.1", exported.Version.ToString());
         Assert.Equal("vault", exported.Metadata.Name);
         Assert.Equal("synthetic-default-user", exported.Metadata.DefaultUserName);
+        Assert.Equal(100, exported.Metadata.HistoryMaxItems);
+        Assert.Equal(8L * 1024 * 1024 + 123, exported.Metadata.HistoryMaxSize);
         Assert.Equal(recycleBin.Id, exported.Metadata.RecycleBinUuid);
         Assert.False(exported.RootGroup.EnableSearching);
         var exportedEntry = exported.FindEntry("KeePass export Ω");
@@ -133,14 +142,19 @@ public sealed class KdbxExportTests
         using (var imported = await KdbxImportService.ReadAsync(destination, exportPassword))
         {
             Assert.Equal("synthetic-default-user", imported.DefaultUserName);
+            Assert.Equal(100, imported.HistoryMaxItems);
+            Assert.Equal(8L * 1024 * 1024 + 123, imported.HistoryMaxSize);
             var association = Assert.Single(imported.Entries.Single(entry => entry.Title == "KeePass export Ω").AutoTypeAssociations);
             Assert.Equal("Sign in*Browser", association.Window);
             Assert.Equal("{PASSWORD}{ENTER}", association.Sequence);
+            PwEntry importedEntry = imported.Entries.Single(entry => entry.Title == "KeePass export Ω");
+            Assert.Equal(50, importedEntry.History.Count);
+            Assert.Contains(imported.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedHistoryBeyondLimit" && item.Count == 5);
         }
         Assert.Equal("123456", validExportedEntry.Strings["pin"].Value);
         Assert.True(validExportedEntry.Strings["pin"].Protected);
         Assert.Equal(new byte[] { 0x00, 0x11, 0x22, 0xFF }, Assert.Single(validExportedEntry.Binaries).Data);
-        Assert.Single(validExportedEntry.History);
+        Assert.Equal(55, validExportedEntry.History.Count);
         Assert.Equal("synthetic-secret", validExportedEntry.History[0].Password);
         var exportedRecycleEntry = exported.FindEntry("Recycle fixture");
         Assert.NotNull(exportedRecycleEntry);

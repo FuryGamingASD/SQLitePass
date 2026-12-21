@@ -46,6 +46,8 @@ internal static class LegacyVaultReader
             VaultId = Guid.Parse(S(row, "vault_id")), VaultName = S(row, "vault_name"), SaltBase64 = S(row, "salt_base64"),
             VerificationCanary = S(row, "verification_canary"), KdfIterations = N(row, "kdf_iterations", 3),
             KdfMemoryKb = N(row, "kdf_memory_kb", 65536), KdfParallelism = N(row, "kdf_parallelism", 2),
+            // Format 1 allowed 50 stored history items. Preserve that existing data during migration.
+            HistoryMaxItems = 50, HistoryMaxSize = -1,
             EncryptUsernameUrl = N(row, "encrypt_username_url") == 1, CreatedAt = D(row, "created_at"), UpdatedAt = D(row, "updated_at"), FormatVersion = 1
         };
         if (rows.MoveNext()) throw new InvalidDataException("Il file contiene più vault mescolati. Usare una copia integra.");

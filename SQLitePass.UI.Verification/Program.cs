@@ -103,7 +103,9 @@ internal static class Program
                 if (vaultDefaults.FindName("TxtDefaultUserName") is not TextBox defaultUserName || defaultUserName.Text != "synthetic.user@example.invalid" ||
                     vaultDefaults.FindName("TxtDefaultAutoTypeSequence") is not TextBox defaultAutoTypeSequence || defaultAutoTypeSequence.Text != defaultsRoot.DefaultAutoTypeSequence ||
                     vaultDefaults.FindName("CmbAutoTypeRule") is not ComboBox autoTypeRule || autoTypeRule.SelectedIndex != 2 ||
-                    vaultDefaults.FindName("CmbSearchRule") is not ComboBox searchRule || searchRule.SelectedIndex != 1)
+                    vaultDefaults.FindName("CmbSearchRule") is not ComboBox searchRule || searchRule.SelectedIndex != 1 ||
+                    vaultDefaults.FindName("TxtHistoryMaxItems") is not TextBox historyMaxItems || historyMaxItems.Text != "10" ||
+                    vaultDefaults.FindName("TxtHistoryMaxSizeMiB") is not TextBox historyMaxSize || historyMaxSize.Text != "6")
                     throw new InvalidDataException("Vault-default controls do not reflect the synthetic root settings.");
                 Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, invalid, invalidAutoType, fields, attachments, new SettingsDialog(), new ChangeMasterPasswordDialog(crypto, page.Metadata), new PasswordGeneratorDialog(), new BatchEntryEditDialog(2), new GroupEditDialog(), vaultDefaults, new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id), new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"), new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false), populated];
                 foreach (var window in windows)

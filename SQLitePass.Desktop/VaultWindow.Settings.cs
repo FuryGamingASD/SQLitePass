@@ -1,5 +1,6 @@
 using System.Globalization;
 using Avalonia.Interactivity;
+using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
 using SQLitePass.UI.Services;
 using Velopack.Locators;
@@ -17,14 +18,18 @@ public sealed partial class VaultWindow
         token.ThrowIfCancellationRequested();
         var root = groups.SingleOrDefault(group => group.IsRoot)
             ?? throw new InvalidDataException("Gruppo radice mancante.");
-        var dialog = new VaultDefaultsWindow(session.Metadata.DefaultUserName, root, Text);
+        var dialog = new VaultDefaultsWindow(session.Metadata.DefaultUserName, root, Text,
+            session.Metadata.EffectiveHistoryMaxItems, session.Metadata.EffectiveHistoryMaxSize);
         if (!await ShowOwnedAsync(dialog)) return;
         token.ThrowIfCancellationRequested();
         await session.Storage.SaveVaultDefaultsAsync(dialog.Value,
-            dialog.RootDraft ?? throw new InvalidOperationException("Impostazioni predefinite mancanti."), session.Crypto, token);
+            dialog.RootDraft ?? throw new InvalidOperationException("Impostazioni predefinite mancanti."), session.Crypto, token,
+            dialog.HistoryMaxItemsValue, dialog.HistoryMaxSizeValue);
         token.ThrowIfCancellationRequested();
         if (_session != session) return;
         session.Metadata.DefaultUserName = dialog.Value;
+        session.Metadata.HistoryMaxItems = VaultMetadata.NormalizeHistoryMaxItems(dialog.HistoryMaxItemsValue);
+        session.Metadata.HistoryMaxSize = VaultMetadata.NormalizeHistoryMaxSize(dialog.HistoryMaxSizeValue);
         await RefreshEntryQueryAsync(session, _query, token);
         if (_session != session || token.IsCancellationRequested) return;
         StatusText.Text = Text("VaultDefaultsSaved");

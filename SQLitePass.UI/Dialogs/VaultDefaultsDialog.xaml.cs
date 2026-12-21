@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Globalization;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
 using SQLitePass.UI.Services;
@@ -8,16 +9,29 @@ namespace SQLitePass.UI.Dialogs;
 public partial class VaultDefaultsDialog : Window
 {
     private readonly PwGroup _rootGroup;
+    private readonly long _initialHistoryMaxSize;
+    private readonly string _initialHistoryMaxSizeMiBText;
     public string DefaultUserName { get; private set; } = string.Empty;
     public PwGroup? RootDraft { get; private set; }
+    public int HistoryMaxItems { get; private set; } = VaultMetadata.DefaultHistoryMaxItems;
+    public long HistoryMaxSize { get; private set; } = VaultMetadata.DefaultHistoryMaxSize;
 
-    public VaultDefaultsDialog(string defaultUserName, PwGroup rootGroup)
+    public VaultDefaultsDialog(string defaultUserName, PwGroup rootGroup,
+        int historyMaxItems = VaultMetadata.DefaultHistoryMaxItems,
+        long historyMaxSize = VaultMetadata.DefaultHistoryMaxSize)
     {
         InitializeComponent();
         _rootGroup = rootGroup.DeepClone();
+        _initialHistoryMaxSize = historyMaxSize;
+        _initialHistoryMaxSizeMiBText = FormatMiB(historyMaxSize >= 0 ? historyMaxSize : VaultMetadata.DefaultHistoryMaxSize);
         WindowSecurityService.ApplyProtection(this, AppSettingsManager.Load().ProtectScreenCapture);
         TxtDefaultUserName.Text = defaultUserName;
         TxtDefaultUserName.SelectAll();
+        TxtHistoryMaxItems.Text = Math.Max(0, historyMaxItems).ToString(CultureInfo.InvariantCulture);
+        ChkUnlimitedHistoryItems.IsChecked = historyMaxItems < 0;
+        TxtHistoryMaxSizeMiB.Text = _initialHistoryMaxSizeMiBText;
+        ChkUnlimitedHistorySize.IsChecked = historyMaxSize < 0;
+        UpdateRetentionControls();
         TxtDefaultAutoTypeSequence.Text = rootGroup.DefaultAutoTypeSequence ?? string.Empty;
         string[] ruleOptions = [LocalizationManager.GetString("GroupRuleInherit"),
             LocalizationManager.GetString("GroupRuleEnabled"), LocalizationManager.GetString("GroupRuleDisabled")];
@@ -29,6 +43,8 @@ public partial class VaultDefaultsDialog : Window
         {
             TxtDefaultUserName.Clear();
             TxtDefaultAutoTypeSequence.Clear();
+            TxtHistoryMaxItems.Clear();
+            TxtHistoryMaxSizeMiB.Clear();
             CmbAutoTypeRule.ItemsSource = null;
             CmbSearchRule.ItemsSource = null;
         };
@@ -47,6 +63,21 @@ public partial class VaultDefaultsDialog : Window
     private static int RuleIndex(bool? value) => value.HasValue ? value.Value ? 1 : 2 : 0;
     private static bool? RuleValue(int index) => index switch { 1 => true, 2 => false, _ => null };
 
+    private static string FormatMiB(long bytes) => ((decimal)bytes / (1024m * 1024m))
+        .ToString("0.####################", CultureInfo.InvariantCulture);
+
+    private static bool TryParseSizeMiB(string? value, out decimal sizeMiB) =>
+        decimal.TryParse((value ?? string.Empty).Replace(',', '.'), NumberStyles.AllowDecimalPoint,
+            CultureInfo.InvariantCulture, out sizeMiB);
+
+    private void UpdateRetentionControls()
+    {
+        TxtHistoryMaxItems.IsEnabled = ChkUnlimitedHistoryItems.IsChecked != true;
+        TxtHistoryMaxSizeMiB.IsEnabled = ChkUnlimitedHistorySize.IsChecked != true;
+    }
+
+    private void RetentionLimitChanged(object sender, RoutedEventArgs e) => UpdateRetentionControls();
+
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         if (TxtDefaultUserName.Text.Length > 1024)
@@ -56,7 +87,33 @@ public partial class VaultDefaultsDialog : Window
             TxtDefaultUserName.Focus();
             return;
         }
+        int historyMaxItems = -1;
+        long historyMaxSize = -1;
+        if (ChkUnlimitedHistoryItems.IsChecked != true &&
+            !int.TryParse(TxtHistoryMaxItems.Text, NumberStyles.None, CultureInfo.InvariantCulture, out historyMaxItems) ||
+            ChkUnlimitedHistorySize.IsChecked != true &&
+            !TryParseSizeMiB(TxtHistoryMaxSizeMiB.Text, out _))
+        {
+            TxtValidation.Text = LocalizationManager.GetString("HistoryRetentionInvalid");
+            TxtValidation.Visibility = Visibility.Visible;
+            return;
+        }
+        if (ChkUnlimitedHistoryItems.IsChecked == true) historyMaxItems = -1;
+        if (ChkUnlimitedHistorySize.IsChecked == true) historyMaxSize = -1;
+        else if (string.Equals(TxtHistoryMaxSizeMiB.Text, _initialHistoryMaxSizeMiBText, StringComparison.Ordinal))
+            historyMaxSize = _initialHistoryMaxSize;
+        else if (!TryParseSizeMiB(TxtHistoryMaxSizeMiB.Text, out decimal sizeMiB) || sizeMiB < 0 ||
+                 sizeMiB > (decimal)long.MaxValue / (1024m * 1024m))
+        {
+            TxtValidation.Text = LocalizationManager.GetString("HistoryRetentionInvalid");
+            TxtValidation.Visibility = Visibility.Visible;
+            return;
+        }
+        else historyMaxSize = decimal.ToInt64(decimal.Round(sizeMiB * (1024m * 1024m), 0, MidpointRounding.AwayFromZero));
+
         DefaultUserName = TxtDefaultUserName.Text;
+        HistoryMaxItems = historyMaxItems;
+        HistoryMaxSize = historyMaxSize;
         RootDraft = CreateRootDraft();
         DialogResult = true;
     }

@@ -27,6 +27,21 @@
             <ComboBox x:Name="CmbAutoTypeRule" Margin="0,4,0,0" AutomationProperties.Name="{DynamicResource GroupAutoTypeRule}" />
             <TextBlock Text="{DynamicResource GroupSearchRule}" Foreground="{DynamicResource TextPrimary}" Margin="0,12,0,0" />
             <ComboBox x:Name="CmbSearchRule" Margin="0,4,0,0" AutomationProperties.Name="{DynamicResource GroupSearchRule}" />
+            <TextBlock Text="{DynamicResource HistoryRetentionTitle}" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,18,0,2" />
+            <TextBlock Text="{DynamicResource HistoryMaxItemsLabel}" Foreground="{DynamicResource TextPrimary}" />
+            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                <TextBox x:Name="TxtHistoryMaxItems" Width="140" MaxLength="10"
+                         AutomationProperties.Name="{DynamicResource HistoryMaxItemsLabel}" />
+                <CheckBox x:Name="ChkUnlimitedHistoryItems" Content="{DynamicResource HistoryUnlimited}"
+                          Margin="12,4,0,0" Checked="RetentionLimitChanged" Unchecked="RetentionLimitChanged" />
+            </StackPanel>
+            <TextBlock Text="{DynamicResource HistoryMaxSizeLabel}" Foreground="{DynamicResource TextPrimary}" Margin="0,10,0,0" />
+            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                <TextBox x:Name="TxtHistoryMaxSizeMiB" Width="140" MaxLength="40"
+                         AutomationProperties.Name="{DynamicResource HistoryMaxSizeLabel}" />
+                <CheckBox x:Name="ChkUnlimitedHistorySize" Content="{DynamicResource HistoryUnlimited}"
+                          Margin="12,4,0,0" Checked="RetentionLimitChanged" Unchecked="RetentionLimitChanged" />
+            </StackPanel>
             <TextBlock x:Name="TxtValidation" Foreground="{DynamicResource DangerText}" TextWrapping="Wrap"
                        Visibility="Collapsed" Margin="0,6,0,0" />
         </StackPanel>

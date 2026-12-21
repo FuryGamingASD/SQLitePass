@@ -14,7 +14,6 @@ public static class KeePassXmlExportService
     private const int MaximumGroups = 10_000;
     private const int MaximumDepth = 63;
     private const int MaximumCustomFields = 256;
-    private const int MaximumHistoryEntries = 50;
     private const long MaximumAttachmentBytes = 20L * 1024 * 1024;
     private const long MaximumTotalAttachmentBytes = 64L * 1024 * 1024;
 
@@ -26,6 +25,8 @@ public static class KeePassXmlExportService
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         token.ThrowIfCancellationRequested();
+        try { VaultMetadata.ValidateHistoryRetention(snapshot.Metadata.EffectiveHistoryMaxItems, snapshot.Metadata.EffectiveHistoryMaxSize); }
+        catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I limiti della cronologia del vault non sono validi.", error); }
         string destination = Path.GetFullPath(destinationPath);
         FileExportSafety.RejectDatabaseDestination(destination);
 
@@ -125,7 +126,8 @@ public static class KeePassXmlExportService
             writer.WriteEndElement();
             writer.WriteElementString("RecycleBinEnabled", "False");
             writer.WriteElementString("EntryTemplatesGroup", Uuid(snapshot.Groups.SingleOrDefault(g => g.IsEntryTemplatesGroup)?.Id ?? Guid.Empty));
-            writer.WriteElementString("HistoryMaxItems", MaximumHistoryEntries.ToString(CultureInfo.InvariantCulture));
+            writer.WriteElementString("HistoryMaxItems", snapshot.Metadata.EffectiveHistoryMaxItems.ToString(CultureInfo.InvariantCulture));
+            writer.WriteElementString("HistoryMaxSize", snapshot.Metadata.EffectiveHistoryMaxSize.ToString(CultureInfo.InvariantCulture));
             writer.WriteStartElement("Binaries");
             writer.WriteEndElement();
             writer.WriteStartElement("CustomData");
@@ -187,7 +189,7 @@ public static class KeePassXmlExportService
             if (includeHistory)
             {
                 writer.WriteStartElement("History");
-                foreach (PwEntryHistory history in entry.History.TakeLast(MaximumHistoryEntries))
+                foreach (PwEntryHistory history in entry.History)
                 {
                     token.ThrowIfCancellationRequested();
                     if (string.IsNullOrWhiteSpace(history.SnapshotJson))

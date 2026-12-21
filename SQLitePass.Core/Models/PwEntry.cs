@@ -182,7 +182,19 @@ namespace SQLitePass.Core.Models
             foreach (var field in CustomFields) copy.CustomFields.Add(field);
             copy.AutoTypeAssociations = AutoTypeAssociations;
             foreach (var file in Attachments) copy.Attachments.Add(file);
-            foreach (var history in History.TakeLast(50)) copy.History.Add(history);
+            foreach (var history in History)
+                copy.History.Add(new PwEntryHistory
+                {
+                    Id = history.Id,
+                    EntryId = history.EntryId,
+                    Title = history.Title,
+                    UserName = history.UserName,
+                    Password = history.Password,
+                    Url = history.Url,
+                    Notes = history.Notes,
+                    SnapshotJson = history.SnapshotJson,
+                    SavedAt = history.SavedAt
+                });
             return copy;
         }
 

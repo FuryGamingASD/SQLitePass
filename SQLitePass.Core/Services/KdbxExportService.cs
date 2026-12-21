@@ -18,7 +18,6 @@ public static class KdbxExportService
     private const long MaximumEstimatedPayloadBytes = 96L * 1024 * 1024;
     internal const long MaximumSnapshotPayloadBytes = 128L * 1024 * 1024;
     private const long MaximumOutputBytes = 128L * 1024 * 1024;
-    private const int MaximumHistoryEntries = 50;
 
     internal static void ValidateSnapshotPayloadSize(long encryptedPayloadBytes, long maximumPayloadBytes = MaximumSnapshotPayloadBytes)
     {
@@ -100,6 +99,8 @@ public static class KdbxExportService
 
     private static void ValidateSnapshot(VaultSnapshot snapshot)
     {
+        try { VaultMetadata.ValidateHistoryRetention(snapshot.Metadata.EffectiveHistoryMaxItems, snapshot.Metadata.EffectiveHistoryMaxSize); }
+        catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I limiti della cronologia del vault non sono validi.", error); }
         if (snapshot.Entries.Count > MaximumEntries)
             throw new InvalidDataException("L’esportazione KDBX supporta al massimo 100.000 voci.");
         if (snapshot.Groups.Count is < 1 or > MaximumGroups + 1)
@@ -130,7 +131,7 @@ public static class KdbxExportService
         foreach (var attachment in entry.Attachments)
             AddEstimate(ref total, 128 + ((attachment.Data.LongLength + 2) / 3) * 4);
         if (!includeHistory) return;
-        foreach (var history in entry.History.TakeLast(MaximumHistoryEntries))
+        foreach (var history in entry.History)
         {
             AddEstimate(ref total, 256 + TextBytes(history.SnapshotJson) * 4L);
             CheckEstimate(total);
@@ -163,8 +164,8 @@ public static class KdbxExportService
         database.Metadata.RecycleBinEnabled = snapshot.Metadata.RecycleBinGroupId.HasValue;
         database.Metadata.RecycleBinUuid = snapshot.Metadata.RecycleBinGroupId ?? Guid.Empty;
         database.Metadata.EntryTemplatesGroupUuid = snapshot.Groups.SingleOrDefault(g => g.IsEntryTemplatesGroup)?.Id ?? Guid.Empty;
-        database.Metadata.HistoryMaxItems = MaximumHistoryEntries;
-        database.Metadata.HistoryMaxSize = MaximumEstimatedPayloadBytes;
+        database.Metadata.HistoryMaxItems = snapshot.Metadata.EffectiveHistoryMaxItems;
+        database.Metadata.HistoryMaxSize = snapshot.Metadata.EffectiveHistoryMaxSize;
         CopyGroup(sourceRoot, database.RootGroup);
         var groupsById = new Dictionary<Guid, KdbxGroup> { [rootId] = database.RootGroup };
         var childrenByParent = snapshot.Groups.Where(group => group.ParentId.HasValue)
@@ -269,7 +270,7 @@ public static class KdbxExportService
 
             if (includeHistory)
             {
-                foreach (var history in source.History.TakeLast(MaximumHistoryEntries))
+                foreach (var history in source.History)
                 {
                     if (string.IsNullOrWhiteSpace(history.SnapshotJson))
                         throw new InvalidDataException("Una revisione dello storico non contiene una copia dati valida.");
