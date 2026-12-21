@@ -157,17 +157,16 @@ internal sealed class X11AutoTypeInput : IAutoTypeInput, IDisposable
             if (XkbLookupKeySym(_display, pasteCode, _keyboardState, out _, out nuint pasteSymbol) == 0 || pasteSymbol != 0x76)
                 throw new AutoTypeLayoutException("The active X11 keymap cannot produce the clipboard paste shortcut.");
             if (XGrabKeyboard(_display, target.Window, 0, 1, 1, 0) != 0) throw new OperationCanceledException();
+            // XGrabKeyboard redirects events to the requesting process. Release it after the
+            // safety probe so the Ctrl+V chord reaches the focused destination like other input.
+            XUngrabKeyboard(_display, 0);
+            Emit(controlCode, pressed: true);
             try
             {
-                Emit(controlCode, pressed: true);
-                try
-                {
-                    Emit(pasteCode, pressed: true);
-                    Emit(pasteCode, pressed: false);
-                }
-                finally { Emit(controlCode, pressed: false); }
+                Emit(pasteCode, pressed: true);
+                Emit(pasteCode, pressed: false);
             }
-            finally { XUngrabKeyboard(_display, 0); }
+            finally { Emit(controlCode, pressed: false); }
         }
         finally
         {
