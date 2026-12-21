@@ -164,6 +164,55 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public void TextTransformationsCompileNestedEntryValuesAndWindowFilters()
+    {
+        var entry = new PwEntry
+        {
+            UserName = "Alice Smith+",
+            AutoTypeSequence = "{T-CONV:/{USERNAME}/Uri/}|{T-CONV:/{USERNAME}/Base64/}|{T-CONV:/{USERNAME}/Hex/}|{T-CONV:/{USERNAME}/Upper/}|{T-CONV:/{USERNAME}/Lower/}|{T-CONV:/Alice%20Smith%2B/Uri-Dec/}|{T-REPLACE-RX:!{USERNAME}!\\s+!_!}"
+        };
+        entry.AutoTypeAssociations.Add(new()
+        {
+            Window = "*{T-REPLACE-RX:!{USERNAME}!\\s+!_!}*",
+            Sequence = "{TAB}{USERNAME}"
+        });
+
+        IReadOnlyList<AutoTypeStep> steps = AutoTypeService.Parse(entry);
+        try
+        {
+            Assert.Equal("Alice%20Smith%2B|QWxpY2UgU21pdGgr|416C69636520536D6974682B|ALICE SMITH+|alice smith+|Alice Smith+|Alice_Smith+",
+                string.Concat(steps.Select(step => step.Text)));
+            Assert.Equal("{TAB}{USERNAME}", AutoTypeService.ResolveSequence(entry, "Alice_Smith+ - Browser"));
+        }
+        finally { foreach (var step in steps) step.ClearSensitiveText(); }
+    }
+
+    [Fact]
+    public void TextTransformationValidationAndEnvironmentExpansionAreBounded()
+    {
+        var entry = new PwEntry { AutoTypeSequence = "{T-CONV:/{USERNAME}/Unknown/}" };
+        Assert.Throws<InvalidDataException>(() => AutoTypeService.ValidateSequence(entry));
+        entry.AutoTypeSequence = "{T-REPLACE-RX:/name/(/x/}";
+        Assert.Throws<InvalidDataException>(() => AutoTypeService.ValidateSequence(entry));
+
+        string expanded = AutoTypeService.ExpandEnvironmentVariables("%ROOT%/bin;%MISSING%;%20", name =>
+            string.Equals(name, "ROOT", StringComparison.OrdinalIgnoreCase) ? "C:\\SQLitePass" : null);
+        Assert.Equal("C:\\SQLitePass/bin;%MISSING%;%20", expanded);
+        Assert.Throws<InvalidDataException>(() => AutoTypeService.ExpandEnvironmentVariables("%ROOT%", _ => new string('x', 4097)));
+
+        var existingVariable = Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>()
+            .FirstOrDefault(pair => pair.Key is string { Length: > 0 and <= 256 } &&
+                pair.Value is string { Length: > 0 and <= 4096 });
+        if (existingVariable.Key is string variableName && existingVariable.Value is string variableValue)
+        {
+            var environmentEntry = new PwEntry { AutoTypeSequence = $"%{variableName}%" };
+            IReadOnlyList<AutoTypeStep> steps = AutoTypeService.Parse(environmentEntry);
+            Assert.Equal(variableValue, string.Concat(steps.Select(step => step.Text)));
+            foreach (var step in steps) step.ClearSensitiveText();
+        }
+    }
+
+    [Fact]
     public async Task EmptyEntrySequenceUsesInheritedGroupDefaultAndAssociationsStillWin()
     {
         var entry = new PwEntry { UserName = "alice", Password = "synthetic", AutoTypeSequence = "" };

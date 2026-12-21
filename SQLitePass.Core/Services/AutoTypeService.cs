@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
 using SQLitePass.Core.Models;
 
 namespace SQLitePass.Core.Services;
@@ -100,39 +102,178 @@ public static class AutoTypeService
         ArgumentNullException.ThrowIfNull(pattern);
         ArgumentNullException.ThrowIfNull(entry);
         if (pattern.Length > 1024) throw new InvalidDataException("Filtro finestra Auto-Type non valido.");
-        var result = new System.Text.StringBuilder(Math.Min(pattern.Length, 4096));
+        return CompileSprText(pattern, entry, groupNotes, groupName, groupPath, localNow, utcNow,
+            expandEntryFields: true, validateOnly);
+    }
+
+    private static string CompileSprText(string text, PwEntry entry, string? groupNotes, string? groupName,
+        string? groupPath, DateTimeOffset localNow, DateTimeOffset utcNow, bool expandEntryFields,
+        bool validateOnly, int depth = 0)
+    {
+        if (depth > 12) throw new InvalidDataException("Espansione ricorsiva dei placeholder Auto-Type troppo profonda.");
+        string environmentExpanded = ExpandEnvironmentVariables(text, Environment.GetEnvironmentVariable);
+        var result = new StringBuilder(Math.Min(environmentExpanded.Length, 4096));
         int scan = 0;
-        while (scan < pattern.Length)
+        while (scan < environmentExpanded.Length)
         {
-            int open = pattern.IndexOf('{', scan);
+            int open = environmentExpanded.IndexOf('{', scan);
             if (open < 0)
             {
-                result.Append(pattern, scan, pattern.Length - scan);
+                AppendBounded(result, environmentExpanded.AsSpan(scan), 4096);
                 break;
             }
-            result.Append(pattern, scan, open - scan);
-            int close = pattern.IndexOf('}', open + 1);
+            AppendBounded(result, environmentExpanded.AsSpan(scan, open - scan), 4096);
+            int close = FindPlaceholderClose(environmentExpanded, open);
             if (close < 0)
             {
-                result.Append(pattern, open, pattern.Length - open);
+                AppendBounded(result, environmentExpanded.AsSpan(open), 4096);
                 break;
             }
 
-            ReadOnlySpan<char> token = pattern.AsSpan(open, close - open + 1);
-            if (IsWindowPlaceholder(token))
+            ReadOnlySpan<char> token = environmentExpanded.AsSpan(open, close - open + 1);
+            if (TryCompileTextTransformation(token, entry, groupNotes, groupName, groupPath, localNow, utcNow,
+                validateOnly, depth, out string transformed))
+                AppendBounded(result, transformed.AsSpan(), 4096);
+            else if (IsWindowPlaceholder(token))
             {
-                if (validateOnly) result.Append('x');
+                if (!expandEntryFields) AppendBounded(result, token, 4096);
+                else if (validateOnly) AppendBounded(result, "x", 4096);
                 else if (TryExpandWindowPlaceholder(token, entry, groupNotes, groupName, groupPath, localNow, utcNow,
-                    out string expanded)) result.Append(expanded);
-                else throw new InvalidDataException("Segnaposto Auto-Type finestra non supportato.");
+                    out string expanded)) AppendBounded(result, expanded.AsSpan(), 4096);
+                else throw new InvalidDataException("Segnaposto KeePass non supportato.");
             }
-            else result.Append(pattern, open, close - open + 1);
+            else AppendBounded(result, token, 4096);
 
             scan = close + 1;
-            if (result.Length > 4096) throw new InvalidDataException("Filtro finestra Auto-Type troppo lungo dopo l’espansione.");
         }
-        if (result.Length > 4096) throw new InvalidDataException("Filtro finestra Auto-Type troppo lungo dopo l’espansione.");
         return result.ToString();
+    }
+
+    private static int FindPlaceholderClose(string text, int open)
+    {
+        int nested = 0;
+        for (int i = open + 1; i < text.Length; i++)
+        {
+            if (text[i] == '{') nested++;
+            else if (text[i] == '}')
+            {
+                if (nested == 0) return i;
+                nested--;
+            }
+        }
+        return -1;
+    }
+
+    private static void AppendBounded(StringBuilder destination, ReadOnlySpan<char> text, int maximumLength)
+    {
+        if (text.Length > maximumLength - destination.Length)
+            throw new InvalidDataException("Testo Auto-Type troppo lungo dopo l’espansione.");
+        destination.Append(text);
+    }
+
+    internal static string ExpandEnvironmentVariables(string text, Func<string, string?> getVariable)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(getVariable);
+        var result = new StringBuilder(Math.Min(text.Length, 4096));
+        int scan = 0;
+        while (scan < text.Length)
+        {
+            int open = text.IndexOf('%', scan);
+            if (open < 0)
+            {
+                AppendBounded(result, text.AsSpan(scan), 4096);
+                break;
+            }
+            int close = text.IndexOf('%', open + 1);
+            if (close <= open + 1)
+            {
+                AppendBounded(result, text.AsSpan(scan, open - scan + 1), 4096);
+                scan = open + 1;
+                continue;
+            }
+
+            AppendBounded(result, text.AsSpan(scan, open - scan), 4096);
+            string name = text[(open + 1)..close];
+            string? value = name.Length <= 256 ? getVariable(name) : null;
+            if (value is null) AppendBounded(result, text.AsSpan(open, close - open + 1), 4096);
+            else AppendBounded(result, value.AsSpan(), 4096);
+            scan = close + 1;
+        }
+        return result.ToString();
+    }
+
+    private static bool TryCompileTextTransformation(ReadOnlySpan<char> token, PwEntry entry, string? groupNotes,
+        string? groupName, string? groupPath, DateTimeOffset localNow, DateTimeOffset utcNow, bool validateOnly,
+        int depth, out string value)
+    {
+        if (token.StartsWith("{T-CONV:", StringComparison.OrdinalIgnoreCase))
+        {
+            string[] parameters = ParseDelimitedPlaceholder(token, "{T-CONV:", parameterCount: 2);
+            string input = CompileSprText(parameters[0], entry, groupNotes, groupName, groupPath, localNow, utcNow,
+                expandEntryFields: true, validateOnly: validateOnly, depth: depth + 1);
+            string conversion = CompileSprText(parameters[1], entry, groupNotes, groupName, groupPath, localNow, utcNow,
+                expandEntryFields: true, validateOnly: validateOnly, depth: depth + 1);
+            value = ConvertPlaceholderText(input, conversion);
+            return true;
+        }
+        if (token.StartsWith("{T-REPLACE-RX:", StringComparison.OrdinalIgnoreCase))
+        {
+            string[] parameters = ParseDelimitedPlaceholder(token, "{T-REPLACE-RX:", parameterCount: 3);
+            string input = CompileSprText(parameters[0], entry, groupNotes, groupName, groupPath, localNow, utcNow,
+                expandEntryFields: true, validateOnly: validateOnly, depth: depth + 1);
+            string search = CompileSprText(parameters[1], entry, groupNotes, groupName, groupPath, localNow, utcNow,
+                expandEntryFields: true, validateOnly: validateOnly, depth: depth + 1);
+            string replacement = CompileSprText(parameters[2], entry, groupNotes, groupName, groupPath, localNow, utcNow,
+                expandEntryFields: true, validateOnly: validateOnly, depth: depth + 1);
+            try { value = Regex.Replace(input, search, replacement, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100)); }
+            catch (Exception ex) when (ex is ArgumentException or RegexMatchTimeoutException)
+            { throw new InvalidDataException("Trasformazione regex Auto-Type non valida o scaduta.", ex); }
+            if (value.Length > 4096) throw new InvalidDataException("Testo Auto-Type troppo lungo dopo la trasformazione.");
+            return true;
+        }
+        value = string.Empty;
+        return false;
+    }
+
+    private static string[] ParseDelimitedPlaceholder(ReadOnlySpan<char> token, string prefix, int parameterCount)
+    {
+        if (!token.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || token.Length <= prefix.Length + 1 || token[^1] != '}')
+            throw new InvalidDataException("Trasformazione Auto-Type malformata.");
+        char separator = token[prefix.Length];
+        if (separator is '{' or '}' || char.IsControl(separator))
+            throw new InvalidDataException("Separatore trasformazione Auto-Type non valido.");
+        ReadOnlySpan<char> body = token[(prefix.Length + 1)..^1];
+        var parameters = new List<string>(parameterCount);
+        int start = 0;
+        for (int i = 0; i < body.Length; i++)
+        {
+            if (body[i] != separator) continue;
+            parameters.Add(body[start..i].ToString());
+            start = i + 1;
+        }
+        if (start != body.Length || parameters.Count != parameterCount)
+            throw new InvalidDataException("Parametri trasformazione Auto-Type non validi.");
+        return parameters.ToArray();
+    }
+
+    private static string ConvertPlaceholderText(string text, string conversion) => conversion.Trim().ToUpperInvariant() switch
+    {
+        "UPPER" or "U" => text.ToUpperInvariant(),
+        "LOWER" or "L" => text.ToLowerInvariant(),
+        "BASE64" => EncodeText(text, base64: true),
+        "HEX" => EncodeText(text, base64: false),
+        "URI" => Uri.EscapeDataString(text),
+        "URI-DEC" => Uri.UnescapeDataString(text),
+        "RAW" => text,
+        _ => throw new InvalidDataException("Tipo trasformazione Auto-Type non supportato.")
+    };
+
+    private static string EncodeText(string text, bool base64)
+    {
+        byte[] bytes = Encoding.UTF8.GetBytes(text);
+        try { return base64 ? Convert.ToBase64String(bytes) : Convert.ToHexString(bytes); }
+        finally { System.Security.Cryptography.CryptographicOperations.ZeroMemory(bytes); }
     }
 
     private static bool IsWindowPlaceholder(ReadOnlySpan<char> token) =>
@@ -215,8 +356,27 @@ public static class AutoTypeService
             while (scan < sequence.Length)
             {
                 int open = sequence.IndexOf('{', scan);
+                int variableOpen = sequence.IndexOf('%', scan);
+                if (variableOpen >= 0 && (open < 0 || variableOpen < open))
+                {
+                    int variableClose = sequence.IndexOf('%', variableOpen + 1);
+                    if (variableClose > variableOpen + 1 && variableClose - variableOpen <= 257)
+                    {
+                        string variableName = sequence[(variableOpen + 1)..variableClose];
+                        string? variableValue = Environment.GetEnvironmentVariable(variableName);
+                        if (variableValue != null)
+                        {
+                            if (variableOpen > literalStart) steps.Add(new(Text: sequence[literalStart..variableOpen]));
+                            steps.Add(new(Text: variableValue));
+                            scan = literalStart = variableClose + 1;
+                            continue;
+                        }
+                    }
+                    scan = variableOpen + 1;
+                    continue;
+                }
                 if (open < 0) break;
-                int close = sequence.IndexOf('}', open + 1);
+                int close = FindPlaceholderClose(sequence, open);
                 if (close < 0) break;
                 if (close == open + 1)
                 {
@@ -226,7 +386,9 @@ public static class AutoTypeService
 
                 if (open > literalStart) steps.Add(new(Text: sequence[literalStart..open]));
                 ReadOnlySpan<char> token = sequence.AsSpan(open, close - open + 1);
-                if (token.Equals("{USERNAME}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.UserName));
+                if (TryCompileTextTransformation(token, entry, groupNotes, groupName, groupPath, localNow, utcNow,
+                    validateOnly: false, depth: 0, out string transformed)) steps.Add(new(Text: transformed));
+                else if (token.Equals("{USERNAME}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.UserName));
                 else if (token.Equals("{PASSWORD}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.Password));
                 else if (token.Equals("{TITLE}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.Title));
                 else if (token.Equals("{URL}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.Url));
@@ -254,9 +416,8 @@ public static class AutoTypeService
                 else if (token.StartsWith("{S:", StringComparison.OrdinalIgnoreCase))
                 {
                     string name = token[3..^1].ToString();
-                    var field = entry.CustomFields.SingleOrDefault(f => string.Equals(f.Key, name, StringComparison.OrdinalIgnoreCase))
-                        ?? throw new InvalidDataException("Campo personalizzato Auto-Type non trovato.");
-                    steps.Add(new(Text: field.Value));
+                    string? field = entry.CustomFields.SingleOrDefault(f => string.Equals(f.Key, name, StringComparison.OrdinalIgnoreCase))?.Value;
+                    steps.Add(new(Text: field ?? string.Empty));
                 }
                 else if (token.StartsWith("{DELAY ", StringComparison.OrdinalIgnoreCase) &&
                     int.TryParse(token[7..^1], out int delay) && delay is > 0 and <= 10000)
