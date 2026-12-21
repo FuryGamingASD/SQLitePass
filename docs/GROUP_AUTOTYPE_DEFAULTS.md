@@ -4,7 +4,7 @@ SQLitePass conserva nel payload cifrato di ogni gruppo le proprietà comportamen
 
 ## Configurazione
 
-Aprire **Modifica gruppo** in WPF o Avalonia per impostare la sequenza Auto-Type e le due regole di comportamento. La sequenza vuota rimuove l’override e riattiva l’ereditarietà. È limitata a 4.096 caratteri.
+Aprire **Modifica gruppo** in WPF o Avalonia per impostare la sequenza Auto-Type e le due regole di comportamento. Per impostare i default dell’intero vault, modificare il gruppo radice nella finestra [Impostazioni predefinite del vault](VAULT_DEFAULTS.md). La sequenza vuota rimuove l’override e riattiva l’ereditarietà. È limitata a 4.096 caratteri.
 
 Una regola Auto-Type disattivata impedisce sia l’inserimento della voce tra i candidati globali sia la sua esecuzione dopo la conferma. La selezione della finestra, le associazioni e la regola del singolo gruppo vengono ricontrollate prima di eseguire l’inserimento.
 

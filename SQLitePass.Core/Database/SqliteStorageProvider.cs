@@ -132,6 +132,36 @@ public sealed partial class SqliteStorageProvider : IDisposable
             metadata.DefaultUserNameProtected = value.Length == 0 ? null : crypto.EncryptString(value, DefaultUserNameContext(metadata)), cancellationToken);
     }
 
+    public Task SaveVaultDefaultsAsync(string? defaultUserName, PwGroup rootGroup, CryptoEngine crypto,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(rootGroup);
+        CheckCrypto(crypto);
+        defaultUserName ??= string.Empty;
+        if (defaultUserName.Length > 1024)
+            throw new ArgumentOutOfRangeException(nameof(defaultUserName), "Il nome utente predefinito supera 1024 unità UTF-16.");
+        if (!rootGroup.IsRoot)
+            throw new ArgumentException("Le impostazioni predefinite del vault richiedono il gruppo radice.", nameof(rootGroup));
+        string value = defaultUserName;
+        return WriteAsync((connection, transaction, key, metadata) =>
+        {
+            if (metadata.RootGroupId != rootGroup.Id)
+                throw new VaultConflictException("Il gruppo radice è cambiato. Aggiornare le impostazioni del vault.");
+            var storedRoot = ReadGroups(connection, transaction, key, metadata)
+                .SingleOrDefault(group => group.Id == metadata.RootGroupId)
+                ?? throw new InvalidDataException("Gruppo radice mancante.");
+            if (storedRoot.Revision != rootGroup.Revision)
+                throw new VaultConflictException("Le impostazioni del vault sono state modificate altrove. Ricaricare e riprovare.");
+
+            storedRoot.DefaultAutoTypeSequence = rootGroup.DefaultAutoTypeSequence;
+            storedRoot.EnableAutoType = rootGroup.EnableAutoType;
+            storedRoot.EnableSearching = rootGroup.EnableSearching;
+            WriteGroup(connection, transaction, storedRoot, key, metadata);
+            metadata.DefaultUserNameProtected = value.Length == 0
+                ? null : key.EncryptString(value, DefaultUserNameContext(metadata));
+        }, cancellationToken);
+    }
+
     // Bootstrap only; an initialized header cannot be replaced through this API.
     public Task SaveVaultMetadataAsync(VaultMetadata m) => Task.Run(() =>
     {

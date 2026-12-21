@@ -1,21 +1,23 @@
-# Valori predefiniti del vault
+# Impostazioni predefinite del vault
 
-SQLitePass supporta il nome utente predefinito per le nuove voci, corrispondente all’impostazione omonima di KeePass. Il riferimento KeePass descrive il valore nella [finestra di modifica della voce](https://keepass.info/help/v2/entry.html).
+La finestra **Impostazioni predefinite del vault** raccoglie il nome utente per le nuove voci e i default del gruppo radice per Auto-Type e ricerca. KeePass espone il nome utente nei [parametri del database](https://keepass.info/help/v2/dbsettings.html) e le regole del gruppo nell’[help della ricerca](https://keepass.info/help/base/search.html) e dell’[Auto-Type](https://keepass.info/help/base/autotype.html).
 
-## Impostare il nome utente
+## Impostare i default
 
-- In WPF, selezionare **Nome utente predefinito** nella barra degli strumenti oppure nel menu File.
-- In Avalonia, selezionare **Nome utente predefinito** nella barra superiore mentre il vault è sbloccato.
-- Inserire il nome utente e scegliere **Salva**. Lasciare il campo vuoto per rimuovere il valore predefinito.
+- In WPF, selezionare **Impostazioni predefinite del vault** nella barra degli strumenti oppure nel menu File.
+- In Avalonia, selezionare il pulsante delle impostazioni predefinite nella barra superiore mentre il vault è sbloccato.
+- Inserire il nome utente per le nuove voci e scegliere **Salva**. Lasciare vuoto il campo per rimuoverlo. Il limite è 1.024 unità UTF-16.
+- Specificare, se serve, una sequenza Auto-Type predefinita della radice fino a 4.096 caratteri.
+- Per Auto-Type e ricerca scegliere **Eredita**, **Attivato** o **Disattivato**. Il gruppo radice costituisce il default del vault. I sottogruppi possono ereditare la regola più vicina o impostare un proprio override.
 
-Il valore viene copiato nei draft delle nuove voci standard. Le voci esistenti non vengono aggiornate. La creazione da modello mantiene i valori del modello. Il limite è 1.024 unità UTF-16.
+Il nome utente viene copiato nei draft delle nuove voci standard. Le voci esistenti non vengono aggiornate e la creazione da modello mantiene i valori del modello. La sequenza Auto-Type viene ereditata solo quando una voce non specifica una sequenza, e le associazioni per finestra mantengono la precedenza documentata nella [guida Auto-Type](GROUP_AUTOTYPE_DEFAULTS.md).
 
 ## Protezione e interoperabilità
 
-Il valore non viene scritto in chiaro nel file SQLite. Il metadata del vault contiene la forma cifrata, legata all’identificatore del vault e autenticata con il manifest esistente. La rotazione della credenziale lo decifra e lo protegge con la nuova chiave. Vault creati da versioni precedenti, che non contengono questo campo, si aprono con valore vuoto e non richiedono migrazione.
+SQLitePass salva il nome utente cifrato nel metadata autenticato e le proprietà della radice nel payload cifrato del gruppo. Le due modifiche vengono salvate in un’unica transazione, con controllo della revisione della radice. Una sessione concorrente che abbia già modificato il gruppo causa un conflitto senza aggiornare soltanto una parte delle impostazioni. Non viene introdotto alcun campo di schema o migrazione.
 
-L’importazione da KDBX conserva il nome utente predefinito KeePass nel nuovo vault SQLitePass. L’esportazione KDBX include l’impostazione del vault. Gli altri metadati globali KeePass e i valori predefiniti a livello di gruppo restano fuori da questa milestone.
+KDBX conserva le proprietà della radice e XML esporta le regole. Durante un’importazione XML in un vault già esistente, le regole esplicite della radice sorgente vengono segnalate e lasciate inapplicate per evitare modifiche alle voci preesistenti. Le regole dei sottogruppi materializzati sono gestite secondo i limiti descritti nella guida di import/export.
 
 ## Verifica
 
-I test verificano cifratura a riposo, riapertura, rimozione, limite di lunghezza, rotazione credenziale, precompilazione UI e passaggio KDBX. Il vault resta nel formato esistente.
+I test verificano scrittura atomica, rifiuto di revisioni obsolete, persistenza dopo la chiusura del provider e configurazione UI Avalonia. Il verificatore WPF controlla i campi del dialogo e lo include in 1.140 casi di layout sintetici. I vault creati in versioni precedenti si aprono senza migrazione.

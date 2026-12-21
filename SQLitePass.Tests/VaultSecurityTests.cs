@@ -360,4 +360,55 @@ public partial class VaultSecurityTests
         Assert.False(v.Storage.IsReadOnly);
         Assert.Null((await v.Storage.LoadAllGroupsAsync(v.Crypto)).Single(group => group.Id == v.Root.Id).ParentId);
     }
+
+    [Fact]
+    public async Task VaultDefaultsAtomicallySaveUsernameAndRootGroupBehavior()
+    {
+        using var v = await TestVault.Create();
+        var root = Assert.Single(await v.Storage.LoadAllGroupsAsync(v.Crypto), group => group.IsRoot);
+        root.DefaultAutoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}";
+        root.EnableAutoType = false;
+        root.EnableSearching = true;
+
+        await v.Storage.SaveVaultDefaultsAsync("vault-user", root, v.Crypto);
+
+        Assert.Equal("vault-user", await v.Storage.LoadDefaultUserNameAsync());
+        var savedRoot = Assert.Single(await v.Storage.LoadAllGroupsAsync(v.Crypto), group => group.IsRoot);
+        Assert.Equal(root.DefaultAutoTypeSequence, savedRoot.DefaultAutoTypeSequence);
+        Assert.False(savedRoot.EnableAutoType);
+        Assert.True(savedRoot.EnableSearching);
+        Assert.Equal(root.Revision + 1, savedRoot.Revision);
+
+        await v.Storage.CloseAsync();
+        using var reopened = new SqliteStorageProvider(v.Storage.FilePath, enableBackup: false);
+        using var master = new MasterKey("test-only-password");
+        var metadata = (await reopened.LoadVaultMetadataAsync())!;
+        using var crypto = CryptoEngine.FromMasterKey(master, Convert.FromBase64String(metadata.SaltBase64),
+            metadata.KdfIterations, metadata.KdfMemoryKb, metadata.KdfParallelism);
+        await reopened.AuthenticateAsync(crypto);
+        Assert.Equal("vault-user", await reopened.LoadDefaultUserNameAsync());
+        var reopenedRoot = Assert.Single(await reopened.LoadAllGroupsAsync(crypto), group => group.IsRoot);
+        Assert.False(reopenedRoot.EnableAutoType);
+        Assert.True(reopenedRoot.EnableSearching);
+        Assert.Equal(root.DefaultAutoTypeSequence, reopenedRoot.DefaultAutoTypeSequence);
+    }
+
+    [Fact]
+    public async Task StaleVaultDefaultsCannotPartiallyReplaceTheUsername()
+    {
+        using var v = await TestVault.Create();
+        var root = Assert.Single(await v.Storage.LoadAllGroupsAsync(v.Crypto), group => group.IsRoot);
+        var staleRoot = root.DeepClone();
+        root.EnableAutoType = false;
+        await v.Storage.SaveVaultDefaultsAsync("current-user", root, v.Crypto);
+
+        staleRoot.EnableSearching = false;
+        await Assert.ThrowsAsync<VaultConflictException>(() =>
+            v.Storage.SaveVaultDefaultsAsync("stale-user", staleRoot, v.Crypto));
+
+        Assert.Equal("current-user", await v.Storage.LoadDefaultUserNameAsync());
+        var savedRoot = Assert.Single(await v.Storage.LoadAllGroupsAsync(v.Crypto), group => group.IsRoot);
+        Assert.False(savedRoot.EnableAutoType);
+        Assert.Null(savedRoot.EnableSearching);
+    }
 }

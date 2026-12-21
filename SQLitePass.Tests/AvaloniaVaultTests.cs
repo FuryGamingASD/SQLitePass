@@ -50,8 +50,26 @@ public sealed partial class AvaloniaVaultTests
                     Task savingDefaults = window.OpenVaultDefaultsAsync();
                     var defaults = await FindDialogAsync<VaultDefaultsWindow>(window, savingDefaults, timeout.Token);
                     defaults.FindControl<TextBox>("DefaultUserName")!.Text = "synthetic-default-user";
+                    defaults.FindControl<TextBox>("AutoTypeSequence")!.Text = "{USERNAME}{TAB}{PASSWORD}{ENTER}";
+                    defaults.FindControl<ComboBox>("AutoTypeRule")!.SelectedIndex = 2;
+                    defaults.FindControl<ComboBox>("SearchRule")!.SelectedIndex = 1;
                     defaults.FindControl<Button>("Save")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     await savingDefaults;
+                    Assert.False(defaults.RootDraft?.EnableAutoType);
+                    Assert.True(defaults.RootDraft?.EnableSearching);
+                    Assert.Equal("{USERNAME}{TAB}{PASSWORD}{ENTER}", defaults.RootDraft?.DefaultAutoTypeSequence);
+                    Assert.Equal("Vault defaults saved.", window.FindControl<TextBlock>("StatusText")!.Text);
+                    var root = window.FolderChoices.Single(choice => choice.Folder?.IsRoot == true).Folder!;
+                    Assert.Equal("{USERNAME}{TAB}{PASSWORD}{ENTER}", root.DefaultAutoTypeSequence);
+                    Assert.False(root.EnableAutoType);
+                    Assert.True(root.EnableSearching);
+                    await using (var persisted = await VaultSession.OpenAsync(path, master, settings, () => Task.FromResult(false)))
+                    {
+                        Assert.NotNull(persisted);
+                        Assert.Equal("synthetic-default-user", persisted!.Metadata.DefaultUserName);
+                        var persistedRoot = (await persisted.Storage.LoadAllGroupsAsync(persisted.Crypto)).Single(item => item.IsRoot);
+                        Assert.Equal("{USERNAME}{TAB}{PASSWORD}{ENTER}", persistedRoot.DefaultAutoTypeSequence);
+                    }
                     Task creating = window.OpenEditorAsync(null);
                     var editor = await FindDialogAsync<EntryEditor>(window, creating, timeout.Token);
                     string generated = editor.FindControl<TextBox>("Password")!.Text!;
