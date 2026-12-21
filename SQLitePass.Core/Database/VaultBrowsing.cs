@@ -282,9 +282,12 @@ public sealed partial class SqliteStorageProvider
         {
             var groups = ReadGroups(connection, transaction, key, metadata);
             ValidateTree(groups, []); ValidateSystemGroups(groups, metadata);
+            var groupsById = groups.ToDictionary(group => group.Id);
             var enabledByGroup = PwGroupRules.ResolveInherited(groups, group => group.EnableAutoType, defaultValue: true);
             var result = new List<AutoTypeCandidate>();
             var windows = new AutoTypeWindowMatcher();
+            DateTimeOffset localNow = DateTimeOffset.Now;
+            DateTimeOffset utcNow = localNow.ToUniversalTime();
             foreach (var entry in EnumerateEntries(connection, transaction, key, metadata, entryId: selectedEntryId,
                 cancellationToken: cancellationToken, projection: includeUserName ? EntrySerialization.AutoTypeChoiceOptions : EntrySerialization.AutoTypeMatchOptions))
             {
@@ -292,12 +295,42 @@ public sealed partial class SqliteStorageProvider
                 {
                     if (selectedEntryId.HasValue && expectedRevision.HasValue && entry.Revision != expectedRevision)
                         throw new VaultConflictException("Entry changed before Auto-Type.");
-                    bool matches = entry.AutoTypeEnabled && entry.GroupId != metadata.RecycleBinGroupId &&
-                        enabledByGroup.GetValueOrDefault(entry.GroupId) &&
-                        (selectedEntryId.HasValue ||
-                        !string.IsNullOrWhiteSpace(entry.Title) && windowTitle.Contains(entry.Title, StringComparison.OrdinalIgnoreCase) ||
-                        Uri.TryCreate(entry.Url, UriKind.Absolute, out var uri) && !string.IsNullOrWhiteSpace(uri.Host) && windowTitle.Contains(uri.Host, StringComparison.OrdinalIgnoreCase) ||
-                        windows.FirstMatch(entry.AutoTypeAssociations, windowTitle) != null);
+                    bool matches = false;
+                    if (entry.AutoTypeEnabled && entry.GroupId != metadata.RecycleBinGroupId &&
+                        enabledByGroup.GetValueOrDefault(entry.GroupId))
+                    {
+                        if (selectedEntryId.HasValue) matches = true;
+                        else
+                        {
+                            var groupContext = GetAutoTypeGroupContext(entry.GroupId, groupsById, metadata.RootGroupId ?? Guid.Empty);
+                            PwEntry? detailedEntry = null;
+                            try
+                            {
+                                if (AutoTypeService.WindowPatternsRequireSensitiveEntry(entry))
+                                {
+                                    detailedEntry = ReadEntries(connection, transaction, key, metadata, entryId: entry.Id,
+                                        cancellationToken: cancellationToken, projection: EntrySerialization.AutoTypeExecutionOptions)
+                                        .SingleOrDefault();
+                                    if (detailedEntry == null || detailedEntry.Revision != entry.Revision)
+                                        throw new VaultConflictException("Entry changed while compiling Auto-Type window filters.");
+                                }
+
+                                PwEntry filterEntry = detailedEntry ?? entry;
+                                string Expand(string value) => AutoTypeService.ExpandWindowPattern(value, filterEntry,
+                                    groupContext.Notes, groupContext.Name, groupContext.Path, localNow, utcNow);
+                                string compiledTitle = Expand(entry.Title ?? string.Empty);
+                                string compiledUrl = Expand(entry.Url ?? string.Empty);
+                                bool titleMatch = !string.IsNullOrWhiteSpace(compiledTitle) &&
+                                    windowTitle.Contains(compiledTitle, StringComparison.OrdinalIgnoreCase);
+                                bool urlMatch = Uri.TryCreate(compiledUrl, UriKind.Absolute, out var uri) &&
+                                    !string.IsNullOrWhiteSpace(uri.Host) &&
+                                    windowTitle.Contains(uri.Host, StringComparison.OrdinalIgnoreCase);
+                                bool associationMatch = windows.FirstMatch(entry.AutoTypeAssociations, windowTitle, Expand) != null;
+                                matches = titleMatch || urlMatch || associationMatch;
+                            }
+                            finally { detailedEntry?.ClearSecrets(); }
+                        }
+                    }
                     string userName = entry.UserName ?? "", title = entry.Title ?? "";
                     if (matches) result.Add(new(entry.Id, entry.Revision, includeUserName && title.Length > 256 ? title[..256] : title)
                     {
@@ -309,6 +342,28 @@ public sealed partial class SqliteStorageProvider
             }
             cancellationToken.ThrowIfCancellationRequested(); return result;
         }, cancellationToken);
+    }
+
+    private static (string Name, string Path, string Notes) GetAutoTypeGroupContext(Guid groupId,
+        IReadOnlyDictionary<Guid, PwGroup> groupsById, Guid rootGroupId)
+    {
+        if (!groupsById.TryGetValue(groupId, out var entryGroup)) return (string.Empty, string.Empty, string.Empty);
+        var pathSegments = new List<string>();
+        PwGroup? pathGroup = entryGroup;
+        while (pathGroup != null)
+        {
+            pathSegments.Add(pathGroup.Name ?? string.Empty);
+            if (pathGroup.Id == rootGroupId)
+            {
+                if (pathSegments.Count > 1) pathSegments.RemoveAt(pathSegments.Count - 1);
+                break;
+            }
+            pathGroup = pathGroup.ParentId is { } parentId && groupsById.TryGetValue(parentId, out var parent)
+                ? parent
+                : null;
+        }
+        pathSegments.Reverse();
+        return (entryGroup.Name ?? string.Empty, string.Join('.', pathSegments), entryGroup.Notes ?? string.Empty);
     }
 
     public async Task<PwEntry> LoadAutoTypeEntryAsync(Guid entryId, long expectedRevision, CryptoEngine crypto,
@@ -328,34 +383,15 @@ public sealed partial class SqliteStorageProvider
             var groups = ReadGroups(connection, transaction, key, metadata);
             ValidateTree(groups, []); ValidateSystemGroups(groups, metadata);
             var enabledByGroup = PwGroupRules.ResolveInherited(groups, group => group.EnableAutoType, defaultValue: true);
+            var groupsById = groups.ToDictionary(group => group.Id);
             var entry = ReadEntries(connection, transaction, key, metadata, entryId: entryId,
                 cancellationToken: cancellationToken, projection: EntrySerialization.AutoTypeExecutionOptions).SingleOrDefault()
                 ?? throw new VaultConflictException("The Auto-Type entry no longer exists.");
-            var entryGroup = groups.FirstOrDefault(group => group.Id == entry.GroupId);
             if (entry.Revision != expectedRevision || !entry.AutoTypeEnabled || entry.GroupId == metadata.RecycleBinGroupId ||
-                !enabledByGroup.GetValueOrDefault(entry.GroupId) || entryGroup == null)
+                !enabledByGroup.GetValueOrDefault(entry.GroupId) || !groupsById.ContainsKey(entry.GroupId))
             { entry.ClearSecrets(); throw new VaultConflictException("The confirmed Auto-Type entry changed or is unavailable."); }
-            var groupsById = groups.ToDictionary(group => group.Id);
-            var pathSegments = new List<string>();
-            PwGroup? pathGroup = entryGroup;
-            while (pathGroup != null)
-            {
-                pathSegments.Add(pathGroup.Name ?? string.Empty);
-                if (pathGroup.Id == metadata.RootGroupId)
-                {
-                    // KeePass group paths omit the topmost database group, except when the
-                    // entry itself is stored in that group.
-                    if (pathSegments.Count > 1) pathSegments.RemoveAt(pathSegments.Count - 1);
-                    break;
-                }
-                pathGroup = pathGroup.ParentId is { } parentId && groupsById.TryGetValue(parentId, out var parent)
-                    ? parent
-                    : null;
-            }
-            pathSegments.Reverse();
-            string groupPath = string.Join('.', pathSegments);
-            string groupNotes = entryGroup.Notes ?? string.Empty;
-            return new AutoTypeEntryContext(entry, entryGroup.Name, groupPath, groupNotes);
+            var groupContext = GetAutoTypeGroupContext(entry.GroupId, groupsById, metadata.RootGroupId ?? Guid.Empty);
+            return new AutoTypeEntryContext(entry, groupContext.Name, groupContext.Path, groupContext.Notes);
         }, cancellationToken);
     }
 

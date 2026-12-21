@@ -132,6 +132,38 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public void WindowAssociationPlaceholdersExpandEntryAndGroupValues()
+    {
+        var entry = new PwEntry
+        {
+            Title = "Portal",
+            UserName = "alice",
+            Password = "synthetic-password",
+            Url = "https://blue.example/login",
+            AutoTypeSequence = "{USERNAME}"
+        };
+        entry.CustomFields.Add(new PwCustomField { Key = "tenant", Value = "blue", IsProtected = true });
+        entry.AutoTypeAssociations.Add(new()
+        {
+            Window = "*{USERNAME}@{S:tenant}.example - {TITLE} - {GROUP_PATH}*",
+            Sequence = "{PASSWORD}"
+        });
+
+        AutoTypeService.ValidateSequence(entry);
+        Assert.Equal("{PASSWORD}", AutoTypeService.ResolveSequence(entry,
+            "alice@blue.example - Portal - Accounts.Bank", inheritedGroupSequence: null, groupNotes: "instructions", groupName: "Bank",
+            groupPath: "Accounts.Bank"));
+        Assert.Equal("{USERNAME}", AutoTypeService.ResolveSequence(entry,
+            "alice@blue.example - Portal - Accounts.Bank", inheritedGroupSequence: null, groupNotes: "instructions", groupName: "Group",
+            groupPath: "Other.Group"));
+
+        var missingCustomField = new PwEntry { AutoTypeSequence = "{USERNAME}" };
+        missingCustomField.AutoTypeAssociations.Add(new() { Window = "{S:missing}", Sequence = "{PASSWORD}" });
+        AutoTypeService.ValidateSequence(missingCustomField);
+        Assert.Equal("{USERNAME}", AutoTypeService.ResolveSequence(missingCustomField, "any window"));
+    }
+
+    [Fact]
     public async Task EmptyEntrySequenceUsesInheritedGroupDefaultAndAssociationsStillWin()
     {
         var entry = new PwEntry { UserName = "alice", Password = "synthetic", AutoTypeSequence = "" };
@@ -152,7 +184,7 @@ public class AutoTypeTests
     {
         var entry = new PwEntry { AutoTypeSequence = "{USERNAME}" };
         entry.AutoTypeAssociations.Add(new() { Window = "{TITLE}", Sequence = "{PASSWORD}" });
-        Assert.Throws<InvalidDataException>(() => AutoTypeService.ValidateSequence(entry));
+        AutoTypeService.ValidateSequence(entry);
         entry.AutoTypeAssociations[0].Window = "//(?=login)//";
         Assert.Throws<InvalidDataException>(() => AutoTypeService.ValidateSequence(entry));
         entry.AutoTypeAssociations[0].Window = "Login*";
