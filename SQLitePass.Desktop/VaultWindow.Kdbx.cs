@@ -163,10 +163,14 @@ public sealed partial class VaultWindow
             using var destinationMaster = await Task.Run(() => string.IsNullOrWhiteSpace(destinationKeyFilePath)
                 ? new MasterKey(destinationPassword)
                 : MasterKey.FromFile(destinationPassword, destinationKeyFilePath), token);
+            var kdfDialog = new KdfSettingsWindow(destinationMaster, Text);
+            if (!await ShowOwnedAsync(kdfDialog)) return;
+            token.ThrowIfCancellationRequested();
             StatusText.Text = Text("KdbxImportWriting");
             var result = await KdbxImportService.CreateNewVaultAsync(plan, destinationPath, destinationMaster,
                 _settings, Text("DefaultGeneralGroup"), Text("RecycleBin"), token,
-                new Progress<VaultImportProgress>(value => ReportTransferProgress(token, Text("ImportProgress", value.Completed, value.Total))));
+                new Progress<VaultImportProgress>(value => ReportTransferProgress(token, Text("ImportProgress", value.Completed, value.Total))),
+                kdfDialog.Parameters);
             VaultPath.Text = result.Session.Storage.FilePath;
             try
             {

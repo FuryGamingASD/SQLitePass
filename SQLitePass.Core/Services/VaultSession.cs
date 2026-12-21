@@ -87,12 +87,16 @@ public sealed class VaultSession : IAsyncDisposable
     }
 
     public static async Task<VaultSession> CreateAsync(string path, MasterKey master, AppSettings settings,
-        string generalGroupName, string recycleBinName, CancellationToken cancellationToken = default)
+        string generalGroupName, string recycleBinName, CancellationToken cancellationToken = default,
+        KdfParameters? kdfParameters = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (File.Exists(path)) throw new IOException("An existing vault cannot be overwritten.");
+        kdfParameters ??= new KdfParameters();
+        kdfParameters.Validate();
         byte[] salt = RandomNumberGenerator.GetBytes(16);
-        var crypto = await Task.Run(() => CryptoEngine.FromMasterKey(master, salt), cancellationToken);
+        var crypto = await Task.Run(() => CryptoEngine.FromMasterKey(master, salt,
+            kdfParameters.Iterations, kdfParameters.MemoryKb, kdfParameters.Parallelism), cancellationToken);
         SqliteStorageProvider? storage = null;
         bool opened = false;
         try
@@ -102,7 +106,10 @@ public sealed class VaultSession : IAsyncDisposable
                 VaultName = Path.GetFileNameWithoutExtension(path),
                 SaltBase64 = Convert.ToBase64String(salt),
                 VerificationCanary = crypto.GenerateCanaryToken(),
-                UsesKeyFile = master.UsesKeyFile
+                UsesKeyFile = master.UsesKeyFile,
+                KdfIterations = kdfParameters.Iterations,
+                KdfMemoryKb = kdfParameters.MemoryKb,
+                KdfParallelism = kdfParameters.Parallelism
             };
             var root = new PwGroup { Name = metadata.VaultName, IsRoot = true };
             var general = new PwGroup { ParentId = root.Id, Name = generalGroupName };

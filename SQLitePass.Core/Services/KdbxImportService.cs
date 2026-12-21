@@ -32,7 +32,7 @@ public static class KdbxImportService
     public static async Task<(VaultSession Session, KdbxImportReport Report)> CreateNewVaultAsync(KdbxImportPlan plan,
         string destinationPath, MasterKey destinationMasterKey, AppSettings settings, string generalGroupName,
         string recycleBinName, CancellationToken cancellationToken = default,
-        IProgress<VaultImportProgress>? progress = null)
+        IProgress<VaultImportProgress>? progress = null, KdfParameters? kdfParameters = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(destinationMasterKey);
@@ -61,7 +61,7 @@ public static class KdbxImportService
             // Backups are configured only after the completed vault has been atomically published.
             var stagingSettings = new AppSettings { EnableDualFileBackup = false };
             staging = await VaultSession.CreateAsync(stagingPath, destinationMasterKey, stagingSettings,
-                generalGroupName, recycleBinName, cancellationToken).ConfigureAwait(false);
+                generalGroupName, recycleBinName, cancellationToken, kdfParameters).ConfigureAwait(false);
             await staging.Storage.SaveHistoryRetentionAsync(plan.HistoryMaxItems, plan.HistoryMaxSize,
                 staging.Crypto, cancellationToken).ConfigureAwait(false);
             await staging.Storage.SaveDefaultUserNameAsync(plan.DefaultUserName, cancellationToken).ConfigureAwait(false);

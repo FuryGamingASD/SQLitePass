@@ -277,7 +277,11 @@ public sealed partial class VaultWindow : Window
         token.ThrowIfCancellationRequested();
         if (file == null) return;
         string path = RequireLocalFile(file);
-        var session = await VaultSession.CreateAsync(path, master, _settings, Text("DefaultGeneralGroup"), Text("RecycleBin"), token);
+        var kdfDialog = new KdfSettingsWindow(master, Text);
+        if (!await ShowOwnedAsync(kdfDialog)) return;
+        token.ThrowIfCancellationRequested();
+        var session = await VaultSession.CreateAsync(path, master, _settings, Text("DefaultGeneralGroup"),
+            Text("RecycleBin"), token, kdfDialog.Parameters);
         VaultPath.Text = path;
         await PresentSessionAsync(session, token);
     });

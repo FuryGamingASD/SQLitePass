@@ -15,6 +15,10 @@ namespace SQLitePass.Core.Crypto
         public const int NonceSize = 12; // 96 bits standard for AES-GCM
         public const int TagSize = 16;   // 128 bits authentication tag
         public const int KeySize = 32;   // 256 bits AES key
+        public const int MaximumKdfIterations = 20;
+        public const int MinimumKdfMemoryKb = 8 * 1024;
+        public const int MaximumKdfMemoryKb = 512 * 1024;
+        public const int MaximumKdfParallelism = 16;
 
         private byte[] _symmetricKey;
         private bool _disposed;
@@ -67,8 +71,9 @@ namespace SQLitePass.Core.Crypto
 
         public static void ValidateKdf(byte[] salt, int iterations, int memoryKb, int parallelism)
         {
-            if (salt.Length is < 16 or > 64 || iterations is < 1 or > 20 ||
-                memoryKb is < 8192 or > 524288 || parallelism is < 1 or > 16 || memoryKb < 8 * parallelism)
+            if (salt.Length is < 16 or > 64 || iterations is < 1 or > MaximumKdfIterations ||
+                memoryKb is < MinimumKdfMemoryKb or > MaximumKdfMemoryKb ||
+                parallelism is < 1 or > MaximumKdfParallelism || memoryKb < 8 * parallelism)
                 throw new InvalidDataException("Parametri di derivazione del vault non supportati (massimo 512 MB, 20 iterazioni, 16 thread).");
         }
 
