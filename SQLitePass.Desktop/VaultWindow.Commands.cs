@@ -15,6 +15,7 @@ public sealed partial class VaultWindow
     {
         FileMenu.Header = Text("MenuFile");
         NewEntryCommand.Header = Text("MenuAddEntry");
+        TemplateEntryCommand.Header = Text("TemplateNewEntry");
         NewFolderCommand.Header = Text("MenuAddGroup");
         LockCommand.Header = Text("MenuLockVault");
         EditEntryCommand.Header = Text("MenuEditEntry");
@@ -35,6 +36,7 @@ public sealed partial class VaultWindow
         FolderMenu.Header = Text("FoldersAndGroups");
         CreateFolder.Header = Text("MenuAddGroup");
         RenameFolder.Header = Text("MenuRenameGroup");
+        TemplatesFolder.Header = Text("TemplateSetGroup");
         MoveFolder.Header = Text("MoveFolderToFolder");
         MoveFolderUp.Header = Text("MenuMoveGroupUp");
         MoveFolderDown.Header = Text("MenuMoveGroupDown");
@@ -86,10 +88,12 @@ public sealed partial class VaultWindow
         bool editableFolder = writable && folder is { IsRoot: false, IsRecycleBin: false };
         CreateFolder.IsEnabled = NewFolderCommand.IsEnabled = SidebarAddFolder.IsEnabled = writable && !_query.OnlyRecycleBin;
         RenameFolder.IsEnabled = writable && folder is { IsRecycleBin: false };
+        TemplatesFolder.IsEnabled = writable && folder is { IsRoot: false, IsRecycleBin: false };
         MoveFolder.IsEnabled = DeleteFolder.IsEnabled = editableFolder;
         MoveFolderUp.IsEnabled = MoveFolderDown.IsEnabled = editableFolder;
         MoveFolderToRoot.IsEnabled = editableFolder && folder?.ParentId != RootFolderId;
         AddEntry.IsEnabled = NewEntryCommand.IsEnabled = writable && !_query.OnlyRecycleBin;
+        TemplateEntryCommand.IsEnabled = NewEntryCommand.IsEnabled;
         EmptyNewEntry.IsVisible = NewEntryCommand.IsEnabled;
         EmptyNewEntry.IsEnabled = NewEntryCommand.IsEnabled && _operation == null;
         EditEntry.IsEnabled = EditEntryCommand.IsEnabled = hasEntry;

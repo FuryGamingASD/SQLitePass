@@ -279,6 +279,7 @@
             </Menu.Resources>
             <MenuItem Header="{DynamicResource MenuFile}">
                 <MenuItem Header="{DynamicResource MenuAddEntry}" InputGestureText="Ctrl+I" Click="BtnAddEntry_Click"/>
+                <MenuItem Header="{DynamicResource TemplateNewEntry}" Click="BtnAddFromTemplate_Click"/>
                 <MenuItem Header="{DynamicResource MenuAddGroup}" InputGestureText="Ctrl+G" Click="BtnAddGroup_Click"/>
                 <Separator Background="{DynamicResource BorderColor}"/>
                 <MenuItem Header="{DynamicResource MenuLockVault}" InputGestureText="Ctrl+L" Click="BtnLock_Click"/>
@@ -306,6 +307,7 @@
                 <Separator Background="{DynamicResource BorderColor}"/>
                 <MenuItem Header="{DynamicResource RestoreEntry}" Click="BtnRestoreEntry_Click" IsEnabled="{Binding SelectedItem, ElementName=DgEntries, Converter={StaticResource NotNullToBoolConverter}}"/>
                 <MenuItem Header="{DynamicResource MenuRenameGroup}" Click="MenuRenameGroup_Click"/>
+                <MenuItem Header="{DynamicResource TemplateSetGroup}" Click="MenuTemplatesGroup_Click"/>
                 <MenuItem Header="{DynamicResource MenuDeleteGroup}" Click="MenuDeleteGroup_Click"/>
                 <Separator Background="{DynamicResource BorderColor}"/>
                 <MenuItem Header="{DynamicResource MenuMoveGroupUp}" InputGestureText="Ctrl+Up" Click="MenuMoveGroupUp_Click"/>
@@ -462,6 +464,18 @@
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <ui:AppIcon Kind="{Binding Converter={StaticResource GroupIconConverter}}" Margin="0,0,7,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TreeViewItem}}" VerticalAlignment="Center"/>
                                         <TextBlock Text="{Binding Name, Converter={StaticResource TextPreviewConverter}}" FontWeight="Medium" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TreeViewItem}}" VerticalAlignment="Center"/>
+                                        <TextBlock Text=" ★" ToolTip="{DynamicResource TemplateChooseEntry}" VerticalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsEntryTemplatesGroup}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                     </StackPanel>
                                 </Border>
                             </HierarchicalDataTemplate>
@@ -472,6 +486,7 @@
                                 <Separator x:Name="CmTreeSep1"/>
                                 <MenuItem x:Name="CmAddSubgroup" Header="{DynamicResource AddSubgroup}" Click="BtnAddGroup_Click"/>
                                 <MenuItem x:Name="CmRenameGroup" Header="{DynamicResource MenuRenameGroup}" Click="MenuRenameGroup_Click"/>
+                                <MenuItem x:Name="CmTemplatesGroup" Header="{DynamicResource TemplateSetGroup}" Click="MenuTemplatesGroup_Click"/>
                                 <MenuItem x:Name="CmDeleteGroup" Header="{DynamicResource MenuDeleteGroup}" Click="MenuDeleteGroup_Click"/>
                                 <Separator x:Name="CmTreeSep2"/>
                                 <MenuItem x:Name="CmMoveGroupUp" Header="{DynamicResource MenuMoveGroupUp}" Click="MenuMoveGroupUp_Click"/>

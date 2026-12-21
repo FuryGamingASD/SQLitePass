@@ -45,12 +45,12 @@ La verifica è stata fatta su sorgenti, test, documentazione e release notes. I 
 
 ## Riepilogo dell’audit
 
-Le 48 unità tracciate si distribuiscono in **15 complete, 19 parziali, 13 mancanti e 1 fuori ambito**. Il conteggio non pesa la complessità delle funzioni e non rappresenta una percentuale di parità.
+Le 48 unità tracciate si distribuiscono in **15 complete, 20 parziali, 12 mancanti e 1 fuori ambito**. Il conteggio non pesa la complessità delle funzioni e non rappresenta una percentuale di parità.
 
 | Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Database e protezione | 4 | 3 | 2 | 0 | 9 |
-| Voci, gruppi e organizzazione | 4 | 3 | 2 | 0 | 9 |
+| Voci, gruppi e organizzazione | 4 | 4 | 1 | 0 | 9 |
 | Navigazione e uso quotidiano | 2 | 3 | 2 | 0 | 7 |
 | Password, codici e Auto-Type | 1 | 4 | 3 | 0 | 8 |
 | Importazione, esportazione e portabilità | 2 | 5 | 1 | 0 | 8 |
@@ -76,7 +76,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 19 parziali, 13 manca
 - [x] **Completa** — Cestino con ripristino e svuotamento.
 - [~] **Parziale** — Cronologia della voce e ripristino di revisioni. Esiste una scheda dedicata, mentre limiti e politiche di conservazione non equivalgono alle opzioni KeePass.
 - [~] **Parziale** — Tag, icone e identificazione visiva. I tag sono conservati e filtrabili, mentre icone personalizzate e proprietà avanzate di gruppo non sono disponibili.
-- [ ] **Mancante** — Modelli riutilizzabili per creare voci con valori e campi precompilati.
+- [~] **Parziale** — Gruppo cifrato di modelli, selezione nelle due interfacce e draft indipendente. KDBX conserva il gruppo, XML lo esporta. Restano import XML della designazione e verifica indipendente con KeePass. [Guida](../ENTRY_TEMPLATES.md).
 - [~] **Parziale** — Protezione selezionabile dei campi personalizzati. Manca la configurazione equivalente per i campi standard e per gli altri oggetti.
 - [ ] **Mancante** — Selezione multipla completa con operazioni batch e modifica di più voci.
 

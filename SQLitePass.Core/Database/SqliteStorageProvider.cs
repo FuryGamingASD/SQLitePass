@@ -522,6 +522,9 @@ public sealed partial class SqliteStorageProvider : IDisposable
     }
     private static void ValidateSystemGroups(List<PwGroup> groups, VaultMetadata metadata)
     {
+        var templates = groups.Where(g => g.IsEntryTemplatesGroup).ToArray();
+        if (templates.Length > 1 || templates.Any(g => g.Id == metadata.RootGroupId || g.Id == metadata.RecycleBinGroupId))
+            throw new InvalidDataException("Il gruppo dei modelli deve essere unico e distinto dai gruppi di sistema.");
         var root = groups.FirstOrDefault(g => g.Id == metadata.RootGroupId);
         if (groups.Count > 0 && (root == null || root.ParentId.HasValue)) throw new InvalidDataException("La radice del vault deve esistere al livello principale.");
         if (metadata.RecycleBinGroupId.HasValue)

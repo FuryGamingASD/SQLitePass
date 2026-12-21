@@ -69,6 +69,24 @@ public static class KdbxImportService
 
             await staging.Storage.ImportEntriesAsync(plan.Entries, targets[0].Id, staging.Crypto,
                 cancellationToken, progress).ConfigureAwait(false);
+            if (plan.TemplatesPath is { Count: > 0 } path)
+            {
+                var existing = await staging.Storage.LoadAllGroupsAsync(staging.Crypto).ConfigureAwait(false);
+                var templateParent = targets[0];
+                foreach (string segment in path)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var child = existing.SingleOrDefault(g => g.ParentId == templateParent.Id && g.Name.Equals(segment, StringComparison.OrdinalIgnoreCase));
+                    if (child == null)
+                    {
+                        child = new PwGroup { Name = segment, ParentId = templateParent.Id };
+                        await staging.Storage.SaveGroupAsync(child, staging.Crypto).ConfigureAwait(false);
+                        existing.Add(child);
+                    }
+                    templateParent = child;
+                }
+                await staging.Storage.SetEntryTemplatesGroupAsync(templateParent.Id, templateParent.Revision, null, staging.Crypto).ConfigureAwait(false);
+            }
             cancellationToken.ThrowIfCancellationRequested();
             if (!await staging.Storage.CheckDatabaseIntegrityAsync().ConfigureAwait(false))
                 throw new InvalidDataException("Il vault SQLitePass temporaneo non ha superato il controllo d’integrità.");
@@ -159,6 +177,8 @@ public static class KdbxImportService
             int groupCount = 0;
             int recycleBinEntries = 0;
             Guid recycleBinId = database.Metadata.RecycleBinUuid;
+            Guid templatesId = database.Metadata.EntryTemplatesGroupUuid;
+            IReadOnlyList<string>? templatesPath = null;
 
             void AddUnsupported(string code, int? count)
             {
@@ -184,6 +204,7 @@ public static class KdbxImportService
                         throw new InvalidDataException("Il database KeePass contiene un nome di gruppo vuoto o superiore a 256 caratteri.");
                     groupSegments.Add(group.Name);
                     groupIds.Add(group.Uuid);
+                    if (templatesId != Guid.Empty && group.Uuid == templatesId) templatesPath = groupSegments.ToArray();
                     AddUnsupported("KdbxUnsupportedGroupNotes", group.Notes.Length == 0 ? 0 : 1);
                     AddUnsupported("KdbxUnsupportedGroupRules", group.EnableAutoType.HasValue || group.EnableSearching.HasValue ? 1 : 0);
                     AddUnsupported("KdbxUnsupportedCustomIcons", group.CustomIconUuid == Guid.Empty ? 0 : 1);
@@ -236,6 +257,7 @@ public static class KdbxImportService
             }
 
             Walk(database.RootGroup, 0, root: true, underRecycleBin: false);
+            if (templatesId != Guid.Empty && templatesPath == null) AddUnsupported("KdbxUnsupportedTemplatesGroup", 1);
             if (entries.Count == 0) throw new InvalidDataException("Il database KeePass non contiene voci attive da importare.");
             int emptyGroups = groupCount - usedGroupIds.Count;
             AddUnsupported("KdbxUnsupportedEmptyGroups", emptyGroups);
@@ -253,7 +275,8 @@ public static class KdbxImportService
                 usedGroupIds.Count,
                 entries.Count,
                 recycleBinEntries,
-                [
+                new[]
+                {
                     "KdbxPreservedActiveFolderHierarchy",
                     "KdbxPreservedStandardEntryFields",
                     "KdbxPreservedCustomFields",
@@ -262,9 +285,9 @@ public static class KdbxImportService
                     "KdbxPreservedHistory",
                     "KdbxPreservedAutoType",
                     "KdbxPreservedDestinationEncryption"
-                ],
+                }.Concat(templatesPath != null ? ["KdbxPreservedTemplatesGroup"] : Array.Empty<string>()).ToArray(),
                 unsupportedItems);
-            return new KdbxImportPlan(entries, report);
+            return new KdbxImportPlan(entries, report, templatesPath);
         }
         catch
         {

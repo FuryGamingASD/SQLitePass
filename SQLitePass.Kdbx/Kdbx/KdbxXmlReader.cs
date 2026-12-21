@@ -68,6 +68,7 @@ public class KdbxXmlReader {
 			DefaultUserName   = el.Element("DefaultUserName")?.Value ?? "",
 			RecycleBinEnabled = ParseBool(el.Element("RecycleBinEnabled")?.Value, true),
 			RecycleBinUuid    = ParseUuid(el.Element("RecycleBinUUID")?.Value),
+			EntryTemplatesGroupUuid = ParseUuid(el.Element("EntryTemplatesGroup")?.Value),
 			HistoryMaxItems   = ParseInt(el.Element("HistoryMaxItems")?.Value, 10),
 			HistoryMaxSize    = ParseLong(el.Element("HistoryMaxSize")?.Value, 6_291_456),
 			ProtectPassword   = ParseBool(

@@ -124,6 +124,7 @@ public static class KeePassXmlExportService
             writer.WriteElementString("ProtectNotes", "False");
             writer.WriteEndElement();
             writer.WriteElementString("RecycleBinEnabled", "False");
+            writer.WriteElementString("EntryTemplatesGroup", Uuid(snapshot.Groups.SingleOrDefault(g => g.IsEntryTemplatesGroup)?.Id ?? Guid.Empty));
             writer.WriteElementString("HistoryMaxItems", MaximumHistoryEntries.ToString(CultureInfo.InvariantCulture));
             writer.WriteStartElement("Binaries");
             writer.WriteEndElement();

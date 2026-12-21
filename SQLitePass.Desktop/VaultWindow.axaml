@@ -241,6 +241,7 @@
                     <Menu x:Name="VaultMenu" Grid.Column="1" VerticalAlignment="Center" Background="Transparent">
                         <MenuItem x:Name="FileMenu">
                             <MenuItem x:Name="NewEntryCommand" Click="AddEntry_Click" InputGesture="Ctrl+I" />
+                            <MenuItem x:Name="TemplateEntryCommand" Click="AddFromTemplate_Click" />
                             <MenuItem x:Name="NewFolderCommand" Click="CreateFolder_Click" InputGesture="Ctrl+G" />
                             <MenuItem x:Name="LockCommand" Click="LockVault_Click" InputGesture="Ctrl+L" />
                             <Separator />
@@ -284,6 +285,7 @@
                             <MenuItem x:Name="FolderMenu">
                                 <MenuItem x:Name="CreateFolder" Click="CreateFolder_Click" />
                                 <MenuItem x:Name="RenameFolder" Click="RenameFolder_Click" />
+                                <MenuItem x:Name="TemplatesFolder" Click="TemplatesFolder_Click" />
                                 <MenuItem x:Name="MoveFolder" Click="MoveFolder_Click" />
                                 <MenuItem x:Name="MoveFolderUp" Click="MoveFolderUp_Click" />
                                 <MenuItem x:Name="MoveFolderDown" Click="MoveFolderDown_Click" InputGesture="Ctrl+Down" />

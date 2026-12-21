@@ -87,7 +87,7 @@ public sealed partial class VaultWindow
         Entries.ContextMenu = ContextActions(NewEntryCommand, EditEntryCommand, CopyUser, CopyPassword, ShowTimeOtp, CopyTimeOtp,
             ShowHmacOtp, CopyHmacOtp, OpenUrlCommand,
             AutoTypeEntry, DuplicateEntry, MoveEntryCommand, RestoreEntry, DeleteEntry);
-        Groups.ContextMenu = ContextActions(NewEntryCommand, CreateFolder, RenameFolder, MoveFolder, MoveFolderToRoot,
+        Groups.ContextMenu = ContextActions(NewEntryCommand, CreateFolder, RenameFolder, TemplatesFolder, MoveFolder, MoveFolderToRoot,
             MoveFolderUp, MoveFolderDown, DeleteFolder, EmptyRecycleBin);
         QueueBackupBadge();
     }

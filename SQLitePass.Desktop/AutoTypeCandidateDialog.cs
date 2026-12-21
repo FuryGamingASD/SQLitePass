@@ -15,16 +15,16 @@ internal sealed class AutoTypeCandidateDialog : Window
 
     public AutoTypeCandidate? Result { get; private set; }
 
-    public AutoTypeCandidateDialog(IReadOnlyList<AutoTypeCandidate> candidates, Func<string, string> t)
+    public AutoTypeCandidateDialog(IReadOnlyList<AutoTypeCandidate> candidates, Func<string, string> t, bool templates = false)
     {
         string T(string key) => t(key);
-        Title = T("AutoTypeChooseEntry"); Width = 620; Height = 440; MinWidth = 420; MinHeight = 300;
+        Title = T(templates ? "TemplateChooseEntry" : "AutoTypeChooseEntry"); Width = 620; Height = 440; MinWidth = 420; MinHeight = 300;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         var all = candidates.Select(c => new Item(c, AutoTypeCandidatePresentation.Label(c))).ToArray();
         var filter = new TextBox { Name = "CandidateFilter", MaxLength = 256, IsUndoEnabled = false };
         var list = new ListBox { Name = "CandidateList", ItemsSource = all };
-        var accept = new Button { Content = T("AutoTypeChooseAction"), IsEnabled = false, IsDefault = true };
+        var accept = new Button { Content = T(templates ? "TemplateChooseAction" : "AutoTypeChooseAction"), IsEnabled = false, IsDefault = true };
         var cancel = new Button { Content = T("Cancel"), IsCancel = true };
         filter.TextChanged += (_, _) =>
         {
@@ -41,7 +41,7 @@ internal sealed class AutoTypeCandidateDialog : Window
         };
         cancel.Click += (_, _) => Close(false);
         var header = new StackPanel { Margin = new Thickness(12), Spacing = 6 };
-        header.Children.Add(new TextBlock { Text = T("AutoTypeFilterCandidates") }); header.Children.Add(filter);
+        header.Children.Add(new TextBlock { Text = T(templates ? "TemplateFilter" : "AutoTypeFilterCandidates") }); header.Children.Add(filter);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(12), Spacing = 8 };
         buttons.Children.Add(cancel); buttons.Children.Add(accept);
         var layout = new DockPanel();

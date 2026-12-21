@@ -18,9 +18,11 @@ namespace SQLitePass.Core.Models
         public long Revision { get; set; }
         public bool IsRecycleBin { get; set; }
         public bool IsRoot { get; set; }
+        public bool IsEntryTemplatesGroup { get; set; }
         public PwGroup DeepClone() => new()
         {
             Id = Id, ParentId = ParentId, Revision = Revision, IsRecycleBin = IsRecycleBin, IsRoot = IsRoot,
+            IsEntryTemplatesGroup = IsEntryTemplatesGroup,
             Name = Name, IconIndex = IconIndex, IsExpanded = IsExpanded, IsSelected = IsSelected, SortOrder = SortOrder,
             CreatedAt = CreatedAt, UpdatedAt = UpdatedAt
         };
