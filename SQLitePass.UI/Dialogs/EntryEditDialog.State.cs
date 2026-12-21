@@ -37,7 +37,7 @@ public partial class EntryEditDialog
     {
         foreach (var box in new[] { TxtTitle, TxtUserName, TxtUrl, TxtNotes, TxtTags, TxtAutoTypeSeq })
             box.TextChanged += (_, _) => MarkEdited();
-        foreach (var box in new[] { ChkExpires, ChkAutoTypeEnabled })
+        foreach (var box in new[] { ChkExpires, ChkAutoTypeEnabled, ChkTwoChannelAutoType })
         { box.Checked += (_, _) => MarkEdited(); box.Unchecked += (_, _) => MarkEdited(); }
         DpExpiry.SelectedDateChanged += (_, _) => { _expiryInvalid = false; MarkEdited(); };
         DpExpiry.DateValidationError += (_, args) => { args.ThrowException = false; _expiryInvalid = true; MarkEdited(); };

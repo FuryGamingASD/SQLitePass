@@ -17,6 +17,7 @@ namespace SQLitePass.Core.Models
         private DateTime? _expiryDate;
         private bool _autoTypeEnabled = true;
         private string _autoTypeSequence = string.Empty;
+        private int _autoTypeDataTransferObfuscation;
         private DateTime _createdAt = DateTime.UtcNow;
         private DateTime _updatedAt = DateTime.UtcNow;
         private DateTime _lastAccessAt = DateTime.UtcNow;
@@ -105,6 +106,13 @@ namespace SQLitePass.Core.Models
             set { if (_autoTypeSequence != value) { _autoTypeSequence = value; OnPropertyChanged(); } }
         }
 
+        /// <summary>KeePass Auto-Type DataTransferObfuscation flag. Non-zero enables two-channel transfer.</summary>
+        public int AutoTypeDataTransferObfuscation
+        {
+            get => _autoTypeDataTransferObfuscation;
+            set { if (_autoTypeDataTransferObfuscation != value) { _autoTypeDataTransferObfuscation = value; OnPropertyChanged(); } }
+        }
+
         public DateTime CreatedAt
         {
             get => _createdAt;
@@ -168,6 +176,7 @@ namespace SQLitePass.Core.Models
                 Id = Id, GroupId = GroupId, Revision = Revision, Title = Title, UserName = UserName, Password = Password,
                 Url = Url, Notes = Notes, Tags = Tags, IconIndex = IconIndex, ExpiryDate = ExpiryDate,
                 AutoTypeEnabled = AutoTypeEnabled, AutoTypeSequence = AutoTypeSequence,
+                AutoTypeDataTransferObfuscation = AutoTypeDataTransferObfuscation,
                 CreatedAt = CreatedAt, UpdatedAt = UpdatedAt, LastAccessAt = LastAccessAt
             };
             copy.MarkAsOverview(); return copy;

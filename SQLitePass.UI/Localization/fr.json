@@ -443,6 +443,8 @@
   "AutoTypeTab": "Saisie automatique",
   "AutoTypeEnabled": "Activer la saisie automatique pour cette entrée",
   "AutoTypeSequence": "Séquence de saisie (vide, héritée du groupe) :",
+  "TwoChannelAutoType": "Obfuscation Auto-Type à deux canaux",
+  "TwoChannelAutoTypeHint": "Disponible sous Windows. Utilise temporairement le presse-papiers et restaure le texte précédent dans la mesure du possible. Si le presse-papiers contient d'autres formats ou est indisponible, la saisie normale est utilisée.",
   "AutoTypePlaceholders": "Espaces réservés :",
   "AttachmentsTab": "Pièces jointes",
   "AddAttachment": "Ajouter un fichier…",

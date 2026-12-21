@@ -72,7 +72,8 @@ internal sealed class X11AutoTypeInput : IAutoTypeInput, IDisposable
         RefreshKeyboardMap();
         _keyboardState = ReadKeyboardState();
         var wantedCharacters = steps.SelectMany(step => step.Text).ToHashSet();
-        var wantedKeys = steps.Where(step => step.Key != 0).Select(step => step.Key).ToHashSet();
+        var wantedKeys = steps.Where(step => step.Key != 0).Select(step => step.Key)
+            .Concat(new ushort[] { 0x25, 0x27 }).ToHashSet();
         _plan = BuildPlan(wantedCharacters, wantedKeys);
     }
 
@@ -103,7 +104,12 @@ internal sealed class X11AutoTypeInput : IAutoTypeInput, IDisposable
                 uint scalar = xkb_keysym_to_utf32((uint)symbol);
                 if (scalar is >= ' ' and <= char.MaxValue && !char.IsControl((char)scalar) && wantedCharacters.Contains((char)scalar))
                     plan.Characters.TryAdd((char)scalar, stroke);
-                ushort key = symbol switch { 0xff09 => 9, 0xff0d => 13, 0x20 => 32, _ => 0 };
+                ushort key = symbol switch
+                {
+                    0xff09 => 9, 0xff0d => 13, 0x20 => 32,
+                    0xff51 => 0x25, 0xff53 => 0x27,
+                    _ => 0
+                };
                 if (modifier.Mask == 0 && wantedKeys.Contains(key)) plan.Keys.TryAdd(key, stroke);
             }
         }

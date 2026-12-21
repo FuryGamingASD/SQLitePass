@@ -443,6 +443,8 @@
   "AutoTypeTab": "Auto-Type",
   "AutoTypeEnabled": "Activar Auto-Type para esta entrada",
   "AutoTypeSequence": "Secuencia de escritura (en blanco hereda del grupo):",
+  "TwoChannelAutoType": "Ofuscación de Auto-Type de dos canales",
+  "TwoChannelAutoTypeHint": "Disponible en Windows. Usa temporalmente el portapapeles y restaura el texto anterior cuando es posible. Si el portapapeles contiene otros formatos o no está disponible, se usa la escritura normal.",
   "AutoTypePlaceholders": "Marcadores:",
   "AttachmentsTab": "Adjuntos",
   "AddAttachment": "Añadir archivo…",

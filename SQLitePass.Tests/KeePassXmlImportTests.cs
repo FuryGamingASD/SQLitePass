@@ -86,7 +86,7 @@ public partial class VaultSecurityTests
                   <String><Key>URL</Key><Value>https://example.test</Value></String>
                   <String><Key>Notes</Key><Value>primary</Value></String>
                   <String><Key>RecoveryCode</Key><Value ProtectInMemory="True">secret-code</Value></String>
-                  <AutoType><Enabled>True</Enabled><DefaultSequence>{USERNAME}{TAB}{PASSWORD}</DefaultSequence></AutoType>
+                  <AutoType><Enabled>True</Enabled><DefaultSequence>{USERNAME}{TAB}{PASSWORD}</DefaultSequence><DataTransferObfuscation>1</DataTransferObfuscation></AutoType>
                   <Binary><Key>recovery.txt</Key><Value Ref="7" /></Binary>
                   <History><Entry><String><Key>Title</Key><Value>Old title</Value></String><String><Key>Password</Key><Value>old-password</Value></String><Times><LastModificationTime>2024-12-01T00:00:00Z</LastModificationTime></Times></Entry></History>
                 </Entry>
@@ -106,6 +106,7 @@ public partial class VaultSecurityTests
             Assert.Equal(new DateTime(2025, 1, 2, 3, 4, 5, DateTimeKind.Utc), entry.CreatedAt);
             Assert.Equal((DateTime?)new DateTime(2026, 3, 4, 5, 6, 7, DateTimeKind.Utc), entry.ExpiryDate);
             Assert.Equal("{USERNAME}{TAB}{PASSWORD}", entry.AutoTypeSequence);
+            Assert.Equal(1, entry.AutoTypeDataTransferObfuscation);
             Assert.Equal(new[] { "Accounts" }, entry.SourceGroupSegments);
             Assert.Equal(new[] { "{USERNAME}{ENTER}" }, entry.SourceGroupDefaultAutoTypeSequences);
             Assert.Equal(new bool?[] { false }, entry.SourceGroupAutoTypeRules);

@@ -105,7 +105,8 @@ public sealed class KdbxExportTests
             Notes = "Encrypted KDBX export fixture",
             Tags = "synthetic;roundtrip",
             IconIndex = 4,
-            AutoTypeSequence = "{USERNAME}{TAB}{S:pin}{TAB}{PASSWORD}{ENTER}"
+            AutoTypeSequence = "{USERNAME}{TAB}{S:pin}{TAB}{PASSWORD}{ENTER}",
+            AutoTypeDataTransferObfuscation = 1
         };
         current.CustomFields.Add(new PwCustomField { Key = "pin", Value = "123456", IsProtected = true });
         current.AutoTypeAssociations.Add(new() { Window = "Sign in*Browser", Sequence = "{PASSWORD}{ENTER}" });
@@ -145,6 +146,7 @@ public sealed class KdbxExportTests
         var validExportedEntry = exportedEntry!;
         Assert.Equal("synthetic-user", validExportedEntry.UserName);
         Assert.Equal("synthetic-secret", validExportedEntry.Password);
+        Assert.Equal(1, validExportedEntry.AutoType.DataTransferObfuscation);
         Assert.Equal("https://example.invalid/export", validExportedEntry.Url);
         Assert.Equal("Encrypted KDBX export fixture", validExportedEntry.Notes);
         Assert.Equal("synthetic;roundtrip", validExportedEntry.Tags);

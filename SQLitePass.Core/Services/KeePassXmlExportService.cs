@@ -300,6 +300,7 @@ public static class KeePassXmlExportService
         writer.WriteStartElement("AutoType");
         writer.WriteElementString("Enabled", XmlConvert.ToString(entry.AutoTypeEnabled));
         writer.WriteElementString("DefaultSequence", entry.AutoTypeSequence ?? string.Empty);
+        writer.WriteElementString("DataTransferObfuscation", XmlConvert.ToString(entry.AutoTypeDataTransferObfuscation));
         foreach (var association in entry.AutoTypeAssociations)
         {
             writer.WriteStartElement("Association");

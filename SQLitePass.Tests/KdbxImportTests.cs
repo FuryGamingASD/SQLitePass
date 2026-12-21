@@ -85,7 +85,7 @@ public sealed class KdbxImportTests
     public async Task ImportsEncryptedKdbx4IntoNewVaultAndReportsPreservedAndUnsupportedData()
     {
         using var scratch = new Scratch();
-        string source = CreateKdbx4(scratch.Path, entryCount: 1);
+        string source = CreateKdbx4(scratch.Path, entryCount: 1, dataTransferObfuscation: 1);
         byte[] sourceHash = SHA256.HashData(File.ReadAllBytes(source));
         byte[] encrypted = File.ReadAllBytes(source);
         Assert.DoesNotContain("synthetic-password", Encoding.Latin1.GetString(encrypted));
@@ -129,6 +129,8 @@ public sealed class KdbxImportTests
         Assert.Equal("αβγ notes", imported.Notes);
         Assert.Equal("one;two", imported.Tags);
         Assert.Equal("{USERNAME}{TAB}{PASSWORD}{ENTER}", imported.AutoTypeSequence);
+        Assert.Equal(1, imported.AutoTypeDataTransferObfuscation);
+        Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedAdvancedAutoType");
         Assert.Equal(new[] { "Accounts/Personal", "Ω" },
             GroupPath(snapshot.Groups, imported.GroupId, session.Metadata.RootGroupId!.Value));
         Assert.Equal("{USERNAME}{ENTER}", await session.Storage.LoadInheritedAutoTypeSequenceAsync(imported.GroupId, session.Crypto));
@@ -449,7 +451,7 @@ public sealed class KdbxImportTests
     private static string CreateKdbx4(string directory, int entryCount, string password = SourcePassword,
         string? keyFilePath = null, CipherAlgorithm cipher = CipherAlgorithm.ChaCha20, IKdf? kdf = null,
         int historyMaxItems = VaultMetadata.DefaultHistoryMaxItems,
-        long historyMaxSize = VaultMetadata.DefaultHistoryMaxSize)
+        long historyMaxSize = VaultMetadata.DefaultHistoryMaxSize, int dataTransferObfuscation = 0)
     {
         string path = System.IO.Path.Combine(directory, $"fixture-{Guid.NewGuid():N}.kdbx");
         string? sourceKeyFile = keyFilePath;
@@ -500,6 +502,7 @@ public sealed class KdbxImportTests
                 IconId = 10,
                 CustomIconUuid = customIcon,
                 AutoType = new AutoType { Enabled = true, DefaultSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}",
+                    DataTransferObfuscation = dataTransferObfuscation,
                     Associations = [new AutoTypeAssociation { Window = "example.invalid", Sequence = "{USERNAME}{ENTER}" }] }
             };
             entry.Strings["recovery-key"] = new EntryString { Value = "protected synthetic field", Protected = true };

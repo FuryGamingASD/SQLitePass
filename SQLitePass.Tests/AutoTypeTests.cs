@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
 
@@ -16,14 +17,20 @@ public class AutoTypeTests
         public bool LoseFocusAfterCharacter { get; set; }
         public bool LoseFocusAfterKey { get; set; }
         public bool ChangeProcessAfterCharacter { get; set; }
+        public bool ReplaceClipboardAfterPaste { get; set; }
         public bool ChangeTitleOnActivate { get; set; }
         public int ActivationCount { get; private set; }
+        public int PasteCount { get; private set; }
         public List<char> Characters { get; } = [];
         public List<ushort> Keys { get; } = [];
+        public FakeClipboard? Clipboard { get; set; }
+        public StringBuilder SimulatedText { get; } = new();
+        public int SimulatedCaret { get; private set; }
         public IReadOnlyList<AutoTypeStep>? PreparedSteps { get; private set; }
         public AutoTypeStep[] PreparedSnapshot { get; private set; } = [];
         public string[] PreparedTexts { get; private set; } = [];
         public uint ProcessId(IntPtr window) => CurrentProcessId;
+        public IAutoTypeClipboardSession? BeginClipboardTransfer() => Clipboard;
         public void Prepare(IReadOnlyList<AutoTypeStep> steps)
         {
             PreparedSteps = steps;
@@ -39,10 +46,49 @@ public class AutoTypeTests
         public void Character(char character)
         {
             Characters.Add(character);
+            SimulatedText.Insert(SimulatedCaret++, character);
             if (LoseFocusAfterCharacter) ForegroundWindow = new(456);
             if (ChangeProcessAfterCharacter) CurrentProcessId++;
         }
-        public void Key(ushort key) { Keys.Add(key); if (LoseFocusAfterKey) ForegroundWindow = new(456); }
+        public void Key(ushort key)
+        {
+            Keys.Add(key);
+            if (key == AutoTypeService.LeftKey) SimulatedCaret = Math.Max(0, SimulatedCaret - 1);
+            else if (key == AutoTypeService.RightKey) SimulatedCaret = Math.Min(SimulatedText.Length, SimulatedCaret + 1);
+            if (LoseFocusAfterKey) ForegroundWindow = new(456);
+        }
+        public void PasteFromClipboard()
+        {
+            PasteCount++;
+            string value = Clipboard?.CurrentText ?? throw new InvalidOperationException("Clipboard was not prepared.");
+            SimulatedText.Insert(SimulatedCaret, value);
+            SimulatedCaret += value.Length;
+            if (ReplaceClipboardAfterPaste) Clipboard?.ReplaceExternally("external clipboard");
+        }
+    }
+
+    private sealed class FakeClipboard(string originalText) : IAutoTypeClipboardSession
+    {
+        public string OriginalText { get; } = originalText;
+        public string CurrentText { get; private set; } = string.Empty;
+        public bool AllowSet { get; set; } = true;
+        public bool ReplaceAfterSet { get; set; }
+        public bool LeaseCurrent { get; private set; } = true;
+        public bool Disposed { get; private set; }
+        public int ClearCount { get; private set; }
+        public List<string> Transfers { get; } = [];
+        public bool TrySetText(ReadOnlySpan<char> text)
+        {
+            if (!AllowSet) return false;
+            CurrentText = new string(text);
+            Transfers.Add(CurrentText);
+            if (ReplaceAfterSet) { CurrentText = "external clipboard"; LeaseCurrent = false; }
+            return true;
+        }
+        public bool IsCurrentTransfer() => LeaseCurrent;
+        public void ClearTransient() { if (LeaseCurrent) { CurrentText = string.Empty; ClearCount++; } }
+        public void ReplaceExternally(string text) { CurrentText = text; LeaseCurrent = false; }
+        public void Dispose() { if (LeaseCurrent) CurrentText = OriginalText; Disposed = true; }
     }
 
     [Fact]
@@ -75,6 +121,129 @@ public class AutoTypeTests
             new PwEntry { UserName = "alice", Password = "synthetic" }, new(123), 0, input: input));
         Assert.Equal(new[] { 'a' }, input.Characters); Assert.Empty(input.Keys);
     }
+
+    [Fact]
+    public async Task TwoChannelAutoTypeReconstructsTextAndRestoresPreviousClipboard()
+    {
+        var input = new FakeInput { Clipboard = new FakeClipboard("user clipboard"), Title = "Target" };
+        const string text = "mymail@myprovider.com";
+        await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
+        {
+            AutoTypeSequence = text,
+            AutoTypeDataTransferObfuscation = 1
+        }, new(123), 0, input: input);
+
+        Assert.Equal(text, input.SimulatedText.ToString());
+        Assert.Single(input.Clipboard!.Transfers);
+        Assert.NotEqual(text, input.Clipboard.Transfers[0]);
+        Assert.Equal("user clipboard", input.Clipboard.CurrentText);
+        Assert.Equal(1, input.Clipboard.ClearCount);
+        Assert.True(input.Clipboard.Disposed);
+    }
+
+    [Fact]
+    public async Task TwoChannelAutoTypeUsesAStableSplitAndKeepsUnsafeTextOnTheKeyboardChannel()
+    {
+        static async Task<(string Split, string Typed)> Run(string text)
+        {
+            var input = new FakeInput { Clipboard = new FakeClipboard("original") };
+            await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
+            {
+                AutoTypeSequence = text,
+                AutoTypeDataTransferObfuscation = 1
+            }, new(123), 0, input: input);
+            Assert.Equal(text, input.SimulatedText.ToString());
+            Assert.All(input.Clipboard!.Transfers, transfer =>
+            {
+                Assert.DoesNotContain(' ', transfer);
+                Assert.DoesNotContain('+', transfer);
+            });
+            return (string.Join("|", input.Clipboard.Transfers), new string(input.Characters.ToArray()));
+        }
+
+        var first = await Run("mymail@myprovider.com");
+        var repeated = await Run("mymail@myprovider.com");
+        Assert.Equal(first, repeated);
+
+        var withUnsafeCharacters = new FakeInput { Clipboard = new FakeClipboard("original") };
+        const string mixed = "ab c+de";
+        await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
+        {
+            AutoTypeSequence = mixed,
+            AutoTypeDataTransferObfuscation = 1
+        }, new(123), 0, input: withUnsafeCharacters);
+        Assert.Equal(mixed, withUnsafeCharacters.SimulatedText.ToString());
+        Assert.DoesNotContain(' ', withUnsafeCharacters.Clipboard!.Transfers.SelectMany(value => value));
+        Assert.DoesNotContain('+', withUnsafeCharacters.Clipboard.Transfers.SelectMany(value => value));
+
+        var supplementary = new FakeInput { Clipboard = new FakeClipboard("original") };
+        const string unicode = "alpha🙂beta";
+        await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
+        {
+            AutoTypeSequence = unicode,
+            AutoTypeDataTransferObfuscation = 1
+        }, new(123), 0, input: supplementary);
+        Assert.Equal(unicode, supplementary.SimulatedText.ToString());
+        Assert.DoesNotContain(supplementary.Clipboard!.Transfers.SelectMany(value => value), char.IsSurrogate);
+    }
+
+    [Fact]
+    public async Task TwoChannelAutoTypeFallsBackWhenClipboardIsUnavailableAndStillRestoresOnAbort()
+    {
+        var unavailable = new FakeInput { Clipboard = new FakeClipboard("original") { AllowSet = false } };
+        const string text = "synthetic-password";
+        await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
+        {
+            AutoTypeSequence = text,
+            AutoTypeDataTransferObfuscation = 1
+        }, new(123), 0, input: unavailable);
+        Assert.Equal(text, unavailable.SimulatedText.ToString());
+        Assert.Empty(unavailable.Clipboard!.Transfers);
+        Assert.Equal("original", unavailable.Clipboard.CurrentText);
+        Assert.Equal(0, unavailable.Clipboard.ClearCount);
+
+        var aborting = new FakeInput { Clipboard = new FakeClipboard("original"), LoseFocusAfterKey = true };
+        await Assert.ThrowsAsync<OperationCanceledException>(() => AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
+        {
+            AutoTypeSequence = text,
+            AutoTypeDataTransferObfuscation = 1
+        }, new(123), 0, input: aborting));
+        Assert.Equal("original", aborting.Clipboard!.CurrentText);
+        Assert.True(aborting.Clipboard.Disposed);
+    }
+    [Fact]
+    public async Task TwoChannelAutoTypeFallsBackWhenClipboardLeaseChangesBeforePaste()
+    {
+        var input = new FakeInput { Clipboard = new FakeClipboard("original") { ReplaceAfterSet = true } };
+        await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
+        {
+            AutoTypeSequence = "SyntheticSafeText", AutoTypeDataTransferObfuscation = 1
+        }, new(123), 0, input: input);
+        Assert.Equal("SyntheticSafeText", input.SimulatedText.ToString());
+        Assert.Equal(0, input.PasteCount);
+        Assert.Equal("external clipboard", input.Clipboard!.CurrentText);
+        Assert.Equal(0, input.Clipboard.ClearCount);
+        Assert.True(input.Clipboard.Disposed);
+    }
+
+    [Fact]
+    public async Task TwoChannelAutoTypeStopsWhenClipboardLeaseChangesDuringPaste()
+    {
+        var input = new FakeInput
+        {
+            Clipboard = new FakeClipboard("original"), ReplaceClipboardAfterPaste = true
+        };
+        await Assert.ThrowsAsync<OperationCanceledException>(() => AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
+        {
+            AutoTypeSequence = "SyntheticSafeText", AutoTypeDataTransferObfuscation = 1
+        }, new(123), 0, input: input));
+        Assert.Equal(1, input.PasteCount);
+        Assert.NotEqual("SyntheticSafeText", input.SimulatedText.ToString());
+        Assert.Equal("external clipboard", input.Clipboard!.CurrentText);
+        Assert.Equal(0, input.Clipboard.ClearCount);
+        Assert.True(input.Clipboard.Disposed);
+    }
+
     [Fact]
     public async Task ReusedWindowHandleWithDifferentProcessIsRejectedBeforeActivation()
     {
