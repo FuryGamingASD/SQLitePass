@@ -1,5 +1,8 @@
 {
   "MoveSelectedEntries": "Move selected entries",
+  "SelectedEntriesCount": "{0} selected",
+  "SelectedEntriesLimitExceeded": "Selection limit is {0} entries",
+  "ClearEntrySelection": "Clear selection",
   "BatchEditEntries": "Edit selected entries",
   "BatchEntriesSelected": "Apply values to {0} selected entries",
   "BatchEditHint": "Only checked fields are applied. A checked blank field clears that value. Unchecked fields, including differing values, stay unchanged. Custom fields, expiry, attachments and history are left untouched.",

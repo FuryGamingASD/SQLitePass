@@ -88,6 +88,7 @@ internal sealed class GroupChoice(PwGroup? folder, string name)
 
 public sealed partial class VaultWindow : Window
 {
+    private const int MaximumBatchSelection = 100_000;
     private static readonly FilePickerFileType VaultFileType = new("SQLitePass") { Patterns = ["*.kpd", "*.db"] };
     private AppSettings _settings;
     private readonly string _language;
@@ -102,6 +103,10 @@ public sealed partial class VaultWindow : Window
     private string? _shownPageStamp;
     private EntryPageCursor? _previous;
     private EntryPageCursor? _next;
+    private readonly Dictionary<Guid, long> _batchSelection = [];
+    private EntryPageQuery? _selectionQuery;
+    private string? _selectionSnapshotStamp;
+    private bool _restoringEntrySelection;
     private bool _closing;
     private bool _permitClose;
     private bool _minimized;
@@ -145,6 +150,8 @@ public sealed partial class VaultWindow : Window
         Avalonia.Automation.AutomationProperties.SetName(Groups, Text("FoldersAndGroups"));
         PreviousPage.Content = Text("PreviousEntryPage");
         NextPage.Content = Text("NextEntryPage");
+        ClearEntrySelection.Content = Text("ClearEntrySelection");
+        ClearEntrySelection.IsVisible = SelectionCount.IsVisible = false;
         CancelOperation.Content = Text("Cancel");
         if (useNativeSession) _desktopSession = DesktopSession.Create(OnSystemLockStateChanged);
         ProtectDialog(this);
@@ -376,15 +383,33 @@ public sealed partial class VaultWindow : Window
         try
         {
             token.ThrowIfCancellationRequested();
+            var visibleSelectedIds = Entries.SelectedItems?.OfType<EntryRow>().Select(row => row.Id).ToHashSet() ?? [];
+            bool queryChanged = _selectionQuery != null && _selectionQuery != query;
+            bool snapshotChanged = _selectionSnapshotStamp != null && _selectionSnapshotStamp != page.SnapshotStamp;
+            if (queryChanged)
+                _batchSelection.Clear();
+            else if (snapshotChanged)
+            {
+                _batchSelection.Clear();
+                foreach (var entry in page.Entries)
+                    if (visibleSelectedIds.Contains(entry.Id)) _batchSelection[entry.Id] = entry.Revision;
+            }
+            _selectionQuery = query;
+            _selectionSnapshotStamp = page.SnapshotStamp;
             SetGroupChoices(page.Groups, query.GroupId, session.Metadata.VaultId);
             HideColumnPasswords();
-            var selectedEntry = (Entries.SelectedItem as EntryRow)?.Id;
             var rows = page.Entries.Select(entry => new EntryRow(entry.Id, entry.Revision, entry.Title, entry.UserName,
                 entry.HasPassword, entry.Url, NotePreview(entry.Notes),
                 entry.UpdatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))).ToArray();
             var oldRows = Entries.Items.OfType<EntryRow>().ToArray();
-            Entries.ItemsSource = rows;
-            Entries.SelectedItem = rows.FirstOrDefault(row => row.Id == selectedEntry);
+            _restoringEntrySelection = true;
+            try
+            {
+                Entries.ItemsSource = rows;
+                foreach (var row in rows)
+                    if (_batchSelection.ContainsKey(row.Id)) Entries.SelectedItems?.Add(row);
+            }
+            finally { _restoringEntrySelection = false; }
             foreach (var oldRow in oldRows) oldRow.ClearSensitiveValues();
             EmptyEntryPanel.IsVisible = rows.Length == 0;
             UpdateEntryPreview();
@@ -392,6 +417,7 @@ public sealed partial class VaultWindow : Window
             _shownPageStamp = page.SnapshotStamp;
             _previous = page.PreviousCursor;
             _next = page.NextCursor;
+            UpdateSelectionCount();
         }
         finally
         {
@@ -401,8 +427,38 @@ public sealed partial class VaultWindow : Window
 
     private void Entries_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
+        if (!_restoringEntrySelection)
+        {
+            foreach (var row in e.AddedItems.OfType<EntryRow>()) _batchSelection[row.Id] = row.Revision;
+            foreach (var row in e.RemovedItems.OfType<EntryRow>()) _batchSelection.Remove(row.Id);
+        }
         UpdateEntryPreview();
         UpdateVaultCommands();
+        UpdateSelectionCount();
+    }
+
+    private void ClearEntrySelection_Click(object? sender, RoutedEventArgs e) => ClearBatchSelection();
+
+    private void ClearBatchSelection()
+    {
+        _batchSelection.Clear();
+        _restoringEntrySelection = true;
+        try { Entries.SelectedItems?.Clear(); }
+        finally { _restoringEntrySelection = false; }
+        UpdateEntryPreview();
+        UpdateVaultCommands();
+        UpdateSelectionCount();
+    }
+
+    private void UpdateSelectionCount()
+    {
+        int count = _batchSelection.Count;
+        SelectionCount.Text = count == 0 ? "" : count > MaximumBatchSelection
+            ? Text("SelectedEntriesLimitExceeded", MaximumBatchSelection)
+            : Text("SelectedEntriesCount", count);
+        SelectionCount.IsVisible = count > 0;
+        ClearEntrySelection.IsVisible = count > 0;
+        ClearEntrySelection.IsEnabled = count > 0 && _operation == null;
     }
 
     private async void AddEntry_Click(object? sender, RoutedEventArgs e) => await OpenEditorAsync(null);
@@ -417,17 +473,17 @@ public sealed partial class VaultWindow : Window
     internal Task EditSelectedEntriesAsync() => RunOperationAsync(async token =>
     {
         if (_session is not { Storage.IsReadOnly: false } session || _query.OnlyRecycleBin) return;
-        var rows = Entries.SelectedItems?.OfType<EntryRow>().ToArray() ?? [];
-        if (rows.Length < 2) return;
+        var selected = _batchSelection.ToArray();
+        if (selected.Length < 2) return;
 
-        var entries = new List<PwEntry>(rows.Length);
+        var entries = new List<PwEntry>(selected.Length);
         BatchEntryEditor? editor = null;
         try
         {
-            foreach (var row in rows)
+            foreach (var (id, revision) in selected)
             {
                 token.ThrowIfCancellationRequested();
-                entries.Add(await session.Storage.LoadEntryAsync(row.Id, session.Crypto, row.Revision, token));
+                entries.Add(await session.Storage.LoadEntryAsync(id, session.Crypto, revision, token));
             }
             token.ThrowIfCancellationRequested();
             if (_session != session) return;
@@ -443,6 +499,7 @@ public sealed partial class VaultWindow : Window
             await session.Storage.SaveEntriesBatchAsync(changed, session.Crypto);
             token.ThrowIfCancellationRequested();
             if (_session != session) return;
+            ClearBatchSelection();
             await LoadPageAsync(session, _query, null, token);
             StatusText.Text = Text("EntriesBatchEdited", changed.Count);
         }
@@ -512,6 +569,10 @@ public sealed partial class VaultWindow : Window
         else _ownedDialog?.Close(false);
         var session = _session;
         _session = null;
+        _batchSelection.Clear();
+        _selectionQuery = null;
+        _selectionSnapshotStamp = null;
+        UpdateSelectionCount();
         VaultPanel.IsVisible = false;
         ClipboardStatus.Text = "";
         FolderPath.Text = EntryCount.Text = BackupStatus.Text = SearchBox.Text = MasterPassword.Text = KeyFilePath.Text = "";
@@ -635,6 +696,7 @@ public sealed partial class VaultWindow : Window
         CancelOperation.IsEnabled = _operation?.IsCancellationRequested == false;
         LabelAction(Search, _query.OnlyRecycleBin ? "SearchRecycleBinScope" : "SearchActiveScope");
         UpdateVaultCommands();
+        UpdateSelectionCount();
         PreviousPage.IsEnabled = idle && _previous != null;
         NextPage.IsEnabled = idle && _next != null;
     }

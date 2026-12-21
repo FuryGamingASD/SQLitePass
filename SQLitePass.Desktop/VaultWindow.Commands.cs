@@ -71,8 +71,10 @@ public sealed partial class VaultWindow
         bool writable = _session is { Storage.IsReadOnly: false };
         var selected = Entries.SelectedItem as EntryRow;
         var selectedRows = Entries.SelectedItems?.OfType<EntryRow>().ToArray() ?? [];
-        bool oneEntry = selectedRows.Length == 1 && selected != null;
-        bool multipleEntries = selectedRows.Length > 1;
+        int selectedCount = _batchSelection.Count;
+        bool validBatchSelection = selectedCount is > 0 and <= MaximumBatchSelection;
+        bool oneEntry = selectedRows.Length == 1 && selected != null && selectedCount == 1;
+        bool multipleEntries = selectedCount > 1;
         ChangeCredential.IsEnabled = writable;
         ClearClipboard.IsEnabled = _clipboard != null;
         bool canCopy = _clipboard != null && oneEntry && !_query.OnlyRecycleBin;
@@ -101,17 +103,17 @@ public sealed partial class VaultWindow
         EmptyNewEntry.IsVisible = NewEntryCommand.IsEnabled;
         EmptyNewEntry.IsEnabled = NewEntryCommand.IsEnabled && _operation == null;
         EditEntry.IsEnabled = EditEntryCommand.IsEnabled = oneEntry;
-        BatchEditEntriesCommand.IsEnabled = writable && multipleEntries && !_query.OnlyRecycleBin;
+        BatchEditEntriesCommand.IsEnabled = writable && validBatchSelection && multipleEntries && !_query.OnlyRecycleBin;
         DuplicateEntry.IsEnabled = writable && oneEntry && !_query.OnlyRecycleBin;
         MoveEntryCommand.Header = Text(multipleEntries ? "MoveSelectedEntries" : "MoveEntryToFolder");
         RestoreEntry.Header = Text(multipleEntries ? "RestoreSelectedEntries" : "RestoreEntry");
         DeleteEntry.Header = Text(multipleEntries
             ? _query.OnlyRecycleBin ? "DeleteSelectedEntries" : "MoveSelectedEntriesToTrash"
             : "MenuDeleteEntry");
-        MoveEntryCommand.IsEnabled = writable && selectedRows.Length > 0 && !_query.OnlyRecycleBin;
+        MoveEntryCommand.IsEnabled = writable && validBatchSelection && !_query.OnlyRecycleBin;
         PasswordColumnCommand.IsEnabled = _session != null && !_query.OnlyRecycleBin;
-        DeleteEntry.IsEnabled = ToolbarDelete.IsEnabled = writable && selectedRows.Length > 0;
-        RestoreEntry.IsEnabled = writable && selectedRows.Length > 0 && _query.OnlyRecycleBin;
+        DeleteEntry.IsEnabled = ToolbarDelete.IsEnabled = writable && validBatchSelection;
+        RestoreEntry.IsEnabled = writable && validBatchSelection && _query.OnlyRecycleBin;
         EmptyRecycleBin.IsEnabled = writable && _query.OnlyRecycleBin;
     }
 
@@ -207,15 +209,17 @@ public sealed partial class VaultWindow
 
     private async void MoveEntry_Click(object? sender, RoutedEventArgs e)
     {
-        var rows = Entries.SelectedItems?.OfType<EntryRow>().ToArray() ?? [];
-        if (rows.Length > 1) await MoveEntriesBatchAsync(rows, restore: false);
+        var selected = _batchSelection.ToDictionary(item => item.Key, item => item.Value);
+        if (selected.Count > 1 || (Entries.SelectedItem is not EntryRow && selected.Count == 1))
+            await MoveEntriesBatchAsync(selected, restore: false);
         else if (Entries.SelectedItem is EntryRow row) await MoveEntryAsync(row, restore: false);
     }
 
     private async void RestoreEntry_Click(object? sender, RoutedEventArgs e)
     {
-        var rows = Entries.SelectedItems?.OfType<EntryRow>().ToArray() ?? [];
-        if (rows.Length > 1) await MoveEntriesBatchAsync(rows, restore: true);
+        var selected = _batchSelection.ToDictionary(item => item.Key, item => item.Value);
+        if (selected.Count > 1 || (Entries.SelectedItem is not EntryRow && selected.Count == 1))
+            await MoveEntriesBatchAsync(selected, restore: true);
         else if (Entries.SelectedItem is EntryRow row) await MoveEntryAsync(row, restore: true);
     }
 
@@ -229,54 +233,63 @@ public sealed partial class VaultWindow
         token.ThrowIfCancellationRequested();
         if (restore) await session.Storage.RestoreEntryAsync(row.Id, row.Revision, destination.Value, session.Crypto);
         else await session.Storage.MoveEntryAsync(row.Id, row.Revision, destination.Value, session.Crypto);
+        ClearBatchSelection();
         await ReloadFolderAsync(session, destination, token);
         if (restore) StatusText.Text = Text("EntryRestored");
     });
 
     private async void DeleteEntry_Click(object? sender, RoutedEventArgs e)
     {
-        var rows = Entries.SelectedItems?.OfType<EntryRow>().ToArray() ?? [];
-        if (rows.Length > 1) await DeleteEntriesBatchAsync(rows);
+        var selected = _batchSelection.ToDictionary(item => item.Key, item => item.Value);
+        if (selected.Count > 1 || (Entries.SelectedItem is not EntryRow && selected.Count == 1))
+            await DeleteEntriesBatchAsync(selected);
         else if (Entries.SelectedItem is EntryRow row) await DeleteEntryAsync(row);
     }
 
-    internal Task MoveEntriesBatchAsync(IReadOnlyList<EntryRow> rows, bool restore) => RunOperationAsync(async token =>
+    internal Task MoveEntriesBatchAsync(IReadOnlyDictionary<Guid, long> selected, bool restore) => RunOperationAsync(async token =>
     {
-        if (_session is not { Storage.IsReadOnly: false } session || rows.Count < 2 || _query.OnlyRecycleBin != restore) return;
+        if (_session is not { Storage.IsReadOnly: false } session || selected.Count < 1 || _query.OnlyRecycleBin != restore) return;
         var choices = FolderChoices.Where(choice => choice.Folder is { IsRecycleBin: false }).ToArray();
         var destination = await ChooseDestinationAsync(choices, restore ? "RestoreSelectedEntries" : "MoveSelectedEntries",
             restore ? "RestoreDestination" : "MoveDestination");
         if (!destination.HasValue) return;
         token.ThrowIfCancellationRequested();
-        var revisions = rows.ToDictionary(row => row.Id, row => row.Revision);
-        if (restore) await session.Storage.RestoreEntriesBatchAsync(revisions, destination.Value, session.Crypto);
-        else await session.Storage.MoveEntriesBatchAsync(revisions, destination.Value, session.Crypto);
+        if (restore) await session.Storage.RestoreEntriesBatchAsync(selected, destination.Value, session.Crypto);
+        else await session.Storage.MoveEntriesBatchAsync(selected, destination.Value, session.Crypto);
+        ClearBatchSelection();
         await LoadPageAsync(session, _query with { GroupId = destination, OnlyRecycleBin = false, SearchText = "" }, null, token);
         SearchBox.Clear();
-        if (restore) StatusText.Text = Text("EntriesRestored", rows.Count);
+        if (restore) StatusText.Text = Text("EntriesRestored", selected.Count);
     });
 
-    internal Task DeleteEntriesBatchAsync(IReadOnlyList<EntryRow> rows) => RunOperationAsync(async token =>
+    internal Task MoveEntriesBatchAsync(IReadOnlyList<EntryRow> rows, bool restore) =>
+        MoveEntriesBatchAsync(rows.ToDictionary(row => row.Id, row => row.Revision), restore);
+
+    internal Task DeleteEntriesBatchAsync(IReadOnlyDictionary<Guid, long> selected) => RunOperationAsync(async token =>
     {
-        if (_session is not { Storage.IsReadOnly: false } session || rows.Count < 2) return;
-        var revisions = rows.ToDictionary(row => row.Id, row => row.Revision);
+        if (_session is not { Storage.IsReadOnly: false } session || selected.Count < 1) return;
         if (_query.OnlyRecycleBin)
         {
-            if (!await ConfirmAsync(Text("DeleteSelectedEntries"), Text("BatchPermanentDeleteConfirm", rows.Count))) return;
+            if (!await ConfirmAsync(Text("DeleteSelectedEntries"), Text("BatchPermanentDeleteConfirm", selected.Count))) return;
             token.ThrowIfCancellationRequested();
-            await session.Storage.DeleteEntriesBatchAsync(revisions);
+            await session.Storage.DeleteEntriesBatchAsync(selected);
+            ClearBatchSelection();
             await LoadPageAsync(session, _query, null, token);
-            StatusText.Text = Text("EntriesDeleted", rows.Count);
+            StatusText.Text = Text("EntriesDeleted", selected.Count);
         }
         else
         {
-            if (!await ConfirmAsync(Text("MoveSelectedEntriesToTrash"), Text("BatchTrashConfirm", rows.Count))) return;
+            if (!await ConfirmAsync(Text("MoveSelectedEntriesToTrash"), Text("BatchTrashConfirm", selected.Count))) return;
             token.ThrowIfCancellationRequested();
-            await session.Storage.TrashEntriesBatchAsync(revisions, Text("RecycleBin"), session.Crypto);
+            await session.Storage.TrashEntriesBatchAsync(selected, Text("RecycleBin"), session.Crypto);
+            ClearBatchSelection();
             await LoadPageAsync(session, _query, null, token);
-            StatusText.Text = Text("EntriesTrashed", rows.Count);
+            StatusText.Text = Text("EntriesTrashed", selected.Count);
         }
     });
+
+    internal Task DeleteEntriesBatchAsync(IReadOnlyList<EntryRow> rows) =>
+        DeleteEntriesBatchAsync(rows.ToDictionary(row => row.Id, row => row.Revision));
 
     internal Task DeleteEntryAsync(EntryRow row) => RunOperationAsync(async token =>
     {
@@ -288,6 +301,7 @@ public sealed partial class VaultWindow
             await session.Storage.DeleteEntryAsync(row.Id, row.Revision);
         }
         else await session.Storage.TrashEntryAsync(row.Id, row.Revision, Text("RecycleBin"), session.Crypto);
+        ClearBatchSelection();
         await LoadPageAsync(session, _query, null, token);
         StatusText.Text = Text(_query.OnlyRecycleBin ? "EntryDeleted" : "EntryTrashed");
     });
@@ -306,6 +320,7 @@ public sealed partial class VaultWindow
         if (!await ConfirmAsync(Text("MenuEmptyTrash"), Text("TrashEmptyConfirm", revisions.Count))) return;
         token.ThrowIfCancellationRequested();
         await session.Storage.DeleteEntriesBatchAsync(revisions);
+        ClearBatchSelection();
         await LoadPageAsync(session, _query, null, token);
         StatusText.Text = Text("TrashCleared", revisions.Count);
     });

@@ -46,6 +46,8 @@ Una verifica Windows ha rilevato una gara tra l’avvio dell’interfaccia, che 
 
 ## Sintesi dello stato
 
+Ventunesimo incremento del 21 dicembre 2026: Avalonia conserva la selezione esplicita durante la navigazione tra pagine della stessa query. Il conteggio resta visibile e l’utente può cancellare la selezione. Cambiando query la selezione viene azzerata; dopo un nuovo snapshot si mantengono soltanto le selezioni visibili e si aggiornano alle revisioni caricate. Modifica e operazioni batch continuano a verificare le revisioni attese. WPF visualizza le voci senza paginazione. Il test desktop copre la modifica di voci scelte su due pagine. Build Release senza avvisi o errori e suite completa superata, **409 test su 409**. Coverlet segnala U+0001 nella Cobertura, mentre lo script CI termina e individua 110 report. Il vault non cambia e non richiede migrazioni. [Guida e limiti](../BATCH_ENTRY_OPERATIONS.md).
+
 Ventesimo incremento del 21 dicembre 2026: l’editor batch in WPF e Avalonia applica titolo, nome utente, password, URL, note, tag e impostazioni Auto-Type alle voci selezionate. Ogni campo richiede una scelta esplicita e un campo vuoto selezionato cancella il valore. Campi non selezionati conservano i valori specifici delle voci, compresi quelli misti. Le voci effettivamente modificate ricevono una revisione storica e vengono salvate in un’unica transazione SQLite con controllo delle revisioni. Campi personalizzati, scadenza, allegati e cronologia esistente restano intatti. Build Release senza avvisi o errori e **408 test su 408**. Coverlet segnala U+0001 nella serializzazione Cobertura, mentre lo script CI termina e trova 110 report. [Guida e limiti](../BATCH_ENTRY_OPERATIONS.md). La selezione tra pagine e le proprietà avanzate restano aperte.
 
 Diciannovesimo incremento del 20 dicembre 2026: le interfacce WPF e Avalonia supportano selezione multipla nella pagina corrente per spostare, cestinare, ripristinare ed eliminare definitivamente le voci selezionate. SQLite controlla tutte le revisioni e applica spostamento, cestinamento e ripristino in una transazione unica. Un conflitto annulla l’intero batch. La selezione disabilita le azioni riservate alla singola voce e chiede conferma per cestinamento ed eliminazione permanente. I test verificano il rollback, la conservazione di campi protetti e allegati e il flusso desktop completo. Il vault non cambia e non serve una migrazione. Build Release senza avvisi o errori e **403 test su 403**. Coverlet segnala U+0001 nella serializzazione Cobertura, mentre lo script CI termina e trova 110 report. La [guida](../BATCH_ENTRY_OPERATIONS.md) descrive i limiti. A quella data restavano modifica batch e selezione tra pagine.
@@ -63,7 +65,7 @@ SQLitePass possiede già fondamenta solide per sicurezza, recupero, sessione, gr
 | Area | Stato osservato | Principali lacune |
 | --- | --- | --- |
 | Sicurezza del vault e recupero | Ampia copertura, con limiti documentati | Interfaccia per KDF e impostazioni database più estese |
-| Voci, gruppi e cronologia | Ampia copertura, modelli di voce, operazioni batch e modifica batch dei campi standard | Valori predefiniti, modifica batch delle proprietà avanzate, selezione tra pagine, metadati avanzati, icone personalizzate, manutenzione configurabile dello storico |
+| Voci, gruppi e cronologia | Ampia copertura, modelli, operazioni batch e selezione tra pagine in Avalonia | Valori predefiniti, modifica batch delle proprietà avanzate, metadati avanzati, icone personalizzate, manutenzione configurabile dello storico |
 | Ricerca e trasferimento credenziali | Copertura di base buona | Ricerca avanzata, copia di più campi e drag-and-drop verso altre applicazioni |
 | Generatore e Auto-Type | Copertura parziale | Valutazione della qualità KeePass, associazioni di finestra, altri placeholder, offuscamento a due canali e avviso verificato sullo scostamento orologio |
 | Interoperabilità | Import KDBX 3/4, export KDBX 4.1, XML KeePass 2.x in ingresso e uscita e alcuni CSV/JSON | Verifiche più ampie con KeePass, XML 1.x, HTML/TXT, formati import aggiuntivi e stampa |
@@ -131,7 +133,7 @@ Le fasi sono incrementali. L’ordine può essere riordinato in base alla priori
 
 - [ ] Completare tag, icone personalizzate, metadati dei gruppi e gestione della cronologia.
 - [~] Implementare template di voce e valori predefiniti per database e gruppo. Il gruppo modelli, lo scambio KDBX/XML e la creazione da modello sono disponibili; valori predefiniti per database e gruppo restano aperti.
-- [~] Completare ricerca per campo, filtri combinati e selezione multipla. Ricerca e filtri combinati sono disponibili. Le azioni batch funzionano sulle voci visibili con controllo delle revisioni atomico. Modifica batch e selezione tra pagine restano aperte.
+- [~] Completare ricerca per campo, filtri combinati e selezione multipla. Ricerca e filtri combinati sono disponibili. Le azioni batch funzionano con controllo atomico delle revisioni, e Avalonia conserva la selezione tra pagine della stessa query. WPF mostra l’elenco non paginato. Proprietà batch avanzate e altri limiti restano aperti.
 - [ ] Migliorare navigazione da tastiera, accessibilità e impostazioni di colonne mantenendo l’esperienza attuale.
 
 ### Fase 2 — Interoperabilità bidirezionale

@@ -1,5 +1,8 @@
 {
   "MoveSelectedEntries": "Mover entradas seleccionadas",
+  "SelectedEntriesCount": "{0} seleccionadas",
+  "SelectedEntriesLimitExceeded": "El límite de selección es de {0} entradas",
+  "ClearEntrySelection": "Borrar selección",
   "BatchEditEntries": "Editar entradas seleccionadas",
   "BatchEntriesSelected": "Aplicar valores a {0} entradas seleccionadas",
   "BatchEditHint": "Solo se aplican los campos marcados. Un campo marcado y vacío borra ese valor. Los campos sin marcar, incluidos los valores distintos, permanecen intactos. Los campos personalizados, la caducidad, los archivos adjuntos y el historial no se modifican.",
