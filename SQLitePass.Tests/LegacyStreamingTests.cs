@@ -88,6 +88,9 @@ public sealed class LegacyStreamingTests
         using var storage = new SqliteStorageProvider(fixture.PathName, false); await storage.AuthenticateAsync(fixture.Crypto);
         var entries = await storage.LoadEntriesAsync(null, fixture.Crypto);
         Assert.Equal(3, entries.Count);
+        var metadata = (await storage.LoadVaultMetadataAsync())!;
+        Assert.Equal(50, metadata.EffectiveHistoryMaxItems);
+        Assert.Equal(-1, metadata.EffectiveHistoryMaxSize);
         foreach (var entry in entries)
         {
             Assert.Equal(entry.Password, Assert.Single(entry.CustomFields).Value);

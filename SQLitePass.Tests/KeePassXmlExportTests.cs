@@ -30,6 +30,8 @@ public sealed class KeePassXmlExportTests
         using var master = new MasterKey("SQLitePass synthetic XML export source");
         await using var session = await VaultSession.CreateAsync(vaultPath, master,
             new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        await session.Storage.SaveHistoryRetentionAsync(historyMaxItems: 100,
+            historyMaxSize: 8L * 1024 * 1024 + 123, crypto: session.Crypto);
         List<PwGroup> groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
         PwGroup root = groups.Single(group => group.IsRoot);
         root.EnableAutoType = false;
@@ -60,7 +62,12 @@ public sealed class KeePassXmlExportTests
         entry.CustomFields.Add(new PwCustomField { Key = "RecoveryCode", Value = "synthetic-recovery", IsProtected = true });
         entry.AutoTypeAssociations.Add(new() { Window = "*Sign in*", Sequence = "{PASSWORD}{ENTER}" });
         entry.Attachments.Add(new PwAttachment { FileName = "recovery.txt", Data = attachment.ToArray(), FileSize = attachment.Length });
-        entry.History.Add(entry.CreateHistorySnapshot());
+        for (int index = 0; index < 55; index++)
+        {
+            entry.Title = $"XML history {index}";
+            entry.History.Add(entry.CreateHistorySnapshot());
+        }
+        entry.Title = "XML export Ω";
         try { await session.Storage.SaveEntryAsync(entry, session.Crypto); }
         finally { entry.ClearSecrets(); }
 
@@ -76,6 +83,9 @@ public sealed class KeePassXmlExportTests
         Assert.Contains("ProtectInMemory=\"True\"", xml, StringComparison.Ordinal);
         Assert.Contains("<EnableAutoType>False</EnableAutoType>", xml, StringComparison.Ordinal);
         Assert.Contains("<EnableSearching>True</EnableSearching>", xml, StringComparison.Ordinal);
+        Assert.Contains("<HistoryMaxItems>100</HistoryMaxItems>", xml, StringComparison.Ordinal);
+        Assert.Contains("<HistoryMaxSize>8388731</HistoryMaxSize>", xml, StringComparison.Ordinal);
+        Assert.Equal(55, System.Xml.Linq.XDocument.Parse(xml).Descendants("History").Single().Elements("Entry").Count());
         Assert.DoesNotContain("synthetic-trash-secret", xml, StringComparison.Ordinal);
 
         List<PwEntry> imported = await ImportExportService.ImportFromFileAsync(destination, VaultImportFormat.KeePassXml, Guid.NewGuid());
@@ -95,8 +105,10 @@ public sealed class KeePassXmlExportTests
             Assert.Equal("{PASSWORD}{ENTER}", roundTrip.AutoTypeAssociations[0].Sequence);
             Assert.True(roundTrip.CustomFields.Single().IsProtected);
             Assert.Equal(attachment, Assert.Single(roundTrip.Attachments).Data);
-            Assert.Single(roundTrip.History);
-            Assert.Equal("synthetic-xml-secret", roundTrip.History.Single().Password);
+            Assert.Equal(50, roundTrip.History.Count);
+            Assert.Equal("XML history 5", roundTrip.History.First().Title);
+            Assert.Equal("XML history 54", roundTrip.History.Last().Title);
+            Assert.Equal("synthetic-xml-secret", roundTrip.History.Last().Password);
             Assert.Equal(new DateTime(2026, 3, 4, 5, 6, 7, DateTimeKind.Utc), roundTrip.ExpiryDate);
         }
         finally

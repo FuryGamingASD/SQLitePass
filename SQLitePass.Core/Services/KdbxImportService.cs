@@ -62,6 +62,8 @@ public static class KdbxImportService
             var stagingSettings = new AppSettings { EnableDualFileBackup = false };
             staging = await VaultSession.CreateAsync(stagingPath, destinationMasterKey, stagingSettings,
                 generalGroupName, recycleBinName, cancellationToken).ConfigureAwait(false);
+            await staging.Storage.SaveHistoryRetentionAsync(plan.HistoryMaxItems, plan.HistoryMaxSize,
+                staging.Crypto, cancellationToken).ConfigureAwait(false);
             await staging.Storage.SaveDefaultUserNameAsync(plan.DefaultUserName, cancellationToken).ConfigureAwait(false);
             staging.Metadata.DefaultUserName = plan.DefaultUserName;
             var groups = await staging.Storage.LoadAllGroupsAsync(staging.Crypto).ConfigureAwait(false);
@@ -186,6 +188,13 @@ public static class KdbxImportService
             token.ThrowIfCancellationRequested();
             if ((database.Metadata.DefaultUserName ?? string.Empty).Length > 1024)
                 throw new InvalidDataException("Il nome utente predefinito KDBX supera 1024 unità UTF-16.");
+            int historyMaxItems = database.Metadata.HistoryMaxItems;
+            long historyMaxSize = database.Metadata.HistoryMaxSize;
+            try { VaultMetadata.ValidateHistoryRetention(historyMaxItems, historyMaxSize); }
+            catch (ArgumentOutOfRangeException error)
+            {
+                throw new InvalidDataException("I limiti della cronologia KDBX non sono validi.", error);
+            }
             var unsupported = new Dictionary<string, int?>(StringComparer.Ordinal);
             var groupSegments = new List<string>();
             var importedGroups = new List<VaultImportGroup>();
@@ -289,6 +298,12 @@ public static class KdbxImportService
             }
 
             Walk(database.RootGroup, 0, root: true, underRecycleBin: false);
+            int historyRetentionPruned = 0;
+            foreach (PwEntry entry in entries)
+                historyRetentionPruned = checked(historyRetentionPruned + EntryHistoryRetention.CountPruned(
+                    entry, historyMaxItems, historyMaxSize));
+            if (historyRetentionPruned > 0)
+                AddUnsupported("KdbxUnsupportedHistoryRetention", historyRetentionPruned);
             if (templatesId != Guid.Empty && templatesPath == null) AddUnsupported("KdbxUnsupportedTemplatesGroup", 1);
             if (entries.Count == 0 && importedGroups.Count == 0)
                 throw new InvalidDataException("Il database KeePass non contiene voci o gruppi attivi da importare.");
@@ -321,11 +336,12 @@ public static class KdbxImportService
                     .Concat(preservedGroupAutoTypeDefaults ? ["KdbxPreservedGroupAutoTypeDefaults"] : Array.Empty<string>())
                     .Concat(preservedGroupBehaviorRules ? ["KdbxPreservedGroupBehaviorRules"] : Array.Empty<string>())
                     .Concat(string.IsNullOrEmpty(database.Metadata.DefaultUserName) ? Array.Empty<string>() : ["KdbxPreservedDefaultUserName"])
+                    .Concat(["KdbxPreservedHistoryRetention"])
                     .ToArray(),
                 unsupportedItems);
             return new KdbxImportPlan(entries, report, templatesPath, database.Metadata.DefaultUserName ?? string.Empty,
                 database.RootGroup.DefaultAutoTypeSequence, database.RootGroup.EnableAutoType,
-                database.RootGroup.EnableSearching, importedGroups);
+                database.RootGroup.EnableSearching, importedGroups, historyMaxItems, historyMaxSize);
         }
         catch
         {

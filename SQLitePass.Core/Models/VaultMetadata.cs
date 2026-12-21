@@ -5,6 +5,9 @@ namespace SQLitePass.Core.Models
 {
     public class VaultMetadata
     {
+        public const int DefaultHistoryMaxItems = 10;
+        public const long DefaultHistoryMaxSize = 6L * 1024 * 1024;
+
         public Guid VaultId { get; set; } = Guid.NewGuid();
         public int FormatVersion { get; set; } = 2;
         public Guid KeyEpoch { get; set; } = Guid.NewGuid();
@@ -25,5 +28,31 @@ namespace SQLitePass.Core.Models
         public bool EncryptUsernameUrl { get; set; } = true;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+        // Null represents the KeePass-compatible defaults while keeping older authenticated
+        // Format 2 metadata byte-for-byte canonical when it is deserialized and reserialized.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? HistoryMaxItems { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public long? HistoryMaxSize { get; set; }
+
+        [JsonIgnore]
+        public int EffectiveHistoryMaxItems => HistoryMaxItems ?? DefaultHistoryMaxItems;
+        [JsonIgnore]
+        public long EffectiveHistoryMaxSize => HistoryMaxSize ?? DefaultHistoryMaxSize;
+
+        public static void ValidateHistoryRetention(int maxItems, long maxSize)
+        {
+            if (maxItems < -1)
+                throw new ArgumentOutOfRangeException(nameof(maxItems), "Il numero massimo di revisioni deve essere almeno -1.");
+            if (maxSize < -1)
+                throw new ArgumentOutOfRangeException(nameof(maxSize), "La dimensione massima della cronologia deve essere almeno -1.");
+        }
+
+        public static int? NormalizeHistoryMaxItems(int maxItems) =>
+            maxItems == DefaultHistoryMaxItems ? null : maxItems;
+
+        public static long? NormalizeHistoryMaxSize(long maxSize) =>
+            maxSize == DefaultHistoryMaxSize ? null : maxSize;
     }
 }

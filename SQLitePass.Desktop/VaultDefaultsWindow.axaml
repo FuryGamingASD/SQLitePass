@@ -5,19 +5,32 @@
         WindowStartupLocation="CenterOwner" CanResize="True">
   <Grid RowDefinitions="Auto,*,Auto" Margin="20">
     <TextBlock x:Name="Heading" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12" />
-    <StackPanel Grid.Row="1" Spacing="8">
-      <TextBlock x:Name="Description" TextWrapping="Wrap" Classes="muted" />
-      <TextBlock x:Name="UserNameLabel" />
-      <TextBox x:Name="DefaultUserName" MaxLength="1024" />
-      <TextBlock x:Name="AutoTypeSequenceLabel" Margin="0,8,0,0" />
-      <TextBox x:Name="AutoTypeSequence" MaxLength="4096" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" />
-      <TextBlock x:Name="AutoTypeRuleLabel" Margin="0,8,0,0" />
-      <ComboBox x:Name="AutoTypeRule" />
-      <TextBlock x:Name="SearchRuleLabel" Margin="0,8,0,0" />
-      <ComboBox x:Name="SearchRule" />
-      <TextBlock x:Name="Validation" TextWrapping="Wrap" IsVisible="False"
-                 AutomationProperties.LiveSetting="Polite" />
-    </StackPanel>
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+      <StackPanel Spacing="8">
+        <TextBlock x:Name="Description" TextWrapping="Wrap" Classes="muted" />
+        <TextBlock x:Name="UserNameLabel" />
+        <TextBox x:Name="DefaultUserName" MaxLength="1024" />
+        <TextBlock x:Name="AutoTypeSequenceLabel" Margin="0,8,0,0" />
+        <TextBox x:Name="AutoTypeSequence" MaxLength="4096" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" />
+        <TextBlock x:Name="AutoTypeRuleLabel" Margin="0,8,0,0" />
+        <ComboBox x:Name="AutoTypeRule" />
+        <TextBlock x:Name="SearchRuleLabel" Margin="0,8,0,0" />
+        <ComboBox x:Name="SearchRule" />
+        <TextBlock x:Name="HistoryRetentionHeading" FontWeight="SemiBold" Margin="0,12,0,0" />
+        <TextBlock x:Name="HistoryMaxItemsLabel" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <TextBox x:Name="HistoryMaxItems" Width="140" MaxLength="10" />
+          <CheckBox x:Name="UnlimitedHistoryItems" VerticalAlignment="Center" />
+        </StackPanel>
+        <TextBlock x:Name="HistoryMaxSizeLabel" TextWrapping="Wrap" Margin="0,6,0,0" />
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <TextBox x:Name="HistoryMaxSizeMiB" Width="140" MaxLength="40" />
+          <CheckBox x:Name="UnlimitedHistorySize" VerticalAlignment="Center" />
+        </StackPanel>
+        <TextBlock x:Name="Validation" TextWrapping="Wrap" IsVisible="False"
+                   AutomationProperties.LiveSetting="Polite" />
+      </StackPanel>
+    </ScrollViewer>
     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,14,0,0">
       <Button x:Name="Cancel" IsCancel="True" />
       <Button x:Name="Save" Classes="accent" IsDefault="True" Click="Save_Click" />
