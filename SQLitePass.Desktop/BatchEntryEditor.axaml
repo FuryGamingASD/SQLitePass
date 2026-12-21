@@ -26,6 +26,13 @@
                 <CheckBox x:Name="ApplyAutoTypeSequence" Margin="0,4,0,0" IsCheckedChanged="ApplyField_Changed" />
                 <TextBox x:Name="AutoTypeSequenceValue" IsEnabled="False" MinHeight="62" AcceptsReturn="True" TextWrapping="Wrap"
                          ScrollViewer.VerticalScrollBarVisibility="Auto" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyCustomField" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
+                <StackPanel x:Name="CustomFieldEditor" IsEnabled="False" Spacing="5" Margin="22,0,0,4">
+                    <ComboBox x:Name="CustomFieldAction" AutomationProperties.Name="{DynamicResource BatchCustomFieldOperationName}" SelectionChanged="CustomFieldAction_Changed" />
+                    <TextBox x:Name="CustomFieldKey" AutomationProperties.Name="{DynamicResource BatchCustomFieldKey}" TextChanged="CustomFieldKey_Changed" IsUndoEnabled="False" />
+                    <TextBox x:Name="CustomFieldValue" AutomationProperties.Name="{DynamicResource BatchCustomFieldValue}" PasswordChar="●" IsEnabled="False" IsUndoEnabled="False" />
+                    <CheckBox x:Name="ProtectNewCustomField" IsChecked="True" IsEnabled="False" />
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
         <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,6,0,0">

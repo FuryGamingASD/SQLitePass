@@ -20,7 +20,11 @@ public sealed class EntryBatchEditTests
             Title = "shared title",
             Password = "",
             Tags = "",
-            AutoTypeEnabled = false
+            AutoTypeEnabled = false,
+            CustomFieldChange = new EntryBatchCustomFieldChange
+            {
+                Key = "token", Action = EntryBatchCustomFieldAction.SetOrAdd, Value = "updated protected", ProtectNewField = false
+            }
         });
 
         Assert.Equal(new[] { first, second }, changed);
@@ -36,7 +40,8 @@ public sealed class EntryBatchEditTests
         });
         Assert.Equal("alice", first.UserName);
         Assert.Equal("bob", second.UserName);
-        Assert.Equal("protected", Assert.Single(first.CustomFields).Value);
+        Assert.Equal("updated protected", Assert.Single(first.CustomFields).Value);
+        Assert.True(Assert.Single(first.CustomFields).IsProtected);
         Assert.Equal(new byte[] { 1, 2, 3 }, Assert.Single(first.Attachments).Data);
         Assert.Equal(2, second.History.Count);
         first.ClearSecrets(); second.ClearSecrets();
@@ -54,10 +59,157 @@ public sealed class EntryBatchEditTests
         Assert.Empty(first.History);
     }
 
+    [Fact]
+    public void CustomFieldSetUpdatesExistingValuesAndAddsMissingValuesWithoutChangingProtection()
+    {
+        var first = new PwEntry { Revision = 1 };
+        var second = new PwEntry { Revision = 3 };
+        var protectedField = new PwCustomField { EntryId = first.Id, Key = "Recovery code", Value = "old-one", IsProtected = true };
+        var ordinaryField = new PwCustomField { EntryId = second.Id, Key = "Recovery code", Value = "old-two", IsProtected = false };
+        first.CustomFields.Add(protectedField);
+        second.CustomFields.Add(ordinaryField);
+        second.CustomFields.Add(new PwCustomField { EntryId = second.Id, Key = "Unrelated", Value = "keep", IsProtected = true });
+
+        var changed = EntryBatchEdit.Apply([first, second], new EntryBatchEditPatch
+        {
+            CustomFieldChange = new EntryBatchCustomFieldChange
+            {
+                Key = "Recovery code", Action = EntryBatchCustomFieldAction.SetOrAdd, Value = "shared", ProtectNewField = true
+            }
+        });
+
+        Assert.Equal(new[] { first, second }, changed);
+        Assert.Equal("shared", protectedField.Value);
+        Assert.True(protectedField.IsProtected);
+        Assert.Equal("shared", ordinaryField.Value);
+        Assert.False(ordinaryField.IsProtected);
+        Assert.Equal("keep", Assert.Single(second.CustomFields, field => field.Key == "Unrelated").Value);
+        var firstSnapshot = EntrySerialization.Deserialize(first.History.Single().SnapshotJson);
+        var secondSnapshot = EntrySerialization.Deserialize(second.History.Single().SnapshotJson);
+        try
+        {
+            Assert.Equal("old-one", Assert.Single(firstSnapshot.CustomFields).Value);
+            Assert.Equal("old-two", secondSnapshot.CustomFields.Single(field => field.Key == "Recovery code").Value);
+        }
+        finally { firstSnapshot.ClearSecrets(); secondSnapshot.ClearSecrets(); first.ClearSecrets(); second.ClearSecrets(); }
+    }
+
+    [Fact]
+    public void CustomFieldSetAddsProtectedFieldAndRemoveOnlyChangesMatchingEntries()
+    {
+        var first = new PwEntry { Revision = 1 };
+        var second = new PwEntry { Revision = 1 };
+        second.CustomFields.Add(new PwCustomField { EntryId = second.Id, Key = "obsolete", Value = "secret", IsProtected = true });
+
+        var added = EntryBatchEdit.Apply([first, second], new EntryBatchEditPatch
+        {
+            CustomFieldChange = new EntryBatchCustomFieldChange
+            {
+                Key = "shared", Action = EntryBatchCustomFieldAction.SetOrAdd, Value = "value"
+            }
+        });
+        Assert.Equal(2, added.Count);
+        Assert.All(new[] { first, second }, entry =>
+        {
+            var field = entry.CustomFields.Single(custom => custom.Key == "shared");
+            Assert.Equal("value", field.Value);
+            Assert.True(field.IsProtected);
+            Assert.Single(entry.History);
+        });
+
+        var removed = EntryBatchEdit.Apply([first, second], new EntryBatchEditPatch
+        {
+            CustomFieldChange = new EntryBatchCustomFieldChange
+            {
+                Key = "obsolete", Action = EntryBatchCustomFieldAction.Remove
+            }
+        });
+        Assert.Equal(new[] { second }, removed);
+        Assert.DoesNotContain(second.CustomFields, field => field.Key == "obsolete");
+        Assert.Contains(second.CustomFields, field => field.Key == "shared");
+        Assert.Equal(2, second.History.Count);
+
+        first.ClearSecrets(); second.ClearSecrets();
+    }
+
+    [Fact]
+    public void DuplicateTargetCustomFieldsFailBeforeChangingAnySelectedEntry()
+    {
+        var first = new PwEntry { Revision = 1 };
+        var second = new PwEntry { Revision = 1 };
+        first.CustomFields.Add(new PwCustomField { Key = "token", Value = "one" });
+        second.CustomFields.Add(new PwCustomField { Key = "token", Value = "two" });
+        second.CustomFields.Add(new PwCustomField { Key = "token", Value = "duplicate" });
+
+        Assert.Throws<InvalidDataException>(() => EntryBatchEdit.Apply([first, second], new EntryBatchEditPatch
+        {
+            CustomFieldChange = new EntryBatchCustomFieldChange
+            {
+                Key = "token", Action = EntryBatchCustomFieldAction.SetOrAdd, Value = "replacement"
+            }
+        }));
+
+        Assert.Equal("one", Assert.Single(first.CustomFields).Value);
+        Assert.Equal(new[] { "two", "duplicate" }, second.CustomFields.Select(field => field.Value));
+        Assert.Empty(first.History);
+        Assert.Empty(second.History);
+        first.ClearSecrets(); second.ClearSecrets();
+    }
+
 }
 
 public partial class VaultSecurityTests
 {
+    [Fact]
+    public async Task BatchCustomFieldUpdatePersistsValuesAndProtectionAcrossVaultReopen()
+    {
+        using var vault = await TestVault.Create();
+        var first = await vault.Add("first original");
+        var second = await vault.Add("second original");
+        var initialFirst = await vault.Storage.LoadEntryAsync(first.Id, vault.Crypto, first.Revision);
+        var initialSecond = await vault.Storage.LoadEntryAsync(second.Id, vault.Crypto, second.Revision);
+        initialFirst.CustomFields.Add(new PwCustomField { EntryId = first.Id, Key = "Recovery", Value = "old protected", IsProtected = true });
+        initialSecond.CustomFields.Add(new PwCustomField { EntryId = second.Id, Key = "Recovery", Value = "old plain", IsProtected = false });
+        await vault.Storage.SaveEntriesBatchAsync([initialFirst, initialSecond], vault.Crypto);
+        var currentFirst = await vault.Storage.LoadEntryAsync(first.Id, vault.Crypto, initialFirst.Revision);
+        var currentSecond = await vault.Storage.LoadEntryAsync(second.Id, vault.Crypto, initialSecond.Revision);
+        var changed = EntryBatchEdit.Apply([currentFirst, currentSecond], new EntryBatchEditPatch
+        {
+            Title = "shared title",
+            Password = "",
+            CustomFieldChange = new EntryBatchCustomFieldChange
+            {
+                Key = "Recovery", Action = EntryBatchCustomFieldAction.SetOrAdd, Value = "shared value"
+            }
+        });
+        await vault.Storage.SaveEntriesBatchAsync(changed, vault.Crypto);
+        foreach (var entry in changed) entry.ClearSecrets();
+        string path = vault.Storage.FilePath;
+        await vault.Storage.CloseAsync();
+        using var master = new MasterKey("test-only-password");
+        await using var reopened = await VaultSession.OpenAsync(path, master,
+            new AppSettings { EnableDualFileBackup = false }, () => Task.FromResult(false));
+        Assert.NotNull(reopened);
+        var loadedFirst = await reopened!.Storage.LoadEntryAsync(first.Id, reopened.Crypto);
+        var loadedSecond = await reopened.Storage.LoadEntryAsync(second.Id, reopened.Crypto);
+        try
+        {
+            Assert.Equal("shared title", loadedFirst.Title);
+            Assert.Equal("shared title", loadedSecond.Title);
+            Assert.Equal("shared value", Assert.Single(loadedFirst.CustomFields).Value);
+            Assert.True(loadedFirst.CustomFields.Single().IsProtected);
+            Assert.Equal("shared value", Assert.Single(loadedSecond.CustomFields).Value);
+            Assert.False(loadedSecond.CustomFields.Single().IsProtected);
+            Assert.Single(loadedFirst.History);
+            Assert.Single(loadedSecond.History);
+        }
+        finally
+        {
+            foreach (var entry in new[] { first, second, initialFirst, initialSecond, currentFirst, currentSecond, loadedFirst, loadedSecond })
+                entry.ClearSecrets();
+        }
+    }
+
     [Fact]
     public async Task BatchSaveConflictLeavesEarlierEntryUnchanged()
     {

@@ -31,6 +31,13 @@
                 <CheckBox x:Name="AutoTypeEnabledValue" IsEnabled="False" Margin="22,0,0,7" />
                 <CheckBox x:Name="ApplyAutoTypeSequence" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
                 <TextBox x:Name="AutoTypeSequenceValue" AutomationProperties.Name="{DynamicResource AutoTypeSequence}" IsEnabled="False" Margin="22,0,0,7" MinHeight="60" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyCustomField" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
+                <StackPanel x:Name="CustomFieldEditor" IsEnabled="False" Margin="22,0,0,7">
+                    <ComboBox x:Name="CustomFieldAction" AutomationProperties.Name="{DynamicResource BatchCustomFieldOperationName}" SelectionChanged="CustomFieldAction_Changed" Margin="0,0,0,5" />
+                    <TextBox x:Name="CustomFieldKey" AutomationProperties.Name="{DynamicResource BatchCustomFieldKey}" TextChanged="CustomFieldKey_Changed" Margin="0,0,0,5" IsUndoEnabled="False" />
+                    <PasswordBox x:Name="CustomFieldValue" AutomationProperties.Name="{DynamicResource BatchCustomFieldValue}" IsEnabled="False" Margin="0,0,0,5" />
+                    <CheckBox x:Name="ProtectNewCustomField" IsChecked="True" IsEnabled="False" />
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">

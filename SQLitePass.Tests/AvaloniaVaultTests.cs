@@ -222,6 +222,7 @@ public sealed partial class AvaloniaVaultTests
                 first.Attachments.Add(new PwAttachment { FileName = "fixture.bin", Data = [7, 8, 9] });
                 first.History.Add(first.CreateHistorySnapshot());
                 var second = new PwEntry { GroupId = general.Id, Title = "Before two", UserName = "bob", Password = "second-secret", AutoTypeEnabled = true };
+                second.CustomFields.Add(new PwCustomField { Key = "Recovery", Value = "public detail", IsProtected = false });
                 second.History.Add(second.CreateHistorySnapshot());
                 await seed.Storage.SaveEntriesBatchAsync([first, second], seed.Crypto);
                 first.ClearSecrets(); second.ClearSecrets();
@@ -256,9 +257,28 @@ public sealed partial class AvaloniaVaultTests
                     var passwordCopy = new RoutedEventArgs(TextBox.CopyingToClipboardEvent);
                     editor.FindControl<TextBox>("PasswordValue")!.RaiseEvent(passwordCopy);
                     Assert.True(passwordCopy.Handled);
+                    editor.FindControl<CheckBox>("ApplyCustomField")!.IsChecked = true;
+                    editor.FindControl<TextBox>("CustomFieldKey")!.Text = "Recovery";
+                    var customFieldValue = editor.FindControl<TextBox>("CustomFieldValue")!;
+                    customFieldValue.Text = "shared recovery detail";
+                    Assert.True(editor.FindControl<CheckBox>("ApplyCustomField")!.IsChecked == true);
+                    Assert.Equal("shared recovery detail", customFieldValue.Text);
+                    Assert.True(editor.FindControl<StackPanel>("CustomFieldEditor")!.IsEnabled);
+                    Assert.Equal("Recovery", editor.FindControl<TextBox>("CustomFieldKey")!.Text);
+                    Assert.Equal(0, editor.FindControl<ComboBox>("CustomFieldAction")!.SelectedIndex);
+                    Assert.True(editor.FindControl<Button>("Apply")!.IsEnabled);
+                    EntryBatchCustomFieldChange? submittedCustomField = null;
+                    editor.Closing += (_, _) => submittedCustomField = editor.Patch?.CustomFieldChange;
+                    var customFieldCopy = new RoutedEventArgs(TextBox.CopyingToClipboardEvent);
+                    customFieldValue.RaiseEvent(customFieldCopy);
+                    Assert.True(customFieldCopy.Handled);
                     editor.FindControl<Button>("Apply")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert.Equal("Recovery", submittedCustomField?.Key);
+                    Assert.Equal("shared recovery detail", submittedCustomField?.Value);
+                    Assert.Equal(EntryBatchCustomFieldAction.SetOrAdd, submittedCustomField?.Action);
                     await editing;
                     Assert.Empty(editor.FindControl<TextBox>("PasswordValue")!.Text!);
+                    Assert.Empty(editor.FindControl<TextBox>("CustomFieldValue")!.Text!);
                     Assert.Equal("Updated 2 entries.", window.FindControl<TextBlock>("StatusText")!.Text);
                     Assert.All(entries.Items.OfType<EntryRow>(), row => Assert.Equal("Shared title", row.Title));
                 }

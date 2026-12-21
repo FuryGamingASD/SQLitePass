@@ -27,6 +27,11 @@ internal sealed partial class BatchEntryEditor : Window
         ApplyAutoTypeEnabled.Content = text("BatchSetAutoTypeEnabled", []);
         AutoTypeEnabledValue.Content = text("AutoTypeEnabled", []);
         ApplyAutoTypeSequence.Content = FieldCaption("AutoTypeSequence");
+        ApplyCustomField.Content = text("BatchApplyCustomField", []);
+        CustomFieldAction.Items.Add(text("BatchCustomFieldSet", []));
+        CustomFieldAction.Items.Add(text("BatchCustomFieldRemove", []));
+        CustomFieldAction.SelectedIndex = 0;
+        ProtectNewCustomField.Content = text("BatchCustomFieldProtectNew", []);
         Cancel.Content = text("Cancel", []);
         Apply.Content = text("BatchApply", []);
         foreach (var (field, key) in new (TextBox Field, string Key)[]
@@ -37,6 +42,8 @@ internal sealed partial class BatchEntryEditor : Window
             AutomationProperties.SetName(field, text(key, []).TrimEnd(':', ' ', '：'));
         PasswordValue.AddHandler(TextBox.CopyingToClipboardEvent, SuppressPasswordClipboard);
         PasswordValue.AddHandler(TextBox.CuttingToClipboardEvent, SuppressPasswordClipboard);
+        CustomFieldValue.AddHandler(TextBox.CopyingToClipboardEvent, SuppressPasswordClipboard);
+        CustomFieldValue.AddHandler(TextBox.CuttingToClipboardEvent, SuppressPasswordClipboard);
         Closed += (_, _) => ClearControls();
     }
 
@@ -57,11 +64,26 @@ internal sealed partial class BatchEntryEditor : Window
             nameof(ApplyTags) => TagsValue,
             nameof(ApplyAutoTypeEnabled) => AutoTypeEnabledValue,
             nameof(ApplyAutoTypeSequence) => AutoTypeSequenceValue,
+            nameof(ApplyCustomField) => CustomFieldEditor,
             _ => null
         };
         if (field != null) field.IsEnabled = checkBox.IsChecked == true;
-        Apply.IsEnabled = new[] { ApplyTitle, ApplyUserName, ApplyPassword, ApplyUrl, ApplyNotes, ApplyTags,
-            ApplyAutoTypeEnabled, ApplyAutoTypeSequence }.Any(item => item.IsChecked == true);
+        UpdateCustomFieldControls();
+    }
+
+    private void CustomFieldAction_Changed(object? sender, SelectionChangedEventArgs e) => UpdateCustomFieldControls();
+    private void CustomFieldKey_Changed(object? sender, TextChangedEventArgs e) => UpdateCustomFieldControls();
+
+    private void UpdateCustomFieldControls()
+    {
+        bool applyCustomField = ApplyCustomField.IsChecked == true;
+        bool setOrAdd = CustomFieldAction.SelectedIndex == 0;
+        CustomFieldEditor.IsEnabled = applyCustomField;
+        CustomFieldValue.IsEnabled = applyCustomField && setOrAdd;
+        ProtectNewCustomField.IsEnabled = applyCustomField && setOrAdd;
+        bool anyFieldSelected = new[] { ApplyTitle, ApplyUserName, ApplyPassword, ApplyUrl, ApplyNotes, ApplyTags,
+            ApplyAutoTypeEnabled, ApplyAutoTypeSequence, ApplyCustomField }.Any(item => item.IsChecked == true);
+        Apply.IsEnabled = anyFieldSelected && (!applyCustomField || !string.IsNullOrWhiteSpace(CustomFieldKey.Text));
     }
 
     private void Apply_Click(object? sender, RoutedEventArgs e)
@@ -75,7 +97,14 @@ internal sealed partial class BatchEntryEditor : Window
             Notes = ApplyNotes.IsChecked == true ? NotesValue.Text : null,
             Tags = ApplyTags.IsChecked == true ? TagsValue.Text : null,
             AutoTypeEnabled = ApplyAutoTypeEnabled.IsChecked == true ? AutoTypeEnabledValue.IsChecked == true : null,
-            AutoTypeSequence = ApplyAutoTypeSequence.IsChecked == true ? AutoTypeSequenceValue.Text : null
+            AutoTypeSequence = ApplyAutoTypeSequence.IsChecked == true ? AutoTypeSequenceValue.Text : null,
+            CustomFieldChange = ApplyCustomField.IsChecked == true ? new EntryBatchCustomFieldChange
+            {
+                Key = CustomFieldKey.Text?.Trim() ?? string.Empty,
+                Action = CustomFieldAction.SelectedIndex == 1 ? EntryBatchCustomFieldAction.Remove : EntryBatchCustomFieldAction.SetOrAdd,
+                Value = CustomFieldValue.Text ?? string.Empty,
+                ProtectNewField = ProtectNewCustomField.IsChecked == true
+            } : null
         };
         Close(true);
     }
@@ -106,5 +135,6 @@ internal sealed partial class BatchEntryEditor : Window
     private void ClearControls()
     {
         TitleValue.Text = UserNameValue.Text = PasswordValue.Text = UrlValue.Text = NotesValue.Text = TagsValue.Text = AutoTypeSequenceValue.Text = string.Empty;
+        CustomFieldKey.Clear(); CustomFieldValue.Clear();
     }
 }

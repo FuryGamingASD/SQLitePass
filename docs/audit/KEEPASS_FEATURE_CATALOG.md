@@ -96,7 +96,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 21 parziali, 11 manca
 - [~] **Parziale** — Tag, icone e identificazione visiva. I tag sono conservati e filtrabili. I gruppi configurano sequenze Auto-Type e regole ereditabili per Auto-Type e ricerca. Restano icone personalizzate, note e altri metadati di gruppo.
 - [~] **Parziale** — Gruppo cifrato di modelli, selezione nelle due interfacce e draft indipendente. KDBX e XML conservano il gruppo, anche vuoto, nell’import e nell’export. Restano valori predefiniti e verifica indipendente con KeePass. [Guida](../ENTRY_TEMPLATES.md).
 - [~] **Parziale** — Protezione selezionabile dei campi personalizzati. Manca la configurazione equivalente per i campi standard e per gli altri oggetti.
-- [~] **Parziale** — Selezione multipla tra pagine in Avalonia, selezione completa dell’elenco non paginato in WPF, modifica batch dei campi standard e impostazioni Auto-Type, con applicazione esplicita, cronologia e controllo delle revisioni. Restano modifica batch di campi personalizzati, scadenza, icone, associazioni e altre proprietà. [Guida e limiti](../BATCH_ENTRY_OPERATIONS.md).
+- [~] **Parziale** — Selezione multipla tra pagine in Avalonia, selezione completa dell’elenco non paginato in WPF, modifica batch dei campi standard e Auto-Type, aggiunta/sostituzione/rimozione di un campo personalizzato per chiave esatta, cronologia e controllo delle revisioni. La sostituzione conserva per voce la protezione esistente e i nuovi campi sono protetti per impostazione iniziale. Restano scadenza, icone, gruppi, associazioni e altre proprietà batch. [Guida e limiti](../BATCH_ENTRY_OPERATIONS.md).
 
 ## Navigazione e uso quotidiano
 
