@@ -686,6 +686,119 @@ public sealed partial class SqliteStorageProvider : IDisposable
         }
         foreach (var entry in list) { entry.Revision++; entry.UpdatedAt = DateTime.UtcNow; }
     }
+
+    public async Task<HistoryMaintenanceResult> DeleteHistoryOlderThanDaysAsync(int days, CryptoEngine crypto,
+        CancellationToken cancellationToken = default, IProgress<HistoryMaintenanceProgress>? progress = null)
+    {
+        CheckCrypto(crypto);
+        if (days is < 1 or > 365_000)
+            throw new ArgumentOutOfRangeException(nameof(days), "Il numero di giorni deve essere compreso tra 1 e 365000.");
+
+        DateTime cutoffUtc = DateTime.UtcNow.AddDays(-days);
+        HistoryMaintenanceResult? result = null;
+        await WriteAsync((connection, transaction, key, metadata) =>
+        {
+            using var countCommand = connection.CreateCommand();
+            countCommand.Transaction = transaction;
+            countCommand.CommandText = "SELECT COUNT(*) FROM sp_entries";
+            int totalEntries = Convert.ToInt32(countCommand.ExecuteScalar(), CultureInfo.InvariantCulture);
+            int scanned = 0, changed = 0, removed = 0;
+            string afterId = string.Empty;
+            progress?.Report(new HistoryMaintenanceProgress(0, totalEntries));
+
+            while (true)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var rows = new List<HistoryMaintenanceRow>(32);
+                try
+                {
+                    using (var command = connection.CreateCommand())
+                    {
+                        command.Transaction = transaction;
+                        command.CommandText = "SELECT id,group_id,revision,payload FROM sp_entries WHERE id>$after ORDER BY id LIMIT 32";
+                        command.Parameters.AddWithValue("$after", afterId);
+                        using var reader = command.ExecuteReader();
+                        while (reader.Read())
+                        {
+                            string idText = reader.GetString(0);
+                            var payload = (byte[])reader[3];
+                            rows.Add(new HistoryMaintenanceRow(idText, Guid.Parse(idText), Guid.Parse(reader.GetString(1)),
+                                reader.GetInt64(2), (byte[])payload.Clone()));
+                        }
+                    }
+                    if (rows.Count == 0) break;
+                    afterId = rows[^1].IdText;
+                    foreach (HistoryMaintenanceRow row in rows)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        byte[] plain = key.DecryptBytes(row.Payload, Context(metadata, "entries", row.Id, row.GroupId, row.Revision));
+                        PwEntry? entry = null;
+                        try
+                        {
+                            entry = JsonSerializer.Deserialize<PwEntry>(plain, EntrySerialization.Options)
+                                ?? throw new InvalidDataException("Voce vuota durante la manutenzione della cronologia.");
+                            if (entry.Id != row.Id || entry.GroupId != row.GroupId || entry.Revision != row.Revision)
+                                throw new InvalidDataException("Identità della voce non valida durante la manutenzione della cronologia.");
+
+                            PwEntryHistory[] oldHistory = entry.History
+                                .Where(history => NormalizeHistoryTimestampUtc(history.SavedAt) < cutoffUtc).ToArray();
+                            if (oldHistory.Length > 0)
+                            {
+                                foreach (PwEntryHistory history in oldHistory)
+                                {
+                                    history.ClearSensitiveValues();
+                                    entry.History.Remove(history);
+                                }
+                                if (row.Revision == long.MaxValue)
+                                    throw new InvalidDataException("La revisione della voce ha raggiunto il limite supportato.");
+
+                                long nextRevision = row.Revision + 1;
+                                entry.Revision = nextRevision;
+                                entry.UpdatedAt = DateTime.UtcNow;
+                                byte[] updatedPlain = JsonSerializer.SerializeToUtf8Bytes(entry, EntrySerialization.Options);
+                                try
+                                {
+                                    if (updatedPlain.Length > 64 * 1024 * 1024 - 28)
+                                        throw new InvalidDataException("La voce supera il limite di 64 MiB durante la manutenzione.");
+                                    byte[] encrypted = key.EncryptBytes(updatedPlain,
+                                        Context(metadata, "entries", row.Id, row.GroupId, nextRevision));
+                                    try { Upsert(connection, transaction, "sp_entries", "group_id", row.Id, row.GroupId, row.Revision, encrypted); }
+                                    finally { CryptographicOperations.ZeroMemory(encrypted); }
+                                }
+                                finally { CryptographicOperations.ZeroMemory(updatedPlain); }
+                                changed++;
+                                removed = checked(removed + oldHistory.Length);
+                            }
+                        }
+                        finally
+                        {
+                            entry?.ClearSecrets();
+                            CryptographicOperations.ZeroMemory(plain);
+                            CryptographicOperations.ZeroMemory(row.Payload);
+                        }
+
+                        scanned++;
+                        if (scanned % 50 == 0 || scanned == totalEntries)
+                            progress?.Report(new HistoryMaintenanceProgress(scanned, totalEntries));
+                    }
+                }
+                finally { foreach (HistoryMaintenanceRow row in rows) CryptographicOperations.ZeroMemory(row.Payload); }
+            }
+            result = new HistoryMaintenanceResult(days, cutoffUtc, scanned, changed, removed);
+        }, cancellationToken, preservedBackupPurpose: "pre-history-maintenance").ConfigureAwait(false);
+
+        return result ?? throw new InvalidOperationException("Il risultato della manutenzione non è disponibile.");
+    }
+
+    private static DateTime NormalizeHistoryTimestampUtc(DateTime value) => value.Kind switch
+    {
+        DateTimeKind.Utc => value,
+        DateTimeKind.Local => value.ToUniversalTime(),
+        _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
+    };
+
+    private sealed record HistoryMaintenanceRow(string IdText, Guid Id, Guid GroupId, long Revision, byte[] Payload);
+
     public Task DeleteEntryAsync(Guid entryId) => DeleteEntriesBatchAsync([entryId]);
 
     // UI confirmations refer to specific revisions. A later edit must not be deleted silently.

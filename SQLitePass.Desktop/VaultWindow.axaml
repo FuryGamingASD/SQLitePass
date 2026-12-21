@@ -295,6 +295,7 @@
                                 <MenuItem x:Name="DeleteFolder" Click="DeleteFolder_Click" />
                             </MenuItem>
                             <MenuItem x:Name="PasswordGeneratorCommand" Click="PasswordGenerator_Click" />
+                            <MenuItem x:Name="HistoryMaintenanceCommand" Click="HistoryMaintenance_Click" />
                             <MenuItem x:Name="ClearClipboard" Click="ClearClipboard_Click" />
                             <MenuItem x:Name="CheckUpdates" Click="CheckUpdates_Click" />
                             <MenuItem x:Name="AboutCommand" Click="About_Click" />

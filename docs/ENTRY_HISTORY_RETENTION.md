@@ -18,12 +18,18 @@ Nella scheda Cronologia di entrambi gli editor si può selezionare una revisione
 
 La rimozione dalla voce non è una garanzia di cancellazione fisica o sicura. Copie di backup del vault possono ancora contenere la revisione.
 
+## Manutenzione globale per età
+
+Dal menu **Strumenti → Manutenzione della cronologia** si possono eliminare da tutte le voci le revisioni salvate prima della soglia scelta, da 1 a 365000 giorni. Sono incluse le voci attive, quelle nel cestino e quelle del gruppo modelli. La soglia è calcolata in UTC e la revisione viene rimossa solo quando il suo `SavedAt` precede il momento limite.
+
+SQLitePass crea una copia di recupero prima di iniziare. La scansione è paginata e tutte le modifiche vengono applicate in un’unica transazione SQLite. Ogni voce modificata riceve una nuova revisione e un nuovo timestamp. Se l’operazione viene annullata o un record non supera i controlli, la transazione viene annullata integralmente. Le copie di backup precedenti e la copia di recupero possono ancora contenere le revisioni rimosse.
+
 La misura dei byte segue il payload SQLitePass, quindi può differire dalla stima in memoria di KeePass. Il significato dei limiti e il criterio di rimozione sono equivalenti. I valori della policy in byte e per conteggio vengono trasferiti attraverso KDBX e XML KeePass. L’import KDBX applica i limiti sorgente mentre salva le voci nel nuovo vault. L’import XML di singole voci mantiene le impostazioni del vault di destinazione.
 
 ## Compatibilità dei vault
 
-I limiti risiedono nel metadata JSON autenticato. Per i default i campi restano omessi, così la canonicalizzazione dei metadata dei vault SQLitePass Format 2 già esistenti non cambia. Questi vault usano i default senza migrazione di schema. La migrazione dei vault Format 1 conserva invece il precedente limite di 50 elementi e imposta la dimensione senza limiti, per non eliminare revisioni già memorizzate durante la conversione. Le impostazioni non sono segreti e restano leggibili nel metadata come gli altri parametri non riservati.
+I limiti per voce risiedono nel metadata JSON autenticato. Per i default i campi restano omessi, così la canonicalizzazione dei metadata dei vault SQLitePass Format 2 già esistenti non cambia. Questi vault usano i default senza migrazione di schema. La migrazione dei vault Format 1 conserva invece il precedente limite di 50 elementi e imposta la dimensione senza limiti, per non eliminare revisioni già memorizzate durante la conversione. La manutenzione globale usa gli stessi payload cifrati esistenti e non aggiunge colonne né richiede migrazioni. Le impostazioni non sono segreti e restano leggibili nel metadata come gli altri parametri non riservati.
 
 ## Limiti ancora aperti
 
-La scheda Cronologia permette di ripristinare, cancellare tutta la cronologia della voce o eliminare singole revisioni. Resta da aggiungere la manutenzione globale che rimuove revisioni più vecchie di un numero di giorni, disponibile in KeePass.
+La rimozione dalla cronologia non azzera i file di backup né garantisce la cancellazione fisica dei dati precedenti dal supporto. La misura del limite dimensionale per voce continua a differire dalla stima in memoria usata da KeePass.

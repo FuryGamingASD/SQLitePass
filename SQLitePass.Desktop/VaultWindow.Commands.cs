@@ -31,6 +31,7 @@ public sealed partial class VaultWindow
         ExportKdbx.Header = Text("MenuExportKdbx");
         ClearClipboard.Header = Text("MenuClearClipboard");
         PasswordGeneratorCommand.Header = Text("MenuPasswordGenerator");
+        HistoryMaintenanceCommand.Header = Text("HistoryMaintenanceTitle");
         CheckUpdates.Header = Text("MenuCheckUpdates");
         SettingsCommand.Header = Text("MenuSettings");
         ExitApplication.Header = Text("MenuExit");
@@ -77,6 +78,7 @@ public sealed partial class VaultWindow
         bool multipleEntries = selectedCount > 1;
         ChangeCredential.IsEnabled = writable;
         ClearClipboard.IsEnabled = _clipboard != null;
+        HistoryMaintenanceCommand.IsEnabled = writable;
         bool canCopy = _clipboard != null && oneEntry && !_query.OnlyRecycleBin;
         CopyUser.IsEnabled = ToolbarCopyUser.IsEnabled = canCopy && !string.IsNullOrEmpty(selected?.UserName);
         CopyPassword.IsEnabled = ToolbarCopyPassword.IsEnabled = PreviewCopyPassword.IsEnabled = canCopy && selected!.HasPassword;

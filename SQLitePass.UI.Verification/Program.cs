@@ -112,7 +112,19 @@ internal static class Program
                     vaultDefaults.FindName("TxtHistoryMaxItems") is not TextBox historyMaxItems || historyMaxItems.Text != "10" ||
                     vaultDefaults.FindName("TxtHistoryMaxSizeMiB") is not TextBox historyMaxSize || historyMaxSize.Text != "6")
                     throw new InvalidDataException("Vault-default controls do not reflect the synthetic root settings.");
-                Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, historyEditor, invalid, invalidAutoType, fields, attachments, new SettingsDialog(), new ChangeMasterPasswordDialog(crypto, page.Metadata), new PasswordGeneratorDialog(), new BatchEntryEditDialog(2), new GroupEditDialog(), vaultDefaults, new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id), new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"), new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false), populated];
+                Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, historyEditor, invalid, invalidAutoType, fields, attachments, new SettingsDialog(), new ChangeMasterPasswordDialog(crypto, page.Metadata), new PasswordGeneratorDialog(), new BatchEntryEditDialog(2), new GroupEditDialog(), vaultDefaults, new HistoryMaintenanceDialog(), new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id), new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"), new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false), populated];
+                var historyMaintenance = windows.OfType<HistoryMaintenanceDialog>().Single();
+                if (historyMaintenance.DaysValue != 365 ||
+                    historyMaintenance.FindName("TxtDescription") is not TextBlock historyDescription || string.IsNullOrWhiteSpace(historyDescription.Text) ||
+                    historyMaintenance.FindName("TxtWarning") is not TextBlock historyWarning || string.IsNullOrWhiteSpace(historyWarning.Text) ||
+                    historyMaintenance.FindName("TxtDays") is not TextBox historyDays ||
+                    historyMaintenance.FindName("BtnRun") is not Button historyRun ||
+                    historyMaintenance.FindName("TxtValidation") is not TextBlock historyValidation)
+                    throw new InvalidDataException("The history maintenance dialog is missing its default value or accessible guidance.");
+                historyDays.Text = "0";
+                historyRun.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if (historyValidation.Visibility != Visibility.Visible || string.IsNullOrWhiteSpace(historyValidation.Text))
+                    throw new InvalidDataException("The history maintenance dialog accepted an age below its supported range.");
                 foreach (var window in windows)
                 {
                     window.ShowInTaskbar = false;

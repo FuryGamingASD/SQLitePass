@@ -629,5 +629,15 @@
   "KdbxUnsupportedAutoTypeSequences": "Sequenze o filtri finestra Auto-Type non supportati disabilitano l’esecuzione per sicurezza.",
   "KdbxUnsupportedGroupDates": "Date dei gruppi: le date di creazione e modifica delle cartelle non vengono conservate.",
   "KdbxUnsupportedAlternateColorsAndUrls": "Colori e URL alternativi: SQLitePass non dispone di campi equivalenti.",
-  "KdbxPreservedAutoType": "Stato e sequenza Auto-Type predefinita, se compatibili"
+  "KdbxPreservedAutoType": "Stato e sequenza Auto-Type predefinita, se compatibili",
+  "HistoryMaintenanceTitle": "Manutenzione della cronologia",
+  "HistoryMaintenanceDescription": "Rimuove da tutte le voci le revisioni salvate da più giorni rispetto al valore scelto, incluse quelle nel cestino e nei modelli.",
+  "HistoryMaintenanceDaysLabel": "Soglia di età in giorni",
+  "HistoryMaintenanceWarning": "Prima della manutenzione SQLitePass crea una copia di ripristino. Altre copie di backup possono conservare le revisioni rimosse.",
+  "HistoryMaintenanceInvalid": "Inserisci un numero intero da 1 a 365000.",
+  "HistoryMaintenanceRun": "Rimuovi revisioni meno recenti",
+  "HistoryMaintenanceStarting": "Preparazione della manutenzione della cronologia…",
+  "HistoryMaintenanceCancelling": "Annullamento della manutenzione della cronologia…",
+  "HistoryMaintenanceProgress": "Esaminate {0} voci su {1}",
+  "HistoryMaintenanceCompleted": "Rimosse {0} revisioni da {1} voci con una soglia di {2} giorni."
 }
