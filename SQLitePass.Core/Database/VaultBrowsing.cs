@@ -55,10 +55,15 @@ public sealed partial class SqliteStorageProvider
         (entry.Url?.Length ?? 0) + (entry.Notes?.Length ?? 0) + (entry.Tags?.Length ?? 0) +
         (entry.GridAutoTypeSequenceLength ?? entry.AutoTypeSequence?.Length ?? 0));
 
-    private static bool Matches(PwEntry entry, EntryPageQuery query, VaultMetadata metadata, EntrySearchMatcher? matcher)
+    private static bool Matches(PwEntry entry, EntryPageQuery query, VaultMetadata metadata, EntrySearchMatcher? matcher,
+        IReadOnlyDictionary<Guid, bool>? searchingEnabledByGroup)
     {
         bool trash = entry.GroupId == metadata.RecycleBinGroupId;
         if (query.OnlyRecycleBin ? !trash : trash) return false;
+        bool isSearch = matcher != null || query.SearchText.Trim().Length != 0 || query.Tag.Trim().Length != 0 ||
+            query.Expiry != EntryExpiryFilter.All;
+        if (isSearch && query.AdvancedSearch?.IgnoreGroupSearchSettings != true &&
+            searchingEnabledByGroup?.GetValueOrDefault(entry.GroupId, false) != true) return false;
         if (query.Expiry != EntryExpiryFilter.All)
         {
             if (!entry.ExpiryDate.HasValue) return false;
@@ -122,6 +127,7 @@ public sealed partial class SqliteStorageProvider
             var groups = ReadGroups(connection, transaction, key, metadata);
             ValidateTree(groups, []); ValidateSystemGroups(groups, metadata);
             var groupIds = groups.Select(group => group.Id).ToHashSet();
+            var searchingEnabledByGroup = PwGroupRules.ResolveInherited(groups, group => group.EnableSearching, defaultValue: true);
             if (query.GroupId.HasValue && !groupIds.Contains(query.GroupId.Value)) throw new VaultPageChangedException();
             var order = OrderComparer(query.Descending);
             bool backward = cursor?.Backward == true;
@@ -137,7 +143,7 @@ public sealed partial class SqliteStorageProvider
                     cancellationToken: cancellationToken, projection: projection).SingleOrDefault();
                 try
                 {
-                    if (anchor != null && Matches(anchor, query, metadata, matcher))
+                    if (anchor != null && Matches(anchor, query, metadata, matcher, searchingEnabledByGroup))
                     {
                         startKey = OrderKey(anchor, query.SortBy);
                         start ??= new(anchor.Id, stamp, queryStamp, IncludeBoundary: true);
@@ -161,7 +167,7 @@ public sealed partial class SqliteStorageProvider
                     {
                         total++;
                         if (!groupIds.Contains(entry.GroupId)) throw new InvalidDataException("Entry without a group.");
-                        if (!Matches(entry, query, metadata, matcher)) continue;
+                        if (!Matches(entry, query, metadata, matcher, searchingEnabledByGroup)) continue;
                         // Search-only fields never leave the scan. Preserve only the password needed for sorting.
                         foreach (var field in entry.CustomFields) field.Value = string.Empty;
                         entry.CustomFields.Clear();
@@ -271,6 +277,9 @@ public sealed partial class SqliteStorageProvider
         CheckCrypto(crypto);
         return ReadAsync((connection, transaction, key, metadata) =>
         {
+            var groups = ReadGroups(connection, transaction, key, metadata);
+            ValidateTree(groups, []); ValidateSystemGroups(groups, metadata);
+            var enabledByGroup = PwGroupRules.ResolveInherited(groups, group => group.EnableAutoType, defaultValue: true);
             var result = new List<AutoTypeCandidate>();
             var windows = new AutoTypeWindowMatcher();
             foreach (var entry in EnumerateEntries(connection, transaction, key, metadata, entryId: selectedEntryId,
@@ -281,6 +290,7 @@ public sealed partial class SqliteStorageProvider
                     if (selectedEntryId.HasValue && expectedRevision.HasValue && entry.Revision != expectedRevision)
                         throw new VaultConflictException("Entry changed before Auto-Type.");
                     bool matches = entry.AutoTypeEnabled && entry.GroupId != metadata.RecycleBinGroupId &&
+                        enabledByGroup.GetValueOrDefault(entry.GroupId) &&
                         (selectedEntryId.HasValue ||
                         !string.IsNullOrWhiteSpace(entry.Title) && windowTitle.Contains(entry.Title, StringComparison.OrdinalIgnoreCase) ||
                         Uri.TryCreate(entry.Url, UriKind.Absolute, out var uri) && !string.IsNullOrWhiteSpace(uri.Host) && windowTitle.Contains(uri.Host, StringComparison.OrdinalIgnoreCase) ||
@@ -304,10 +314,14 @@ public sealed partial class SqliteStorageProvider
         CheckCrypto(crypto);
         return ReadAsync((connection, transaction, key, metadata) =>
         {
+            var groups = ReadGroups(connection, transaction, key, metadata);
+            ValidateTree(groups, []); ValidateSystemGroups(groups, metadata);
+            var enabledByGroup = PwGroupRules.ResolveInherited(groups, group => group.EnableAutoType, defaultValue: true);
             var entry = ReadEntries(connection, transaction, key, metadata, entryId: entryId,
                 cancellationToken: cancellationToken, projection: EntrySerialization.AutoTypeExecutionOptions).SingleOrDefault()
                 ?? throw new VaultConflictException("The Auto-Type entry no longer exists.");
-            if (entry.Revision != expectedRevision || !entry.AutoTypeEnabled || entry.GroupId == metadata.RecycleBinGroupId)
+            if (entry.Revision != expectedRevision || !entry.AutoTypeEnabled || entry.GroupId == metadata.RecycleBinGroupId ||
+                !enabledByGroup.GetValueOrDefault(entry.GroupId))
             { entry.ClearSecrets(); throw new VaultConflictException("The confirmed Auto-Type entry changed or is unavailable."); }
             return entry;
         }, cancellationToken);

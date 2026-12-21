@@ -65,6 +65,8 @@ public static partial class ImportExportService
         IReadOnlyList<string>? templatesGroupPath = null;
         bool templatesGroupReferenceUnsupported = false;
         string? sourceRootAutoTypeSequence = null;
+        bool? sourceRootEnableAutoType = null;
+        bool? sourceRootEnableSearching = null;
         Dictionary<string, byte[]> binaryPool = new(StringComparer.Ordinal);
         var entries = new List<PwEntry>();
         int groupCount = 0;
@@ -75,9 +77,10 @@ public static partial class ImportExportService
         try
         {
             binaryPool = ReadBinaryPool(meta, cancellationToken);
-            WalkGroup(sourceRootGroup, [], [], depth: 0, root: true, isRecycleBin: false);
+            WalkGroup(sourceRootGroup, [], [], [], [], depth: 0, root: true, isRecycleBin: false);
             if (templatesGroupId.HasValue && templatesGroupPath == null) templatesGroupReferenceUnsupported = true;
-            return new VaultFileImportPlan(entries, templatesGroupPath, templatesGroupReferenceUnsupported);
+            return new VaultFileImportPlan(entries, templatesGroupPath, templatesGroupReferenceUnsupported,
+                sourceRootEnableAutoType, sourceRootEnableSearching);
         }
         catch
         {
@@ -91,6 +94,7 @@ public static partial class ImportExportService
         }
 
         void WalkGroup(XElement group, IReadOnlyList<string> parentPath, IReadOnlyList<string?> parentSequences,
+            IReadOnlyList<bool?> parentAutoTypeRules, IReadOnlyList<bool?> parentSearchRules,
             int depth, bool root, bool isRecycleBin)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -102,11 +106,18 @@ public static partial class ImportExportService
             string name = ReadText(group, "Name", required: !root) ?? string.Empty;
             IReadOnlyList<string> currentPath = root ? parentPath : parentPath.Append(ValidateGroupName(name)).ToArray();
             string? groupSequence = ReadText(group, "DefaultAutoTypeSequence", required: false);
+            bool? groupAutoType = ReadNullableBoolean(group, "EnableAutoType");
+            bool? groupSearching = ReadNullableBoolean(group, "EnableSearching");
             if (groupSequence?.Length > 4096)
                 throw new InvalidDataException("La sequenza Auto-Type predefinita di un gruppo supera 4096 caratteri.");
             if (root) sourceRootAutoTypeSequence = groupSequence;
+            if (root) { sourceRootEnableAutoType = groupAutoType; sourceRootEnableSearching = groupSearching; }
             IReadOnlyList<string?> currentSequences = root ? parentSequences :
                 parentSequences.Append(string.IsNullOrWhiteSpace(groupSequence) ? null : groupSequence).ToArray();
+            IReadOnlyList<bool?> currentAutoTypeRules = root ? parentAutoTypeRules :
+                parentAutoTypeRules.Append(groupAutoType).ToArray();
+            IReadOnlyList<bool?> currentSearchRules = root ? parentSearchRules :
+                parentSearchRules.Append(groupSearching).ToArray();
             if (groupId.HasValue && groupId == templatesGroupId)
             {
                 if (root || trash || templatesGroupPath != null)
@@ -126,19 +137,22 @@ public static partial class ImportExportService
                 if (trash) continue;
                 if (++entryCount > MaximumKeePassXmlEntries)
                     throw new InvalidDataException("Il file XML KeePass supera il limite di 100.000 voci.");
-                entries.Add(ReadEntry(entryElement, currentPath, currentSequences, sourceRootAutoTypeSequence, includeHistory: true));
+                entries.Add(ReadEntry(entryElement, currentPath, currentSequences, currentAutoTypeRules, currentSearchRules,
+                    sourceRootAutoTypeSequence, includeHistory: true));
             }
             foreach (XElement child in Children(group, "Group"))
             {
                 string childName = ValidateGroupName(ReadText(child, "Name", required: true)!);
                 if (!childNames.Add(childName))
                     throw new InvalidDataException("Il file XML KeePass contiene gruppi omonimi allo stesso livello, non importabili senza unirli.");
-                WalkGroup(child, currentPath, currentSequences, depth + 1, root: false, trash);
+                WalkGroup(child, currentPath, currentSequences, currentAutoTypeRules, currentSearchRules,
+                    depth + 1, root: false, trash);
             }
         }
 
         PwEntry ReadEntry(XElement element, IReadOnlyList<string> groupPath,
-            IReadOnlyList<string?> groupDefaultAutoTypeSequences, string? rootDefaultAutoTypeSequence, bool includeHistory)
+            IReadOnlyList<string?> groupDefaultAutoTypeSequences, IReadOnlyList<bool?> groupAutoTypeRules,
+            IReadOnlyList<bool?> groupSearchRules, string? rootDefaultAutoTypeSequence, bool includeHistory)
         {
             var strings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var customFields = new List<PwCustomField>();
@@ -187,6 +201,8 @@ public static partial class ImportExportService
                 GroupId = defaultGroupId,
                 SourceGroupSegments = groupPath.ToArray(),
                 SourceGroupDefaultAutoTypeSequences = groupDefaultAutoTypeSequences.ToArray(),
+                SourceGroupAutoTypeRules = groupAutoTypeRules.ToArray(),
+                SourceGroupSearchRules = groupSearchRules.ToArray(),
                 Title = strings.GetValueOrDefault("Title", string.Empty),
                 UserName = strings.GetValueOrDefault("UserName", string.Empty),
                 Password = strings.GetValueOrDefault("Password", string.Empty),
@@ -233,6 +249,7 @@ public static partial class ImportExportService
                         if (++historyItemCount > MaximumKeePassXmlHistoryItems)
                             throw new InvalidDataException("L’XML KeePass supera il limite complessivo di 100.000 elementi di cronologia.");
                         PwEntry snapshot = ReadEntry(oldEntry, groupPath, groupDefaultAutoTypeSequences,
+                            groupAutoTypeRules, groupSearchRules,
                             rootDefaultAutoTypeSequence, includeHistory: false);
                         try
                         {
@@ -470,6 +487,21 @@ public static partial class ImportExportService
     {
         string? text = ReadText(parent, name, required: false);
         if (text is null) return defaultValue;
+        if (bool.TryParse(text, out bool value)) return value;
+        return text.Trim() switch
+        {
+            "1" => true,
+            "0" => false,
+            _ => throw new InvalidDataException($"L’XML KeePass contiene un booleano {name} non valido.")
+        };
+    }
+
+    private static bool? ReadNullableBoolean(XElement? parent, string name)
+    {
+        string? text = ReadText(parent, name, required: false);
+        if (text is null) return null;
+        text = text.Trim();
+        if (text.Equals("Null", StringComparison.OrdinalIgnoreCase)) return null;
         if (bool.TryParse(text, out bool value)) return value;
         return text.Trim() switch
         {

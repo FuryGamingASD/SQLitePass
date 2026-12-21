@@ -77,9 +77,12 @@ public sealed class KdbxExportTests
 
         var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
         var general = groups.Single(group => group.Name == "General");
+        var root = groups.Single(group => group.IsRoot);
+        root.EnableSearching = false;
+        await session.Storage.SaveGroupAsync(root, session.Crypto);
         var recycleBin = groups.Single(group => group.IsRecycleBin);
         var nested = new PwGroup { ParentId = general.Id, Name = "Accounts Ω", IconIndex = 42, SortOrder = 3,
-            DefaultAutoTypeSequence = "{USERNAME}{ENTER}" };
+            DefaultAutoTypeSequence = "{USERNAME}{ENTER}", EnableAutoType = false, EnableSearching = true };
         await session.Storage.SaveGroupAsync(nested, session.Crypto);
 
         var current = new PwEntry
@@ -116,6 +119,7 @@ public sealed class KdbxExportTests
         Assert.Equal("vault", exported.Metadata.Name);
         Assert.Equal("synthetic-default-user", exported.Metadata.DefaultUserName);
         Assert.Equal(recycleBin.Id, exported.Metadata.RecycleBinUuid);
+        Assert.False(exported.RootGroup.EnableSearching);
         var exportedEntry = exported.FindEntry("KeePass export Ω");
         Assert.NotNull(exportedEntry);
         var validExportedEntry = exportedEntry!;
@@ -143,6 +147,8 @@ public sealed class KdbxExportTests
         Assert.Equal("synthetic-deleted-secret", exportedRecycleEntry!.Password);
         Assert.Contains(exported.RootGroup.Groups, group => group.Uuid == general.Id);
         Assert.Equal("{USERNAME}{ENTER}", exported.FindGroup("Accounts Ω")!.DefaultAutoTypeSequence);
+        Assert.False(exported.FindGroup("Accounts Ω")!.EnableAutoType);
+        Assert.True(exported.FindGroup("Accounts Ω")!.EnableSearching);
         Assert.Contains(exported.FindGroup("Accounts Ω")!.Entries, entry => entry.Uuid == validExportedEntry.Uuid);
     }
 

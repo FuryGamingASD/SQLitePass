@@ -98,6 +98,7 @@ public sealed class KdbxImportTests
         Assert.Contains("KdbxPreservedAttachments", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedDefaultUserName", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedGroupAutoTypeDefaults", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedGroupBehaviorRules", plan.Report.PreservedData);
         Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedGroupNotes" && item.Count == 1);
         Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedRecycleBinEntries" && item.Count == 1);
         Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedCustomIcons" && item.Count > 0);
@@ -127,6 +128,13 @@ public sealed class KdbxImportTests
         Assert.Equal("{USERNAME}{ENTER}", await session.Storage.LoadInheritedAutoTypeSequenceAsync(imported.GroupId, session.Crypto));
         PwGroup rootGroup = snapshot.Groups.Single(group => group.Id == session.Metadata.RootGroupId);
         Assert.Equal("{URL}{ENTER}", rootGroup.DefaultAutoTypeSequence);
+        Assert.False(rootGroup.EnableSearching);
+        PwGroup importedAccounts = snapshot.Groups.Single(group => group.Name == "Accounts/Personal");
+        Assert.False(importedAccounts.EnableAutoType);
+        Assert.True(importedAccounts.EnableSearching);
+        Assert.True(snapshot.Groups.Single(group => group.Name == "Ω").EnableSearching);
+        Assert.Empty((await session.Storage.FindAutoTypeChoicesAsync(session.Crypto, "KDBX Ω entry")).Candidates);
+        Assert.Single((await session.Storage.LoadEntryPageAsync(session.Crypto, new(SearchText: "KDBX Ω entry"))).Entries);
         Assert.Equal("recovery-key", Assert.Single(imported.CustomFields).Key);
         Assert.Equal("protected synthetic field", imported.CustomFields[0].Value);
         Assert.True(imported.CustomFields[0].IsProtected);
@@ -370,12 +378,15 @@ public sealed class KdbxImportTests
             Name = "Accounts/Personal",
             Notes = "synthetic group note",
             CustomIconUuid = customIcon,
-            DefaultAutoTypeSequence = "{USERNAME}{ENTER}"
+            DefaultAutoTypeSequence = "{USERNAME}{ENTER}",
+            EnableAutoType = false,
+            EnableSearching = true
         };
         var unicode = new KdbxGroup { Name = "Ω" };
         accounts.AddGroup(unicode);
         database.RootGroup.AddGroup(accounts);
         database.RootGroup.DefaultAutoTypeSequence = "{URL}{ENTER}";
+        database.RootGroup.EnableSearching = false;
 
         for (int i = 0; i < entryCount; i++)
         {

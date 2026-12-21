@@ -53,6 +53,7 @@ public partial class MainWindow
         OperationProgressDialog? progressWindow = null; List<PwEntry>? imported = null;
         IReadOnlyList<string>? templatesGroupSegments = null;
         bool templatesGroupReferenceUnsupported = false;
+        bool rootGroupBehaviorNotApplied = false;
         try
         {
             progressWindow = new OperationProgressDialog(cancellation) { Owner = this }; progressWindow.Show();
@@ -64,6 +65,7 @@ public partial class MainWindow
                 imported = plan.TakeEntries();
                 templatesGroupSegments = plan.TemplatesGroupPath;
                 templatesGroupReferenceUnsupported = plan.TemplatesGroupReferenceUnsupported;
+                rootGroupBehaviorNotApplied = plan.RootEnableAutoType.HasValue || plan.RootEnableSearching.HasValue;
             }
             else imported = await ImportExportService.ImportFromFileAsync(dialog.FileName, format, target, cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
@@ -80,6 +82,7 @@ public partial class MainWindow
                 note += "\n\n" + LocalizationManager.GetString("ImportTypesSummary", imported.Count(entry => entry.SourceItemType == 1), imported.Count(entry => entry.SourceItemType == 2), imported.Count(entry => entry.SourceItemType is not (1 or 2)));
             if (templatesGroupSegments != null) note += "\n\n" + LocalizationManager.GetString("ImportTemplatesNote", string.Join(" / ", templatesGroupSegments));
             if (templatesGroupReferenceUnsupported) note += "\n\n" + LocalizationManager.GetString("ImportTemplatesUnsupported");
+            if (rootGroupBehaviorNotApplied) note += "\n\n" + LocalizationManager.GetString("ImportRootGroupRulesNotApplied");
             if (MessageBox.Show(this, LocalizationManager.GetString("ImportConfirm", imported.Count, note),
                 LocalizationManager.GetString("ImportReview"), MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
             cancellation.Token.ThrowIfCancellationRequested();

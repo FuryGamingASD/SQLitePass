@@ -40,6 +40,10 @@ namespace SQLitePass.Core.Models
         public IReadOnlyList<string>? SourceGroupSegments { get; set; }
         [System.Text.Json.Serialization.JsonIgnore]
         public IReadOnlyList<string?>? SourceGroupDefaultAutoTypeSequences { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore]
+        public IReadOnlyList<bool?>? SourceGroupAutoTypeRules { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore]
+        public IReadOnlyList<bool?>? SourceGroupSearchRules { get; set; }
 
         public string Title
         {
