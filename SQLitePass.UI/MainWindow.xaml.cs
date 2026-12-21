@@ -1197,14 +1197,21 @@ namespace SQLitePass.UI
         {
             if (_isLocked || _isLocking) return;
             int generation = _sessionGeneration;
-            var dialog = new VaultDefaultsDialog(_metadata.DefaultUserName) { Owner = this };
-            if (dialog.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
             try
             {
-                await _storage.SaveDefaultUserNameAsync(dialog.DefaultUserName);
+                var groups = await _storage.LoadAllGroupsAsync(_crypto);
+                if (_isLocked || generation != _sessionGeneration) return;
+                var root = groups.SingleOrDefault(group => group.IsRoot)
+                    ?? throw new InvalidDataException("Gruppo radice mancante.");
+                var dialog = new VaultDefaultsDialog(_metadata.DefaultUserName, root) { Owner = this };
+                if (dialog.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
+                await _storage.SaveVaultDefaultsAsync(dialog.DefaultUserName,
+                    dialog.RootDraft ?? throw new InvalidOperationException("Impostazioni predefinite mancanti."), _crypto);
                 if (_isLocked || generation != _sessionGeneration) return;
                 _metadata.DefaultUserName = dialog.DefaultUserName;
-                TxtOperationStatus.Text = LocalizationManager.GetString("VaultDefaultUserNameSaved");
+                await RefreshDataAsync();
+                if (_isLocked || generation != _sessionGeneration) return;
+                TxtOperationStatus.Text = LocalizationManager.GetString("VaultDefaultsSaved");
             }
             catch (Exception error)
             {

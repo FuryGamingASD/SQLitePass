@@ -294,7 +294,7 @@
                 <MenuItem Header="{DynamicResource MenuExportKeePassXml}" Click="MenuExportKeePassXml_Click"/>
                 <Separator Background="{DynamicResource BorderColor}"/>
                 <MenuItem Header="{DynamicResource MenuSettings}" Click="MenuSettings_Click"/>
-                <MenuItem Header="{DynamicResource VaultDefaultUserNameTitle}" Click="MenuVaultDefaults_Click"/>
+                <MenuItem Header="{DynamicResource VaultDefaultsTitle}" Click="MenuVaultDefaults_Click"/>
                 <Separator Background="{DynamicResource BorderColor}"/>
                 <MenuItem Header="{DynamicResource MenuExit}" Click="MenuExit_Click"/>
             </MenuItem>
@@ -392,7 +392,7 @@
                     <Button Style="{StaticResource ToolButton}" Click="MenuToggleTheme_Click" ToolTip="{DynamicResource MenuToggleTheme}" AutomationProperties.Name="{DynamicResource MenuToggleTheme}">
                         <ui:AppIcon Kind="Theme" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                     </Button>
-                    <Button Style="{StaticResource ToolButton}" Click="MenuVaultDefaults_Click" ToolTip="{DynamicResource VaultDefaultUserNameTitle}" AutomationProperties.Name="{DynamicResource VaultDefaultUserNameTitle}">
+                    <Button Style="{StaticResource ToolButton}" Click="MenuVaultDefaults_Click" ToolTip="{DynamicResource VaultDefaultsTitle}" AutomationProperties.Name="{DynamicResource VaultDefaultsTitle}">
                         <ui:AppIcon Kind="User" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                     </Button>
                     <Button Style="{StaticResource ToolButton}" Click="MenuSettings_Click" ToolTip="{DynamicResource TbSettings}" AutomationProperties.Name="{DynamicResource TbSettings}">

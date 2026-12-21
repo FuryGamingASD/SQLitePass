@@ -95,7 +95,17 @@ internal static class Program
                 var fields = new EntryEditDialog(protectedSource); fields.EntryTabs.SelectedIndex = 1; protectedSource.ClearSecrets();
                 var attachmentSource = entry.DeepClone(); attachmentSource.Attachments.Add(new PwAttachment { FileName = "Synthetic attachment with a longer descriptive filename.bin", Data = new byte[1024] });
                 var attachments = new EntryEditDialog(attachmentSource); attachments.EntryTabs.SelectedIndex = 3; attachmentSource.ClearSecrets();
-                Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, invalid, invalidAutoType, fields, attachments, new SettingsDialog(), new ChangeMasterPasswordDialog(crypto, page.Metadata), new PasswordGeneratorDialog(), new GroupEditDialog(), new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id), new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"), new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false), populated];
+                var defaultsRoot = root.DeepClone();
+                defaultsRoot.DefaultAutoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}";
+                defaultsRoot.EnableAutoType = false;
+                defaultsRoot.EnableSearching = true;
+                var vaultDefaults = new VaultDefaultsDialog("synthetic.user@example.invalid", defaultsRoot);
+                if (vaultDefaults.FindName("TxtDefaultUserName") is not TextBox defaultUserName || defaultUserName.Text != "synthetic.user@example.invalid" ||
+                    vaultDefaults.FindName("TxtDefaultAutoTypeSequence") is not TextBox defaultAutoTypeSequence || defaultAutoTypeSequence.Text != defaultsRoot.DefaultAutoTypeSequence ||
+                    vaultDefaults.FindName("CmbAutoTypeRule") is not ComboBox autoTypeRule || autoTypeRule.SelectedIndex != 2 ||
+                    vaultDefaults.FindName("CmbSearchRule") is not ComboBox searchRule || searchRule.SelectedIndex != 1)
+                    throw new InvalidDataException("Vault-default controls do not reflect the synthetic root settings.");
+                Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, invalid, invalidAutoType, fields, attachments, new SettingsDialog(), new ChangeMasterPasswordDialog(crypto, page.Metadata), new PasswordGeneratorDialog(), new GroupEditDialog(), vaultDefaults, new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id), new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"), new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false), populated];
                 foreach (var window in windows)
                 {
                     window.ShowInTaskbar = false;

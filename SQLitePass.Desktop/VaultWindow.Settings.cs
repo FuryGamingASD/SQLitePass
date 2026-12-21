@@ -13,14 +13,21 @@ public sealed partial class VaultWindow
     internal Task OpenVaultDefaultsAsync() => RunOperationAsync(async token =>
     {
         if (_session is not { } session) return;
-        var dialog = new VaultDefaultsWindow(session.Metadata.DefaultUserName, Text);
+        var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
+        token.ThrowIfCancellationRequested();
+        var root = groups.SingleOrDefault(group => group.IsRoot)
+            ?? throw new InvalidDataException("Gruppo radice mancante.");
+        var dialog = new VaultDefaultsWindow(session.Metadata.DefaultUserName, root, Text);
         if (!await ShowOwnedAsync(dialog)) return;
         token.ThrowIfCancellationRequested();
-        await session.Storage.SaveDefaultUserNameAsync(dialog.Value, token);
+        await session.Storage.SaveVaultDefaultsAsync(dialog.Value,
+            dialog.RootDraft ?? throw new InvalidOperationException("Impostazioni predefinite mancanti."), session.Crypto, token);
         token.ThrowIfCancellationRequested();
         if (_session != session) return;
         session.Metadata.DefaultUserName = dialog.Value;
-        StatusText.Text = Text("VaultDefaultUserNameSaved");
+        await RefreshEntryQueryAsync(session, _query, token);
+        if (_session != session || token.IsCancellationRequested) return;
+        StatusText.Text = Text("VaultDefaultsSaved");
     });
 
     private async void Settings_Click(object? sender, RoutedEventArgs e)
