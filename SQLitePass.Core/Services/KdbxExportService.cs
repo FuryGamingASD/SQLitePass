@@ -176,6 +176,7 @@ public static class KdbxExportService
         database.Metadata.HistoryMaxSize = snapshot.Metadata.EffectiveHistoryMaxSize;
         CopyGroup(sourceRoot, database.RootGroup);
         var groupsById = new Dictionary<Guid, KdbxGroup> { [rootId] = database.RootGroup };
+        var inheritedSequences = new Dictionary<Guid, string?> { [rootId] = sourceRoot.DefaultAutoTypeSequence };
         var childrenByParent = snapshot.Groups.Where(group => group.ParentId.HasValue)
             .GroupBy(group => group.ParentId!.Value).ToDictionary(group => group.Key,
                 group => group.OrderBy(child => child.SortOrder).ThenBy(child => child.Name, StringComparer.OrdinalIgnoreCase).ToArray());
@@ -192,6 +193,7 @@ public static class KdbxExportService
                 CopyGroup(child, target);
                 targetParent.AddGroup(target);
                 groupsById.Add(child.Id, target);
+                inheritedSequences.Add(child.Id, child.DefaultAutoTypeSequence ?? inheritedSequences[parentId]);
                 AddChildren(child.Id, target, depth + 1);
             }
         }
@@ -205,7 +207,7 @@ public static class KdbxExportService
             token.ThrowIfCancellationRequested();
             if (!groupsById.TryGetValue(entry.GroupId, out var destinationGroup))
                 throw new InvalidDataException("Una voce del vault non appartiene a un gruppo esportabile.");
-            var converted = ConvertEntry(entry, includeHistory: true);
+            var converted = ConvertEntry(entry, inheritedSequences[entry.GroupId], includeHistory: true);
             try { destinationGroup.AddEntry(converted); }
             catch
             {
@@ -235,7 +237,7 @@ public static class KdbxExportService
         };
     }
 
-    private static KdbxEntry ConvertEntry(PwEntry source, bool includeHistory)
+    private static KdbxEntry ConvertEntry(PwEntry source, string? inheritedGroupSequence, bool includeHistory)
     {
         var destination = new KdbxEntry
         {
@@ -253,8 +255,7 @@ public static class KdbxExportService
             },
             AutoType = new AutoType
             {
-                Enabled = source.AutoTypeEnabled, DefaultSequence = AutoTypeService.EscapeLegacyKeysForKeePass(
-                    source.AutoTypeSequence, source.AutoTypeUseKeePassModifiers, source.AutoTypeUseKeePassEnterAlias),
+                Enabled = source.AutoTypeEnabled, DefaultSequence = AutoTypeService.ExportDefaultSequence(source, inheritedGroupSequence),
                 DataTransferObfuscation = source.AutoTypeDataTransferObfuscation,
                 Associations = source.AutoTypeAssociations.Select(a => new DgNet.Keepass.AutoTypeAssociation
                     { Window = a.Window, Sequence = AutoTypeService.EscapeLegacyKeysForKeePass(
@@ -289,7 +290,7 @@ public static class KdbxExportService
                     var previous = EntrySerialization.Deserialize(history.SnapshotJson);
                     try
                     {
-                        var snapshot = ConvertEntry(previous, includeHistory: false);
+                        var snapshot = ConvertEntry(previous, inheritedGroupSequence, includeHistory: false);
                         snapshot.Uuid = source.Id;
                         snapshot.Times.LastModificationTime = Utc(history.SavedAt);
                         destination.History.Add(snapshot);

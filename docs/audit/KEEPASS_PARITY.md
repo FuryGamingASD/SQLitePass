@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+L’esportazione KDBX/XML conserva il comportamento delle sequenze Auto-Type ereditate con sintassi diverse per voce. Se servono escape legacy, viene scritto un override per la voce e la sua cronologia. Le altre voci continuano a ereditare il default del gruppo. La suite copre gerarchie annidate e combinazioni delle due opzioni. [Guida dei gruppi](../GROUP_AUTOTYPE_DEFAULTS.md).
+
 Questo documento misura il divario tra KeePass 2.x e SQLitePass e propone un percorso incrementale. La checklist atomica è nel [catalogo KeePass](KEEPASS_FEATURE_CATALOG.md). La precedente [roadmap di hardening e migrazione](KEEPASS_GAP_ROADMAP.md) conserva la cronologia degli interventi di sicurezza e dell’import KDBX.
 
 ## Baseline verificata

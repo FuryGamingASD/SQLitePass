@@ -10,6 +10,55 @@ namespace SQLitePass.Tests;
 
 public sealed class KdbxExportTests
 {
+    [Fact]
+    public async Task ExportsInheritedSequencesWithoutChangingLegacyEntrySyntax()
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic inherited sequence test");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
+        var parent = groups.Single(group => group.Name == "General");
+        parent.DefaultAutoTypeSequence = "{USERNAME}+^%~{ENTER}";
+        await session.Storage.SaveGroupAsync(parent, session.Crypto);
+        var child = new PwGroup { ParentId = parent.Id, Name = "Inherited" };
+        await session.Storage.SaveGroupAsync(child, session.Crypto);
+        var cases = new[]
+        {
+            (Title: "Legacy", Modifiers: false, Alias: false, Expected: "{USERNAME}{+}{^}{%}{~}{ENTER}"),
+            (Title: "Modifiers", Modifiers: true, Alias: false, Expected: "{USERNAME}+^%{~}{ENTER}"),
+            (Title: "Alias", Modifiers: false, Alias: true, Expected: "{USERNAME}{+}{^}{%}~{ENTER}"),
+            (Title: "KeePass", Modifiers: true, Alias: true, Expected: "")
+        };
+        foreach (var item in cases)
+        {
+            var entry = new PwEntry { GroupId = child.Id, Title = item.Title,
+                AutoTypeUseKeePassModifiers = item.Modifiers, AutoTypeUseKeePassEnterAlias = item.Alias };
+            entry.History.Add(entry.CreateHistorySnapshot());
+            try { await session.Storage.SaveEntryAsync(entry, session.Crypto); }
+            finally { entry.ClearSecrets(); }
+        }
+
+        string kdbxPath = System.IO.Path.Combine(scratch.Path, "export.kdbx");
+        string xmlPath = System.IO.Path.Combine(scratch.Path, "export.xml");
+        await session.Storage.ExportKdbxAsync(kdbxPath, session.Crypto, "Synthetic export password");
+        await session.Storage.ExportKeePassXmlAsync(xmlPath, session.Crypto);
+        using var database = new KdbxDatabase(kdbxPath, "Synthetic export password");
+        database.Open();
+        var xml = System.Xml.Linq.XDocument.Load(xmlPath);
+        Assert.Equal(parent.DefaultAutoTypeSequence, database.FindGroup("General")!.DefaultAutoTypeSequence);
+        foreach (var item in cases)
+        {
+            var exported = database.FindEntry(item.Title)!;
+            Assert.Equal(item.Expected, exported.AutoType.DefaultSequence);
+            Assert.Equal(item.Expected, Assert.Single(exported.History).AutoType.DefaultSequence);
+            var xmlEntry = xml.Descendants("Entry").Single(e => e.Element("String")?.Element("Value")?.Value == item.Title &&
+                e.Element("History") != null);
+            Assert.Equal(item.Expected, xmlEntry.Element("AutoType")!.Element("DefaultSequence")!.Value);
+            Assert.Equal(item.Expected, xmlEntry.Element("History")!.Element("Entry")!.Element("AutoType")!.Element("DefaultSequence")!.Value);
+        }
+    }
+
     private sealed class Scratch : IDisposable
     {
         public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "SQLitePass-kdbx-export-" + Guid.NewGuid().ToString("N"));

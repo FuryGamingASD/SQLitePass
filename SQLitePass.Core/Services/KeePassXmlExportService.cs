@@ -98,7 +98,7 @@ public static class KeePassXmlExportService
                 writer.WriteStartElement("KeePassFile");
                 WriteMetadata(writer);
                 writer.WriteStartElement("Root");
-                WriteGroup(writer, root, depth: 0);
+                WriteGroup(writer, root, depth: 0, inheritedGroupSequence: null);
                 progress?.Report(writtenEntries);
                 writer.WriteStartElement("DeletedObjects");
                 writer.WriteEndElement();
@@ -144,7 +144,7 @@ public static class KeePassXmlExportService
             writer.WriteEndElement();
         }
 
-        void WriteGroup(XmlWriter writer, PwGroup group, int depth)
+        void WriteGroup(XmlWriter writer, PwGroup group, int depth, string? inheritedGroupSequence)
         {
             token.ThrowIfCancellationRequested();
             if (depth > MaximumDepth) throw new InvalidDataException("La gerarchia XML KeePass supera i 63 livelli supportati.");
@@ -156,6 +156,7 @@ public static class KeePassXmlExportService
             WriteGroupTimes(writer, group);
             writer.WriteElementString("IsExpanded", XmlConvert.ToString(group.IsExpanded));
             writer.WriteElementString("DefaultAutoTypeSequence", group.DefaultAutoTypeSequence ?? string.Empty);
+            string? effectiveSequence = group.DefaultAutoTypeSequence ?? inheritedGroupSequence;
             writer.WriteElementString("EnableAutoType", group.EnableAutoType.HasValue
                 ? (group.EnableAutoType.Value ? "True" : "False") : "Null");
             writer.WriteElementString("EnableSearching", group.EnableSearching.HasValue
@@ -166,18 +167,18 @@ public static class KeePassXmlExportService
                 foreach (PwEntry entry in entries)
                 {
                     token.ThrowIfCancellationRequested();
-                    WriteEntry(writer, entry, includeHistory: true);
+                    WriteEntry(writer, entry, effectiveSequence, includeHistory: true);
                     writtenEntries++;
                     if (writtenEntries == 1 || writtenEntries % 100 == 0) progress?.Report(writtenEntries);
                 }
             }
             if (children.TryGetValue(group.Id, out PwGroup[]? descendants))
                 foreach (PwGroup child in descendants)
-                    if (activeIds.Contains(child.Id)) WriteGroup(writer, child, depth + 1);
+                    if (activeIds.Contains(child.Id)) WriteGroup(writer, child, depth + 1, effectiveSequence);
             writer.WriteEndElement();
         }
 
-        void WriteEntry(XmlWriter writer, PwEntry entry, bool includeHistory)
+        void WriteEntry(XmlWriter writer, PwEntry entry, string? inheritedGroupSequence, bool includeHistory)
         {
             ValidateEntry(entry);
             writer.WriteStartElement("Entry");
@@ -192,7 +193,7 @@ public static class KeePassXmlExportService
             WriteString(writer, "Notes", entry.Notes, protectInMemory: false);
             foreach (PwCustomField field in entry.CustomFields)
                 WriteString(writer, field.Key, field.Value, field.IsProtected);
-            WriteAutoType(writer, entry);
+            WriteAutoType(writer, entry, inheritedGroupSequence);
             WriteAttachments(writer, entry.Attachments, ref attachmentBytes);
 
             if (includeHistory)
@@ -208,7 +209,7 @@ public static class KeePassXmlExportService
                     {
                         snapshot.Id = entry.Id;
                         snapshot.UpdatedAt = Utc(history.SavedAt);
-                        WriteEntry(writer, snapshot, includeHistory: false);
+                        WriteEntry(writer, snapshot, inheritedGroupSequence, includeHistory: false);
                     }
                     finally { snapshot.ClearSecrets(); }
                 }
@@ -295,12 +296,11 @@ public static class KeePassXmlExportService
         }
     }
 
-    private static void WriteAutoType(XmlWriter writer, PwEntry entry)
+    private static void WriteAutoType(XmlWriter writer, PwEntry entry, string? inheritedGroupSequence)
     {
         writer.WriteStartElement("AutoType");
         writer.WriteElementString("Enabled", XmlConvert.ToString(entry.AutoTypeEnabled));
-        writer.WriteElementString("DefaultSequence", AutoTypeService.EscapeLegacyKeysForKeePass(
-            entry.AutoTypeSequence, entry.AutoTypeUseKeePassModifiers, entry.AutoTypeUseKeePassEnterAlias));
+        writer.WriteElementString("DefaultSequence", AutoTypeService.ExportDefaultSequence(entry, inheritedGroupSequence));
         writer.WriteElementString("DataTransferObfuscation", XmlConvert.ToString(entry.AutoTypeDataTransferObfuscation));
         foreach (var association in entry.AutoTypeAssociations)
         {
