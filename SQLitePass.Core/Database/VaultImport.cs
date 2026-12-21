@@ -7,7 +7,8 @@ public sealed partial class SqliteStorageProvider
 {
     public async Task<VaultImportResult> ImportEntriesAsync(IEnumerable<PwEntry> entries, Guid targetGroupId,
         CryptoEngine crypto, CancellationToken cancellationToken = default, IProgress<VaultImportProgress>? progress = null,
-        IReadOnlyList<string>? templatesGroupSegments = null, IReadOnlyList<VaultImportGroup>? sourceGroups = null)
+        IReadOnlyList<string>? templatesGroupSegments = null, IReadOnlyList<VaultImportGroup>? sourceGroups = null,
+        bool applyExistingGroupNotes = false)
     {
         CheckCrypto(crypto); var source = entries.ToList();
         if (source.Count > 100000 || sourceGroups is { Count: > 10000 })
@@ -20,7 +21,8 @@ public sealed partial class SqliteStorageProvider
             {
                 if (importedGroup?.Path is not { Count: > 0 and <= 63 } ||
                     importedGroup.Path.Any(segment => string.IsNullOrWhiteSpace(segment) || segment.Length > 256) ||
-                    importedGroup.DefaultAutoTypeSequence?.Length > 4096)
+                    importedGroup.DefaultAutoTypeSequence?.Length > 4096 ||
+                    importedGroup.Notes.Length > PwGroup.MaximumNotesLength)
                     throw new InvalidDataException("Un percorso o una proprietà di gruppo importata non è valida.");
             }
         }
@@ -47,7 +49,8 @@ public sealed partial class SqliteStorageProvider
 
             (Guid ParentId, string? InheritedSequence) EnsureGroupPath(IReadOnlyList<string> names,
                 IReadOnlyList<string?>? sourceSequences, IReadOnlyList<bool?>? sourceAutoTypeRules,
-                IReadOnlyList<bool?>? sourceSearchRules, int sourceSequenceOffset)
+                IReadOnlyList<bool?>? sourceSearchRules, IReadOnlyList<string?>? sourceNotes,
+                int sourceSequenceOffset, bool applyExistingGroupNotes = false)
             {
                 if (names.Count > 63) throw new InvalidDataException("Percorso delle cartelle troppo profondo.");
                 Guid parent = target.Id;
@@ -64,6 +67,7 @@ public sealed partial class SqliteStorageProvider
                     if (sourceSequences != null && sourceIndex < sourceSequences.Count &&
                         !string.IsNullOrWhiteSpace(sourceSequences[sourceIndex]))
                         inheritedSequence = sourceSequences[sourceIndex];
+                    string? sourceNote = sourceNotes != null && sourceIndex < sourceNotes.Count ? sourceNotes[sourceIndex] : null;
                     if (string.IsNullOrWhiteSpace(name) || name.Length > 256)
                         throw new InvalidDataException("Nome cartella non valido o superiore a 256 caratteri.");
                     if (children.TryGetValue(parent, out var siblings) && siblings.TryGetValue(name, out var matches))
@@ -78,6 +82,8 @@ public sealed partial class SqliteStorageProvider
                         { matchedGroup.EnableAutoType = sourceAutoTypeRule; rulesUpdated = true; }
                         if (sourceSearchRule.HasValue && !matchedGroup.EnableSearching.HasValue)
                         { matchedGroup.EnableSearching = sourceSearchRule; rulesUpdated = true; }
+                        if (applyExistingGroupNotes && sourceNote != null && !string.Equals(matchedGroup.Notes, sourceNote, StringComparison.Ordinal))
+                        { matchedGroup.Notes = sourceNote; rulesUpdated = true; }
                         if (rulesUpdated) { WriteGroup(c, tx, matchedGroup, key, metadata); matchedGroup.Revision++; }
                         parent = matchedGroup.Id;
                     }
@@ -92,7 +98,8 @@ public sealed partial class SqliteStorageProvider
                         var group = new PwGroup
                         {
                             Name = name, ParentId = parent, DefaultAutoTypeSequence = groupSequence,
-                            EnableAutoType = sourceAutoTypeRule, EnableSearching = sourceSearchRule
+                            EnableAutoType = sourceAutoTypeRule, EnableSearching = sourceSearchRule,
+                            Notes = sourceNote ?? string.Empty
                         };
                         WriteGroup(c, tx, group, key, metadata);
                         group.Revision++;
@@ -117,10 +124,13 @@ public sealed partial class SqliteStorageProvider
                     string?[] sequences = new string?[importedGroup.Path.Count];
                     bool?[] autoTypeRules = new bool?[importedGroup.Path.Count];
                     bool?[] searchRules = new bool?[importedGroup.Path.Count];
+                    string?[] notes = new string?[importedGroup.Path.Count];
                     sequences[^1] = importedGroup.DefaultAutoTypeSequence;
                     autoTypeRules[^1] = importedGroup.EnableAutoType;
                     searchRules[^1] = importedGroup.EnableSearching;
-                    EnsureGroupPath(importedGroup.Path, sequences, autoTypeRules, searchRules, sourceSequenceOffset: 0);
+                    notes[^1] = importedGroup.Notes;
+                    EnsureGroupPath(importedGroup.Path, sequences, autoTypeRules, searchRules, notes,
+                        sourceSequenceOffset: 0, applyExistingGroupNotes: applyExistingGroupNotes);
                 }
             }
 
@@ -138,7 +148,7 @@ public sealed partial class SqliteStorageProvider
                 IReadOnlyList<bool?>? sourceAutoTypeRules = entry.SourceGroupAutoTypeRules;
                 IReadOnlyList<bool?>? sourceSearchRules = entry.SourceGroupSearchRules;
                 var (parent, sourceInheritedSequence) = EnsureGroupPath(names, sourceSequences,
-                    sourceAutoTypeRules, sourceSearchRules, sourceSequenceOffset);
+                    sourceAutoTypeRules, sourceSearchRules, sourceNotes: null, sourceSequenceOffset);
                 var copy = entry.DeepClone();
                 try
                 {

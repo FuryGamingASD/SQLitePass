@@ -16,20 +16,21 @@ public partial class VaultSecurityTests
         var existingGroup = new PwGroup
         {
             Name = "Container", ParentId = vault.Root.Id,
-            DefaultAutoTypeSequence = "{TITLE}", EnableAutoType = true
+            DefaultAutoTypeSequence = "{TITLE}", EnableAutoType = true,
+            Notes = "synthetic destination group notes"
         };
         await vault.Storage.SaveGroupAsync(existingGroup, vault.Crypto);
         string xml = KeePassXml("""
-            <Group><UUID>AAAAAAAAAAAAAAAAAAAAAA==</UUID><Name>Root</Name>
-              <Group><UUID>AQAAAAAAAAAAAAAAAAAAAA==</UUID><Name>Container</Name>
+            <Group><UUID>AAAAAAAAAAAAAAAAAAAAAA==</UUID><Name>Root</Name><Notes>synthetic source root notes</Notes>
+              <Group><UUID>AQAAAAAAAAAAAAAAAAAAAA==</UUID><Name>Container</Name><Notes>synthetic source container notes</Notes>
                 <DefaultAutoTypeSequence>{USERNAME}{ENTER}</DefaultAutoTypeSequence>
                 <EnableAutoType>False</EnableAutoType>
-                <Group><UUID>AgAAAAAAAAAAAAAAAAAAAA==</UUID><Name>Nested empty</Name>
+                <Group><UUID>AgAAAAAAAAAAAAAAAAAAAA==</UUID><Name>Nested empty</Name><Notes>synthetic nested notes</Notes>
                   <DefaultAutoTypeSequence>{PASSWORD}</DefaultAutoTypeSequence>
                   <EnableSearching>False</EnableSearching>
                 </Group>
               </Group>
-              <Group><UUID>AwAAAAAAAAAAAAAAAAAAAA==</UUID><Name>Standalone empty</Name></Group>
+              <Group><UUID>AwAAAAAAAAAAAAAAAAAAAA==</UUID><Name>Standalone empty</Name><Notes>synthetic standalone notes</Notes></Group>
             </Group>
             """);
         string path = Path.Combine(Path.GetTempPath(), $"sqlitepass-empty-groups-{Guid.NewGuid():N}.xml");
@@ -40,6 +41,7 @@ public partial class VaultSecurityTests
                 VaultImportFormat.KeePassXml, vault.Root.Id);
             Assert.Empty(plan.Entries);
             Assert.Equal(3, plan.Groups.Count);
+            Assert.Equal("synthetic source root notes", plan.RootGroupNotes);
             var result = await vault.Storage.ImportEntriesAsync(plan.Entries, vault.Root.Id, vault.Crypto,
                 sourceGroups: plan.Groups);
 
@@ -49,12 +51,16 @@ public partial class VaultSecurityTests
             PwGroup container = groups.Single(group => group.Id == existingGroup.Id);
             Assert.Equal("{TITLE}", container.DefaultAutoTypeSequence);
             Assert.True(container.EnableAutoType);
+            Assert.Equal("synthetic destination group notes", container.Notes);
+            Assert.Equal(string.Empty, groups.Single(group => group.IsRoot).Notes);
             PwGroup nested = Assert.Single(groups, group => group.Name == "Nested empty");
             Assert.Equal(existingGroup.Id, nested.ParentId);
             Assert.Equal("{PASSWORD}", nested.DefaultAutoTypeSequence);
             Assert.False(nested.EnableSearching);
+            Assert.Equal("synthetic nested notes", nested.Notes);
             PwGroup standalone = Assert.Single(groups, group => group.Name == "Standalone empty");
             Assert.Equal(vault.Root.Id, standalone.ParentId);
+            Assert.Equal("synthetic standalone notes", standalone.Notes);
         }
         finally { if (File.Exists(path)) File.Delete(path); }
     }

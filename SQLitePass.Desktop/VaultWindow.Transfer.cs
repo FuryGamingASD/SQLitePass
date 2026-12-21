@@ -39,6 +39,7 @@ public sealed partial class VaultWindow
         List<PwEntry> imported;
         IReadOnlyList<string>? templatesGroupSegments = null;
         IReadOnlyList<VaultImportGroup>? sourceGroups = null;
+        string rootGroupNotes = string.Empty;
         bool templatesGroupReferenceUnsupported = false;
         bool rootGroupBehaviorNotApplied = false;
         if (format == VaultImportFormat.GenericCsv)
@@ -55,7 +56,9 @@ public sealed partial class VaultWindow
             using var plan = await ImportExportService.ImportFromFilePlanAsync(source, format, target, token);
             imported = plan.TakeEntries();
             templatesGroupSegments = plan.TemplatesGroupPath;
-            sourceGroups = plan.Groups;
+            sourceGroups = plan.Groups.Select(group => new VaultImportGroup(group.Path.ToArray(),
+                group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes)).ToArray();
+            rootGroupNotes = plan.RootGroupNotes;
             templatesGroupReferenceUnsupported = plan.TemplatesGroupReferenceUnsupported;
             rootGroupBehaviorNotApplied = plan.RootEnableAutoType.HasValue || plan.RootEnableSearching.HasValue;
         }
@@ -83,6 +86,7 @@ public sealed partial class VaultWindow
                 note += "\n\n" + Text("ImportKeePassXmlGroupsNote", sourceGroups.Count);
             if (templatesGroupReferenceUnsupported) note += "\n\n" + Text("ImportTemplatesUnsupported");
             if (rootGroupBehaviorNotApplied) note += "\n\n" + Text("ImportRootGroupRulesNotApplied");
+            if (rootGroupNotes.Length > 0) note += "\n\n" + Text("ImportRootGroupNotesNotApplied");
             if (!await ConfirmAsync(Text("ImportReview"), Text("ImportConfirm", imported.Count, note))) return;
             token.ThrowIfCancellationRequested();
 
@@ -98,6 +102,8 @@ public sealed partial class VaultWindow
         finally
         {
             foreach (var entry in imported) entry.ClearSecrets();
+            if (sourceGroups != null) foreach (VaultImportGroup group in sourceGroups) group.ClearNotes();
+            rootGroupNotes = string.Empty;
         }
     }, canCancel: true);
 

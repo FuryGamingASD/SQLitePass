@@ -12,15 +12,24 @@ namespace SQLitePass.UI.Dialogs
             ? null : TxtDefaultAutoTypeSequence.Text;
         public bool? EnableAutoType => RuleValue(CmbEnableAutoType.SelectedIndex);
         public bool? EnableSearching => RuleValue(CmbEnableSearching.SelectedIndex);
+        public string GroupNotes { get; private set; } = string.Empty;
+        public string TakeGroupNotes()
+        {
+            string notes = GroupNotes;
+            GroupNotes = string.Empty;
+            return notes;
+        }
 
         public GroupEditDialog(string? initialName = null, string? defaultAutoTypeSequence = null,
-            bool? enableAutoType = null, bool? enableSearching = null)
+            bool? enableAutoType = null, bool? enableSearching = null, string? groupNotes = null)
         {
             InitializeComponent();
             var settings = AppSettingsManager.Load();
             SQLitePass.UI.Services.WindowSecurityService.ApplyProtection(this, settings.ProtectScreenCapture);
             TxtGroupName.Text = initialName ?? LocalizationManager.GetString("NewGroup");
             TxtDefaultAutoTypeSequence.Text = defaultAutoTypeSequence ?? "";
+            TxtGroupNotes.Text = groupNotes ?? string.Empty;
+            Closed += (_, _) => TxtGroupNotes.Clear();
             string[] choices = [LocalizationManager.GetString("GroupRuleInherit"),
                 LocalizationManager.GetString("GroupRuleEnabled"), LocalizationManager.GetString("GroupRuleDisabled")];
             CmbEnableAutoType.ItemsSource = choices;
@@ -42,6 +51,7 @@ namespace SQLitePass.UI.Dialogs
                 return;
             }
 
+            GroupNotes = TxtGroupNotes.Text;
             DialogResult = true;
             Close();
         }

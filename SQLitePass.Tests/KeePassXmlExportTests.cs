@@ -38,12 +38,14 @@ public sealed class KeePassXmlExportTests
         session.Metadata.VaultName = "Synthetic XML database name Ω";
         List<PwGroup> groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
         PwGroup root = groups.Single(group => group.IsRoot);
+        root.Notes = "synthetic XML root group notes";
         root.EnableAutoType = false;
         await session.Storage.SaveGroupAsync(root, session.Crypto);
         PwGroup general = groups.Single(group => group.Name == "General");
         PwGroup trash = groups.Single(group => group.IsRecycleBin);
         var nested = new PwGroup { ParentId = general.Id, Name = "Accounts Ω", IconIndex = 42, SortOrder = 3,
-            DefaultAutoTypeSequence = "{USERNAME}{ENTER}", EnableAutoType = false, EnableSearching = true };
+            DefaultAutoTypeSequence = "{USERNAME}{ENTER}", EnableAutoType = false, EnableSearching = true,
+            Notes = "synthetic XML group notes" };
         await session.Storage.SaveGroupAsync(nested, session.Crypto);
 
         byte[] attachment = Encoding.UTF8.GetBytes("synthetic XML attachment");
@@ -87,12 +89,19 @@ public sealed class KeePassXmlExportTests
         Assert.Contains("ProtectInMemory=\"True\"", xml, StringComparison.Ordinal);
         Assert.Contains("<EnableAutoType>False</EnableAutoType>", xml, StringComparison.Ordinal);
         Assert.Contains("<EnableSearching>True</EnableSearching>", xml, StringComparison.Ordinal);
+        Assert.Contains("<Notes>synthetic XML root group notes</Notes>", xml, StringComparison.Ordinal);
+        Assert.Contains("<Notes>synthetic XML group notes</Notes>", xml, StringComparison.Ordinal);
         Assert.Contains("<HistoryMaxItems>100</HistoryMaxItems>", xml, StringComparison.Ordinal);
         Assert.Contains("<HistoryMaxSize>8388731</HistoryMaxSize>", xml, StringComparison.Ordinal);
         Assert.Contains("<DatabaseName>Synthetic XML database name Ω</DatabaseName>", xml, StringComparison.Ordinal);
         Assert.Contains("<DatabaseDescription>Synthetic plaintext XML database description Ω</DatabaseDescription>", xml, StringComparison.Ordinal);
         Assert.Equal(55, System.Xml.Linq.XDocument.Parse(xml).Descendants("History").Single().Elements("Entry").Count());
         Assert.DoesNotContain("synthetic-trash-secret", xml, StringComparison.Ordinal);
+        using (var importPlan = ImportExportService.ImportKeePassXmlWithMetadata(xml, Guid.NewGuid()))
+        {
+            Assert.Equal("synthetic XML root group notes", importPlan.RootGroupNotes);
+            Assert.Equal("synthetic XML group notes", importPlan.Groups.Single(group => group.Path[^1] == "Accounts Ω").Notes);
+        }
 
         List<PwEntry> imported = await ImportExportService.ImportFromFileAsync(destination, VaultImportFormat.KeePassXml, Guid.NewGuid());
         try

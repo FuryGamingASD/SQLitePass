@@ -99,6 +99,7 @@ public sealed class KdbxImportTests
         Assert.Contains("KdbxPreservedDefaultUserName", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedDatabaseDescription", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedDatabaseName", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedGroupNotes", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedGroupAutoTypeDefaults", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedGroupBehaviorRules", plan.Report.PreservedData);
         Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedGroupNotes" && item.Count == 1);
@@ -132,12 +133,15 @@ public sealed class KdbxImportTests
             GroupPath(snapshot.Groups, imported.GroupId, session.Metadata.RootGroupId!.Value));
         Assert.Equal("{USERNAME}{ENTER}", await session.Storage.LoadInheritedAutoTypeSequenceAsync(imported.GroupId, session.Crypto));
         PwGroup rootGroup = snapshot.Groups.Single(group => group.Id == session.Metadata.RootGroupId);
+        Assert.Equal("synthetic root group note", rootGroup.Notes);
         Assert.Equal("{URL}{ENTER}", rootGroup.DefaultAutoTypeSequence);
         Assert.False(rootGroup.EnableSearching);
         PwGroup importedAccounts = snapshot.Groups.Single(group => group.Name == "Accounts/Personal");
+        Assert.Equal("synthetic group note", importedAccounts.Notes);
         Assert.False(importedAccounts.EnableAutoType);
         Assert.True(importedAccounts.EnableSearching);
         Assert.True(snapshot.Groups.Single(group => group.Name == "Ω").EnableSearching);
+        Assert.Equal("synthetic recycle bin note", snapshot.Groups.Single(group => group.IsRecycleBin).Notes);
         Assert.Empty((await session.Storage.FindAutoTypeChoicesAsync(session.Crypto, "KDBX Ω entry")).Candidates);
         Assert.Single((await session.Storage.LoadEntryPageAsync(session.Crypto, new(SearchText: "KDBX Ω entry"))).Entries);
         Assert.Equal("recovery-key", Assert.Single(imported.CustomFields).Key);
@@ -178,6 +182,35 @@ public sealed class KdbxImportTests
         Assert.False(accounts.EnableAutoType);
         Assert.True(accounts.EnableSearching);
         Assert.True(await session.Storage.CheckDatabaseIntegrityAsync());
+    }
+
+    [Fact]
+    public async Task ImportsRootNotesOnlyKdbxIntoNewVault()
+    {
+        using var scratch = new Scratch();
+        string source = System.IO.Path.Combine(scratch.Path, "root-notes-only.kdbx");
+        using (var database = KdbxDatabase.Create(SourcePassword, new Settings
+        {
+            Cipher = CipherAlgorithm.ChaCha20,
+            Kdf = new Argon2Kdf(RandomNumberGenerator.GetBytes(16), 1, 8192, 1)
+        }))
+        {
+            database.RootGroup.Notes = "synthetic root-only group notes";
+            database.SaveAs(source);
+        }
+
+        using var plan = await KdbxImportService.ReadAsync(source, SourcePassword);
+        Assert.Empty(plan.Entries);
+        Assert.Empty(plan.Groups);
+        Assert.Contains("KdbxPreservedGroupNotes", plan.Report.PreservedData);
+
+        using var destinationMaster = new MasterKey("new synthetic root-notes-only password");
+        var created = await KdbxImportService.CreateNewVaultAsync(plan,
+            System.IO.Path.Combine(scratch.Path, "root-notes-only.kpd"), destinationMaster,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        await using var session = created.Session;
+        PwGroup root = Assert.Single(await session.Storage.LoadAllGroupsAsync(session.Crypto), group => group.IsRoot);
+        Assert.Equal("synthetic root-only group notes", root.Notes);
     }
 
     [Fact]
@@ -451,6 +484,7 @@ public sealed class KdbxImportTests
         accounts.AddGroup(unicode);
         database.RootGroup.AddGroup(accounts);
         database.RootGroup.DefaultAutoTypeSequence = "{URL}{ENTER}";
+        database.RootGroup.Notes = "synthetic root group note";
         database.RootGroup.EnableSearching = false;
 
         for (int i = 0; i < entryCount; i++)
@@ -487,9 +521,14 @@ public sealed class KdbxImportTests
             unicode.AddEntry(entry);
         }
 
-        var recycleBin = new KdbxGroup { Name = "Recycle Bin", Uuid = Guid.NewGuid(), IsExpanded = false };
+        var recycleBin = new KdbxGroup
+        {
+            Name = "Recycle Bin", Uuid = Guid.NewGuid(), IsExpanded = false,
+            Notes = "synthetic recycle bin note"
+        };
         database.Metadata.RecycleBinUuid = recycleBin.Uuid;
         database.RootGroup.AddGroup(recycleBin);
+        recycleBin.AddGroup(new KdbxGroup { Name = "Archived", Notes = "synthetic nested recycle group note" });
         recycleBin.AddEntry(new KdbxEntry { Title = "Deleted fixture entry", Password = "deleted fixture secret" });
         database.SaveAs(path);
         return path;

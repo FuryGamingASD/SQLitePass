@@ -28,6 +28,8 @@ public static partial class ImportExportService
         if (length > maximumBytes) throw new InvalidDataException("The import file exceeds 32 MB.");
         byte[] bytes = new byte[(int)length];
         List<PwEntry>? items = null;
+        string rootGroupNotes = string.Empty;
+        IReadOnlyList<VaultImportGroup>? groups = null;
         try
         {
             stream.ReadExactly(bytes);
@@ -63,7 +65,6 @@ public static partial class ImportExportService
             bool templatesGroupReferenceUnsupported = false;
             bool? rootEnableAutoType = null;
             bool? rootEnableSearching = null;
-            IReadOnlyList<VaultImportGroup>? groups = null;
             if (format == VaultImportFormat.KeePassXml)
             {
                 using var xmlPlan = ImportKeePassXmlWithMetadata(content, destination, token);
@@ -72,7 +73,9 @@ public static partial class ImportExportService
                 templatesGroupReferenceUnsupported = xmlPlan.TemplatesGroupReferenceUnsupported;
                 rootEnableAutoType = xmlPlan.RootEnableAutoType;
                 rootEnableSearching = xmlPlan.RootEnableSearching;
-                groups = xmlPlan.Groups;
+                rootGroupNotes = xmlPlan.RootGroupNotes;
+                groups = xmlPlan.Groups.Select(group => new VaultImportGroup(group.Path.ToArray(),
+                    group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes)).ToArray();
             }
             else
                 items = format switch
@@ -85,11 +88,13 @@ public static partial class ImportExportService
                 };
             token.ThrowIfCancellationRequested();
             return new VaultFileImportPlan(items, templatesGroupPath, templatesGroupReferenceUnsupported,
-                rootEnableAutoType, rootEnableSearching, groups);
+                rootEnableAutoType, rootEnableSearching, groups, rootGroupNotes);
         }
         catch
         {
             if (items != null) foreach (var entry in items) entry.ClearSecrets();
+            if (groups != null) foreach (VaultImportGroup group in groups) group.ClearNotes();
+            rootGroupNotes = string.Empty;
             throw;
         }
         finally { CryptographicOperations.ZeroMemory(bytes); }

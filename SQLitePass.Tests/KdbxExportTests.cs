@@ -84,11 +84,15 @@ public sealed class KdbxExportTests
         var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
         var general = groups.Single(group => group.Name == "General");
         var root = groups.Single(group => group.IsRoot);
+        root.Notes = "synthetic exported root notes";
         root.EnableSearching = false;
         await session.Storage.SaveGroupAsync(root, session.Crypto);
         var recycleBin = groups.Single(group => group.IsRecycleBin);
+        recycleBin.Notes = "synthetic exported recycle notes";
+        await session.Storage.SaveGroupAsync(recycleBin, session.Crypto);
         var nested = new PwGroup { ParentId = general.Id, Name = "Accounts Ω", IconIndex = 42, SortOrder = 3,
-            DefaultAutoTypeSequence = "{USERNAME}{ENTER}", EnableAutoType = false, EnableSearching = true };
+            DefaultAutoTypeSequence = "{USERNAME}{ENTER}", EnableAutoType = false, EnableSearching = true,
+            Notes = "synthetic exported group notes" };
         await session.Storage.SaveGroupAsync(nested, session.Crypto);
 
         var current = new PwEntry
@@ -134,6 +138,8 @@ public sealed class KdbxExportTests
         Assert.Equal(8L * 1024 * 1024 + 123, exported.Metadata.HistoryMaxSize);
         Assert.Equal(recycleBin.Id, exported.Metadata.RecycleBinUuid);
         Assert.False(exported.RootGroup.EnableSearching);
+        Assert.Equal("synthetic exported root notes", exported.RootGroup.Notes);
+        Assert.Equal("synthetic exported recycle notes", exported.FindGroup("Recycle Bin")!.Notes);
         var exportedEntry = exported.FindEntry("KeePass export Ω");
         Assert.NotNull(exportedEntry);
         var validExportedEntry = exportedEntry!;
@@ -168,6 +174,7 @@ public sealed class KdbxExportTests
         Assert.Equal("synthetic-deleted-secret", exportedRecycleEntry!.Password);
         Assert.Contains(exported.RootGroup.Groups, group => group.Uuid == general.Id);
         Assert.Equal("{USERNAME}{ENTER}", exported.FindGroup("Accounts Ω")!.DefaultAutoTypeSequence);
+        Assert.Equal("synthetic exported group notes", exported.FindGroup("Accounts Ω")!.Notes);
         Assert.False(exported.FindGroup("Accounts Ω")!.EnableAutoType);
         Assert.True(exported.FindGroup("Accounts Ω")!.EnableSearching);
         Assert.Contains(exported.FindGroup("Accounts Ω")!.Entries, entry => entry.Uuid == validExportedEntry.Uuid);

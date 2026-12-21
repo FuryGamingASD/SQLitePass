@@ -5,13 +5,15 @@ namespace SQLitePass.Core.Services;
 public sealed class KdbxImportPlan : IDisposable
 {
     private List<PwEntry>? _entries;
+    private string _rootGroupNotes;
+    private string _recycleBinNotes;
 
     internal KdbxImportPlan(List<PwEntry> entries, KdbxImportReport report, IReadOnlyList<string>? templatesPath = null,
         string defaultUserName = "", string rootDefaultAutoTypeSequence = "", bool? rootEnableAutoType = null,
         bool? rootEnableSearching = null, IReadOnlyList<VaultImportGroup>? groups = null,
         int historyMaxItems = VaultMetadata.DefaultHistoryMaxItems,
         long historyMaxSize = VaultMetadata.DefaultHistoryMaxSize,
-        string description = "", string databaseName = "")
+        string description = "", string databaseName = "", string rootGroupNotes = "", string recycleBinNotes = "")
     {
         _entries = entries;
         Report = report;
@@ -25,6 +27,8 @@ public sealed class KdbxImportPlan : IDisposable
         HistoryMaxSize = historyMaxSize;
         Description = description;
         DatabaseName = databaseName;
+        _rootGroupNotes = rootGroupNotes;
+        _recycleBinNotes = recycleBinNotes;
     }
 
     public KdbxImportReport Report { get; }
@@ -38,14 +42,21 @@ public sealed class KdbxImportPlan : IDisposable
     internal long HistoryMaxSize { get; }
     internal string Description { get; }
     internal string DatabaseName { get; }
+    internal string RootGroupNotes => _rootGroupNotes;
+    internal string RecycleBinNotes => _recycleBinNotes;
 
     internal IReadOnlyList<PwEntry> Entries => _entries ?? throw new ObjectDisposedException(nameof(KdbxImportPlan));
 
     public void Dispose()
     {
         var entries = Interlocked.Exchange(ref _entries, null);
-        if (entries == null) return;
-        foreach (var entry in entries) entry.ClearSecrets();
-        entries.Clear();
+        if (entries != null)
+        {
+            foreach (var entry in entries) entry.ClearSecrets();
+            entries.Clear();
+        }
+        foreach (VaultImportGroup group in Groups) group.ClearNotes();
+        _rootGroupNotes = string.Empty;
+        _recycleBinNotes = string.Empty;
     }
 }

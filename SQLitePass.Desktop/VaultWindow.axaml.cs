@@ -395,6 +395,7 @@ public sealed partial class VaultWindow : Window
         var storageQuery = query.GroupId.HasValue && query.GroupId == RootFolderId &&
             query.AdvancedSearch?.Scope != EntrySearchScope.CurrentGroup ? query with { GroupId = null } : query;
         var page = await session.Storage.LoadEntryGridPageAsync(session.Crypto, storageQuery, cursor, token);
+        bool groupsTransferred = false;
         try
         {
             token.ThrowIfCancellationRequested();
@@ -412,6 +413,7 @@ public sealed partial class VaultWindow : Window
             _selectionQuery = query;
             _selectionSnapshotStamp = page.SnapshotStamp;
             SetGroupChoices(page.Groups, query.GroupId, session.Metadata.VaultId);
+            groupsTransferred = true;
             HideColumnPasswords();
             var rows = page.Entries.Select(entry => new EntryRow(entry.Id, entry.Revision, entry.Title, entry.UserName,
                 entry.HasPassword, entry.Url, NotePreview(entry.Notes),
@@ -437,6 +439,8 @@ public sealed partial class VaultWindow : Window
         finally
         {
             foreach (var entry in page.Entries) entry.ClearSecrets();
+            if (!groupsTransferred)
+                foreach (PwGroup group in page.Groups) group.ClearNotes();
         }
     }
 
@@ -598,6 +602,7 @@ public sealed partial class VaultWindow : Window
         Entries.SelectedItem = null;
         foreach (var oldRow in oldRows) oldRow.ClearSensitiveValues();
         Groups.ItemsSource = null;
+        foreach (GroupChoice choice in FolderChoices) choice.Folder?.ClearNotes();
         FolderChoices = [];
         UpdateEntryPreview();
         ResetBrowseOptions();

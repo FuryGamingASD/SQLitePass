@@ -177,6 +177,7 @@ public partial class MainWindow
             if (_isLocked || generation != _sessionGeneration || request != _browseGeneration || cancellation.IsCancellationRequested)
             {
                 foreach (var entry in page.Entries) entry.ClearSecrets();
+                foreach (var group in page.Groups) group.ClearNotes();
                 return false;
             }
             ApplyEntryPage(page);
@@ -202,6 +203,7 @@ public partial class MainWindow
             if (!_isLocked && generation == _sessionGeneration && request == _browseGeneration)
             {
                 foreach (var entry in _visibleEntries) entry.ClearSecrets();
+                foreach (var group in _rootGroups) group.ClearNotes();
                 _visibleEntries.Clear(); _rootGroups.Clear(); _selectedEntry = null; _selectedGroup = null;
                 _pageCursor = _nextPageCursor = _previousPageCursor = null; _pageFirstIndex = _pageMatchedCount = 0;
                 UpdatePreviewPanel(); UpdateBackupStatus();
@@ -228,6 +230,7 @@ public partial class MainWindow
         Guid? selectedGroup = _selectedGroup?.Id, selectedEntry = _entryToSelectAfterRefresh ?? _selectedEntry?.Id;
         _metadata = page.Metadata; ApplyGroupExpansion(page.Groups, _metadata.VaultId);
         foreach (var entry in _visibleEntries) entry.ClearSecrets();
+        foreach (var group in _rootGroups) group.ClearNotes();
         _visibleEntries.Clear(); _rootGroups.Clear();
         var map = page.Groups.ToDictionary(group => group.Id);
         foreach (var group in page.Groups)

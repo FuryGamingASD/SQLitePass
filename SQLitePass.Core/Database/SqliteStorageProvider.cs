@@ -440,6 +440,11 @@ public sealed partial class SqliteStorageProvider : IDisposable
             {
                 var g = JsonSerializer.Deserialize<PwGroup>(plain, EntrySerialization.Options) ?? throw new InvalidDataException("Gruppo vuoto.");
                 if (g.Id != id || g.ParentId != parent || g.Revision != revision) throw new InvalidDataException("Identità del gruppo non valida.");
+                if ((g.Notes ?? string.Empty).Length > PwGroup.MaximumNotesLength)
+                {
+                    g.ClearNotes();
+                    throw new InvalidDataException($"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
+                }
                 g.IsRoot = id == m.RootGroupId; g.IsRecycleBin = id == m.RecycleBinGroupId; result.Add(g);
             }
             finally { CryptographicOperations.ZeroMemory(plain); }
@@ -655,6 +660,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
     {
         if (group.DefaultAutoTypeSequence?.Length > 4096)
             throw new InvalidDataException("La sequenza Auto-Type predefinita del gruppo supera 4096 caratteri.");
+        if ((group.Notes?.Length ?? 0) > PwGroup.MaximumNotesLength)
+            throw new InvalidDataException($"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
         var copy = JsonSerializer.Deserialize<PwGroup>(JsonSerializer.Serialize(group, EntrySerialization.Options), EntrySerialization.Options)!;
         copy.Revision = group.Revision + 1; copy.UpdatedAt = DateTime.UtcNow;
         byte[] plain = JsonSerializer.SerializeToUtf8Bytes(copy, EntrySerialization.Options);

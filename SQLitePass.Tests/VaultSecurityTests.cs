@@ -371,6 +371,8 @@ public partial class VaultSecurityTests
         root.DefaultAutoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}";
         root.EnableAutoType = false;
         root.EnableSearching = true;
+        root.Notes = "synthetic root group notes encrypted at rest";
+        await v.Storage.SaveGroupAsync(root, v.Crypto);
 
         await v.Storage.SaveVaultDefaultsAsync("vault-user", root, v.Crypto,
             description: "Synthetic settings description", vaultName: "Synthetic settings database");
@@ -382,7 +384,9 @@ public partial class VaultSecurityTests
         Assert.Equal(root.DefaultAutoTypeSequence, savedRoot.DefaultAutoTypeSequence);
         Assert.False(savedRoot.EnableAutoType);
         Assert.True(savedRoot.EnableSearching);
+        Assert.Equal(root.Notes, savedRoot.Notes);
         Assert.Equal(root.Revision + 1, savedRoot.Revision);
+        Assert.DoesNotContain(root.Notes, System.Text.Encoding.Latin1.GetString(await File.ReadAllBytesAsync(v.Storage.FilePath)), StringComparison.Ordinal);
 
         await v.Storage.CloseAsync();
         using var reopened = new SqliteStorageProvider(v.Storage.FilePath, enableBackup: false);
@@ -398,6 +402,17 @@ public partial class VaultSecurityTests
         Assert.False(reopenedRoot.EnableAutoType);
         Assert.True(reopenedRoot.EnableSearching);
         Assert.Equal(root.DefaultAutoTypeSequence, reopenedRoot.DefaultAutoTypeSequence);
+        Assert.Equal(root.Notes, reopenedRoot.Notes);
+    }
+
+    [Fact]
+    public async Task GroupNotesRespectTheStorageBound()
+    {
+        using var v = await TestVault.Create();
+        var group = new PwGroup { Name = "Bounded notes", ParentId = v.Root.Id,
+            Notes = new string('n', PwGroup.MaximumNotesLength + 1) };
+        await Assert.ThrowsAsync<InvalidDataException>(() => v.Storage.SaveGroupAsync(group, v.Crypto));
+        Assert.DoesNotContain(await v.Storage.LoadAllGroupsAsync(v.Crypto), item => item.Id == group.Id);
     }
 
     [Fact]

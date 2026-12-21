@@ -151,6 +151,7 @@ public sealed partial class VaultWindow
         var choices = new List<GroupChoice> { all };
         var roots = new List<GroupChoice> { all };
         foreach (var group in children[null]) roots.Add(Build(group, null));
+        foreach (GroupChoice choice in FolderChoices) choice.Folder?.ClearNotes();
         FolderChoices = choices;
         Groups.ItemsSource = roots;
         var selection = choices.FirstOrDefault(choice => choice.Id == selected) ?? all;

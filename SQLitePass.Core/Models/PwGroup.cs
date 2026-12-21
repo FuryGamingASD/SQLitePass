@@ -7,7 +7,9 @@ namespace SQLitePass.Core.Models
 {
     public class PwGroup : INotifyPropertyChanged
     {
+        public const int MaximumNotesLength = 1_048_576;
         private string _name = string.Empty;
+        private string _notes = string.Empty;
         private int _iconIndex = 48; // Default folder icon
         private bool _isExpanded = true;
         private bool _isSelected;
@@ -26,7 +28,7 @@ namespace SQLitePass.Core.Models
         {
             Id = Id, ParentId = ParentId, Revision = Revision, IsRecycleBin = IsRecycleBin, IsRoot = IsRoot,
             IsEntryTemplatesGroup = IsEntryTemplatesGroup,
-            Name = Name, IconIndex = IconIndex, IsExpanded = IsExpanded, IsSelected = IsSelected, SortOrder = SortOrder,
+            Name = Name, Notes = Notes, IconIndex = IconIndex, IsExpanded = IsExpanded, IsSelected = IsSelected, SortOrder = SortOrder,
             DefaultAutoTypeSequence = DefaultAutoTypeSequence,
             EnableAutoType = EnableAutoType, EnableSearching = EnableSearching,
             CreatedAt = CreatedAt, UpdatedAt = UpdatedAt
@@ -57,6 +59,24 @@ namespace SQLitePass.Core.Models
         {
             get => _name;
             set { if (_name != value) { _name = value; OnPropertyChanged(); } }
+        }
+
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public string Notes
+        {
+            get => _notes;
+            set
+            {
+                value ??= string.Empty;
+                if (_notes != value) { _notes = value; OnPropertyChanged(); }
+            }
+        }
+
+        public void ClearNotes()
+        {
+            _notes = string.Empty;
+            OnPropertyChanged(nameof(Notes));
+            foreach (PwGroup child in Children) child.ClearNotes();
         }
 
         public int SortOrder
