@@ -57,7 +57,9 @@ public static class AutoTypeService
     {
         var steps = ParseSteps(entry, groupNotes: string.Empty);
         ClearSteps(steps);
-        new AutoTypeWindowMatcher().Validate(entry.AutoTypeAssociations);
+        new AutoTypeWindowMatcher().Validate(entry.AutoTypeAssociations,
+            pattern => ExpandWindowPattern(pattern, entry, string.Empty, string.Empty, string.Empty,
+                DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, validateOnly: true));
         foreach (var association in entry.AutoTypeAssociations)
         {
             steps = ParseSteps(entry, sequenceOverride: association.Sequence, groupNotes: string.Empty);
@@ -67,10 +69,133 @@ public static class AutoTypeService
 
     public static string ResolveSequence(PwEntry entry, string windowTitle, string? inheritedGroupSequence = null)
     {
-        string? sequence = new AutoTypeWindowMatcher().FirstMatch(entry.AutoTypeAssociations, windowTitle)?.Sequence;
+        return ResolveSequence(entry, windowTitle, inheritedGroupSequence, string.Empty, string.Empty, string.Empty);
+    }
+
+    public static string ResolveSequence(PwEntry entry, string windowTitle, string? inheritedGroupSequence,
+        string? groupNotes, string? groupName, string? groupPath)
+    {
+        DateTimeOffset localNow = DateTimeOffset.Now;
+        DateTimeOffset utcNow = localNow.ToUniversalTime();
+        string? sequence = new AutoTypeWindowMatcher().FirstMatch(entry.AutoTypeAssociations, windowTitle,
+            pattern => ExpandWindowPattern(pattern, entry, groupNotes, groupName, groupPath, localNow, utcNow))?.Sequence;
         if (!string.IsNullOrWhiteSpace(sequence)) return sequence;
         if (!string.IsNullOrWhiteSpace(entry.AutoTypeSequence)) return entry.AutoTypeSequence;
         return string.IsNullOrWhiteSpace(inheritedGroupSequence) ? "{USERNAME}{TAB}{PASSWORD}{ENTER}" : inheritedGroupSequence;
+    }
+
+    internal static bool WindowPatternsRequireSensitiveEntry(PwEntry entry)
+    {
+        static bool RequiresSensitiveValue(string? pattern) => pattern?.Contains("{PASSWORD}", StringComparison.OrdinalIgnoreCase) == true ||
+            pattern?.Contains("{NOTES}", StringComparison.OrdinalIgnoreCase) == true ||
+            pattern?.Contains("{S:", StringComparison.OrdinalIgnoreCase) == true;
+
+        return RequiresSensitiveValue(entry.Title) || RequiresSensitiveValue(entry.Url) ||
+            entry.AutoTypeAssociations.Any(association => RequiresSensitiveValue(association.Window));
+    }
+
+    internal static string ExpandWindowPattern(string pattern, PwEntry entry, string? groupNotes, string? groupName,
+        string? groupPath, DateTimeOffset localNow, DateTimeOffset utcNow, bool validateOnly = false)
+    {
+        ArgumentNullException.ThrowIfNull(pattern);
+        ArgumentNullException.ThrowIfNull(entry);
+        if (pattern.Length > 1024) throw new InvalidDataException("Filtro finestra Auto-Type non valido.");
+        var result = new System.Text.StringBuilder(Math.Min(pattern.Length, 4096));
+        int scan = 0;
+        while (scan < pattern.Length)
+        {
+            int open = pattern.IndexOf('{', scan);
+            if (open < 0)
+            {
+                result.Append(pattern, scan, pattern.Length - scan);
+                break;
+            }
+            result.Append(pattern, scan, open - scan);
+            int close = pattern.IndexOf('}', open + 1);
+            if (close < 0)
+            {
+                result.Append(pattern, open, pattern.Length - open);
+                break;
+            }
+
+            ReadOnlySpan<char> token = pattern.AsSpan(open, close - open + 1);
+            if (IsWindowPlaceholder(token))
+            {
+                if (validateOnly) result.Append('x');
+                else if (TryExpandWindowPlaceholder(token, entry, groupNotes, groupName, groupPath, localNow, utcNow,
+                    out string expanded)) result.Append(expanded);
+                else throw new InvalidDataException("Segnaposto Auto-Type finestra non supportato.");
+            }
+            else result.Append(pattern, open, close - open + 1);
+
+            scan = close + 1;
+            if (result.Length > 4096) throw new InvalidDataException("Filtro finestra Auto-Type troppo lungo dopo l’espansione.");
+        }
+        if (result.Length > 4096) throw new InvalidDataException("Filtro finestra Auto-Type troppo lungo dopo l’espansione.");
+        return result.ToString();
+    }
+
+    private static bool IsWindowPlaceholder(ReadOnlySpan<char> token) =>
+        token.Equals("{TITLE}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{USERNAME}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{PASSWORD}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{URL}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{NOTES}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{UUID}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{GROUP}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{GROUP_PATH}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{GROUP_NOTES}", StringComparison.OrdinalIgnoreCase) ||
+        token.StartsWith("{S:", StringComparison.OrdinalIgnoreCase) && token.Length > 4 ||
+        IsDateTimePlaceholder(token) || IsUrlPlaceholder(token);
+
+    private static bool IsDateTimePlaceholder(ReadOnlySpan<char> token) =>
+        token.Equals("{DT_SIMPLE}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{DT_YEAR}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{DT_MONTH}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{DT_DAY}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{DT_HOUR}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{DT_MINUTE}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{DT_SECOND}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{DT_UTC_SIMPLE}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{DT_UTC_YEAR}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{DT_UTC_MONTH}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{DT_UTC_DAY}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{DT_UTC_HOUR}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{DT_UTC_MINUTE}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{DT_UTC_SECOND}", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsUrlPlaceholder(ReadOnlySpan<char> token) =>
+        token.Equals("{URL:RMVSCM}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{URL:SCM}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{URL:HOST}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{URL:PORT}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{URL:PATH}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{URL:QUERY}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{URL:USERINFO}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{URL:USERNAME}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{URL:PASSWORD}", StringComparison.OrdinalIgnoreCase);
+
+    private static bool TryExpandWindowPlaceholder(ReadOnlySpan<char> token, PwEntry entry, string? groupNotes,
+        string? groupName, string? groupPath, DateTimeOffset localNow, DateTimeOffset utcNow, out string value)
+    {
+        if (token.Equals("{TITLE}", StringComparison.OrdinalIgnoreCase)) value = entry.Title;
+        else if (token.Equals("{USERNAME}", StringComparison.OrdinalIgnoreCase)) value = entry.UserName;
+        else if (token.Equals("{PASSWORD}", StringComparison.OrdinalIgnoreCase)) value = entry.Password;
+        else if (token.Equals("{URL}", StringComparison.OrdinalIgnoreCase)) value = entry.Url;
+        else if (token.Equals("{NOTES}", StringComparison.OrdinalIgnoreCase)) value = entry.Notes;
+        else if (token.Equals("{UUID}", StringComparison.OrdinalIgnoreCase)) value = Convert.ToHexString(entry.Id.ToByteArray());
+        else if (token.Equals("{GROUP}", StringComparison.OrdinalIgnoreCase)) value = groupName ?? string.Empty;
+        else if (token.Equals("{GROUP_PATH}", StringComparison.OrdinalIgnoreCase)) value = groupPath ?? string.Empty;
+        else if (token.Equals("{GROUP_NOTES}", StringComparison.OrdinalIgnoreCase)) value = groupNotes ?? string.Empty;
+        else if (token.StartsWith("{S:", StringComparison.OrdinalIgnoreCase))
+        {
+            string name = token[3..^1].ToString();
+            value = entry.CustomFields.FirstOrDefault(field => string.Equals(field.Key, name, StringComparison.OrdinalIgnoreCase))?.Value ?? string.Empty;
+        }
+        else if (TryExpandDateTime(token, localNow, utcNow, out value)) return true;
+        else if (TryExpandUrlComponent(token, entry.Url, out value)) return true;
+        else { value = string.Empty; return false; }
+        return true;
     }
 
     private static List<AutoTypeStep> ParseSteps(PwEntry entry, bool deferTimeOtp = false, string? sequenceOverride = null,
@@ -297,7 +422,8 @@ public static class AutoTypeService
         if (expectedProcessId == 0) throw new InvalidOperationException("La finestra destinataria non è più disponibile.");
         if (input.ProcessId(targetWindow) != expectedProcessId || input.WindowTitle(targetWindow) != expectedTitle)
             throw new OperationCanceledException("Auto-Type interrotto: il destinatario è cambiato.");
-        var steps = ParseSteps(entry, deferTimeOtp: true, sequenceOverride: ResolveSequence(entry, expectedTitle, inheritedGroupSequence),
+        var steps = ParseSteps(entry, deferTimeOtp: true, sequenceOverride: ResolveSequence(entry, expectedTitle,
+            inheritedGroupSequence, groupNotes, groupName, groupPath),
             groupNotes: groupNotes, groupName: groupName, groupPath: groupPath);
         try
         {

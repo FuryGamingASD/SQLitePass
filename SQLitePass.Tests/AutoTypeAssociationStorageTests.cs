@@ -71,4 +71,33 @@ public partial class VaultSecurityTests
         await Assert.ThrowsAsync<VaultConflictException>(() =>
             vault.Storage.LoadAutoTypeEntryAsync(entry.Id, candidate.Revision, vault.Crypto));
     }
+
+    [Fact]
+    public async Task GlobalAutoTypeExpandsAssociationPlaceholdersFromTheAuthenticatedEntrySnapshot()
+    {
+        using var vault = await TestVault.Create();
+        var group = new PwGroup { Name = "Bank", ParentId = vault.Root.Id };
+        await vault.Storage.SaveGroupAsync(group, vault.Crypto);
+        var entry = new PwEntry
+        {
+            GroupId = group.Id,
+            Title = "Portal",
+            UserName = "alice",
+            Password = "synthetic-password",
+            Url = "https://{S:tenant}.example/login"
+        };
+        entry.CustomFields.Add(new PwCustomField { Key = "tenant", Value = "blue", IsProtected = true });
+        entry.AutoTypeAssociations.Add(new()
+        {
+            Window = "*{USERNAME}@{S:tenant}.example - {GROUP_PATH}*",
+            Sequence = "{PASSWORD}"
+        });
+        await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
+
+        var candidates = await vault.Storage.FindAutoTypeCandidatesAsync(vault.Crypto,
+            "alice@blue.example - Bank Browser");
+        var candidate = Assert.Single(candidates);
+        Assert.Equal(entry.Id, candidate.Id);
+        Assert.DoesNotContain("synthetic-password", System.Text.Json.JsonSerializer.Serialize(candidate));
+    }
 }
