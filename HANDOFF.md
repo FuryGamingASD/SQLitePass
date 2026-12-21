@@ -12,11 +12,12 @@ Keep authenticated storage reads and writes inside storage transaction APIs. Pre
 
 ## Current Git & Environment State
 
-The required `git status`, `git diff` and `git log -n 10` inspection was performed after PR #84 merged and before this handoff update. At that checkpoint, `main` was clean and up to date at `cfc125eef7982bdf6cae27f385a47a64a6cfac10`. The handoff update is being prepared on `codex/refresh-keepass-handoff`, starting from that commit. Before this document is committed, `HANDOFF.md` is the only changed file and nothing is staged. After its docs PR merges, the main branch hash advances by the handoff commit, so use `git log -n 10` for the latest checkout state.
+The requested `git status`, `git diff` and `git log -n 10` inspection was performed after PR #85 merged and before this handoff-state refresh. At that checkpoint, `main` was clean and up to date at `e4b1fad3b81f8b1214ee2121ff08d87dc9e1851b`. PR #84 added the feature milestone as `cfc125eef7982bdf6cae27f385a47a64a6cfac10`. PR #85 added the handoff document as `e4b1fad3b81f8b1214ee2121ff08d87dc9e1851b`. This state refresh was authored on `codex/refresh-keepass-handoff-state` from `e4b1fad`. Its only repository change is `HANDOFF.md`, with no other staged or unstaged files. The checkpoint log below is the exact log from the inspected state. A later handoff-only merge advances `main`, so run `git log -n 10` after checkout to see the then-current head.
 
 The checkpoint log was:
 
 ```text
+e4b1fad docs: refresh KeePass parity handoff (#85)
 cfc125e Add KeePass two-channel Auto-Type (#84)
 8105421 docs: add parity work handoff and repository guidance (#83)
 b7219d3 feat: resolve KeePass Auto-Type field references (#82)
