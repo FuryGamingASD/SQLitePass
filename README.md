@@ -12,6 +12,8 @@ SQLitePass is a local password manager for Windows x64 and Linux x64 built with 
 
 ## KeePass compatibility
 
+KDBX and KeePass XML exports preserve inherited Auto-Type behavior for existing entries with different syntax settings. Legacy literal keys are escaped in an entry override when needed. [Group Auto-Type defaults](docs/GROUP_AUTOTYPE_DEFAULTS.md)
+
 The 21 December 2026 audit tracks 48 built-in KeePass 2.x capabilities. SQLitePass has 15 complete, 22 partial and 10 missing items, with one third-party plugin ecosystem item outside the measurable scope. These counts are checklist units and represent no weighted parity score. The current [feature catalog](docs/audit/KEEPASS_FEATURE_CATALOG.md) and [development roadmap](docs/audit/KEEPASS_PARITY.md) describe the evidence and gaps.
 
 ## Recent development progress

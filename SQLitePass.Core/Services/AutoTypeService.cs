@@ -710,6 +710,21 @@ public static class AutoTypeService
         name.IndexOfAny(['=', '\0']) < 0 &&
         (!modifierSyntax || name.IndexOfAny(['{', '}', '+', '^', '(', ')']) < 0);
 
+    // Keep group defaults available to KeePass while preserving each entry's syntax.
+    internal static string ExportDefaultSequence(PwEntry entry, string? inheritedGroupSequence)
+    {
+        string sequence = entry.AutoTypeSequence;
+        if (string.IsNullOrWhiteSpace(sequence) && !string.IsNullOrWhiteSpace(inheritedGroupSequence))
+        {
+            string converted = EscapeLegacyKeysForKeePass(inheritedGroupSequence,
+                entry.AutoTypeUseKeePassModifiers, entry.AutoTypeUseKeePassEnterAlias);
+            // KeePass always interprets the group sequence with KeePass syntax. Override
+            // it for entries whose inherited sequence contains legacy literal keys.
+            if (!string.Equals(converted, inheritedGroupSequence, StringComparison.Ordinal)) return converted;
+        }
+        return EscapeLegacyKeysForKeePass(sequence, entry.AutoTypeUseKeePassModifiers, entry.AutoTypeUseKeePassEnterAlias);
+    }
+
     // Escape literal keys in older entry sequences for KeePass's key syntax.
     internal static string EscapeLegacyKeysForKeePass(string sequence, bool useModifiers, bool useEnterAlias)
     {

@@ -14,6 +14,8 @@ Le nuove voci iniziano senza override di sequenza. Per una voce esistente, una s
 
 ## Importazione ed esportazione
 
+KDBX e XML mantengono le sequenze di gruppo. Quando una voce eredita una sequenza che contiene caratteri letterali nella sua modalità SQLitePass, l’esportazione scrive un override di voce con le escape KeePass necessarie. Le voci che usano già la stessa sintassi continuano a ereditare. Questo preserva il comportamento delle voci esistenti, comprese le revisioni esportate. In KeePass, le nuove voci erediteranno la sequenza di gruppo secondo la sintassi KeePass.
+
 - KDBX importa le proprietà della radice e di tutti i gruppi attivi, inclusi quelli vuoti, ed esporta i valori presenti nella gerarchia.
 - KeePass XML esporta le regole e importa tutti i sottogruppi, inclusi i gruppi vuoti e annidati senza voci. Quando un percorso corrisponde a un gruppo esistente, un valore esplicito sorgente viene applicato solo se il gruppo di destinazione non ha già un override. I default Auto-Type dei gruppi esistenti restano invariati.
 - Le regole esplicite del gruppo radice XML non vengono applicate durante l’unione in un vault esistente, perché cambierebbero il comportamento delle voci già presenti. L’interfaccia avvisa prima dell’importazione. L’import KDBX in un nuovo vault conserva invece le regole della radice.
