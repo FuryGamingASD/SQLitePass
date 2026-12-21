@@ -41,6 +41,7 @@ public sealed record AutoTypeStep
     public string Text { get => _text; init => _text = value; }
     public ushort Key { get; init; }
     public int DelayMilliseconds { get; init; }
+    internal int RepeatCount { get; init; } = 1;
     internal bool GenerateTimeOtpOnExecution { get; init; }
     internal bool GenerateHmacOtpOnExecution { get; init; }
 
@@ -59,6 +60,21 @@ public static class AutoTypeService
 {
     internal const ushort LeftKey = 0x25;
     internal const ushort RightKey = 0x27;
+    private const int MaximumKeyRepeatCount = 1000;
+    private const int MaximumRepeatedKeyPresses = 4096;
+    // Cross-platform input adapters use Windows virtual-key values as the shared key identifiers.
+    private static readonly Dictionary<string, ushort> SpecialAutoTypeKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["TAB"] = 0x09, ["ENTER"] = 0x0D, ["UP"] = 0x26, ["DOWN"] = 0x28,
+        ["LEFT"] = 0x25, ["RIGHT"] = 0x27, ["INSERT"] = 0x2D, ["INS"] = 0x2D,
+        ["DELETE"] = 0x2E, ["DEL"] = 0x2E, ["HOME"] = 0x24, ["END"] = 0x23,
+        ["PGUP"] = 0x21, ["PGDN"] = 0x22, ["SPACE"] = 0x20, ["BACKSPACE"] = 0x08,
+        ["BS"] = 0x08, ["BKSP"] = 0x08, ["BREAK"] = 0x03, ["CAPSLOCK"] = 0x14,
+        ["ESC"] = 0x1B, ["WIN"] = 0x5B, ["LWIN"] = 0x5B, ["RWIN"] = 0x5C,
+        ["APPS"] = 0x5D, ["HELP"] = 0x2F, ["NUMLOCK"] = 0x90, ["PRTSC"] = 0x2C,
+        ["SCROLLLOCK"] = 0x91, ["ADD"] = 0x6B, ["SUBTRACT"] = 0x6D,
+        ["MULTIPLY"] = 0x6A, ["DIVIDE"] = 0x6F
+    };
     private readonly record struct ReferenceKey(char WantedField, char SearchField, string SearchText);
 
     private sealed class SprCompilationState
@@ -478,6 +494,7 @@ public static class AutoTypeService
         DateTimeOffset utcNow = localNow.ToUniversalTime();
         var state = new SprCompilationState();
         var steps = new List<AutoTypeStep>();
+        int repeatedKeyPresses = 0;
         try
         {
             int literalStart = 0;
@@ -505,7 +522,9 @@ public static class AutoTypeService
                     continue;
                 }
                 if (open < 0) break;
-                int close = FindPlaceholderClose(sequence, open);
+                int close = sequence.AsSpan(open).StartsWith("{}}", StringComparison.Ordinal) ||
+                    sequence.AsSpan(open).StartsWith("{{}", StringComparison.Ordinal)
+                    ? open + 2 : FindPlaceholderClose(sequence, open);
                 if (close < 0) break;
                 if (close == open + 1)
                 {
@@ -541,14 +560,19 @@ public static class AutoTypeService
                     HmacOtpService.ValidateConfiguration(entry);
                     steps.Add(new AutoTypeStep(Text: "0123456789") { GenerateHmacOtpOnExecution = true });
                 }
-                else if (token.Equals("{TAB}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Key: 9));
-                else if (token.Equals("{ENTER}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Key: 13));
-                else if (token.Equals("{SPACE}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Key: 32));
+                else if (TryExpandSpecialCharacter(token, out string escapedCharacter)) steps.Add(new(Text: escapedCharacter));
                 else if (token.StartsWith("{S:", StringComparison.OrdinalIgnoreCase))
                 {
                     string name = token[3..^1].ToString();
                     string? field = entry.CustomFields.SingleOrDefault(f => string.Equals(f.Key, name, StringComparison.OrdinalIgnoreCase))?.Value;
                     steps.Add(new(Text: field ?? string.Empty));
+                }
+                else if (TryParseSpecialAutoTypeKey(token, out ushort specialKey, out int repeatCount))
+                {
+                    repeatedKeyPresses += repeatCount;
+                    if (repeatedKeyPresses > MaximumRepeatedKeyPresses)
+                        throw new InvalidDataException("La sequenza Auto-Type contiene troppe pressioni di tasto ripetute.");
+                    steps.Add(new AutoTypeStep(Key: specialKey) { RepeatCount = repeatCount });
                 }
                 else if (token.StartsWith("{DELAY ", StringComparison.OrdinalIgnoreCase) &&
                     int.TryParse(token[7..^1], out int delay) && delay is > 0 and <= 10000)
@@ -574,6 +598,50 @@ public static class AutoTypeService
     {
         foreach (var step in steps) step.ClearSensitiveText();
         steps.Clear();
+    }
+
+    private static bool TryParseSpecialAutoTypeKey(ReadOnlySpan<char> token, out ushort key, out int repeatCount)
+    {
+        key = 0;
+        repeatCount = 1;
+        if (token.Length < 3 || token[0] != '{' || token[^1] != '}') return false;
+
+        ReadOnlySpan<char> contents = token[1..^1];
+        int separator = contents.LastIndexOf(' ');
+        ReadOnlySpan<char> name = separator < 0 ? contents : contents[..separator];
+        if (!SpecialAutoTypeKeys.TryGetValue(name.ToString(), out key))
+        {
+            if (name.Length is >= 2 and <= 3 && (name[0] is 'F' or 'f') &&
+                int.TryParse(name[1..], NumberStyles.None, CultureInfo.InvariantCulture, out int functionKey) && functionKey is >= 1 and <= 16)
+                key = (ushort)(0x70 + functionKey - 1);
+            else if (name.Length == 7 && name.StartsWith("NUMPAD", StringComparison.OrdinalIgnoreCase) && name[6] is >= '0' and <= '9')
+                key = (ushort)(0x60 + name[6] - '0');
+            else return false;
+        }
+
+        if (separator >= 0)
+        {
+            if (!int.TryParse(contents[(separator + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out repeatCount) ||
+                repeatCount is < 1 or > MaximumKeyRepeatCount)
+                throw new InvalidDataException("Il numero di ripetizioni del tasto Auto-Type non è valido.");
+        }
+        return true;
+    }
+
+    private static bool TryExpandSpecialCharacter(ReadOnlySpan<char> token, out string value)
+    {
+        if (token.Equals("{+}", StringComparison.Ordinal)) value = "+";
+        else if (token.Equals("{%}", StringComparison.Ordinal)) value = "%";
+        else if (token.Equals("{^}", StringComparison.Ordinal)) value = "^";
+        else if (token.Equals("{~}", StringComparison.Ordinal)) value = "~";
+        else if (token.Equals("{(}", StringComparison.Ordinal)) value = "(";
+        else if (token.Equals("{)}", StringComparison.Ordinal)) value = ")";
+        else if (token.Equals("{[}", StringComparison.Ordinal)) value = "[";
+        else if (token.Equals("{]}", StringComparison.Ordinal)) value = "]";
+        else if (token.Equals("{{}", StringComparison.Ordinal)) value = "{";
+        else if (token.Equals("{}}", StringComparison.Ordinal)) value = "}";
+        else value = string.Empty;
+        return value.Length != 0;
     }
 
     private static bool TryExpandDateTime(ReadOnlySpan<char> token, DateTimeOffset localNow, DateTimeOffset utcNow,
@@ -812,7 +880,11 @@ public static class AutoTypeService
                         }
                     }
                 }
-                if (step.Key != 0) { VerifyTarget(); input.Key(step.Key); VerifyTarget(); }
+                if (step.Key != 0)
+                {
+                    for (int repeat = 0; repeat < step.RepeatCount; repeat++)
+                        await SendKey(step.Key).ConfigureAwait(false);
+                }
                 await Task.Delay(step.DelayMilliseconds > 0 ? step.DelayMilliseconds : 30, cancellationToken).ConfigureAwait(false);
                 VerifyTarget();
             }

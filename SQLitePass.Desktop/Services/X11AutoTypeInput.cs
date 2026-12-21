@@ -110,12 +110,7 @@ internal sealed class X11AutoTypeInput : IAutoTypeInput, IDisposable
                 uint scalar = xkb_keysym_to_utf32((uint)symbol);
                 if (scalar is >= ' ' and <= char.MaxValue && !char.IsControl((char)scalar) && wantedCharacters.Contains((char)scalar))
                     plan.Characters.TryAdd((char)scalar, stroke);
-                ushort key = symbol switch
-                {
-                    0xff09 => 9, 0xff0d => 13, 0x20 => 32,
-                    0xff51 => 0x25, 0xff53 => 0x27,
-                    _ => 0
-                };
+                ushort key = MapKeySymToVirtualKey((uint)symbol);
                 if (modifier.Mask == 0 && wantedKeys.Contains(key)) plan.Keys.TryAdd(key, stroke);
             }
         }
@@ -124,8 +119,34 @@ internal sealed class X11AutoTypeInput : IAutoTypeInput, IDisposable
         return plan;
     }
 
+    private static ushort MapKeySymToVirtualKey(uint symbol) => symbol switch
+    {
+        0xff08 => 0x08, 0xff09 => 0x09, 0xff0d => 0x0d, 0xff1b => 0x1b,
+        0xff50 => 0x24, 0xff51 => 0x25, 0xff52 => 0x26,
+        0xff53 => 0x27, 0xff54 => 0x28, 0xff55 => 0x21, 0xff56 => 0x22,
+        0xff57 => 0x23, 0xff61 => 0x2c, 0xff63 => 0x2d, 0xff67 => 0x5d,
+        0xff6a => 0x2f, 0xff6b => 0x03, 0xff7f => 0x90, 0xff14 => 0x91,
+        0xffe5 => 0x14, 0xffeb => 0x5b, 0xffec => 0x5c, 0xffff => 0x2e,
+        0x20 => 0x20,
+        >= 0xffbe and <= 0xffcd => (ushort)(0x70 + symbol - 0xffbe),
+        >= 0xffb0 and <= 0xffb9 => (ushort)(0x60 + symbol - 0xffb0),
+        0xff95 => 0x67, 0xff97 => 0x68, 0xff9a => 0x69, 0xff96 => 0x64,
+        0xff9d => 0x65, 0xff98 => 0x66, 0xff9b => 0x63, 0xff99 => 0x62,
+        0xff9c => 0x61, 0xff9e => 0x60, 0xff9f => 0x6e,
+        0xffaa => 0x6a, 0xffab => 0x6b, 0xffad => 0x6d, 0xffaf => 0x6f,
+        _ => 0
+    };
+
     public void Character(char character) => Send(_plan.Characters[character]);
-    public void Key(ushort key) => Send(_plan.Keys[key]);
+    public void Key(ushort key)
+    {
+        Send(_plan.Keys[key]);
+        if (key is 0x14 or 0x90 or 0x91)
+        {
+            _keyboardState = ReadKeyboardState();
+            _plan = BuildPlan(_plan.Characters.Keys.ToHashSet(), _plan.Keys.Keys.ToHashSet());
+        }
+    }
     public IAutoTypeClipboardSession? BeginClipboardTransfer()
     {
         IAutoTypeClipboardSession? session = _clipboard == null ? null : X11SensitiveClipboard.TryCreateAutoTypeSession(_clipboard);
@@ -177,7 +198,7 @@ internal sealed class X11AutoTypeInput : IAutoTypeInput, IDisposable
 
     private uint ReadKeyboardState()
     {
-        uint allowedLocks = 2 | XkbKeysymToModifiers(_display, NumLock);
+        uint allowedLocks = 2 | XkbKeysymToModifiers(_display, NumLock) | XkbKeysymToModifiers(_display, 0xff14);
         if (XkbGetState(_display, CoreKeyboard, out var state) != 0)
             throw new AutoTypeLayoutException("The X11 keyboard state is unavailable.");
         if (state.BaseModifiers != 0 || state.LatchedModifiers != 0 || (state.LockedModifiers & ~allowedLocks) != 0)

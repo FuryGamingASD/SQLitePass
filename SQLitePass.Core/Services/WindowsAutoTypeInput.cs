@@ -34,8 +34,12 @@ public sealed class WindowsAutoTypeInput(bool allowActivation = true, IntPtr cli
     public void Key(ushort key) => Send(new KeyboardInput
     {
         VirtualKey = key,
-        Flags = key is 0x25 or 0x27 ? 1u : 0u // VK_LEFT and VK_RIGHT are extended keys.
+        Flags = IsExtendedVirtualKey(key) ? 1u : 0u
     });
+
+    internal static bool IsExtendedVirtualKey(ushort key) => key is
+        0x21 or 0x22 or 0x23 or 0x24 or 0x25 or 0x26 or 0x27 or 0x28 or // Page and arrow keys.
+        0x2c or 0x2d or 0x2e or 0x5b or 0x5c or 0x5d or 0x6f or 0x90; // Print, navigation, system, keypad divide and NumLock.
     public IAutoTypeClipboardSession? BeginClipboardTransfer() => clipboardOwner == IntPtr.Zero || _target == IntPtr.Zero
         ? null : WindowsAutoTypeClipboardSession.TryCreate(clipboardOwner);
 
