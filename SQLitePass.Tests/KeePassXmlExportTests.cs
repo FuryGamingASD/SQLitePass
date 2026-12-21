@@ -32,6 +32,8 @@ public sealed class KeePassXmlExportTests
             new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
         await session.Storage.SaveHistoryRetentionAsync(historyMaxItems: 100,
             historyMaxSize: 8L * 1024 * 1024 + 123, crypto: session.Crypto);
+        await session.Storage.SaveDescriptionAsync("Synthetic plaintext XML database description Ω");
+        session.Metadata.Description = "Synthetic plaintext XML database description Ω";
         List<PwGroup> groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
         PwGroup root = groups.Single(group => group.IsRoot);
         root.EnableAutoType = false;
@@ -85,6 +87,8 @@ public sealed class KeePassXmlExportTests
         Assert.Contains("<EnableSearching>True</EnableSearching>", xml, StringComparison.Ordinal);
         Assert.Contains("<HistoryMaxItems>100</HistoryMaxItems>", xml, StringComparison.Ordinal);
         Assert.Contains("<HistoryMaxSize>8388731</HistoryMaxSize>", xml, StringComparison.Ordinal);
+        Assert.Contains("<DatabaseName>vault</DatabaseName>", xml, StringComparison.Ordinal);
+        Assert.Contains("<DatabaseDescription>Synthetic plaintext XML database description Ω</DatabaseDescription>", xml, StringComparison.Ordinal);
         Assert.Equal(55, System.Xml.Linq.XDocument.Parse(xml).Descendants("History").Single().Elements("Entry").Count());
         Assert.DoesNotContain("synthetic-trash-secret", xml, StringComparison.Ordinal);
 

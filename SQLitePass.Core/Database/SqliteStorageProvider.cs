@@ -119,6 +119,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
     public Task<VaultMetadata?> LoadVaultMetadataAsync() => Task.Run(() => { using var c = Open(true); return ReadMetadata(c); });
 
     private static string DefaultUserNameContext(VaultMetadata metadata) => $"SQLitePass/default-username/{metadata.VaultId:D}";
+    private static string DescriptionContext(VaultMetadata metadata) => $"SQLitePass/vault-description/{metadata.VaultId:D}";
 
     public Task<string> LoadDefaultUserNameAsync(CancellationToken cancellationToken = default) =>
         ReadAsync((_, _, crypto, metadata) => string.IsNullOrEmpty(metadata.DefaultUserNameProtected)
@@ -134,8 +135,24 @@ public sealed partial class SqliteStorageProvider : IDisposable
             metadata.DefaultUserNameProtected = value.Length == 0 ? null : crypto.EncryptString(value, DefaultUserNameContext(metadata)), cancellationToken);
     }
 
+    public Task<string> LoadDescriptionAsync(CancellationToken cancellationToken = default) =>
+        ReadAsync((_, _, crypto, metadata) => string.IsNullOrEmpty(metadata.DescriptionProtected)
+            ? string.Empty
+            : crypto.DecryptString(metadata.DescriptionProtected, DescriptionContext(metadata)), cancellationToken);
+
+    public Task SaveDescriptionAsync(string? description, CancellationToken cancellationToken = default)
+    {
+        description ??= string.Empty;
+        if (description.Length > VaultMetadata.MaximumDescriptionLength)
+            throw new ArgumentOutOfRangeException(nameof(description), $"La descrizione del database supera {VaultMetadata.MaximumDescriptionLength} unità UTF-16.");
+        string value = description;
+        return WriteAsync((_, _, crypto, metadata) =>
+            metadata.DescriptionProtected = value.Length == 0 ? null : crypto.EncryptString(value, DescriptionContext(metadata)), cancellationToken);
+    }
+
     public Task SaveVaultDefaultsAsync(string? defaultUserName, PwGroup rootGroup, CryptoEngine crypto,
-        CancellationToken cancellationToken = default, int? historyMaxItems = null, long? historyMaxSize = null)
+        CancellationToken cancellationToken = default, int? historyMaxItems = null, long? historyMaxSize = null,
+        string? description = null)
     {
         ArgumentNullException.ThrowIfNull(rootGroup);
         CheckCrypto(crypto);
@@ -146,9 +163,12 @@ public sealed partial class SqliteStorageProvider : IDisposable
         defaultUserName ??= string.Empty;
         if (defaultUserName.Length > 1024)
             throw new ArgumentOutOfRangeException(nameof(defaultUserName), "Il nome utente predefinito supera 1024 unità UTF-16.");
+        if (description?.Length > VaultMetadata.MaximumDescriptionLength)
+            throw new ArgumentOutOfRangeException(nameof(description), $"La descrizione del database supera {VaultMetadata.MaximumDescriptionLength} unità UTF-16.");
         if (!rootGroup.IsRoot)
             throw new ArgumentException("Le impostazioni predefinite del vault richiedono il gruppo radice.", nameof(rootGroup));
         string value = defaultUserName;
+        string? descriptionValue = description;
         return WriteAsync((connection, transaction, key, metadata) =>
         {
             if (metadata.RootGroupId != rootGroup.Id)
@@ -165,6 +185,9 @@ public sealed partial class SqliteStorageProvider : IDisposable
             WriteGroup(connection, transaction, storedRoot, key, metadata);
             metadata.DefaultUserNameProtected = value.Length == 0
                 ? null : key.EncryptString(value, DefaultUserNameContext(metadata));
+            if (descriptionValue is not null)
+                metadata.DescriptionProtected = descriptionValue.Length == 0
+                    ? null : key.EncryptString(descriptionValue, DescriptionContext(metadata));
             if (historyMaxItems.HasValue)
                 metadata.HistoryMaxItems = VaultMetadata.NormalizeHistoryMaxItems(historyMaxItems.Value);
             if (historyMaxSize.HasValue)
@@ -550,6 +573,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
             {
                 ValidateTree(groups, entries); ValidateSystemGroups(groups, metadata);
                 metadata.DefaultUserName = string.IsNullOrEmpty(metadata.DefaultUserNameProtected) ? string.Empty : crypto.DecryptString(metadata.DefaultUserNameProtected, DefaultUserNameContext(metadata));
+                metadata.Description = string.IsNullOrEmpty(metadata.DescriptionProtected) ? string.Empty : crypto.DecryptString(metadata.DescriptionProtected, DescriptionContext(metadata));
                 return new VaultSnapshot(metadata, groups, entries);
             }
             catch { foreach (var entry in entries) entry.ClearSecrets(); throw; }
@@ -577,6 +601,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
             {
                 ValidateTree(groups, entries); ValidateSystemGroups(groups, metadata);
                 metadata.DefaultUserName = string.IsNullOrEmpty(metadata.DefaultUserNameProtected) ? string.Empty : crypto.DecryptString(metadata.DefaultUserNameProtected, DefaultUserNameContext(metadata));
+                metadata.Description = string.IsNullOrEmpty(metadata.DescriptionProtected) ? string.Empty : crypto.DecryptString(metadata.DescriptionProtected, DescriptionContext(metadata));
                 return new VaultSnapshot(metadata, groups, entries);
             }
             catch { foreach (var entry in entries) entry.ClearSecrets(); throw; }
@@ -849,6 +874,9 @@ public sealed partial class SqliteStorageProvider : IDisposable
             string defaultUserName = string.IsNullOrEmpty(m.DefaultUserNameProtected)
                 ? string.Empty
                 : key.DecryptString(m.DefaultUserNameProtected, DefaultUserNameContext(m));
+            string description = string.IsNullOrEmpty(m.DescriptionProtected)
+                ? string.Empty
+                : key.DecryptString(m.DescriptionProtected, DescriptionContext(m));
             var groups = ReadGroups(c, tx, key, m); var entries = EntryIdentities(c, tx);
             var originalMetadata = JsonSerializer.Deserialize<VaultMetadata>(JsonSerializer.Serialize(m))!;
             CreateSnapshot(PreservedBackupPath("pre-rekey"));
@@ -857,6 +885,9 @@ public sealed partial class SqliteStorageProvider : IDisposable
             m.DefaultUserNameProtected = defaultUserName.Length == 0
                 ? string.Empty
                 : newCrypto.EncryptString(defaultUserName, DefaultUserNameContext(m));
+            m.DescriptionProtected = description.Length == 0
+                ? null
+                : newCrypto.EncryptString(description, DescriptionContext(m));
             foreach (var group in groups)
             {
                 cancellationToken.ThrowIfCancellationRequested();

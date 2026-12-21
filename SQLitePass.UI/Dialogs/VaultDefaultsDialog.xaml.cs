@@ -12,13 +12,15 @@ public partial class VaultDefaultsDialog : Window
     private readonly long _initialHistoryMaxSize;
     private readonly string _initialHistoryMaxSizeMiBText;
     public string DefaultUserName { get; private set; } = string.Empty;
+    public string DatabaseDescription { get; private set; } = string.Empty;
     public PwGroup? RootDraft { get; private set; }
     public int HistoryMaxItems { get; private set; } = VaultMetadata.DefaultHistoryMaxItems;
     public long HistoryMaxSize { get; private set; } = VaultMetadata.DefaultHistoryMaxSize;
 
     public VaultDefaultsDialog(string defaultUserName, PwGroup rootGroup,
         int historyMaxItems = VaultMetadata.DefaultHistoryMaxItems,
-        long historyMaxSize = VaultMetadata.DefaultHistoryMaxSize)
+        long historyMaxSize = VaultMetadata.DefaultHistoryMaxSize,
+        string description = "")
     {
         InitializeComponent();
         _rootGroup = rootGroup.DeepClone();
@@ -27,6 +29,7 @@ public partial class VaultDefaultsDialog : Window
         WindowSecurityService.ApplyProtection(this, AppSettingsManager.Load().ProtectScreenCapture);
         TxtDefaultUserName.Text = defaultUserName;
         TxtDefaultUserName.SelectAll();
+        TxtDatabaseDescription.Text = description;
         TxtHistoryMaxItems.Text = Math.Max(0, historyMaxItems).ToString(CultureInfo.InvariantCulture);
         ChkUnlimitedHistoryItems.IsChecked = historyMaxItems < 0;
         TxtHistoryMaxSizeMiB.Text = _initialHistoryMaxSizeMiBText;
@@ -42,6 +45,7 @@ public partial class VaultDefaultsDialog : Window
         Closed += (_, _) =>
         {
             TxtDefaultUserName.Clear();
+            TxtDatabaseDescription.Clear();
             TxtDefaultAutoTypeSequence.Clear();
             TxtHistoryMaxItems.Clear();
             TxtHistoryMaxSizeMiB.Clear();
@@ -87,6 +91,13 @@ public partial class VaultDefaultsDialog : Window
             TxtDefaultUserName.Focus();
             return;
         }
+        if (TxtDatabaseDescription.Text.Length > VaultMetadata.MaximumDescriptionLength)
+        {
+            TxtValidation.Text = LocalizationManager.GetString("VaultDescriptionInvalid");
+            TxtValidation.Visibility = Visibility.Visible;
+            TxtDatabaseDescription.Focus();
+            return;
+        }
         int historyMaxItems = -1;
         long historyMaxSize = -1;
         if (ChkUnlimitedHistoryItems.IsChecked != true &&
@@ -112,6 +123,7 @@ public partial class VaultDefaultsDialog : Window
         else historyMaxSize = decimal.ToInt64(decimal.Round(sizeMiB * (1024m * 1024m), 0, MidpointRounding.AwayFromZero));
 
         DefaultUserName = TxtDefaultUserName.Text;
+        DatabaseDescription = TxtDatabaseDescription.Text;
         HistoryMaxItems = historyMaxItems;
         HistoryMaxSize = historyMaxSize;
         RootDraft = CreateRootDraft();

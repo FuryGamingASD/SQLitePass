@@ -99,6 +99,8 @@ public static class KdbxExportService
 
     private static void ValidateSnapshot(VaultSnapshot snapshot)
     {
+        if ((snapshot.Metadata.Description ?? string.Empty).Length > VaultMetadata.MaximumDescriptionLength)
+            throw new InvalidDataException($"La descrizione del database supera {VaultMetadata.MaximumDescriptionLength} unità UTF-16.");
         try { VaultMetadata.ValidateHistoryRetention(snapshot.Metadata.EffectiveHistoryMaxItems, snapshot.Metadata.EffectiveHistoryMaxSize); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I limiti della cronologia del vault non sono validi.", error); }
         if (snapshot.Entries.Count > MaximumEntries)
@@ -160,6 +162,7 @@ public static class KdbxExportService
             throw new InvalidDataException("La gerarchia del vault non contiene una radice valida.");
 
         database.Metadata.Name = snapshot.Metadata.VaultName;
+        database.Metadata.Description = snapshot.Metadata.Description;
         database.Metadata.DefaultUserName = snapshot.Metadata.DefaultUserName;
         database.Metadata.RecycleBinEnabled = snapshot.Metadata.RecycleBinGroupId.HasValue;
         database.Metadata.RecycleBinUuid = snapshot.Metadata.RecycleBinGroupId ?? Guid.Empty;
