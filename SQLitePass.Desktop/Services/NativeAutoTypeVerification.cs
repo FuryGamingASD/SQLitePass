@@ -101,6 +101,19 @@ internal static class NativeAutoTypeVerification
             target.Hide();
             SaveResult();
         };
+        else if (scenario == "modifiers")
+        {
+            var receivedKeys = new List<string>();
+            target.AddHandler(InputElement.KeyDownEvent, (_, args) =>
+            {
+                if (args.Key == Key.Enter) { SaveText(string.Join("\n", receivedKeys)); return; }
+                if (args.Key is not (Key.A or Key.B or Key.F7 or Key.F8 or Key.F9)) return;
+                string flags = ((args.KeyModifiers & KeyModifiers.Control) != 0 ? "C" : "") +
+                    ((args.KeyModifiers & KeyModifiers.Alt) != 0 ? "A" : "") +
+                    ((args.KeyModifiers & KeyModifiers.Shift) != 0 ? "S" : "");
+                receivedKeys.Add(args.Key + ":" + flags);
+            }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        }
         else if (scenario == "keys")
         {
             var receivedKeys = new List<string>();
@@ -163,6 +176,24 @@ internal static class NativeAutoTypeVerification
             finally { await StopPeerAsync(peer, timeout.Token); }
         }
         Console.WriteLine("Verified native KeePass special Auto-Type keys through a separate process.");
+
+        string modifierResult = Path.Combine(directory.FullName, "autotype-modifiers.txt");
+        using (var peer = StartPeer(modifierResult, "modifiers"))
+        {
+            try
+            {
+                IntPtr target = await WaitForPeerAsync(input, peer, timeout.Token);
+                await SendAsync(new PwEntry
+                {
+                    AutoTypeUseKeePassModifiers = true,
+                    AutoTypeSequence = "^a%b+{F7}^+({F8}{F9}){ENTER}"
+                }, target, peer);
+                if (await ReadResultAsync(modifierResult, timeout.Token) != "A:C\nB:A\nF7:S\nF8:CS\nF9:CS")
+                    throw new InvalidOperationException("Auto-Type did not send the expected native modifier chords.");
+            }
+            finally { await StopPeerAsync(peer, timeout.Token); }
+        }
+        Console.WriteLine("Verified native KeePass Auto-Type modifier chords through a separate process.");
 
         string abortResult = Path.Combine(directory.FullName, "autotype-focus-change.txt");
         using (var peer = StartPeer(abortResult, "focus-change"))

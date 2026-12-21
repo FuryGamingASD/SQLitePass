@@ -148,6 +148,7 @@
                     <CheckBox x:Name="ChkAutoTypeEnabled" Content="{DynamicResource AutoTypeEnabled}" IsChecked="True" FontWeight="SemiBold" Margin="0,0,0,16"/>
                     <TextBlock Text="{DynamicResource AutoTypeSequence}" FontWeight="Medium" Margin="0,0,0,6"/>
                     <TextBox x:Name="TxtAutoTypeSeq" AutomationProperties.Name="{DynamicResource AutoTypeSequence}" Padding="8,6" Text="{}{USERNAME}{TAB}{PASSWORD}{ENTER}" FontFamily="Consolas"/>
+                    <CheckBox x:Name="ChkUseKeePassModifiers" Content="{DynamicResource UseKeePassModifiers}" Margin="0,10,0,0"/>
                     <CheckBox x:Name="ChkTwoChannelAutoType" Content="{DynamicResource TwoChannelAutoType}" Margin="0,10,0,0"/>
                     <TextBlock Text="{DynamicResource TwoChannelAutoTypeHint}" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" Margin="0,4,0,0"/>
                     <Button Content="{DynamicResource AutoTypeAssociations}" Click="AutoTypeAssociations_Click" Margin="0,10,0,0" HorizontalAlignment="Left"/>

@@ -58,7 +58,7 @@ internal sealed class AutoTypeAssociationsDialog : Window
         {
             var values = _rows.Select(row => new AutoTypeWindowAssociation { Window = row.Window.Text ?? "", Sequence = row.Sequence.Text ?? "" }).ToList();
             try { new AutoTypeWindowMatcher().Validate(values); }
-            catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException)
+            catch (Exception ex) when (ex is InvalidDataException or ArgumentException or InvalidOperationException)
             { error.Visibility = Visibility.Visible; return; }
             Result = values;
             DialogResult = true;

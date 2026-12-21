@@ -105,7 +105,7 @@ public sealed class KdbxExportTests
             Notes = "Encrypted KDBX export fixture",
             Tags = "synthetic;roundtrip",
             IconIndex = 4,
-            AutoTypeSequence = "{USERNAME}{TAB}{S:pin}{TAB}{PASSWORD}{ENTER}",
+            AutoTypeSequence = "{USERNAME}{TAB}+{S:pin}{TAB}{PASSWORD}{ENTER}",
             AutoTypeDataTransferObfuscation = 1
         };
         current.CustomFields.Add(new PwCustomField { Key = "pin", Value = "123456", IsProtected = true });
@@ -150,7 +150,7 @@ public sealed class KdbxExportTests
         Assert.Equal("https://example.invalid/export", validExportedEntry.Url);
         Assert.Equal("Encrypted KDBX export fixture", validExportedEntry.Notes);
         Assert.Equal("synthetic;roundtrip", validExportedEntry.Tags);
-        Assert.Equal("{USERNAME}{TAB}{S:pin}{TAB}{PASSWORD}{ENTER}", validExportedEntry.AutoType.DefaultSequence);
+        Assert.Equal("{USERNAME}{TAB}{+}{S:pin}{TAB}{PASSWORD}{ENTER}", validExportedEntry.AutoType.DefaultSequence);
         Assert.Equal("Sign in*Browser", Assert.Single(validExportedEntry.AutoType.Associations).Window);
         using (var imported = await KdbxImportService.ReadAsync(destination, exportPassword))
         {

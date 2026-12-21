@@ -162,4 +162,19 @@ public partial class VaultSecurityTests
             entry.Id, entry.Revision, "Reference test", vault.Crypto));
         Assert.False(vault.Storage.IsReadOnly);
     }
+
+    [Fact]
+    public async Task InvalidModifierSyntaxDoesNotMarkTheVaultReadOnly()
+    {
+        using var vault = await TestVault.Create();
+        var entry = new PwEntry
+        {
+            GroupId = vault.Root.Id, Title = "Modifier test", AutoTypeUseKeePassModifiers = true,
+            AutoTypeSequence = "^("
+        };
+        await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
+        await Assert.ThrowsAsync<AutoTypeSyntaxException>(() => vault.Storage.LoadAutoTypeExecutionPlanAsync(
+            entry.Id, entry.Revision, "Modifier test", vault.Crypto));
+        Assert.False(vault.Storage.IsReadOnly);
+    }
 }

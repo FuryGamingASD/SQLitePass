@@ -253,10 +253,12 @@ public static class KdbxExportService
             },
             AutoType = new AutoType
             {
-                Enabled = source.AutoTypeEnabled, DefaultSequence = source.AutoTypeSequence,
+                Enabled = source.AutoTypeEnabled, DefaultSequence = source.AutoTypeUseKeePassModifiers ? source.AutoTypeSequence :
+                    AutoTypeService.EscapeLegacyModifiersForKeePass(source.AutoTypeSequence),
                 DataTransferObfuscation = source.AutoTypeDataTransferObfuscation,
                 Associations = source.AutoTypeAssociations.Select(a => new DgNet.Keepass.AutoTypeAssociation
-                    { Window = a.Window, Sequence = a.Sequence }).ToList()
+                    { Window = a.Window, Sequence = source.AutoTypeUseKeePassModifiers ? a.Sequence :
+                        AutoTypeService.EscapeLegacyModifiersForKeePass(a.Sequence) }).ToList()
             }
         };
         try

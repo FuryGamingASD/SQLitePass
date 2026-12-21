@@ -23,6 +23,7 @@ public class AutoTypeTests
         public int PasteCount { get; private set; }
         public List<char> Characters { get; } = [];
         public List<ushort> Keys { get; } = [];
+        public List<(string Value, AutoTypeModifiers Modifiers)> ModifiedEvents { get; } = [];
         public FakeClipboard? Clipboard { get; set; }
         public StringBuilder SimulatedText { get; } = new();
         public int SimulatedCaret { get; private set; }
@@ -56,6 +57,16 @@ public class AutoTypeTests
             if (key == AutoTypeService.LeftKey) SimulatedCaret = Math.Max(0, SimulatedCaret - 1);
             else if (key == AutoTypeService.RightKey) SimulatedCaret = Math.Min(SimulatedText.Length, SimulatedCaret + 1);
             if (LoseFocusAfterKey) ForegroundWindow = new(456);
+        }
+        public void ModifiedCharacter(char character, AutoTypeModifiers modifiers)
+        {
+            ModifiedEvents.Add((character.ToString(), modifiers));
+            Character(character);
+        }
+        public void ModifiedKey(ushort key, AutoTypeModifiers modifiers)
+        {
+            ModifiedEvents.Add((key.ToString(CultureInfo.InvariantCulture), modifiers));
+            Key(key);
         }
         public void PasteFromClipboard()
         {
@@ -526,6 +537,74 @@ public class AutoTypeTests
         Assert.Equal("headalicesynthetic-tokensynthetic-passwordtail", new string(input.Characters.ToArray()));
         Assert.Equal(new ushort[] { 9 }, input.Keys);
         AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
+    public async Task KeePassModifiersApplyToKeysGroupsAndLiteralEscapes()
+    {
+        var entry = new PwEntry
+        {
+            AutoTypeUseKeePassModifiers = true,
+            AutoTypeSequence = "^a%{TAB}+({F1}x^y){+}{^}{%}{~}"
+        };
+        var input = new FakeInput();
+        await AutoTypeService.ExecuteAutoTypeAsync(entry, new(123), 0, input: input);
+        Assert.Equal(new[]
+        {
+            ("a", AutoTypeModifiers.Control), ("9", AutoTypeModifiers.Alt),
+            ("112", AutoTypeModifiers.Shift), ("x", AutoTypeModifiers.Shift),
+            ("y", AutoTypeModifiers.Shift | AutoTypeModifiers.Control)
+        }, input.ModifiedEvents);
+        Assert.Equal("+^%~", new string(input.Characters.Skip(3).ToArray()));
+        AssertAutoTypeStepsCleared(input);
+
+        var consecutive = new FakeInput();
+        await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
+        {
+            AutoTypeUseKeePassModifiers = true, AutoTypeSequence = "%a^b%z"
+        }, new(123), 0, input: consecutive);
+        Assert.Equal(new[]
+        {
+            ("a", AutoTypeModifiers.Alt), ("b", AutoTypeModifiers.Control), ("z", AutoTypeModifiers.Alt)
+        }, consecutive.ModifiedEvents);
+    }
+
+    [Fact]
+    public async Task LegacySequencesKeepLiteralModifiersAndExpandedFieldsRemainLiteral()
+    {
+        var legacy = new FakeInput();
+        await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry { AutoTypeSequence = "+a^b%z" }, new(123), 0, input: legacy);
+        Assert.Equal("+a^b%z", new string(legacy.Characters.ToArray()));
+        Assert.Empty(legacy.ModifiedEvents);
+        var modern = new FakeInput();
+        await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
+        {
+            AutoTypeUseKeePassModifiers = true, UserName = "a+^%", AutoTypeSequence = "+{USERNAME}"
+        }, new(123), 0, input: modern);
+        Assert.Equal("a+^%", new string(modern.Characters.ToArray()));
+        Assert.Equal(("a", AutoTypeModifiers.Shift), Assert.Single(modern.ModifiedEvents));
+    }
+
+    [Fact]
+    public void KeePassModifiersRejectIncompleteGroupsAndCommands()
+    {
+        foreach (string sequence in new[] { "^", "+(abc", "^)", "+{DELAY 10}", "+(" + new string('^', 1) + ")" })
+            Assert.Throws<AutoTypeSyntaxException>(() => AutoTypeService.ValidateSequence(new PwEntry
+            {
+                AutoTypeUseKeePassModifiers = true, AutoTypeSequence = sequence
+            }));
+    }
+
+    [Fact]
+    public void KeePassModifierModeSurvivesEntrySerializationAndExecutionProjection()
+    {
+        var entry = new PwEntry { AutoTypeUseKeePassModifiers = true, AutoTypeSequence = "^a" };
+        Assert.True(EntrySerialization.Deserialize(EntrySerialization.Serialize(entry)).AutoTypeUseKeePassModifiers);
+        Assert.True(System.Text.Json.JsonSerializer.Deserialize<PwEntry>(
+            System.Text.Json.JsonSerializer.Serialize(entry, EntrySerialization.AutoTypeExecutionOptions),
+            EntrySerialization.AutoTypeExecutionOptions)!.AutoTypeUseKeePassModifiers);
+        Assert.False(System.Text.Json.JsonSerializer.Deserialize<PwEntry>("{\"AutoTypeSequence\":\"+a\"}")!.AutoTypeUseKeePassModifiers);
+        Assert.Equal("{+}a{^}b{%}z{TAB}", AutoTypeService.EscapeLegacyModifiersForKeePass("+a^b%z{TAB}"));
     }
 
     [Fact]
