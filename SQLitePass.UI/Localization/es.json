@@ -442,6 +442,8 @@
   "SaveAttachment": "Exportar archivo…",
   "ClearHistory": "Borrar historial",
   "ClearHistoryConfirm": "¿Eliminar las revisiones al guardar? Se conservan las copias de seguridad anteriores.",
+  "DeleteHistoryItem": "Eliminar revisión seleccionada",
+  "DeleteHistoryItemConfirm": "¿Eliminar definitivamente la revisión del {0:g}? Las copias de seguridad anteriores pueden conservarla.",
   "TitleRequired": "Introduce un título.",
   "GroupNameRequired": "Introduce un nombre de carpeta.",
   "GeneratorCharacters": "Caracteres",

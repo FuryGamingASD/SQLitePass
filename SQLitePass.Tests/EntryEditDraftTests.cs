@@ -41,6 +41,22 @@ public sealed class EntryEditDraftTests
     }
 
     [Fact]
+    public async Task RemovingOneHistoryItemStillRequiresSavingAndPreservesOtherRevisions()
+    {
+        var source = new PwEntry { Revision = 3 };
+        source.History.Add(new PwEntryHistory { EntryId = source.Id, Title = "Keep", SavedAt = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc) });
+        source.History.Add(new PwEntryHistory { EntryId = source.Id, Title = "Remove", SavedAt = new DateTime(2021, 1, 1, 0, 0, 0, DateTimeKind.Utc) });
+        using var draft = EntryEditDraft.Create(source);
+        PwEntryHistory removed = Assert.Single(draft.Current.History, history => history.Title == "Remove");
+        removed.ClearSensitiveValues();
+        draft.Current.History.Remove(removed);
+
+        Assert.True(await draft.PrepareForSaveAsync());
+        Assert.Equal("Keep", Assert.Single(draft.Current.History).Title);
+        Assert.Equal(2, source.History.Count);
+    }
+
+    [Fact]
     public async Task NewDraftIsSaveableAndCancelledPreparationDoesNotAddHistory()
     {
         using var fresh = EntryEditDraft.Create(new PwEntry()); Assert.True(await fresh.PrepareForSaveAsync()); Assert.Empty(fresh.Current.History);

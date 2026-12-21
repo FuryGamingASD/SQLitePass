@@ -442,6 +442,8 @@
   "SaveAttachment": "Export file…",
   "ClearHistory": "Clear history",
   "ClearHistoryConfirm": "Remove revisions on the next save? Existing backup copies are kept.",
+  "DeleteHistoryItem": "Delete selected revision",
+  "DeleteHistoryItemConfirm": "Permanently remove the revision from {0:g}? Existing backup copies may keep it.",
   "TitleRequired": "Enter a title.",
   "GroupNameRequired": "Enter a folder name.",
   "GeneratorCharacters": "Characters",

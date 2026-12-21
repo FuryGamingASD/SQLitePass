@@ -177,7 +177,22 @@ namespace SQLitePass.UI.Dialogs
         }
         private void BtnClearHistory_Click(object sender, RoutedEventArgs e)
         {
-            if (MessageBox.Show(this, SQLitePass.UI.Services.LocalizationManager.GetString("ClearHistoryConfirm"), SQLitePass.UI.Services.LocalizationManager.GetString("ClearHistory"), MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes) _entry.History.Clear();
+            if (MessageBox.Show(this, SQLitePass.UI.Services.LocalizationManager.GetString("ClearHistoryConfirm"), SQLitePass.UI.Services.LocalizationManager.GetString("ClearHistory"), MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+            {
+                foreach (var revision in _entry.History) revision.ClearSensitiveValues();
+                _entry.History.Clear();
+            }
+        }
+
+        private void BtnDeleteHistoryItem_Click(object sender, RoutedEventArgs e)
+        {
+            if (_closed || _fileOperationBusy || DgHistory.SelectedItem is not PwEntryHistory revision) return;
+            if (MessageBox.Show(this,
+                    SQLitePass.UI.Services.LocalizationManager.GetString("DeleteHistoryItemConfirm", revision.SavedAt.ToLocalTime()),
+                    SQLitePass.UI.Services.LocalizationManager.GetString("DeleteHistoryItem"),
+                    MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes || _closed) return;
+            revision.ClearSensitiveValues();
+            _entry.History.Remove(revision);
         }
 
         private void BtnDeleteField_Click(object sender, RoutedEventArgs e)
