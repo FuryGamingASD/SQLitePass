@@ -152,7 +152,7 @@ namespace SQLitePass.UI
 
             _isLocked = true; _sessionGeneration++; _refreshAgain = false; ResetEntryBrowsing();
             HideRevealedSecrets(); CloseSensitiveDialogs();
-            _autoTypeCancellation.Cancel(); _importCancellation?.Cancel(); _refreshCancellation?.Cancel(); _entryDetailsCancellation?.Cancel(); _exportCancellation?.Cancel(); FlushViewPreferences();
+            _autoTypeCancellation.Cancel(); _importCancellation?.Cancel(); _historyMaintenanceCancellation?.Cancel(); _refreshCancellation?.Cancel(); _entryDetailsCancellation?.Cancel(); _exportCancellation?.Cancel(); FlushViewPreferences();
             _storage.BackupStatusChanged -= StorageBackupStatusChanged;
             foreach (var entry in _visibleEntries) entry.ClearSecrets();
             _storage.Dispose();
@@ -1241,7 +1241,7 @@ namespace SQLitePass.UI
             if (_isLocked || _isLocking) return;
             _isLocking = true; _isLocked = true; _sessionGeneration++; ResetEntryBrowsing();
             HideRevealedSecrets();
-            _autoTypeCancellation.Cancel(); _importCancellation?.Cancel(); _refreshCancellation?.Cancel(); _entryDetailsCancellation?.Cancel(); _exportCancellation?.Cancel();
+            _autoTypeCancellation.Cancel(); _importCancellation?.Cancel(); _historyMaintenanceCancellation?.Cancel(); _refreshCancellation?.Cancel(); _entryDetailsCancellation?.Cancel(); _exportCancellation?.Cancel();
             _pendingAutoTypeEntry = null; _entryToSelectAfterRefresh = null; _refreshAgain = false;
             try
             {

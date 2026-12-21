@@ -629,5 +629,15 @@
   "KdbxUnsupportedAutoTypeSequences": "Nicht unterstützte Auto-Type-Sequenzen oder Fensterfilter deaktivieren die Ausführung aus Sicherheitsgründen.",
   "KdbxUnsupportedGroupDates": "Gruppendaten: Erstellungs- und Änderungsdaten der Ordner bleiben nicht erhalten.",
   "KdbxUnsupportedAlternateColorsAndUrls": "Alternative Farben und URLs: SQLitePass bietet keine entsprechenden Felder.",
-  "KdbxPreservedAutoType": "Aktivierung und Standardsequenz für Auto-Type, sofern kompatibel"
+  "KdbxPreservedAutoType": "Aktivierung und Standardsequenz für Auto-Type, sofern kompatibel",
+  "HistoryMaintenanceTitle": "Chronikwartung",
+  "HistoryMaintenanceDescription": "Entfernt aus allen Einträgen Revisionen, die älter als die gewählte Anzahl von Tagen sind, einschließlich Papierkorb und Vorlagen.",
+  "HistoryMaintenanceDaysLabel": "Altersgrenze in Tagen",
+  "HistoryMaintenanceWarning": "SQLitePass erstellt vor der Wartung eine Wiederherstellungskopie. Andere Sicherungen können entfernte Revisionen weiterhin enthalten.",
+  "HistoryMaintenanceInvalid": "Geben Sie eine ganze Zahl von 1 bis 365000 ein.",
+  "HistoryMaintenanceRun": "Alte Revisionen entfernen",
+  "HistoryMaintenanceStarting": "Chronikwartung wird vorbereitet…",
+  "HistoryMaintenanceCancelling": "Chronikwartung wird abgebrochen…",
+  "HistoryMaintenanceProgress": "{0} von {1} Einträgen geprüft",
+  "HistoryMaintenanceCompleted": "{0} Chronikrevisionen aus {1} Einträgen mit einer Altersgrenze von {2} Tagen entfernt."
 }

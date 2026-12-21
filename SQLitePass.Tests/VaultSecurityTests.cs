@@ -521,4 +521,97 @@ public partial class VaultSecurityTests
         int expectedBytes = System.Text.Encoding.UTF8.GetByteCount(JsonSerializer.Serialize(history, EntrySerialization.Options));
         Assert.Equal(expectedBytes, EntryHistoryRetention.GetSerializedSizeBytes(history));
     }
+
+    [Fact]
+    public async Task HistoryMaintenanceDeletesOldRevisionsAcrossActiveAndRecycleBinEntries()
+    {
+        using var v = await TestVault.Create(backup: true);
+        var old = new PwEntry { GroupId = v.Root.Id, Title = "Old history" };
+        var mixed = new PwEntry { GroupId = v.Root.Id, Title = "Mixed history" };
+        var trash = new PwEntry { GroupId = v.Trash.Id, Title = "Recycle Bin history" };
+        var recent = new PwEntry { GroupId = v.Root.Id, Title = "Recent history" };
+        AddHistory(old, "Old revision", DateTime.UtcNow.AddYears(-5));
+        AddHistory(mixed, "Old mixed revision", DateTime.UtcNow.AddYears(-5));
+        AddHistory(mixed, "Recent mixed revision", DateTime.UtcNow.AddHours(-2));
+        AddHistory(trash, "Old recycle-bin revision", DateTime.UtcNow.AddYears(-5));
+        AddHistory(recent, "Recent revision", DateTime.UtcNow.AddHours(-2));
+        await v.Storage.SaveEntriesBatchAsync([old, mixed, trash, recent], v.Crypto);
+
+        HistoryMaintenanceResult result = await v.Storage.DeleteHistoryOlderThanDaysAsync(365, v.Crypto);
+
+        Assert.Equal(4, result.EntriesScanned);
+        Assert.Equal(3, result.EntriesChanged);
+        Assert.Equal(3, result.RevisionsRemoved);
+        var stored = await v.Storage.LoadSnapshotAsync(v.Crypto);
+        try
+        {
+            PwEntry storedOld = stored.Entries.Single(entry => entry.Id == old.Id);
+            PwEntry storedMixed = stored.Entries.Single(entry => entry.Id == mixed.Id);
+            PwEntry storedTrash = stored.Entries.Single(entry => entry.Id == trash.Id);
+            PwEntry storedRecent = stored.Entries.Single(entry => entry.Id == recent.Id);
+            Assert.Empty(storedOld.History);
+            Assert.Equal(2, storedOld.Revision);
+            Assert.Equal("Recent mixed revision", Assert.Single(storedMixed.History).Title);
+            Assert.Equal(2, storedMixed.Revision);
+            Assert.Empty(storedTrash.History);
+            Assert.Equal(2, storedTrash.Revision);
+            Assert.Equal("Recent revision", Assert.Single(storedRecent.History).Title);
+            Assert.Equal(1, storedRecent.Revision);
+        }
+        finally { foreach (PwEntry entry in stored.Entries) entry.ClearSecrets(); }
+
+        Assert.Single(Directory.GetFiles(v.DirectoryPath, "vault.kpd.pre-history-maintenance-*.backup"));
+        old.ClearSecrets(); mixed.ClearSecrets(); trash.ClearSecrets(); recent.ClearSecrets();
+    }
+
+    [Fact]
+    public async Task CancelledHistoryMaintenanceRollsBackEveryRevisionChange()
+    {
+        using var v = await TestVault.Create();
+        var first = new PwEntry { GroupId = v.Root.Id, Title = "First" };
+        var second = new PwEntry { GroupId = v.Root.Id, Title = "Second" };
+        AddHistory(first, "First old revision", DateTime.UtcNow.AddYears(-2));
+        AddHistory(second, "Second old revision", DateTime.UtcNow.AddYears(-2));
+        await v.Storage.SaveEntriesBatchAsync([first, second], v.Crypto);
+        using var cancellation = new CancellationTokenSource();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => v.Storage.DeleteHistoryOlderThanDaysAsync(
+            365, v.Crypto, cancellation.Token, new CancelAfterMaintenanceProgress(cancellation)));
+
+        var stored = await v.Storage.LoadSnapshotAsync(v.Crypto);
+        try
+        {
+            Assert.All(stored.Entries, entry => Assert.Single(entry.History));
+            Assert.All(stored.Entries, entry => Assert.Equal(1, entry.Revision));
+        }
+        finally
+        {
+            foreach (PwEntry entry in stored.Entries) entry.ClearSecrets();
+            first.ClearSecrets(); second.ClearSecrets();
+        }
+    }
+
+    [Fact]
+    public async Task HistoryMaintenanceRejectsInvalidAgeBeforeWriting()
+    {
+        using var v = await TestVault.Create();
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => v.Storage.DeleteHistoryOlderThanDaysAsync(0, v.Crypto));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => v.Storage.DeleteHistoryOlderThanDaysAsync(365_001, v.Crypto));
+    }
+
+    private static void AddHistory(PwEntry entry, string title, DateTime savedAt)
+    {
+        PwEntryHistory history = entry.CreateHistorySnapshot();
+        history.Title = title;
+        history.SavedAt = savedAt;
+        entry.History.Add(history);
+    }
+
+    private sealed class CancelAfterMaintenanceProgress(CancellationTokenSource cancellation) : IProgress<HistoryMaintenanceProgress>
+    {
+        public void Report(HistoryMaintenanceProgress value)
+        {
+            if (value.CompletedEntries > 0) cancellation.Cancel();
+        }
+    }
 }

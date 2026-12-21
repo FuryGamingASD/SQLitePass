@@ -326,6 +326,7 @@
             </MenuItem>
             <MenuItem Header="{DynamicResource MenuTools}">
                 <MenuItem Header="{DynamicResource MenuPasswordGenerator}" InputGestureText="Ctrl+W" Click="BtnPasswordGenerator_Click"/>
+                <MenuItem Header="{DynamicResource HistoryMaintenanceTitle}" Click="MenuHistoryMaintenance_Click"/>
                 <MenuItem x:Name="MenuAutoTypeCommand" Header="{DynamicResource MenuAutoType}" InputGestureText="Ctrl+V" Click="BtnAutoType_Click"
                           IsEnabled="{Binding SelectedItem, ElementName=DgEntries, Converter={StaticResource CanAutoTypeConverter}}"/>
                 <Separator Background="{DynamicResource BorderColor}"/>
