@@ -202,6 +202,21 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public async Task GroupPlaceholdersExpandCaseInsensitivelyWithKeePassPathSeparator()
+    {
+        var entry = new PwEntry { AutoTypeSequence = "{group}|{group_path}|{group_notes}" };
+        AutoTypeService.ValidateSequence(entry);
+        IReadOnlyList<AutoTypeStep> parsed = AutoTypeService.Parse(entry, "Bank instructions", "Bank", "Accounts.Bank");
+        Assert.Equal("Bank|Accounts.Bank|Bank instructions", string.Concat(parsed.Select(step => step.Text)));
+
+        var input = new FakeInput();
+        using var context = new AutoTypeEntryContext(entry, "Bank", "Accounts.Bank", "Bank instructions");
+        await AutoTypeService.ExecuteAutoTypeAsync(context, new(123), 0, input: input);
+        Assert.Equal("Bank|Accounts.Bank|Bank instructions", new string(input.Characters.ToArray()));
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
     public async Task GroupNotesPlaceholderKeepsTheExistingExpandedTextLimit()
     {
         var input = new FakeInput();

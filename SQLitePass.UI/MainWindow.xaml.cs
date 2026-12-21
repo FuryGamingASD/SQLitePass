@@ -232,8 +232,8 @@ namespace SQLitePass.UI
                 // A confirmation must not authorize credentials from a revision changed meanwhile.
                 confirmedContext = await storage.LoadAutoTypeEntryContextAsync(selected.Id, selected.Revision, crypto, cancellation.Token);
                 if (_isLocked || generation != _sessionGeneration) return;
-                await AutoTypeService.ExecuteAutoTypeAsync(confirmedContext.Entry, foregroundWin, 250, cancellation.Token,
-                    expectedTitle: winTitle, expectedProcessId: foregroundProcessId, groupNotes: confirmedContext.GroupNotes);
+                await AutoTypeService.ExecuteAutoTypeAsync(confirmedContext, foregroundWin, 250, cancellation.Token,
+                    expectedTitle: winTitle, expectedProcessId: foregroundProcessId);
             }
             catch (OperationCanceledException)
             {

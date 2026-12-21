@@ -15,10 +15,10 @@ Group payloads are serialized inside the existing authenticated encrypted SQLite
 
 Advanced search has a **Direct parent group notes** field. A match is evaluated against the notes of the entry's direct parent group, matching KeePass's documented `//Group[contains(Notes, ...)]/Entry` behavior. Ancestor notes are not inherited for this search. The field is opt-in and is excluded from the default search fields.
 
-Auto-Type supports KeePass's `{GROUP_NOTES}` placeholder. It expands to the notes of the entry's direct parent group. The entry and group notes are read from the same authenticated SQLite snapshot, then held in an Auto-Type execution context that clears both when disposed. The existing limit of 4,096 UTF-16 code units for expanded Auto-Type text still applies, so longer group notes cannot be typed in one sequence.
+Auto-Type supports KeePass's `{GROUP_NOTES}` placeholder. It expands to the notes of the entry's direct parent group. `{GROUP}` and `{GROUP_PATH}` provide the parent group's name and path. Paths use periods between groups and omit the database root when the entry is in a child group. For an entry stored directly in the root group, the root name is used for both placeholders. Entry data and group context are read from the same authenticated SQLite snapshot and held in an Auto-Type execution context that clears its references when disposed. The existing limit of 4,096 UTF-16 code units for expanded Auto-Type text still applies.
 
 See the [advanced search guide](ADVANCED_SEARCH.md), [Auto-Type limits](AUTOTYPE_ASSOCIATIONS.md) and [parity roadmap](audit/KEEPASS_PARITY.md) for remaining group metadata work.
 
 ## Verification
 
-The shared and legacy WPF Release builds passed with warnings treated as errors. The test suite passed 454 of 454 tests, and the WPF layout verifier rendered 1,380 cases. CI completed and found 110 coverage reports. Coverlet emitted its known Cobertura diagnostic for the U+0001 test value, without affecting the test result.
+The shared and legacy WPF Release builds passed with warnings treated as errors. The test suite passed 456 of 456 tests, and the WPF layout verifier rendered 1,380 cases.
