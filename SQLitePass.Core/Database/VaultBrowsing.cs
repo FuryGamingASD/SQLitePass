@@ -286,6 +286,8 @@ public sealed partial class SqliteStorageProvider
             var enabledByGroup = PwGroupRules.ResolveInherited(groups, group => group.EnableAutoType, defaultValue: true);
             var result = new List<AutoTypeCandidate>();
             var windows = new AutoTypeWindowMatcher();
+            using var referenceLookup = new AutoTypeReferenceLookup(connection, transaction, key, metadata,
+                groupsById, cancellationToken);
             DateTimeOffset localNow = DateTimeOffset.Now;
             DateTimeOffset utcNow = localNow.ToUniversalTime();
             foreach (var entry in EnumerateEntries(connection, transaction, key, metadata, entryId: selectedEntryId,
@@ -317,7 +319,8 @@ public sealed partial class SqliteStorageProvider
 
                                 PwEntry filterEntry = detailedEntry ?? entry;
                                 string Expand(string value) => AutoTypeService.ExpandWindowPattern(value, filterEntry,
-                                    groupContext.Notes, groupContext.Name, groupContext.Path, localNow, utcNow);
+                                    groupContext.Notes, groupContext.Name, groupContext.Path, localNow, utcNow,
+                                    referenceLookup.Resolve);
                                 string compiledTitle = Expand(entry.Title ?? string.Empty);
                                 string compiledUrl = Expand(entry.Url ?? string.Empty);
                                 bool titleMatch = !string.IsNullOrWhiteSpace(compiledTitle) &&
@@ -366,6 +369,124 @@ public sealed partial class SqliteStorageProvider
         return (entryGroup.Name ?? string.Empty, string.Join('.', pathSegments), entryGroup.Notes ?? string.Empty);
     }
 
+    private static string? GetInheritedAutoTypeSequence(Guid groupId, IReadOnlyDictionary<Guid, PwGroup> groupsById)
+    {
+        var visited = new HashSet<Guid>();
+        Guid? current = groupId;
+        while (current.HasValue)
+        {
+            if (!visited.Add(current.Value) || !groupsById.TryGetValue(current.Value, out var group))
+                throw new InvalidDataException("La gerarchia dei gruppi non è valida.");
+            if (!string.IsNullOrWhiteSpace(group.DefaultAutoTypeSequence)) return group.DefaultAutoTypeSequence;
+            current = group.ParentId;
+        }
+        return null;
+    }
+
+    private sealed class AutoTypeReferenceLookup : IDisposable
+    {
+        private const int MaximumCachedSearches = 4096;
+        private readonly SqliteConnection _connection;
+        private readonly SqliteTransaction _transaction;
+        private readonly CryptoEngine _key;
+        private readonly VaultMetadata _metadata;
+        private readonly IReadOnlyDictionary<Guid, PwGroup> _groupsById;
+        private readonly CancellationToken _cancellationToken;
+        private readonly byte[] _cacheKey = RandomNumberGenerator.GetBytes(32);
+        private readonly Dictionary<string, Guid?> _targetIds = new(StringComparer.Ordinal);
+
+        public AutoTypeReferenceLookup(SqliteConnection connection, SqliteTransaction transaction, CryptoEngine key,
+            VaultMetadata metadata, IReadOnlyDictionary<Guid, PwGroup> groupsById, CancellationToken cancellationToken)
+        {
+            _connection = connection;
+            _transaction = transaction;
+            _key = key;
+            _metadata = metadata;
+            _groupsById = groupsById;
+            _cancellationToken = cancellationToken;
+        }
+
+        public AutoTypeReferenceTarget? Resolve(char searchField, string searchText)
+        {
+            _cancellationToken.ThrowIfCancellationRequested();
+            if (searchText.Length > 4096) throw new AutoTypeReferenceException("Ricerca del riferimento KeePass troppo lunga.");
+            EntrySearchFields fields = searchField switch
+            {
+                'T' => EntrySearchFields.Title,
+                'U' => EntrySearchFields.UserName,
+                'P' => EntrySearchFields.Password,
+                'A' => EntrySearchFields.Url,
+                'N' => EntrySearchFields.Notes,
+                'I' => EntrySearchFields.Title,
+                'O' => EntrySearchFields.CustomNames | EntrySearchFields.CustomValues | EntrySearchFields.ProtectedCustomValues,
+                _ => throw new AutoTypeReferenceException("Campo di ricerca del riferimento KeePass non supportato.")
+            };
+            var matcher = new EntrySearchMatcher(searchText, new EntrySearchOptions(Fields: fields));
+            var uuidProbe = searchField == 'I' ? new PwEntry() : null;
+            string cacheId = MakeCacheId(searchField, searchText);
+            if (_targetIds.TryGetValue(cacheId, out Guid? cachedId))
+            {
+                if (!cachedId.HasValue) return null;
+                PwEntry? cachedEntry = ReadEntries(_connection, _transaction, _key, _metadata,
+                    entryId: cachedId.Value, cancellationToken: _cancellationToken,
+                    projection: EntrySerialization.AutoTypeReferenceOptions).SingleOrDefault();
+                if (cachedEntry == null) throw new VaultConflictException("Il riferimento KeePass è cambiato durante Auto-Type.");
+                return CreateTarget(cachedEntry);
+            }
+
+            PwEntry? found = null;
+            foreach (var candidate in EnumerateEntries(_connection, _transaction, _key, _metadata,
+                cancellationToken: _cancellationToken, projection: EntrySerialization.AutoTypeReferenceOptions,
+                stableOrder: true))
+            {
+                try
+                {
+                    bool matches;
+                    if (searchField == 'I')
+                    {
+                        uuidProbe!.Title = Convert.ToHexString(candidate.Id.ToByteArray());
+                        matches = matcher.Matches(uuidProbe);
+                    }
+                    else matches = matcher.Matches(candidate);
+                    if (matches) { found = candidate; break; }
+                }
+                catch { candidate.ClearSecrets(); throw; }
+                candidate.ClearSecrets();
+            }
+
+            if (_targetIds.Count < MaximumCachedSearches) _targetIds[cacheId] = found?.Id;
+            return found == null ? null : CreateTarget(found);
+        }
+
+        private AutoTypeReferenceTarget CreateTarget(PwEntry entry)
+        {
+            var context = GetAutoTypeGroupContext(entry.GroupId, _groupsById, _metadata.RootGroupId ?? Guid.Empty);
+            return new AutoTypeReferenceTarget(entry, context.Name, context.Path, context.Notes);
+        }
+
+        private string MakeCacheId(char searchField, string searchText)
+        {
+            byte[] data = Encoding.UTF8.GetBytes(string.Concat(searchField, ":", searchText));
+            byte[] digest = [];
+            try
+            {
+                digest = HMACSHA256.HashData(_cacheKey, data);
+                return Convert.ToHexString(digest);
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(data);
+                if (digest.Length != 0) CryptographicOperations.ZeroMemory(digest);
+            }
+        }
+
+        public void Dispose()
+        {
+            CryptographicOperations.ZeroMemory(_cacheKey);
+            _targetIds.Clear();
+        }
+    }
+
     public async Task<PwEntry> LoadAutoTypeEntryAsync(Guid entryId, long expectedRevision, CryptoEngine crypto,
         CancellationToken cancellationToken = default)
     {
@@ -392,6 +513,44 @@ public sealed partial class SqliteStorageProvider
             { entry.ClearSecrets(); throw new VaultConflictException("The confirmed Auto-Type entry changed or is unavailable."); }
             var groupContext = GetAutoTypeGroupContext(entry.GroupId, groupsById, metadata.RootGroupId ?? Guid.Empty);
             return new AutoTypeEntryContext(entry, groupContext.Name, groupContext.Path, groupContext.Notes);
+        }, cancellationToken);
+    }
+
+    public Task<AutoTypeExecutionPlan> LoadAutoTypeExecutionPlanAsync(Guid entryId, long expectedRevision,
+        string windowTitle, CryptoEngine crypto, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(windowTitle);
+        if (windowTitle.Length > 4096) throw new ArgumentOutOfRangeException(nameof(windowTitle));
+        CheckCrypto(crypto);
+        return ReadAsync((connection, transaction, key, metadata) =>
+        {
+            var groups = ReadGroups(connection, transaction, key, metadata);
+            ValidateTree(groups, []); ValidateSystemGroups(groups, metadata);
+            var groupsById = groups.ToDictionary(group => group.Id);
+            var enabledByGroup = PwGroupRules.ResolveInherited(groups, group => group.EnableAutoType, defaultValue: true);
+            PwEntry entry = ReadEntries(connection, transaction, key, metadata, entryId: entryId,
+                cancellationToken: cancellationToken, projection: EntrySerialization.AutoTypeExecutionOptions).SingleOrDefault()
+                ?? throw new VaultConflictException("La voce Auto-Type non esiste più.");
+            bool ownershipTransferred = false;
+            try
+            {
+                if (entry.Revision != expectedRevision || !entry.AutoTypeEnabled || entry.GroupId == metadata.RecycleBinGroupId ||
+                    !enabledByGroup.GetValueOrDefault(entry.GroupId) || !groupsById.ContainsKey(entry.GroupId))
+                    throw new VaultConflictException("La voce Auto-Type confermata è cambiata o non è disponibile.");
+
+                var groupContext = GetAutoTypeGroupContext(entry.GroupId, groupsById, metadata.RootGroupId ?? Guid.Empty);
+                string? inheritedSequence = GetInheritedAutoTypeSequence(entry.GroupId, groupsById);
+                using var referenceLookup = new AutoTypeReferenceLookup(connection, transaction, key, metadata,
+                    groupsById, cancellationToken);
+                AutoTypeExecutionPlan plan = AutoTypeService.CreateExecutionPlan(entry, windowTitle, inheritedSequence,
+                    groupContext.Notes, groupContext.Name, groupContext.Path, referenceLookup.Resolve);
+                ownershipTransferred = true;
+                return plan;
+            }
+            finally
+            {
+                if (!ownershipTransferred) entry.ClearSecrets();
+            }
         }, cancellationToken);
     }
 

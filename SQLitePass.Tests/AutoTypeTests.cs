@@ -213,6 +213,95 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public async Task KeePassFieldReferencesResolveAcrossEntriesAndInsideTransformations()
+    {
+        var source = new PwEntry
+        {
+            Id = Guid.Parse("46c9b1ff-bd4a-4cb4-bb26-0c6190bad20c"),
+            Title = "Master Account",
+            UserName = "master-user",
+            Password = "master-password"
+        };
+        var second = new PwEntry
+        {
+            Title = "Application",
+            UserName = "{REF:U@T:Master \"Account\" -Backup}",
+            Password = "application-password"
+        };
+        second.CustomFields.Add(new PwCustomField { Key = "lookup-key", Value = "custom value", IsProtected = true });
+        var duplicate = new PwEntry { Title = "Master Account Backup", UserName = "wrong-user", Password = "wrong-password" };
+        var current = new PwEntry
+        {
+            AutoTypeSequence = "{REF:U@T:Application}|{REF:P@O:lookup-key}|{REF:I@T:Master Account}|" +
+                "{T-CONV:/{REF:U@T:Master Account}/Upper/}"
+        };
+        PwEntry[] entries = [source, second, duplicate, current];
+        AutoTypeReferenceTarget? Resolve(char field, string expression)
+        {
+            EntrySearchFields searchFields = field switch
+            {
+                'T' => EntrySearchFields.Title,
+                'U' => EntrySearchFields.UserName,
+                'P' => EntrySearchFields.Password,
+                'A' => EntrySearchFields.Url,
+                'N' => EntrySearchFields.Notes,
+                'I' => EntrySearchFields.Title,
+                'O' => EntrySearchFields.CustomNames | EntrySearchFields.CustomValues | EntrySearchFields.ProtectedCustomValues,
+                _ => throw new InvalidDataException()
+            };
+            var matcher = new EntrySearchMatcher(expression, new EntrySearchOptions(Fields: searchFields));
+            foreach (var candidate in entries)
+            {
+                var matchEntry = candidate;
+                if (field == 'I')
+                    matchEntry = new PwEntry { Title = Convert.ToHexString(candidate.Id.ToByteArray()) };
+                if (!matcher.Matches(matchEntry)) continue;
+                return new AutoTypeReferenceTarget(candidate.DeepClone(), string.Empty, string.Empty, string.Empty);
+            }
+            return null;
+        }
+
+        using var plan = AutoTypeService.CreateExecutionPlan(current, "Application", null,
+            string.Empty, string.Empty, string.Empty, Resolve);
+        Assert.Equal("master-user|application-password|FFB1C9464ABDB44CBB260C6190BAD20C|MASTER-USER",
+            string.Concat(plan.Steps.Select(step => step.Text)));
+        Assert.DoesNotContain(plan.Steps, step => step.Key != 0);
+
+        var input = new FakeInput { Title = "Application" };
+        await AutoTypeService.ExecuteAutoTypeAsync(plan, new(123), 0, input: input);
+        Assert.Equal("master-user|application-password|FFB1C9464ABDB44CBB260C6190BAD20C|MASTER-USER",
+            new string(input.Characters.ToArray()));
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
+    public void KeePassFieldReferencesValidateSyntaxAndRejectCyclesOrUnresolvedRuntimeTargets()
+    {
+        var valid = new PwEntry { AutoTypeSequence = "{REF:P@I:FFB1C9464ABDB44CBB260C6190BAD20C}" };
+        AutoTypeService.ValidateSequence(valid);
+        Assert.Throws<AutoTypeReferenceException>(() => AutoTypeService.Parse(valid));
+
+        valid.AutoTypeSequence = "{REF:O@T:entry}";
+        Assert.Throws<AutoTypeReferenceException>(() => AutoTypeService.ValidateSequence(valid));
+        valid.AutoTypeSequence = "{REF:P@Z:entry}";
+        Assert.Throws<AutoTypeReferenceException>(() => AutoTypeService.ValidateSequence(valid));
+        valid.AutoTypeSequence = "{REF:P:T:entry}";
+        Assert.Throws<AutoTypeReferenceException>(() => AutoTypeService.ValidateSequence(valid));
+
+        var first = new PwEntry { Title = "First", UserName = "{REF:U@T:Second}" };
+        var second = new PwEntry { Title = "Second", UserName = "{REF:U@T:First}" };
+        var current = new PwEntry { AutoTypeSequence = "{REF:U@T:First}" };
+        PwEntry[] entries = [first, second];
+        AutoTypeReferenceTarget? Resolve(char field, string expression)
+        {
+            PwEntry? match = entries.FirstOrDefault(entry => entry.Title.Contains(expression, StringComparison.OrdinalIgnoreCase));
+            return match == null ? null : new AutoTypeReferenceTarget(match.DeepClone(), string.Empty, string.Empty, string.Empty);
+        }
+        Assert.Throws<AutoTypeReferenceException>(() => AutoTypeService.CreateExecutionPlan(current, "target", null,
+            string.Empty, string.Empty, string.Empty, Resolve));
+    }
+
+    [Fact]
     public async Task EmptyEntrySequenceUsesInheritedGroupDefaultAndAssociationsStillWin()
     {
         var entry = new PwEntry { UserName = "alice", Password = "synthetic", AutoTypeSequence = "" };

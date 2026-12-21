@@ -86,7 +86,7 @@ public partial class EntryEditDialog
             return !_closed;
         }
         catch (OperationCanceledException) { return false; }
-        catch (Exception error) when (error is InvalidDataException or InvalidOperationException or System.Text.RegularExpressions.RegexMatchTimeoutException)
+        catch (Exception error) when (error is InvalidDataException or AutoTypeReferenceException or InvalidOperationException or System.Text.RegularExpressions.RegexMatchTimeoutException)
         { _autoTypeInvalid = true; return false; }
         finally { validation.ClearSecrets(); SetFileOperationBusy(false); UpdateEditingStatus(); }
     }

@@ -113,25 +113,25 @@ public sealed partial class VaultWindow
             StatusText.Text = Text("AutoTypeReturnToDestination");
             await WaitForAutoTypeTargetAsync(input, target, token);
 
-            using var confirmedContext = await session.Storage.LoadAutoTypeEntryContextAsync(entry.Id, entry.Revision, session.Crypto, token);
-            var confirmed = confirmedContext.Entry;
+            using var plan = await session.Storage.LoadAutoTypeExecutionPlanAsync(
+                entry.Id, entry.Revision, target.Title, session.Crypto, token);
+            var confirmed = plan.Entry;
             long currentRevision = confirmed.Revision;
             try
             {
-                string? inheritedGroupSequence = await session.Storage.LoadInheritedAutoTypeSequenceAsync(confirmed.GroupId, session.Crypto);
-                if (session.Storage.IsReadOnly && AutoTypeService.ResolveSequence(confirmed, target.Title, inheritedGroupSequence).Contains("{HMACOTP}", StringComparison.OrdinalIgnoreCase))
+                if (session.Storage.IsReadOnly && plan.RequiresHmacOtp)
                 {
                     StatusText.Text = Text("HmacOtpCounterUnavailable");
                     return;
                 }
-                await AutoTypeService.ExecuteAutoTypeAsync(confirmedContext, target.Handle, 250, token, input, target.Title,
+                await AutoTypeService.ExecuteAutoTypeAsync(plan, target.Handle, 250, token, input, target.Title,
                     target.ProcessId, async generationToken =>
                     {
                         HmacOtpStoredCode generated = await session.Storage.GenerateHmacOtpAsync(
                             confirmed.Id, currentRevision, session.Crypto, generationToken);
                         currentRevision = generated.Revision;
                         return generated.Value;
-                    }, inheritedGroupSequence);
+                    });
                 StatusText.Text = "";
             }
             finally

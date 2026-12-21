@@ -100,4 +100,66 @@ public partial class VaultSecurityTests
         Assert.Equal(entry.Id, candidate.Id);
         Assert.DoesNotContain("synthetic-password", System.Text.Json.JsonSerializer.Serialize(candidate));
     }
+
+    [Fact]
+    public async Task GlobalAutoTypeResolvesFieldReferencesAndPreparesTheConfirmedSequenceInOneSnapshot()
+    {
+        using var vault = await TestVault.Create();
+        var sourceGroup = new PwGroup { Name = "Shared records", ParentId = vault.Root.Id, EnableSearching = false };
+        await vault.Storage.SaveGroupAsync(sourceGroup, vault.Crypto);
+        var source = new PwEntry
+        {
+            GroupId = sourceGroup.Id,
+            Title = "Master Login",
+            UserName = "shared-user",
+            Password = "shared-password"
+        };
+        var target = new PwEntry
+        {
+            GroupId = vault.Root.Id,
+            Title = "Application account",
+            AutoTypeSequence = "{REF:P@T:Master Login}{TAB}{REF:U@T:Master Login}"
+        };
+        target.AutoTypeAssociations.Add(new()
+        {
+            Window = "*{REF:U@T:Master Login}@portal.example*",
+            Sequence = "{REF:P@T:Master Login}{TAB}{REF:U@T:Master Login}"
+        });
+        await vault.Storage.SaveEntriesBatchAsync([source, target], vault.Crypto);
+
+        const string windowTitle = "shared-user@portal.example - Sign in";
+        var candidate = Assert.Single(await vault.Storage.FindAutoTypeCandidatesAsync(vault.Crypto, windowTitle));
+        Assert.Equal(target.Id, candidate.Id);
+        using var plan = await vault.Storage.LoadAutoTypeExecutionPlanAsync(
+            candidate.Id, candidate.Revision, windowTitle, vault.Crypto);
+        Assert.Equal(new[] { "shared-password", "", "shared-user" }, plan.Steps.Select(step => step.Text));
+        Assert.Equal(new ushort[] { 9 }, plan.Steps.Where(step => step.Key != 0).Select(step => step.Key));
+        Assert.False(plan.Entry.HasLoadedDetails);
+    }
+
+    [Fact]
+    public async Task InvalidFieldReferencesDoNotMarkTheVaultReadOnly()
+    {
+        using var vault = await TestVault.Create();
+        var entry = new PwEntry
+        {
+            GroupId = vault.Root.Id,
+            Title = "Reference test",
+            AutoTypeSequence = "{REF:P@T:No matching entry}"
+        };
+        entry.AutoTypeAssociations.Add(new()
+        {
+            Window = "*{REF:U@T:No matching entry}*",
+            Sequence = "{USERNAME}"
+        });
+        await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
+
+        await Assert.ThrowsAsync<AutoTypeReferenceException>(() => vault.Storage.FindAutoTypeCandidatesAsync(
+            vault.Crypto, "No matching entry - Browser"));
+        Assert.False(vault.Storage.IsReadOnly);
+
+        await Assert.ThrowsAsync<AutoTypeReferenceException>(() => vault.Storage.LoadAutoTypeExecutionPlanAsync(
+            entry.Id, entry.Revision, "Reference test", vault.Crypto));
+        Assert.False(vault.Storage.IsReadOnly);
+    }
 }
