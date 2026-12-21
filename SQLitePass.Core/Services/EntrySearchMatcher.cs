@@ -28,7 +28,8 @@ internal sealed class EntrySearchMatcher
     public EntrySearchMatcher(string text, EntrySearchOptions options)
     {
         const EntrySearchFields allowed = EntrySearchFields.Default | EntrySearchFields.Password |
-            EntrySearchFields.CustomNames | EntrySearchFields.CustomValues | EntrySearchFields.ProtectedCustomValues;
+            EntrySearchFields.CustomNames | EntrySearchFields.CustomValues | EntrySearchFields.ProtectedCustomValues |
+            EntrySearchFields.GroupNotes;
         if (options.Fields == EntrySearchFields.None || (options.Fields & ~allowed) != 0 ||
             !Enum.IsDefined(options.Mode) || !Enum.IsDefined(options.Scope))
             throw new ArgumentException("Unsupported search options.", nameof(options));
@@ -67,10 +68,10 @@ internal sealed class EntrySearchMatcher
         }
     }
 
-    public bool Matches(PwEntry entry)
+    public bool Matches(PwEntry entry, string? groupNotes = null)
     {
         if (_regex == null && _terms.Count == 0) return true;
-        IEnumerable<string> values = Values(entry);
+        IEnumerable<string> values = Values(entry, groupNotes);
         if (_regex != null)
         {
             try { return values.Any(value => _regex.IsMatch(value)); }
@@ -85,7 +86,7 @@ internal sealed class EntrySearchMatcher
         return true;
     }
 
-    private IEnumerable<string> Values(PwEntry entry)
+    private IEnumerable<string> Values(PwEntry entry, string? groupNotes)
     {
         var fields = _options.Fields;
         if (fields.HasFlag(EntrySearchFields.Title)) yield return entry.Title ?? "";
@@ -93,6 +94,7 @@ internal sealed class EntrySearchMatcher
         if (fields.HasFlag(EntrySearchFields.Url)) yield return entry.Url ?? "";
         if (fields.HasFlag(EntrySearchFields.Notes)) yield return entry.Notes ?? "";
         if (fields.HasFlag(EntrySearchFields.Tags)) yield return entry.Tags ?? "";
+        if (fields.HasFlag(EntrySearchFields.GroupNotes)) yield return groupNotes ?? "";
         if (fields.HasFlag(EntrySearchFields.Password)) yield return entry.Password ?? "";
         foreach (var field in entry.CustomFields)
         {

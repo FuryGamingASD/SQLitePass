@@ -62,6 +62,7 @@
   "AdvancedSearchCustomNames": "Custom field names",
   "AdvancedSearchCustomValues": "Unprotected custom field values",
   "AdvancedSearchProtectedValues": "Protected custom field values",
+  "AdvancedSearchGroupNotes": "Direct parent group notes",
   "AdvancedSearchHint": "Separate terms with spaces, quote phrases, and prefix exclusions with -. Sensitive terms stay in the session.",
   "AdvancedSearchInvalid": "Check the selected fields and expression. Lookarounds and backreferences are unsupported.",
   "AdvancedSearchActive": "Advanced search active",

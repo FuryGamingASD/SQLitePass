@@ -62,6 +62,7 @@
   "AdvancedSearchCustomNames": "Nombres de campos personalizados",
   "AdvancedSearchCustomValues": "Valores de campos sin protección",
   "AdvancedSearchProtectedValues": "Valores de campos protegidos",
+  "AdvancedSearchGroupNotes": "Notas del grupo contenedor directo",
   "AdvancedSearchHint": "Separe los términos con espacios, use comillas para frases y - para excluir. Los términos sensibles quedan en la sesión.",
   "AdvancedSearchInvalid": "Revise los campos y la expresión. No se admiten lookarounds ni referencias inversas.",
   "AdvancedSearchActive": "Búsqueda avanzada activa",

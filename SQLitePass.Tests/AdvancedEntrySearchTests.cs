@@ -30,6 +30,33 @@ public partial class VaultSecurityTests
     }
 
     [Fact]
+    public async Task AdvancedSearchCanSearchDirectParentGroupNotes()
+    {
+        using var vault = await TestVault.Create();
+        var parent = new PwGroup { Name = "Credentials", ParentId = vault.Root.Id, Notes = "private fleet access" };
+        await vault.Storage.SaveGroupAsync(parent, vault.Crypto);
+        var child = new PwGroup { Name = "Nested", ParentId = parent.Id };
+        await vault.Storage.SaveGroupAsync(child, vault.Crypto);
+        var sibling = new PwGroup { Name = "Other", ParentId = vault.Root.Id, Notes = "public notes" };
+        await vault.Storage.SaveGroupAsync(sibling, vault.Crypto);
+        var direct = new PwEntry { GroupId = parent.Id, Title = "direct" };
+        var nested = new PwEntry { GroupId = child.Id, Title = "nested" };
+        var unrelated = new PwEntry { GroupId = sibling.Id, Title = "unrelated" };
+        await vault.Storage.SaveEntriesBatchAsync([direct, nested, unrelated], vault.Crypto);
+
+        var query = new EntryPageQuery(SearchText: "fleet", AdvancedSearch: new(EntrySearchFields.GroupNotes));
+        var matches = await vault.Storage.LoadEntryPageAsync(vault.Crypto, query);
+        Assert.Equal(direct.Id, Assert.Single(matches.Entries).Id);
+        Assert.Equal("private fleet access", matches.Groups.Single(group => group.Id == parent.Id).Notes);
+        var focused = await vault.Storage.LoadEntryPageAsync(vault.Crypto, query, focusEntryId: direct.Id);
+        Assert.Equal(direct.Id, focused.CurrentCursor?.EntryId);
+
+        var defaultSearch = await vault.Storage.LoadEntryPageAsync(vault.Crypto,
+            query with { AdvancedSearch = new() });
+        Assert.Empty(defaultSearch.Entries);
+    }
+
+    [Fact]
     public async Task SearchRulesAreInheritedAndCanBeIgnoredExplicitly()
     {
         using var vault = await TestVault.Create();

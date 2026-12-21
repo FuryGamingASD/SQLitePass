@@ -7,6 +7,28 @@ namespace SQLitePass.Tests;
 public partial class VaultSecurityTests
 {
     [Fact]
+    public async Task AutoTypeContextLoadsOnlyTheDirectParentGroupNotesAndClearsThemOnDispose()
+    {
+        using var vault = await TestVault.Create();
+        vault.Root.Notes = "root instructions";
+        await vault.Storage.SaveGroupAsync(vault.Root, vault.Crypto);
+        var parent = new PwGroup { Name = "Accounts", ParentId = vault.Root.Id, Notes = "parent instructions" };
+        await vault.Storage.SaveGroupAsync(parent, vault.Crypto);
+        var child = new PwGroup { Name = "Bank", ParentId = parent.Id, Notes = "bank instructions" };
+        await vault.Storage.SaveGroupAsync(child, vault.Crypto);
+        var entry = new PwEntry { GroupId = child.Id, Title = "Account", AutoTypeSequence = "{GROUP_NOTES}" };
+        await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
+
+        AutoTypeEntryContext context = await vault.Storage.LoadAutoTypeEntryContextAsync(
+            entry.Id, entry.Revision, vault.Crypto);
+        Assert.Equal("bank instructions", context.GroupNotes);
+        Assert.Equal(entry.Id, context.Entry.Id);
+        context.Dispose();
+        Assert.Empty(context.GroupNotes);
+        Assert.Empty(context.Entry.Title);
+    }
+
+    [Fact]
     public async Task WindowAssociationsAreEncryptedInStorageAndUsedOnlyForTheMatchingTarget()
     {
         using var vault = await TestVault.Create();

@@ -34,7 +34,8 @@ internal sealed class AdvancedSearchDialog : Window
             (EntrySearchFields.Tags, "TagFilterLabel"), (EntrySearchFields.Password, "ColPassword"),
             (EntrySearchFields.CustomNames, "AdvancedSearchCustomNames"),
             (EntrySearchFields.CustomValues, "AdvancedSearchCustomValues"),
-            (EntrySearchFields.ProtectedCustomValues, "AdvancedSearchProtectedValues")
+            (EntrySearchFields.ProtectedCustomValues, "AdvancedSearchProtectedValues"),
+            (EntrySearchFields.GroupNotes, "AdvancedSearchGroupNotes")
         ];
         var checks = new List<(EntrySearchFields Field, CheckBox Box)>();
         foreach (var (field, label) in fields)

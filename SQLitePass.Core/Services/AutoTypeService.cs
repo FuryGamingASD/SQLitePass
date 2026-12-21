@@ -44,19 +44,19 @@ public sealed record AutoTypeStep
 
 public static class AutoTypeService
 {
-    public static IReadOnlyList<AutoTypeStep> Parse(PwEntry entry)
+    public static IReadOnlyList<AutoTypeStep> Parse(PwEntry entry, string? groupNotes = null)
     {
-        return ParseSteps(entry);
+        return ParseSteps(entry, groupNotes: groupNotes);
     }
 
     public static void ValidateSequence(PwEntry entry)
     {
-        var steps = ParseSteps(entry);
+        var steps = ParseSteps(entry, groupNotes: string.Empty);
         ClearSteps(steps);
         new AutoTypeWindowMatcher().Validate(entry.AutoTypeAssociations);
         foreach (var association in entry.AutoTypeAssociations)
         {
-            steps = ParseSteps(entry, sequenceOverride: association.Sequence);
+            steps = ParseSteps(entry, sequenceOverride: association.Sequence, groupNotes: string.Empty);
             ClearSteps(steps);
         }
     }
@@ -69,7 +69,8 @@ public static class AutoTypeService
         return string.IsNullOrWhiteSpace(inheritedGroupSequence) ? "{USERNAME}{TAB}{PASSWORD}{ENTER}" : inheritedGroupSequence;
     }
 
-    private static List<AutoTypeStep> ParseSteps(PwEntry entry, bool deferTimeOtp = false, string? sequenceOverride = null)
+    private static List<AutoTypeStep> ParseSteps(PwEntry entry, bool deferTimeOtp = false, string? sequenceOverride = null,
+        string? groupNotes = null)
     {
         if (!entry.AutoTypeEnabled) throw new InvalidOperationException("Auto-Type disabilitato per questa voce.");
         string configured = sequenceOverride ?? entry.AutoTypeSequence;
@@ -99,6 +100,7 @@ public static class AutoTypeService
                 else if (token.Equals("{TITLE}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.Title));
                 else if (token.Equals("{URL}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.Url));
                 else if (token.Equals("{NOTES}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: entry.Notes));
+                else if (token.Equals("{GROUP_NOTES}", StringComparison.OrdinalIgnoreCase)) steps.Add(new(Text: groupNotes ?? string.Empty));
                 else if (token.Equals("{TIMEOTP}", StringComparison.OrdinalIgnoreCase))
                     steps.Add(deferTimeOtp
                         ? new AutoTypeStep(Text: "0123456789") { GenerateTimeOtpOnExecution = true }
@@ -164,7 +166,7 @@ public static class AutoTypeService
     public static async Task ExecuteAutoTypeAsync(PwEntry? entry, IntPtr targetWindow, int initialDelayMs = 500,
         CancellationToken cancellationToken = default, IAutoTypeInput? input = null, string? expectedTitle = null,
         uint? expectedProcessId = null, Func<CancellationToken, Task<string>>? generateHmacOtp = null,
-        string? inheritedGroupSequence = null)
+        string? inheritedGroupSequence = null, string? groupNotes = null)
     {
         ArgumentNullException.ThrowIfNull(entry);
         if (targetWindow == IntPtr.Zero) throw new InvalidOperationException("Selezionare esplicitamente una finestra destinataria.");
@@ -175,7 +177,8 @@ public static class AutoTypeService
         if (expectedProcessId == 0) throw new InvalidOperationException("La finestra destinataria non è più disponibile.");
         if (input.ProcessId(targetWindow) != expectedProcessId || input.WindowTitle(targetWindow) != expectedTitle)
             throw new OperationCanceledException("Auto-Type interrotto: il destinatario è cambiato.");
-        var steps = ParseSteps(entry, deferTimeOtp: true, sequenceOverride: ResolveSequence(entry, expectedTitle, inheritedGroupSequence));
+        var steps = ParseSteps(entry, deferTimeOtp: true, sequenceOverride: ResolveSequence(entry, expectedTitle, inheritedGroupSequence),
+            groupNotes: groupNotes);
         try
         {
             input.Prepare(steps);

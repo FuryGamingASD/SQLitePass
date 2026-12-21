@@ -189,6 +189,30 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public async Task GroupNotesPlaceholderTypesNotesFromTheEntryParentGroup()
+    {
+        var entry = new PwEntry { AutoTypeSequence = "{GROUP_NOTES}" };
+        AutoTypeService.ValidateSequence(entry);
+        Assert.Equal("Shared access steps", Assert.Single(AutoTypeService.Parse(entry, "Shared access steps")).Text);
+
+        var input = new FakeInput();
+        await AutoTypeService.ExecuteAutoTypeAsync(entry, new(123), 0, input: input, groupNotes: "Shared access steps");
+        Assert.Equal("Shared access steps", new string(input.Characters.ToArray()));
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
+    public async Task GroupNotesPlaceholderKeepsTheExistingExpandedTextLimit()
+    {
+        var input = new FakeInput();
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() => AutoTypeService.ExecuteAutoTypeAsync(
+            new PwEntry { AutoTypeSequence = "{GROUP_NOTES}" }, new(123), 0, input: input,
+            groupNotes: new string('x', 4097)));
+        Assert.Contains("limiti", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(input.Characters);
+    }
+
+    [Fact]
     public async Task AutoTypeGeneratesTimeOtpImmediatelyBeforeTypingIt()
     {
         var input = new FakeInput();

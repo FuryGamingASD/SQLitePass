@@ -8,6 +8,7 @@ public enum EntrySearchFields
 {
     None = 0, Title = 1, UserName = 2, Url = 4, Notes = 8, Tags = 16,
     Password = 32, CustomNames = 64, CustomValues = 128, ProtectedCustomValues = 256,
+    GroupNotes = 512,
     Default = Title | UserName | Url | Notes | Tags
 }
 public enum EntrySearchMode { Simple, RegularExpression }

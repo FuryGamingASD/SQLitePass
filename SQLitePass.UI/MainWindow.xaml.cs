@@ -203,7 +203,7 @@ namespace SQLitePass.UI
             _isPerformingAutoType = true;
             _autoTypeCancellation.Dispose(); _autoTypeCancellation = new();
             var cancellation = _autoTypeCancellation;
-            PwEntry? confirmed = null;
+            AutoTypeEntryContext? confirmedContext = null;
             try
             {
                 string targetProcessName = AutoTypeService.GetWindowProcessName(foregroundProcessId);
@@ -230,10 +230,10 @@ namespace SQLitePass.UI
                 string selectedLabel = choices.Candidates.Count > 1 ? AutoTypeCandidatePresentation.Label(selected) : AutoTypeCandidatePresentation.Title(selected);
                 if (new AutoTypeConfirmDialog(selectedLabel, winTitle, targetProcessName) { Owner = this }.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
                 // A confirmation must not authorize credentials from a revision changed meanwhile.
-                confirmed = await storage.LoadAutoTypeEntryAsync(selected.Id, selected.Revision, crypto, cancellation.Token);
+                confirmedContext = await storage.LoadAutoTypeEntryContextAsync(selected.Id, selected.Revision, crypto, cancellation.Token);
                 if (_isLocked || generation != _sessionGeneration) return;
-                await AutoTypeService.ExecuteAutoTypeAsync(confirmed, foregroundWin, 250, cancellation.Token,
-                    expectedTitle: winTitle, expectedProcessId: foregroundProcessId);
+                await AutoTypeService.ExecuteAutoTypeAsync(confirmedContext.Entry, foregroundWin, 250, cancellation.Token,
+                    expectedTitle: winTitle, expectedProcessId: foregroundProcessId, groupNotes: confirmedContext.GroupNotes);
             }
             catch (OperationCanceledException)
             {
@@ -245,7 +245,7 @@ namespace SQLitePass.UI
             }
             finally
             {
-                confirmed?.ClearSecrets();
+                confirmedContext?.Dispose();
                 _isPerformingAutoType = false;
             }
         }
