@@ -40,6 +40,7 @@ public sealed partial class TimeOtpSettingsDialog : Window
         PeriodLabel.Text = text("TimeOtpPeriod", []);
         AlgorithmLabel.Text = text("TimeOtpAlgorithm", []);
         PreviewLabel.Text = text("TimeOtpPreview", []);
+        ClockWarning.Text = text("TimeOtpClockWarning", []);
         OtpAuthUriLabel.Text = text("OtpAuthUriLabel", []);
         ImportOtpAuthUri.Content = text("ImportOtpAuth", []);
         ScanOtpAuthQr.Content = text("OtpAuthScanQr", []);

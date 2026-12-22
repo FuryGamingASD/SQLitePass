@@ -11,6 +11,7 @@
                 <TextBlock x:Name="Countdown" HorizontalAlignment="Center" />
             </StackPanel>
         </Border>
+        <TextBlock x:Name="ClockWarning" TextWrapping="Wrap" />
         <TextBlock x:Name="Status" TextWrapping="Wrap" IsVisible="False" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
             <Button x:Name="Copy" Classes="accent" Click="Copy_Click" />

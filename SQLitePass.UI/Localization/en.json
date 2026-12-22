@@ -161,6 +161,7 @@
   "TimeOtpAlgorithm": "Algorithm",
   "TimeOtpPreview": "Current code preview",
   "TimeOtpCountdown": "New code in {0} s",
+  "TimeOtpClockWarning": "Time-based codes depend on this device's UTC clock. Keep automatic time synchronization enabled; a clock offset can make the code invalid.",
   "TimeOtpSecretRequired": "Enter a shared secret to generate codes.",
   "TimeOtpInvalidSettings": "The secret or OTP settings are invalid.",
   "TimeOtpRevealSecret": "Reveal secret",
