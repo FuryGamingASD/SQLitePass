@@ -77,6 +77,7 @@ public sealed class VaultSession : IAsyncDisposable
             metadata = await ReadMetadataAsync(storage);
             metadata.DefaultUserName = await storage.LoadDefaultUserNameAsync(cancellationToken).ConfigureAwait(false);
             metadata.Description = await storage.LoadDescriptionAsync(cancellationToken).ConfigureAwait(false);
+            metadata.CustomIcons.AddRange(await storage.LoadCustomIconsAsync(cancellationToken).ConfigureAwait(false));
             cancellationToken.ThrowIfCancellationRequested();
 
             opened = true;
@@ -142,5 +143,10 @@ public sealed class VaultSession : IAsyncDisposable
     private static async Task<VaultMetadata> ReadMetadataAsync(SqliteStorageProvider storage) =>
         await storage.LoadVaultMetadataAsync() ?? throw new InvalidDataException("Vault metadata is missing.");
 
-    public ValueTask DisposeAsync() => new(Storage.CloseAsync());
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var icon in Metadata.CustomIcons) icon.Clear();
+        Metadata.CustomIcons.Clear();
+        await Storage.CloseAsync().ConfigureAwait(false);
+    }
 }

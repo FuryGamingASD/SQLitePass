@@ -46,7 +46,7 @@ public sealed class LocalizationTests
             "KdbxPreservedTagsIconsAndDates", "KdbxPreservedAttachments", "KdbxPreservedHistory",
             "KdbxPreservedAutoType", "KdbxPreservedDestinationEncryption", "KdbxPreservedDefaultUserName", "KdbxPreservedDatabaseName", "KdbxPreservedDatabaseDescription", "KdbxPreservedGroupAutoTypeDefaults", "KdbxPreservedGroupNotes", "KdbxUnsupportedGroupNotes",
             "ImportRootGroupNotesNotApplied", "LblGroupNotes",
-            "KdbxUnsupportedCustomIcons", "KdbxUnsupportedGroupDates",
+            "KdbxUnsupportedCustomIcons", "KdbxPreservedCustomIcons", "KdbxUnsupportedGroupDates",
             "KdbxUnsupportedDefaultFolderIcons", "KdbxUnsupportedAutoTypeSequences", "KdbxUnsupportedAlternateColorsAndUrls",
             "KdbxUnsupportedAutoTypeAssociations", "KdbxUnsupportedAdvancedAutoType", "KdbxUnsupportedAttachmentProtectionFlags",
             "KdbxUnsupportedAttachmentDates", "KdbxUnsupportedStandardFieldProtectionFlags", "KdbxUnsupportedKeePassReferences",

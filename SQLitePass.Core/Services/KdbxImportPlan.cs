@@ -5,6 +5,7 @@ namespace SQLitePass.Core.Services;
 public sealed class KdbxImportPlan : IDisposable
 {
     private List<PwEntry>? _entries;
+    private List<PwCustomIcon>? _customIcons;
     private string _rootGroupNotes;
     private string _recycleBinNotes;
 
@@ -13,9 +14,11 @@ public sealed class KdbxImportPlan : IDisposable
         bool? rootEnableSearching = null, IReadOnlyList<VaultImportGroup>? groups = null,
         int historyMaxItems = VaultMetadata.DefaultHistoryMaxItems,
         long historyMaxSize = VaultMetadata.DefaultHistoryMaxSize,
-        string description = "", string databaseName = "", string rootGroupNotes = "", string recycleBinNotes = "")
+        string description = "", string databaseName = "", string rootGroupNotes = "", string recycleBinNotes = "",
+        IReadOnlyList<PwCustomIcon>? customIcons = null)
     {
         _entries = entries;
+        _customIcons = customIcons?.ToList() ?? [];
         Report = report;
         TemplatesPath = templatesPath;
         DefaultUserName = defaultUserName;
@@ -46,6 +49,7 @@ public sealed class KdbxImportPlan : IDisposable
     internal string RecycleBinNotes => _recycleBinNotes;
 
     internal IReadOnlyList<PwEntry> Entries => _entries ?? throw new ObjectDisposedException(nameof(KdbxImportPlan));
+    internal IReadOnlyList<PwCustomIcon> CustomIcons => _customIcons ?? throw new ObjectDisposedException(nameof(KdbxImportPlan));
 
     public void Dispose()
     {
@@ -54,6 +58,12 @@ public sealed class KdbxImportPlan : IDisposable
         {
             foreach (var entry in entries) entry.ClearSecrets();
             entries.Clear();
+        }
+        var icons = Interlocked.Exchange(ref _customIcons, null);
+        if (icons != null)
+        {
+            foreach (var icon in icons) icon.Clear();
+            icons.Clear();
         }
         foreach (VaultImportGroup group in Groups) group.ClearNotes();
         _rootGroupNotes = string.Empty;

@@ -27,6 +27,7 @@ namespace SQLitePass.Core.Models
 
         public Guid Id { get; set; } = Guid.NewGuid();
         public Guid GroupId { get; set; }
+        public Guid CustomIconUuid { get; set; }
         public long Revision { get; set; }
         [System.Text.Json.Serialization.JsonIgnore]
         public int? SourceItemType { get; set; }
@@ -197,7 +198,7 @@ namespace SQLitePass.Core.Models
         {
             var copy = new PwEntry
             {
-                Id = Id, GroupId = GroupId, Revision = Revision, Title = Title, UserName = UserName, Password = Password,
+                Id = Id, GroupId = GroupId, CustomIconUuid = CustomIconUuid, Revision = Revision, Title = Title, UserName = UserName, Password = Password,
                 Url = Url, OverrideUrl = OverrideUrl, Notes = Notes, Tags = Tags, IconIndex = IconIndex, ExpiryDate = ExpiryDate,
                 AutoTypeEnabled = AutoTypeEnabled, AutoTypeSequence = AutoTypeSequence,
                 AutoTypeDataTransferObfuscation = AutoTypeDataTransferObfuscation,

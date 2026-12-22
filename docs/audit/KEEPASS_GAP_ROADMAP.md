@@ -6,6 +6,7 @@ This document preserves the work log for security hardening and the initial KeeP
 
 | Date | Step | Status and evidence |
 | --- | --- | --- |
+| 2026-12-22 | Custom icon preservation boundary | The encrypted metadata catalog preserves bounded custom-icon UUIDs, names, timestamps and image bytes; encrypted group/entry payloads preserve references; KDBX import/export and credential rotation preserve the catalog with validation and buffer clearing. The complete suite passed 538/538. UI assignment/preview and XML exchange remain open. |
 | 2026-12-22 | Advanced batch entry properties | WPF and Avalonia batch editing now covers URL overrides, standard icon indices 0–68 and the existing KeePass Auto-Type modifier, Enter-alias and two-channel options. Core validates the URL/icon bounds before mutation, preserves per-entry history and uses the existing revision-checked atomic save. Targeted Core and Avalonia tests passed; the complete suite passed 537/537. |
 | 2026-11-23 | Baseline | Started from `9053d42` (1.2.2). The Avalonia grid computes the password quality estimate from every displayed entry at page load. Existing source-level and native checks are listed in the [audit status](../AUDIT_STATUS.md). |
 | 2026-11-23 | Implementation | Removed eager estimates from the Avalonia grid. The shield in the selected entry preview estimates quality on request after loading the authenticated entry revision. The score clears when the selection or page changes. The existing browsing path still materializes scalar secrets during page loading. |

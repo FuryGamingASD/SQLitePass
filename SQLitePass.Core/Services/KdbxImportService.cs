@@ -6,6 +6,7 @@ using SQLitePass.Core.Models;
 using KdbxDatabase = DgNet.Keepass.Database;
 using KdbxEntry = DgNet.Keepass.Entry;
 using KdbxGroup = DgNet.Keepass.Group;
+using KdbxCustomIcon = DgNet.Keepass.CustomIcon;
 
 namespace SQLitePass.Core.Services;
 
@@ -69,6 +70,11 @@ public static class KdbxImportService
             staging.Metadata.DefaultUserName = plan.DefaultUserName;
             await staging.Storage.SaveDescriptionAsync(plan.Description, cancellationToken).ConfigureAwait(false);
             staging.Metadata.Description = plan.Description;
+            if (plan.CustomIcons.Count > 0)
+            {
+                await staging.Storage.SaveCustomIconsAsync(plan.CustomIcons, cancellationToken).ConfigureAwait(false);
+                staging.Metadata.CustomIcons.AddRange(plan.CustomIcons.Select(icon => icon.DeepClone()));
+            }
             if (plan.DatabaseName.Length != 0)
             {
                 await staging.Storage.SaveVaultNameAsync(plan.DatabaseName, cancellationToken).ConfigureAwait(false);
@@ -229,6 +235,9 @@ public static class KdbxImportService
             var groupDefaultSequences = new List<string?>();
             var groupAutoTypeRules = new List<bool?>();
             var groupSearchRules = new List<bool?>();
+            var customIcons = database.Metadata.CustomIcons.Select(ConvertCustomIcon).ToArray();
+            PwCustomIcon.ValidateCollection(customIcons);
+            var customIconIds = customIcons.Select(icon => icon.Uuid).ToHashSet();
             bool preservedGroupBehaviorRules = database.RootGroup.EnableAutoType.HasValue || database.RootGroup.EnableSearching.HasValue;
             bool preservedGroupAutoTypeDefaults = !string.IsNullOrEmpty(database.RootGroup.DefaultAutoTypeSequence);
             rootGroupNotes = database.RootGroup.Notes ?? string.Empty;
@@ -272,7 +281,7 @@ public static class KdbxImportService
                         throw new InvalidDataException("Il database KeePass contiene un nome di gruppo vuoto o superiore a 256 caratteri.");
                     groupSegments.Add(group.Name);
                     importedGroups.Add(new VaultImportGroup(groupSegments.ToArray(), group.DefaultAutoTypeSequence,
-                        group.EnableAutoType, group.EnableSearching, groupNotes));
+                        group.EnableAutoType, group.EnableSearching, groupNotes, group.CustomIconUuid));
                     if (group.DefaultAutoTypeSequence.Length > 4096)
                         throw new InvalidDataException("La sequenza Auto-Type predefinita di un gruppo supera 4096 caratteri.");
                     preservedGroupAutoTypeDefaults |= !string.IsNullOrEmpty(group.DefaultAutoTypeSequence);
@@ -284,7 +293,7 @@ public static class KdbxImportService
                     preservedGroupBehaviorRules |= group.EnableAutoType.HasValue || group.EnableSearching.HasValue;
                     if (templatesId != Guid.Empty && group.Uuid == templatesId) templatesPath = groupSegments.ToArray();
                     preservedGroupNotes |= groupNotes.Length > 0;
-                    AddUnsupported("KdbxUnsupportedCustomIcons", group.CustomIconUuid == Guid.Empty ? 0 : 1);
+                    ValidateCustomIconReference(group.CustomIconUuid, customIconIds);
                     AddUnsupported("KdbxUnsupportedGroupDates", group.Times.CreationTime == default && group.Times.LastModificationTime == default ? 0 : 1);
                     AddUnsupported("KdbxUnsupportedDefaultFolderIcons", 1);
                 }
@@ -305,7 +314,7 @@ public static class KdbxImportService
                         }
                     }
                     entries.Add(converted);
-                    AddUnsupported("KdbxUnsupportedCustomIcons", entry.CustomIconUuid == Guid.Empty ? 0 : 1);
+                    ValidateCustomIconReference(entry.CustomIconUuid, customIconIds);
                     AddUnsupported("KdbxUnsupportedAlternateColorsAndUrls", string.IsNullOrEmpty(entry.ForegroundColor) &&
                         string.IsNullOrEmpty(entry.BackgroundColor) ? 0 : 1);
                     AddUnsupported("KdbxUnsupportedAutoTypeAssociations", Math.Max(0, entry.AutoType.Associations.Count - AutoTypeWindowMatcher.MaximumAssociations));
@@ -343,7 +352,6 @@ public static class KdbxImportService
             if (templatesId != Guid.Empty && templatesPath == null) AddUnsupported("KdbxUnsupportedTemplatesGroup", 1);
             if (entries.Count == 0 && importedGroups.Count == 0 && rootGroupNotes.Length == 0 && recycleBinNotes.Length == 0)
                 throw new InvalidDataException("Il database KeePass non contiene voci o gruppi attivi da importare.");
-            AddUnsupported("KdbxUnsupportedCustomIcons", database.Metadata.CustomIcons.Count);
             AddUnsupported("KdbxUnsupportedRecycleBinEntries", recycleBinEntries);
             AddUnsupported("KdbxUnsupportedDatabaseMetadata", null);
             AddUnsupported("KdbxUnsupportedFolderTags", null);
@@ -375,6 +383,7 @@ public static class KdbxImportService
                     .Concat(string.IsNullOrEmpty(database.Metadata.Name) ? Array.Empty<string>() : ["KdbxPreservedDatabaseName"])
                     .Concat(string.IsNullOrEmpty(database.Metadata.DefaultUserName) ? Array.Empty<string>() : ["KdbxPreservedDefaultUserName"])
                     .Concat(string.IsNullOrEmpty(database.Metadata.Description) ? Array.Empty<string>() : ["KdbxPreservedDatabaseDescription"])
+                    .Concat(customIcons.Length == 0 ? Array.Empty<string>() : ["KdbxPreservedCustomIcons"])
                     .Concat(["KdbxPreservedHistoryRetention"])
                     .ToArray(),
                 unsupportedItems);
@@ -382,7 +391,7 @@ public static class KdbxImportService
                 database.RootGroup.DefaultAutoTypeSequence, database.RootGroup.EnableAutoType,
                 database.RootGroup.EnableSearching, importedGroups, historyMaxItems, historyMaxSize,
                 database.Metadata.Description ?? string.Empty, database.Metadata.Name ?? string.Empty,
-                rootGroupNotes, recycleBinNotes);
+                rootGroupNotes, recycleBinNotes, customIcons);
         }
         catch
         {
@@ -423,6 +432,7 @@ public static class KdbxImportService
             OverrideUrl = source.OverrideUrl,
             Notes = source.Notes,
             Tags = source.Tags,
+            CustomIconUuid = source.CustomIconUuid,
             IconIndex = Math.Max(0, source.IconId),
             AutoTypeEnabled = source.AutoType.Enabled && source.AutoType.Associations.Count <= AutoTypeWindowMatcher.MaximumAssociations,
             AutoTypeSequence = source.AutoType.DefaultSequence,
@@ -478,6 +488,20 @@ public static class KdbxImportService
         }
 
         return entry;
+    }
+
+    private static PwCustomIcon ConvertCustomIcon(KdbxCustomIcon source) => new()
+    {
+        Uuid = source.Uuid,
+        Name = string.IsNullOrWhiteSpace(source.Name) ? $"Custom icon {source.Uuid:D}" : source.Name,
+        Data = source.Data.ToArray(),
+        LastModificationTime = source.LastModificationTime
+    };
+
+    private static void ValidateCustomIconReference(Guid uuid, IReadOnlySet<Guid> knownIcons)
+    {
+        if (uuid != Guid.Empty && !knownIcons.Contains(uuid))
+            throw new InvalidDataException("Il database KDBX riferisce un’icona personalizzata mancante.");
     }
 
     private static IEnumerable<KdbxEntry> EnumerateEntries(KdbxGroup group)

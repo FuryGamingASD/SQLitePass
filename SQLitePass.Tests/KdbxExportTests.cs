@@ -213,6 +213,10 @@ public sealed class KdbxExportTests
         var nested = new PwGroup { ParentId = general.Id, Name = "Accounts Ω", IconIndex = 42, SortOrder = 3,
             DefaultAutoTypeSequence = "{USERNAME}{ENTER}", EnableAutoType = false, EnableSearching = true,
             Notes = "synthetic exported group notes" };
+        var customIcon = new PwCustomIcon { Name = "Synthetic export icon", Data = [0x89, 0x50, 0x4E, 0x47] };
+        await session.Storage.SaveCustomIconsAsync([customIcon]);
+        session.Metadata.CustomIcons.Add(customIcon.DeepClone());
+        nested.CustomIconUuid = customIcon.Uuid;
         await session.Storage.SaveGroupAsync(nested, session.Crypto);
 
         var current = new PwEntry
@@ -225,6 +229,7 @@ public sealed class KdbxExportTests
             OverrideUrl = "https://alternate.invalid/{URL:HOST}",
             Notes = "Encrypted KDBX export fixture",
             Tags = "synthetic;roundtrip",
+            CustomIconUuid = customIcon.Uuid,
             IconIndex = 4,
             AutoTypeSequence = "{USERNAME}{TAB}+~{S:pin}{TAB}{PASSWORD}{ENTER}",
             AutoTypeDataTransferObfuscation = 1
@@ -258,6 +263,7 @@ public sealed class KdbxExportTests
         Assert.Equal("Synthetic KeePass database description Ω", exported.Metadata.Description);
         Assert.Equal(100, exported.Metadata.HistoryMaxItems);
         Assert.Equal(8L * 1024 * 1024 + 123, exported.Metadata.HistoryMaxSize);
+        Assert.Equal(customIcon.Uuid, Assert.Single(exported.Metadata.CustomIcons).Uuid);
         Assert.Equal(recycleBin.Id, exported.Metadata.RecycleBinUuid);
         Assert.False(exported.RootGroup.EnableSearching);
         Assert.Equal("synthetic exported root notes", exported.RootGroup.Notes);
@@ -272,6 +278,7 @@ public sealed class KdbxExportTests
         Assert.Equal("https://alternate.invalid/{URL:HOST}", validExportedEntry.OverrideUrl);
         Assert.Equal("Encrypted KDBX export fixture", validExportedEntry.Notes);
         Assert.Equal("synthetic;roundtrip", validExportedEntry.Tags);
+        Assert.Equal(customIcon.Uuid, validExportedEntry.CustomIconUuid);
         Assert.Equal("{USERNAME}{TAB}{+}{~}{S:pin}{TAB}{PASSWORD}{ENTER}", validExportedEntry.AutoType.DefaultSequence);
         Assert.Equal("Sign in*Browser", Assert.Single(validExportedEntry.AutoType.Associations).Window);
         using (var imported = await KdbxImportService.ReadAsync(destination, exportPassword))
@@ -279,6 +286,7 @@ public sealed class KdbxExportTests
             Assert.Equal("synthetic-default-user", imported.DefaultUserName);
             Assert.Equal("Synthetic KeePass database description Ω", imported.Description);
             Assert.Equal("Synthetic KeePass database name Ω", imported.DatabaseName);
+            Assert.Equal(customIcon.Uuid, Assert.Single(imported.CustomIcons).Uuid);
             Assert.Equal(100, imported.HistoryMaxItems);
             Assert.Equal(8L * 1024 * 1024 + 123, imported.HistoryMaxSize);
             var association = Assert.Single(imported.Entries.Single(entry => entry.Title == "KeePass export Ω").AutoTypeAssociations);
