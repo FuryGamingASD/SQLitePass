@@ -4,32 +4,33 @@
 
 ### Current branch and batch
 
-- The current feature branch is `codex/autotype-pickchars`, based on clean `main` at `8eeaa39`. The preceding `{NEWPASSWORD}` batch is already merged as PR #137 / `a4824db`; no merge or remote branch deletion has been performed for this batch yet.
+- PR #138 from `codex/autotype-pickchars` was marked ready after all required CI checks passed and squash-merged into `main` as `938c27f` (`feat: support KeePass Auto-Type character picker`). The remote and local feature branches were deleted; local `main` is synchronized with `origin/main` and the working tree is clean before this handoff update.
 - The batch adds KeePass `{PICKCHARS}` with standard/custom fields, bounded `C`/`Count`, `ID` reuse, `Hide`, `Conv=D`, `Conv-Offset` and `Conv-Fmt`. Parsing creates a deferred step descriptor so authenticated reads never open UI or wait on a dispatcher.
 - `AutoTypePickCharsRequest` owns a temporary source buffer and `AutoTypePickCharsResult` owns a clearable selected buffer. Both Avalonia and legacy WPF display a modal picker, return a disposable result, and wait until the original window handle, title and process are foreground again before execution continues.
 - The implementation does not add SQLite columns, change Format 2, persist picker data or launch processes. Core rejects malformed user syntax as `AutoTypeSyntaxException`; execution rejects missing adapters, invalid counts, unsupported conversion characters and excessive generated key presses.
-- Core tests cover standard/custom fields, `ID` reuse, `Conv=D` offset, option validation and target loss during the picker. The solution Debug test suite passes 563/563; both shared and legacy WPF Debug builds pass with zero warnings.
+- Core tests cover standard/custom fields, `ID` reuse, `Conv=D` offset, option validation and target loss during the picker. The solution Debug and Release test suites pass 563/563; both shared and legacy WPF Debug/Release builds pass with zero warnings. CI Verify, Semgrep and CodeQL all passed; Verify rendered the existing 1,560-case UI matrix on Windows and exercised Linux/XWayland.
 - Updated `README.md`, `CHANGELOG.md`, `docs/AUTOTYPE_ASSOCIATIONS.md`, both parity catalogs, `docs/audit/FEATURE_PARITY_1.2.0.md`, all five localization catalogs, `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests = 563`) and this handoff.
 
 ### Post-merge verification
 
 ```powershell
-dotnet build SQLitePass.slnx --no-restore --verbosity minimal
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
 # passed, 0 warnings / 0 errors
-dotnet build SQLitePass.LegacyWpf.slnx --no-restore --verbosity minimal
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
 # passed, 0 warnings / 0 errors
-dotnet test SQLitePass.slnx --no-restore --verbosity minimal
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
 # 563/563 passed
-# Release gate and UI verifier: pending before PR
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/autotype-pickchars-20261223
+# rendered 1,560 cases; no windows shown or desktop input sent
 git diff --check
-# pending after final edits
+# passed before merge; rerun after this handoff edit
 ```
 
 ### Next task and open risks
 
-1. Complete Release builds/tests, `git diff --check`, and the appropriate UI verifier run; inspect the dialog behavior and test artifacts before opening the draft PR.
-2. Update the post-verification handoff, open a draft PR for the complete `{PICKCHARS}` batch, wait for required CI, mark ready, squash-merge, delete the branch, sync `main`, and rerun the post-merge Release gate.
-3. Next implementable catalog item is `{PICKFIELD}` only after a focused review. Keep `CLIPBOARD*`, `CMD` and `PASSWORD_ENC` as separate security-gated batches: they require clipboard retention policy, process/shell policy or a Windows DPAPI compatibility contract. KeePass-real interoperability, native screen-reader/DPI/accessibility, Wayland and browser credential delivery remain external/design-gated work.
+1. Finish this handoff-only documentation commit and confirm `main` remains clean.
+2. Next implementable catalog item is `{PICKFIELD}` only after a focused review of its field-selection contract and UI target re-check. Keep `CLIPBOARD*`, `CMD` and `PASSWORD_ENC` as separate security-gated batches: they require clipboard retention policy, process/shell policy or a Windows DPAPI compatibility contract.
+3. KeePass-real interoperability, native screen-reader/DPI/accessibility, Wayland and browser credential delivery remain external/design-gated work; do not treat the synthetic UI verifier as an interactive-client test.
 
 ## Session update — 22 December 2026 (post-merge verification for Auto-Type environment placeholders)
 
