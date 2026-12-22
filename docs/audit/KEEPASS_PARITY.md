@@ -149,7 +149,7 @@ Conteggio delle voci atomiche del catalogo, senza pesi per complessità o impatt
 | Password, codici e Auto-Type | 1 | 5 | 2 | 0 | 8 |
 | Importazione, esportazione e portabilità | 2 | 5 | 1 | 0 | 8 |
 | Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
-| **Totale** | **15** | **23** | **9** | **1** | **48** |
+| **Totale** | **15** | **25** | **7** | **1** | **48** |
 
 ## Matrice tecnica
 
@@ -169,7 +169,7 @@ Conteggio delle voci atomiche del catalogo, senza pesi per complessità o impatt
 | Import KDBX | Import read-only KDBX 3.x e 4.0/4.1 in un vault nuovo, report e staging. Conserva gruppi vuoti e consente sorgenti senza voci attive. Fixture KeePass 2.62 per KDBX 3.1 e 4.0. | Coprire algoritmi e proprietà residue, associazioni, icone e impostazioni. Testare più produttori, dati non supportati, allegati/storico e limiti KDF. |
 | Export e backup interoperabili | CSV KeePass atomico, XML KeePass 2.x in entrambe le direzioni ed export cifrato KDBX 4.1 con password/file chiave, gruppi, note, allegati, storico, cestino e campi personalizzati. Test round-trip con il lettore incluso. Backup SQLite verificati. | Verificare l’output con KeePass reale su più versioni. Aggiungere report di compatibilità, HTML/TXT e CSV configurabile. Non confondere backup SQLite con export per KeePass. |
 | Import da altri prodotti | KeePass 2.x XML in chiaro in ingresso e uscita, KeePass CSV, CSV generico configurabile, Bitwarden JSON e CSV browser. | Aggiungere un registro di adapter e mappature verificabili. Restano XML KeePass 1.x e altri formati documentati. Ordinare i formati per uso e disponibilità di specifiche/fixture. |
-| Stampa | Non presente. | Aggiungere anteprima, scelta dei campi e modalità tabellare/dettagliata. Richiedere avviso per password in chiaro e usare file temporanei sicuri. |
+| Stampa | Report autenticato in WPF e Avalonia con anteprima, ambito database/gruppo/voci selezionate, modalità tabellare o dettagliata, scelta dei campi e conferma esplicita per password in chiaro. WPF usa il dialogo di stampa nativo; Avalonia usa lo spooler di sistema e un temporaneo privato. | Verificare su stampanti reali e completare eventuali formati HTML/TXT separati senza confondere il report con l’interchange CSV/XML/KDBX. |
 | Configurazione, lingue e accessibilità | Preferenze persistenti, temi, cinque lingue, auto-lock e policy macchina opzionale. | Verificare tastiera completa, screen reader, alto contrasto, DPI e traduzioni. Documentare le differenze tra API native Windows/Linux. |
 | Plugin, trigger, scripting | Nessun contratto pubblico per estensioni o automazioni. | Stabilire confini e permessi prima di caricare codice esterno. Tracciare eventi e azioni dichiarativi e negare accesso ai segreti per impostazione predefinita. Compatibilità binaria con plugin KeePass non è un requisito realistico. |
 
@@ -210,7 +210,7 @@ Le fasi sono incrementali. L’ordine può essere riordinato in base alla priori
 - [ ] Completare algoritmi e proprietà residue KDBX 3/4, con report per ogni oggetto escluso.
 - [~] Importare ed esportare KeePass 2.x XML in chiaro, con fixture KeePass, limiti di parsing e output atomico. Restano KeePass 1.x XML e verifica dell’export con ulteriori versioni KeePass.
 - [x] Aggiungere import CSV generico con codifica, sintassi e mappatura configurabili, anteprima mascherata e verifica delle modifiche al file.
-- [ ] Aggiungere HTML/TXT e stampa con selezione dei campi, avvisi per l’output in chiaro e test sui file temporanei.
+- [~] Aggiungere HTML/TXT e stampa con selezione dei campi, avvisi per l’output in chiaro e test sui file temporanei. La stampa tabellare/dettagliata è ora disponibile; restano HTML/TXT come formati di report espliciti e la verifica con stampanti reali.
 - [ ] Introdurre adapter riusabili e aggiungere i formati esterni documentati in base a priorità e fixture disponibili.
 
 ### Fase 3 — Generatore e automazioni di accesso

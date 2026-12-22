@@ -254,6 +254,7 @@
                             <MenuItem x:Name="ImportBrowser" Click="ImportBrowser_Click" />
                             <MenuItem x:Name="ExportCsv" Click="ExportKeePass_Click" />
                             <MenuItem x:Name="ExportKeePassXml" Click="ExportKeePassXml_Click" />
+                            <MenuItem x:Name="PrintReportCommand" Click="PrintReport_Click" />
                             <MenuItem x:Name="ExportKdbx" Click="ExportKdbx_Click" />
                             <Separator />
                             <MenuItem x:Name="SettingsCommand" Click="Settings_Click" />
