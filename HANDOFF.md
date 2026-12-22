@@ -491,7 +491,7 @@ All commands passed: restores completed, both Release builds reported zero warni
 
 - Resumed from clean `main` / `origin/main` after PR #121 and confirmed the remaining open PRs are unrelated Dependabot updates. Created branch `codex/wpf-workspace-accessibility`.
 - Added an `AutomationProperties.Name` binding to the existing WPF `DataGridColumnHeader` implicit style. Each entry-grid header now exposes its localized visible content to automation peers, matching the already implemented Avalonia workspace contract. No vault data, SQLite schema, search grammar or keyboard behavior changed.
-- Added a source-contract test in `SQLitePass.Tests/LocalizationTests.cs` and updated `docs/KEYBOARD_ACCESSIBILITY.md`, `README.md`, `CHANGELOG.md`, both parity audits and the release test-count guard from 511 to 512.
+- Files touched: `SQLitePass.UI/MainWindow.xaml`, `SQLitePass.Tests/LocalizationTests.cs`, `docs/KEYBOARD_ACCESSIBILITY.md`, `README.md`, `CHANGELOG.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_PARITY.md`, `scripts/Verify-ReleaseArtifacts.ps1` and this handoff.
 - The first UI verifier run caught a real XAML resource collision because a second implicit `DataGridColumnHeader` style had been added. The change was corrected by extending the existing style; the verifier then passed.
 
 ### Verification
@@ -507,10 +507,10 @@ dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-resto
 git diff --check
 ```
 
-All final commands passed: focused test **1/1**, both locked restores, both Release builds with zero warnings/errors, full suite **512/512**, UI verifier **1,380** in-memory cases without windows or desktop input, and `git diff --check`. The explicit NuGet.org source remains required because the machine-level source list is empty.
+All branch commands passed: focused test **1/1**, both locked restores, both Release builds with zero warnings/errors, full suite **512/512**, UI verifier **1,380** in-memory cases without windows or desktop input, and `git diff --check`. The explicit NuGet.org source remains required because the machine-level source list is empty.
 
 ### Next steps
 
-1. Commit and open a draft PR for the WPF accessibility-name increment; wait for all remote checks, mark ready, squash-merge, delete the remote branch and rerun post-merge gates.
-2. Keep the native printer evidence item environment-dependent because the computer-use runtime is missing; do not send unattended print jobs.
-3. Continue the accessibility matrix only where a bounded, testable code contract exists; otherwise review the next parity item, with browser integration and multi-vault synchronization still requiring broader product/security design.
+1. PR #122 was committed as `11b6fc4`, marked ready after all remote checks reached terminal success (Verify Linux/Windows/assemble, CodeQL and Semgrep; optional install/upgrade/SBOM/attestation steps skipped by workflow), then squash-merged as `6f5d4011c90cb2515c4e8cb7447918a16ec4d2e2`. The remote and local feature branches were deleted and `main` was fast-forwarded.
+2. Post-merge gates passed on `main`: both locked restores, both sequential Release builds with zero warnings/errors, full suite **512/512**, UI verifier **1,380** in-memory cases at `artifacts/verification/post-merge-wpf-accessibility-6f5d4011c90cb2515c4e8cb7447918a16ec4d2e2`, and `git diff --check`.
+3. Keep the native printer evidence item environment-dependent because the computer-use runtime is missing; do not send unattended print jobs. Continue the accessibility matrix only where a bounded, testable code contract exists; otherwise review the next parity item, with browser integration and multi-vault synchronization still requiring broader product/security design.
