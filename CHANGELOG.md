@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add KeePass 1.x XML import to the WPF and Avalonia interfaces. Map standard fields, group paths, UUIDs, dates, expiry and standard icons with bounded UTF-8/DTD-safe parsing; reject malformed identifiers and excessive structure. Custom fields, attachments, Auto-Type and history are not represented by this plaintext format. Keep the SQLite vault format and existing KeePass 2.x XML flow unchanged; release verification covers 509 tests.
+
 - Add TXT and HTML report export beside printing. Export reuses the authenticated scopes, field selection, detailed/table layouts, plaintext warning and private atomic temporary-file handling; existing CSV/XML/KDBX contracts are unchanged.
 
 - Extend KeePass-compatible password quality estimation from 256 to 1,024 UTF-16 code units, matching the Core generator maximum. Keep the 500 ms estimator budget and leave longer values unestimated.

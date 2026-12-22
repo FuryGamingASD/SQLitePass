@@ -10,6 +10,56 @@ namespace SQLitePass.Tests;
 public partial class VaultSecurityTests
 {
     [Fact]
+    public void KeePassXml1ImportMapsStandardFieldsGroupsTimesAndExpiry()
+    {
+        const string xml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <pwlist>
+              <pwentry>
+                <group tree="General/Work">Servers</group>
+                <title>Production</title><username>alice</username><password>secret</password>
+                <url>https://example.test</url><notes>Imported note</notes>
+                <uuid>4d9a9420ac7c4a8ae688762eac8871a9</uuid><image>5</image>
+                <creationtime>2020-01-02T03:04:05</creationtime>
+                <lastmodtime>2021-02-03T04:05:06.123</lastmodtime>
+                <lastaccesstime>2022-03-04T05:06:07</lastaccesstime>
+                <expiretime expires="true">2030-04-05T06:07:08</expiretime>
+              </pwentry>
+            </pwlist>
+            """;
+        List<PwEntry> imported = ImportExportService.ImportFromKeePassXml1(xml, Guid.NewGuid());
+        try
+        {
+            PwEntry entry = Assert.Single(imported);
+            Assert.Equal("Production", entry.Title);
+            Assert.Equal("alice", entry.UserName);
+            Assert.Equal("secret", entry.Password);
+            Assert.Equal("https://example.test", entry.Url);
+            Assert.Equal("Imported note", entry.Notes);
+            Assert.Equal(["General", "Work", "Servers"], entry.SourceGroupSegments);
+            Assert.Equal("General/Work/Servers", entry.SourceGroupPath);
+            Assert.Equal(5, entry.IconIndex);
+            Assert.Equal(new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc), entry.CreatedAt);
+            Assert.Equal(new DateTime(2021, 2, 3, 4, 5, 6, 123, DateTimeKind.Utc), entry.UpdatedAt);
+            Assert.Equal(new DateTime(2030, 4, 5, 6, 7, 8, DateTimeKind.Utc), entry.ExpiryDate);
+        }
+        finally
+        {
+            foreach (PwEntry entry in imported) entry.ClearSecrets();
+        }
+    }
+
+    [Fact]
+    public void KeePassXml1ImportRejectsDtdAndMalformedUuid()
+    {
+        const string dtd = "<!DOCTYPE pwlist [<!ENTITY leaked 'secret'>]><pwlist><pwentry><title>&leaked;</title></pwentry></pwlist>";
+        Assert.Throws<System.Xml.XmlException>(() => ImportExportService.ImportFromKeePassXml1(dtd, Guid.NewGuid()));
+
+        const string invalidUuid = "<pwlist><pwentry><uuid>not-a-uuid</uuid></pwentry></pwlist>";
+        Assert.Throws<InvalidDataException>(() => ImportExportService.ImportFromKeePassXml1(invalidUuid, Guid.NewGuid()));
+    }
+
+    [Fact]
     public async Task KeePassXmlImportPreservesEmptyGroupsAndMergesExistingPathsSafely()
     {
         using var vault = await TestVault.Create();

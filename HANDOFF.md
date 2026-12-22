@@ -308,6 +308,36 @@ The machine-level NuGet source list remains empty, so the complete locked restor
 2. Select the next missing capability from the current catalog after reviewing open PRs and keeping the print contract stable.
 3. Keep Dependabot #28, #105, #25 and #26 open until their failing checks resolve; do not force-merge them.
 
+## Session update — 22 December 2026 (KeePass 1.x XML import)
+
+### Completed in this session
+
+- Resumed from clean `main` commit `e395cef` after checking open pull requests; no application PRs remained open and Dependabot #28 had already merged. Created branch `codex/keepass-xml1-import`.
+- Added a bounded KeePass 1.x XML importer in `SQLitePass.Core/Services/KeePassXml1Import.cs`. It requires UTF-8 through the existing file pipeline, disables DTD/external entities, limits the document to 32 MiB/32 levels/100,000 entries/1 MiB per field, maps standard fields, UUIDs, group trees, dates, expiry and standard icon IDs, and clears staged secrets on failure. The SQLite vault format and KeePass 2.x XML flow are unchanged.
+- Added separate KeePass XML 1.x commands, file filters, localization and import notes to WPF and Avalonia. Documented that the plaintext format cannot carry custom fields, attachments, Auto-Type or history. Updated `README.md`, `CHANGELOG.md`, `docs/KEEPASS_XML1.md`, both parity audits and the release-artifact verifier to expect 509 tests.
+- Added mapping and rejection tests in `SQLitePass.Tests/KeePassXmlImportTests.cs`.
+
+### Verification
+
+```powershell
+dotnet restore SQLitePass.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet restore SQLitePass.LegacyWpf.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~KeePassXml1Import --verbosity minimal
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/keepass-xml1-d4bf5eb10edf409ab32e7ec3a40cb85c
+git diff --check
+```
+
+All commands passed: targeted tests **2/2**, full suite **509/509**, both Release builds with zero warnings/errors, UI verification **1,380** in-memory cases without showing windows or sending desktop input, and clean diff check. Localization JSON parsing also passed. The machine-level NuGet source list remains empty, so locked restore requires the explicit NuGet.org source above. Verification images are ignored artifacts.
+
+### Next steps
+
+1. Commit and open a draft PR for the KeePass 1.x XML importer; wait for every check, mark ready, squash-merge and delete the remote feature branch.
+2. After merge, select the next bounded parity gap. The most concrete remaining items are the OTP clock-drift warning and native printer evidence; both require preserving the existing security/UX contracts.
+3. Keep future dependency PRs subject to terminal green/neutral/skipped checks before merge.
+
 ## Session update — 22 December 2026 (long password quality estimates)
 
 ### Completed in this session

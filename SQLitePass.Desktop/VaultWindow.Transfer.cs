@@ -10,6 +10,7 @@ public sealed partial class VaultWindow
     private static readonly FilePickerFileType CsvFormat = new("CSV") { Patterns = ["*.csv"] };
     private static readonly FilePickerFileType JsonFormat = new("JSON") { Patterns = ["*.json"] };
     private static readonly FilePickerFileType XmlFormat = new("KeePass XML 2.x") { Patterns = ["*.xml"] };
+    private static readonly FilePickerFileType Xml1Format = new("KeePass XML 1.x") { Patterns = ["*.xml"] };
 
     private async void ImportKeePass_Click(object? sender, RoutedEventArgs e) =>
         await ImportVaultFileAsync(VaultImportFormat.KeePassCsv, PickImportPathAsync);
@@ -19,6 +20,9 @@ public sealed partial class VaultWindow
 
     private async void ImportKeePassXml_Click(object? sender, RoutedEventArgs e) =>
         await ImportVaultFileAsync(VaultImportFormat.KeePassXml, PickImportPathAsync);
+
+    private async void ImportKeePassXml1_Click(object? sender, RoutedEventArgs e) =>
+        await ImportVaultFileAsync(VaultImportFormat.KeePassXml1, PickImportPathAsync);
 
     private async void ImportBitwarden_Click(object? sender, RoutedEventArgs e) =>
         await ImportVaultFileAsync(VaultImportFormat.BitwardenJson, PickImportPathAsync);
@@ -76,6 +80,7 @@ public sealed partial class VaultWindow
                 VaultImportFormat.KeePassCsv => "ImportKeePassCsvNote",
                 VaultImportFormat.GenericCsv => "GenericCsvImportNote",
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlNote",
+                VaultImportFormat.KeePassXml1 => "ImportKeePassXml1Note",
                 _ => "ImportBrowserCsvNote"
             });
             if (format == VaultImportFormat.BitwardenJson)
@@ -116,6 +121,7 @@ public sealed partial class VaultWindow
                 VaultImportFormat.KeePassCsv => "ImportKeePassTitle",
                 VaultImportFormat.GenericCsv => "GenericCsvTitle",
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlTitle",
+                VaultImportFormat.KeePassXml1 => "ImportKeePassXml1Title",
                 VaultImportFormat.BitwardenJson => "ImportBitwardenTitle",
                 _ => "ImportBrowserTitle"
             }),
@@ -123,6 +129,7 @@ public sealed partial class VaultWindow
             {
                 VaultImportFormat.BitwardenJson => JsonFormat,
                 VaultImportFormat.KeePassXml => XmlFormat,
+                VaultImportFormat.KeePassXml1 => Xml1Format,
                 _ => CsvFormat
             }]
         });

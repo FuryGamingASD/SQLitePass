@@ -14,6 +14,7 @@ public partial class MainWindow
     private async void MenuImportCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.KeePassCsv);
     private async void MenuImportGenericCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.GenericCsv);
     private async void MenuImportKeePassXml_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.KeePassXml);
+    private async void MenuImportKeePassXml1_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.KeePassXml1);
     private async void MenuImportBitwardenJson_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.BitwardenJson);
     private async void MenuImportBrowserCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.BrowserCsv);
 
@@ -27,6 +28,7 @@ public partial class MainWindow
                 VaultImportFormat.KeePassCsv => "ImportKeePassTitle",
                 VaultImportFormat.GenericCsv => "GenericCsvTitle",
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlTitle",
+                VaultImportFormat.KeePassXml1 => "ImportKeePassXml1Title",
                 VaultImportFormat.BitwardenJson => "ImportBitwardenTitle",
                 _ => "ImportBrowserTitle"
             }),
@@ -34,6 +36,7 @@ public partial class MainWindow
             {
                 VaultImportFormat.BitwardenJson => "JSON (*.json)|*.json",
                 VaultImportFormat.KeePassXml => "XML (*.xml)|*.xml",
+                VaultImportFormat.KeePassXml1 => "XML (*.xml)|*.xml",
                 _ => "CSV (*.csv)|*.csv"
             }
         };
@@ -81,6 +84,7 @@ public partial class MainWindow
             {
                 VaultImportFormat.BitwardenJson => "ImportBitwardenNote",
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlNote",
+                VaultImportFormat.KeePassXml1 => "ImportKeePassXml1Note",
                 VaultImportFormat.GenericCsv => "GenericCsvImportNote",
                 _ => "ImportCsvNote"
             });
