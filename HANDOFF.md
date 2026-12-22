@@ -1,5 +1,31 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 22 December 2026 (post-merge verification for Auto-Type associations)
+
+### Current branch and batch
+
+- PR #133, originally implemented from `codex/autotype-window-association-validation`, was marked ready after all required checks passed and squash-merged into `main` as `80e5ea2` (`feat: validate Auto-Type window associations`). The remote feature branch was deleted; local `main` is synchronized with `origin/main` and the working tree is clean.
+- The merged batch validates draft window filters and per-window Auto-Type sequences in both desktop editors, while preserving the stored association list when a candidate draft is invalid. It adds Core, Avalonia and WPF-verifier coverage without changing SQLite Format 2, the schema or browser credential delivery.
+- The WPF verifier remains an in-memory/headless layout check. It rendered 1,560 synthetic cases in both Debug and Release; it does not open an interactive client window or prove native input delivery.
+
+### Post-merge verification
+
+```powershell
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+# passed, 0 warnings / 0 errors
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+# passed, 0 warnings / 0 errors
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
+# 552/552 passed
+git diff --check
+# passed
+```
+
+### Next task and open risks
+
+1. Reconcile the remaining Auto-Type catalog items with the implemented parser and select the next cohesive, testable batch of tokens/commands; keep the change additive and input-validation safe.
+2. Keep KeePass-real interoperability, native screen-reader/DPI/accessibility, Wayland and browser protocol/credential delivery as explicit external or blocked gates.
+
 ## Session update — 22 December 2026 (Auto-Type window-association editing)
 
 ### Current branch and batch
