@@ -39,7 +39,7 @@ Windows host used .NET SDK 10.0.404 pinned in `global.json`, PowerShell 7.6.9, G
 - PR #100 added `SQLitePass.Core/Services/UrlSchemeOverrides.cs` to parse bounded, case-insensitive local scheme rules, including disabled rules. `EntryUrlService.cs` expands `{BASE}` components and gives entry overrides precedence. `SQLitePass.Core/Database/VaultBrowsing.cs` resolves references and group context in the authenticated snapshot.
 - `AppSettingsManager.cs` and `AppSettingsStore.cs` persist rules. `SQLitePass.Desktop/SettingsWindow.axaml` and its code-behind, `SQLitePass.UI/Dialogs/SettingsDialog.xaml` and its code-behind provide validation and editing. Both desktop launch paths pass the settings and confirm the HTTP/HTTPS destination.
 - `SQLitePass.Tests/EntryUrlServiceTests.cs`, `KdbxExportTests.cs` and `AvaloniaSettingsTests.cs` cover parsing, precedence, authenticated resolution, rejection and settings validation. `SQLitePass.UI.Verification/Program.cs` checks the WPF settings control.
-- PRs #97–#98 added encrypted per-entry URL overrides, KDBX/XML interchange, group context and field references. PR #96 preserves inherited Auto-Type syntax on export. Documentation is in `docs/ENTRY_URL_OVERRIDES.md`, `docs/GROUP_AUTOTYPE_DEFAULTS.md`, README, changelog and both audits. `scripts/Verify-ReleaseArtifacts.ps1` expects 501 tests after the Auto-Type command increments.
+- PRs #97–#98 added encrypted per-entry URL overrides, KDBX/XML interchange, group context and field references. PR #96 preserves inherited Auto-Type syntax on export. Documentation is in `docs/ENTRY_URL_OVERRIDES.md`, `docs/GROUP_AUTOTYPE_DEFAULTS.md`, README, changelog and both audits. `scripts/Verify-ReleaseArtifacts.ps1` expects 503 tests after the external drag contract tests.
 
 ## Architectural Decisions & Trade-offs
 
@@ -64,7 +64,7 @@ Both builds had zero warnings and errors, 492/492 tests passed, and the UI verif
 
 ## Known Issues, Risks & Open Questions
 
-- Full parity remains incomplete. The catalog records 15 complete, 23 partial, 9 missing and one excluded item. Consult the current ledger before changing counts.
+- Full parity remains incomplete. The catalog records 15 complete, 24 partial, 8 missing and one excluded item. Consult the current ledger before changing counts.
 - URL command execution and browser executable placeholders remain open. Local settings are plaintext and expanded URLs may be retained by receiving applications.
 - Remaining Auto-Type gaps are tracked in the parity catalog; native Wayland and additional desktop coverage remain open.
 - Other gaps include synchronization, multiple vaults, browser integration, printing, drag-and-drop, additional import formats, triggers and automation APIs. Review the catalog for exact scope and exclusions.
@@ -239,5 +239,34 @@ All commands passed. The machine-level NuGet source list is still empty, so the 
 ### Next steps
 
 1. Commit this audit correction as a focused documentation PR and pass it through the normal draft/checks/ready/squash workflow.
-2. Select the next actual bounded gap from the parity catalog after the audit is merged; likely candidates are external field drag-and-drop or printing, both requiring an explicit cross-platform/security contract before implementation.
+2. Continue the external field drag-and-drop block: add native verification for additional receiving toolkits/Wayland and decide whether the remaining printing gap should be implemented next.
 3. Keep the four failing Dependabot PRs open for upstream/CI resolution and do not force-merge them.
+
+## Session update — 22 December 2026 (external field drag-and-drop)
+
+### Completed in this session
+
+- Continued from `main` commit `864a708e7a5a935307738388787236e6fd56da00` after PR #110 was squash-merged and its remote branch was deleted.
+- Added `SQLitePass.UI/Services/EntryFieldDrag.cs` with a shared field-value contract. WPF and Avalonia now place title, user name, URL and notes in native external drag payloads while retaining the existing internal entry identifier used for entry-to-group moves.
+- Password payloads require an explicit temporary reveal: WPF uses the revealed password-column state; Avalonia uses the selected entry preview reveal. Masked passwords are never exported as text. The receiving application may retain the plain-text payload, so the limitation is documented in `docs/EXTERNAL_FIELD_DRAG.md`.
+- Added two contract tests in `SQLitePass.Tests/EntryFieldDragTests.cs`. No SQLite schema, vault payload or process-launch behavior changed. The audit now records the capability as partial pending native Wayland and broader receiving-toolkit verification.
+- Updated `README.md`, `CHANGELOG.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_PARITY.md` and `scripts/Verify-ReleaseArtifacts.ps1` (expected suite count 503).
+
+### Verification
+
+```powershell
+dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~EntryFieldDragTests --verbosity minimal
+# 2/2 passed
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+# 0 warnings, 0 errors
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+# 0 warnings, 0 errors
+```
+
+The two solution builds must be run sequentially because both compile the shared Windows Avalonia target and otherwise contend for its PDB. The full Release suite passed **503/503**, UI verification rendered 1,380 cases with no windows shown or desktop input sent, and `git diff --check` passed. The release-artifact verifier was not run locally because it requires CI-produced release archives, TRX and vulnerability artifacts.
+
+### Next steps
+
+1. Run the full 503-test suite, UI verification with a unique output directory and `git diff --check`.
+2. Open a draft PR for external field drag-and-drop, wait for terminal checks, mark ready and squash-merge only if all required checks are green/allowed.
+3. Add native verification for further receiving toolkits and Wayland where available; then select printing as the next missing capability.

@@ -136,6 +136,7 @@ public sealed partial class VaultWindow
             token.ThrowIfCancellationRequested();
             if (request != _previewRequest || !ReferenceEquals(_session, session) || !ReferenceEquals(Entries.SelectedItem, row)) return;
             PreviewSecret.Text = password;
+            row.SetRevealedPassword(password);
             PreviewRevealIcon.Kind = AppIconKind.EyeOff;
             LabelAction(PreviewReveal, "HidePassword");
             _previewRevealTimer.Start();
@@ -146,6 +147,7 @@ public sealed partial class VaultWindow
     {
         ++_previewRequest;
         _previewRevealTimer.Stop();
+        if (Entries.SelectedItem is EntryRow row) row.ClearRevealedPassword();
         PreviewSecret.Text = (Entries.SelectedItem as EntryRow)?.PasswordMask;
         PreviewRevealIcon.Kind = AppIconKind.Eye;
         LabelAction(PreviewReveal, "ShowPassword");

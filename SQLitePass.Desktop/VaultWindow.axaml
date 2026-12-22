@@ -477,23 +477,23 @@
                                     <DataTemplate x:DataType="desktop:EntryRow">
                                         <Grid Tag="EntryColumns" ColumnDefinitions="2*,1.35*,0.74*,1.65*,0.91*,0.75*"
                                               PointerPressed="EntryRow_PointerPressed" Loaded="EntryRowGrid_Loaded">
-                                            <Border Name="EntryTitleCell" Classes="entry-cell" DoubleTapped="EntryTitle_DoubleTapped">
+                                            <Border Name="EntryTitleCell" Classes="entry-cell" PointerPressed="EntryField_PointerPressed" DoubleTapped="EntryTitle_DoubleTapped">
                                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
                                                     <desktop:DesktopIcon Kind="{CompiledBinding Icon}" Width="14" Height="14" VerticalAlignment="Center"
                                                                          Foreground="{DynamicResource WorkspaceLink}" />
                                                     <TextBlock Grid.Column="1" Text="{CompiledBinding Title}" FontWeight="SemiBold" />
                                                 </Grid>
                                             </Border>
-                                            <Border Name="EntryUserCell" Grid.Column="1" Classes="entry-cell" DoubleTapped="EntryUser_DoubleTapped">
+                                            <Border Name="EntryUserCell" Grid.Column="1" Classes="entry-cell" PointerPressed="EntryField_PointerPressed" DoubleTapped="EntryUser_DoubleTapped">
                                                 <TextBlock Text="{CompiledBinding UserName}" />
                                             </Border>
-                                            <Border Name="EntryPasswordCell" Grid.Column="2" Classes="entry-cell" DoubleTapped="EntryPassword_DoubleTapped">
+                                            <Border Name="EntryPasswordCell" Grid.Column="2" Classes="entry-cell" PointerPressed="EntryField_PointerPressed" DoubleTapped="EntryPassword_DoubleTapped">
                                                 <TextBlock Text="{CompiledBinding DisplayPassword}" Foreground="{DynamicResource WorkspaceMuted}" />
                                             </Border>
-                                            <Border Grid.Column="3" Classes="entry-cell" DoubleTapped="EntryUrl_DoubleTapped">
+                                            <Border Name="EntryUrlCell" Grid.Column="3" Classes="entry-cell" PointerPressed="EntryField_PointerPressed" DoubleTapped="EntryUrl_DoubleTapped">
                                                 <TextBlock Text="{CompiledBinding Url}" Foreground="{DynamicResource WorkspaceLink}" />
                                             </Border>
-                                            <TextBlock Grid.Column="4" Padding="6,0" Classes="optional-column"
+                                            <TextBlock Name="EntryNotesCell" Grid.Column="4" Padding="6,0" Classes="optional-column" PointerPressed="EntryField_PointerPressed"
                                                        Text="{CompiledBinding Notes}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Grid.Column="5" Padding="6,0" Classes="optional-column"
                                                        Text="{CompiledBinding Updated}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
