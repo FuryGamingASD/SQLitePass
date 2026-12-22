@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -84,6 +85,13 @@ public sealed partial class AvaloniaVaultTests
                     Assert.True(window.FindControl<Button>("VaultTheme")!.IsVisible);
                     Assert.True(window.FindControl<StackPanel>("VaultToolbar")!.IsVisible);
                     var searchBox = window.FindControl<TextBox>("SearchBox")!;
+                    Assert.Equal("Search entries...", AutomationProperties.GetName(searchBox));
+                    Assert.Equal("Search all active entries", AutomationProperties.GetName(window.FindControl<Button>("Search")!));
+                    Assert.Equal("Advanced search", AutomationProperties.GetName(window.FindControl<Button>("AdvancedSearch")!));
+                    Assert.Equal("Reset filters", AutomationProperties.GetName(window.FindControl<Button>("ResetFilters")!));
+                    Assert.Equal("Title", AutomationProperties.GetName(window.FindControl<Button>("TitleColumnHeader")!));
+                    Assert.Equal("Username", AutomationProperties.GetName(window.FindControl<Button>("UserColumnHeader")!));
+                    Assert.Equal("Password", AutomationProperties.GetName(window.FindControl<Button>("PasswordColumnHeader")!));
                     window.RaiseEvent(new KeyEventArgs
                     {
                         RoutedEvent = InputElement.KeyDownEvent,

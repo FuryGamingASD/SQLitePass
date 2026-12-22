@@ -18,6 +18,8 @@ Incremento del 22 dicembre 2026: i dialoghi TOTP mostrano un avviso esplicito su
 
 Incremento del 22 dicembre 2026: `Ctrl+F` porta il focus alla casella di ricerca e seleziona il testo corrente in entrambe le UI quando il vault è sbloccato. La scorciatoia è gestita a livello di finestra, non esegue la ricerca e non materializza valori protetti. Restano da verificare la matrice completa di accessibilità, screen reader, alto contrasto, DPI e tutte le scorciatoie su Windows/Linux. [Guida tastiera e accessibilità](../KEYBOARD_ACCESSIBILITY.md).
 
+Incremento del 22 dicembre 2026: la workspace Avalonia assegna nomi accessibili localizzati alla casella di ricerca, alle azioni di ricerca/filtri e alle intestazioni ordinabili delle colonne. Il nome dell’azione di ricerca segue l’ambito corrente, incluso il Cestino. La verifica headless copre i nomi risolti senza cambiare dati, schema o grammatica di ricerca; restano aperte la matrice completa con screen reader, alto contrasto, DPI e verifica esterna su Windows/Linux. [Guida tastiera e accessibilità](../KEYBOARD_ACCESSIBILITY.md).
+
 Gli override URL per voce sono disponibili in WPF e Avalonia. L’apertura conferma la destinazione HTTP/HTTPS e rifiuta schemi e template non supportati. KDBX/XML conservano il campo e la cronologia. Restano aperti i comandi e alcuni placeholder del browser. [Guida](../ENTRY_URL_OVERRIDES.md).
 
 I riferimenti tra voci e i placeholder di gruppo negli override URL vengono risolti nello stesso snapshot autenticato della voce. Le espansioni non valide sono errori di input e non rendono il vault di sola lettura.

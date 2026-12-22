@@ -433,42 +433,42 @@
                                     BorderThickness="0,0,0,1" Padding="18,0,18,0">
                                 <Grid x:Name="EntryHeaderGrid" ColumnDefinitions="2*,6,1.35*,6,0.74*,6,1.65*,6,0.91*,6,0.75*"
                                       LayoutUpdated="EntryHeaderGrid_LayoutUpdated">
-                                    <Button Grid.Column="0" Classes="column-header" Tag="Title" Click="ColumnSort_Click">
+                                    <Button x:Name="TitleColumnHeader" Grid.Column="0" Classes="column-header" Tag="Title" Click="ColumnSort_Click">
                                         <TextBlock x:Name="TitleColumn" Classes="column-label" />
                                     </Button>
                                     <Border Grid.Column="1" Width="2" Height="16" CornerRadius="1" HorizontalAlignment="Center"
                                             VerticalAlignment="Center" Background="{DynamicResource WorkspaceBorder}" IsHitTestVisible="False" />
                                     <GridSplitter x:Name="ResizeTitleUser" Grid.Column="1" Classes="entry-column-resizer"
                                                   ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" ShowsPreview="False" />
-                                    <Button Grid.Column="2" Classes="column-header" Tag="UserName" Click="ColumnSort_Click">
+                                    <Button x:Name="UserColumnHeader" Grid.Column="2" Classes="column-header" Tag="UserName" Click="ColumnSort_Click">
                                         <TextBlock x:Name="UserColumn" Classes="column-label" />
                                     </Button>
                                     <Border Grid.Column="3" Width="2" Height="16" CornerRadius="1" HorizontalAlignment="Center"
                                             VerticalAlignment="Center" Background="{DynamicResource WorkspaceBorder}" IsHitTestVisible="False" />
                                     <GridSplitter x:Name="ResizeUserPassword" Grid.Column="3" Classes="entry-column-resizer"
                                                   ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" ShowsPreview="False" />
-                                    <Button Grid.Column="4" Classes="column-header" Tag="Password" Click="ColumnSort_Click">
+                                    <Button x:Name="PasswordColumnHeader" Grid.Column="4" Classes="column-header" Tag="Password" Click="ColumnSort_Click">
                                         <TextBlock x:Name="PasswordColumn" Classes="column-label" />
                                     </Button>
                                     <Border Grid.Column="5" Width="2" Height="16" CornerRadius="1" HorizontalAlignment="Center"
                                             VerticalAlignment="Center" Background="{DynamicResource WorkspaceBorder}" IsHitTestVisible="False" />
                                     <GridSplitter x:Name="ResizePasswordUrl" Grid.Column="5" Classes="entry-column-resizer"
                                                   ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" ShowsPreview="False" />
-                                    <Button Grid.Column="6" Classes="column-header" Tag="Url" Click="ColumnSort_Click">
+                                    <Button x:Name="UrlColumnHeader" Grid.Column="6" Classes="column-header" Tag="Url" Click="ColumnSort_Click">
                                         <TextBlock x:Name="UrlColumn" Classes="column-label" />
                                     </Button>
                                     <Border Grid.Column="7" Width="2" Height="16" CornerRadius="1" HorizontalAlignment="Center"
                                             VerticalAlignment="Center" Background="{DynamicResource WorkspaceBorder}" IsHitTestVisible="False" />
                                     <GridSplitter x:Name="ResizeUrlNotes" Grid.Column="7" Classes="entry-column-resizer optional-column"
                                                   ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" ShowsPreview="False" />
-                                    <Button Grid.Column="8" Classes="column-header optional-column" Tag="Notes" Click="ColumnSort_Click">
+                                    <Button x:Name="NotesColumnHeader" Grid.Column="8" Classes="column-header optional-column" Tag="Notes" Click="ColumnSort_Click">
                                         <TextBlock x:Name="NotesColumn" Classes="column-label" />
                                     </Button>
                                     <Border Grid.Column="9" Width="2" Height="16" CornerRadius="1" HorizontalAlignment="Center"
                                             VerticalAlignment="Center" Background="{DynamicResource WorkspaceBorder}" IsHitTestVisible="False" />
                                     <GridSplitter x:Name="ResizeNotesUpdated" Grid.Column="9" Classes="entry-column-resizer optional-column"
                                                   ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" ShowsPreview="False" />
-                                    <Button Grid.Column="10" Classes="column-header optional-column" Tag="UpdatedAt" Click="ColumnSort_Click">
+                                    <Button x:Name="UpdatedColumnHeader" Grid.Column="10" Classes="column-header optional-column" Tag="UpdatedAt" Click="ColumnSort_Click">
                                         <TextBlock x:Name="UpdatedColumn" Classes="column-label" />
                                     </Button>
                                 </Grid>

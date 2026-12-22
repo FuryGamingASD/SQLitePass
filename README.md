@@ -22,6 +22,8 @@ SQLitePass is a local password manager for Windows x64 and Linux x64 built with 
 
 **22 December 2026 — Keyboard focus for search.** Press `Ctrl+F` in an unlocked WPF or Avalonia vault to focus the entry search box and select its current text. The shortcut is window-local, does not execute a query or expose protected values, and preserves the existing search scope and SQLite vault contract. [Keyboard navigation and accessibility](docs/KEYBOARD_ACCESSIBILITY.md)
 
+**22 December 2026 — Workspace accessibility names.** The Avalonia search box, filter actions and sortable entry-column headers now expose localized accessible names; the search action reflects whether the active view or Recycle Bin is selected. No vault, search or keyboard contract changes. [Keyboard navigation and accessibility](docs/KEYBOARD_ACCESSIBILITY.md)
+
 - **Windows x64.** Use `SQLitePass-win-Setup.exe` to install or upgrade SQLitePass. The installer is unsigned and Windows may display a publisher or reputation prompt. `SQLitePass-win-Portable.zip` is available for portable use.
 - **Linux x64.** Download `SQLitePass.AppImage`, make it executable with `chmod u+x SQLitePass.AppImage` and launch it with `./SQLitePass.AppImage`. Launch and in-place updates were verified with FUSE. Keep the AppImage in a user-writable directory to apply in-place updates.
 - **Upgrading or moving a vault.** Keep an independent backup, close the app before copying the vault and use the existing password and key file. Both platforms use the same Vault Format 2. Keep the vault on a local filesystem with SQLite locking support.

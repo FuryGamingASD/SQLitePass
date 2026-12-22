@@ -430,3 +430,27 @@ All commands passed: both builds reported zero warnings/errors, the full suite p
 1. Commit and open the draft PR for TXT/HTML report export; wait for all required checks, mark ready, squash-merge and delete the remote feature branch.
 2. After merge, add native printer verification where hardware/session support exists and then select the next bounded gap from the current parity catalog.
 3. Keep Dependabot #28, #105, #25 and #26 open until their failing checks resolve; do not force-merge them.
+
+## Session update — 22 December 2026 (Avalonia workspace accessibility names)
+
+### Completed in this session
+
+- Resumed from clean `main` / `origin/main` commit `e3ce4bc` after the keyboard-focus PR was merged; the post-merge gates passed, the UI verifier rendered 1,380 in-memory cases and no pull requests were open.
+- Created branch `codex/accessibility-workspace-names` and assigned localized Avalonia automation names to the workspace search box, search/filter actions and sortable entry-column headers. The search action keeps its existing scope-aware label for active entries versus the Recycle Bin.
+- Added headless assertions to `SQLitePass.Tests/AvaloniaWorkspaceTests.cs`. No SQLite schema, vault payload, search grammar, secret handling or keyboard contract changed; the suite remains **509/509**.
+- Updated `docs/KEYBOARD_ACCESSIBILITY.md`, `README.md`, `CHANGELOG.md`, `docs/audit/KEEPASS_PARITY.md` and `docs/audit/KEEPASS_FEATURE_CATALOG.md`.
+
+### Verification
+
+```powershell
+dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~SharedWorkspaceRestoresFolderNavigationAndEntryGestures --verbosity minimal
+# passed 1/1
+```
+
+The first focused attempt exposed a missing `using Avalonia.Automation` in the test and the next attempt exposed that dynamic-resource automation names were not materialized by headless controls. The final implementation sets names through the localized initialization path and the focused test passed. Full Release gates, UI verification and `git diff --check` remain to be run before the draft PR.
+
+### Next steps
+
+1. Run both locked restores, sequential Release builds, the full 509-test suite, the UI verifier with a unique output directory and `git diff --check`.
+2. Commit and open a draft PR for the workspace accessibility names; wait for all terminal checks, mark ready, squash-merge, delete the branch and rerun post-merge gates.
+3. Keep native printer evidence environment-dependent and continue the remaining accessibility matrix only in bounded, testable increments.
