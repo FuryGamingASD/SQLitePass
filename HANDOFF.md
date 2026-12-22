@@ -1,5 +1,30 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 22 December 2026 (post-merge verification for Auto-Type environment placeholders)
+
+### Current branch and batch
+
+- PR #135 from `codex/autotype-system-placeholders` was marked ready after all required CI checks passed and squash-merged into `main` as `778ee73` (`feat: support KeePass Auto-Type environment placeholders`). The remote feature branch was deleted; local `main` is synchronized with `origin/main` and the working tree is clean.
+- The merged batch adds `{APPDIR}`, `{ENV_DIRSEP}` and `{ENV_PROGRAMFILES_X86}` to Auto-Type sequences, window filters and supported templates. Values come only from local application/platform context, with a `ProgramFiles` fallback; no vault access, clipboard access, process execution, schema change or Format 2 migration was introduced.
+
+### Post-merge verification
+
+```powershell
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+# passed, 0 warnings / 0 errors
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+# passed, 0 warnings / 0 errors
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
+# 555/555 passed
+git diff --check
+# passed
+```
+
+### Next task and open risks
+
+1. Review the remaining Auto-Type placeholders/commands and select the next safe cohesive batch; interactive or side-effecting KeePass placeholders require an explicit UI/privilege design.
+2. Keep KeePass-real interoperability, native screen-reader/DPI/accessibility, Wayland and browser protocol/credential delivery as explicit external or design-gated work.
+
 ## Session update — 22 December 2026 (Auto-Type environment placeholders)
 
 ### Current branch and batch
