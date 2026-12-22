@@ -11,6 +11,7 @@ using System.Windows.Threading;
 using SQLitePass.Core.Crypto;
 using SQLitePass.Core.Database;
 using SQLitePass.Core.Models;
+using SQLitePass.Core.Services;
 using SQLitePass.UI;
 using SQLitePass.UI.Controls;
 using SQLitePass.UI.Dialogs;
@@ -134,6 +135,10 @@ internal static class Program
                 var existingKdf = new KdfSettingsDialog(master, new SQLitePass.Core.Crypto.KdfParameters(4, 32 * 1024, 3), existingVault: true);
                 Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, historyEditor, invalid, invalidAutoType, fields, attachments, new SettingsDialog(), changeMaster, new PasswordGeneratorDialog(), new BatchEntryEditDialog(2), new GroupEditDialog("Synthetic group", groupNotes: "Synthetic group notes for layout verification"), vaultDefaults, new HistoryMaintenanceDialog(), existingKdf, new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id), new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"), new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false), populated];
                 GroupEditDialog groupEditor = windows.OfType<GroupEditDialog>().Single();
+                var settingsDialog = windows.OfType<SettingsDialog>().Single();
+                if (settingsDialog.FindName("TxtUrlOverrides") is not TextBox urlOverrides ||
+                    urlOverrides.MaxLength != UrlSchemeOverrides.MaximumSettingsLength)
+                    throw new InvalidDataException("The settings dialog is missing the URL scheme override editor.");
                 if (groupEditor.FindName("TxtGroupNotes") is not TextBox groupNotes ||
                     groupNotes.Text != "Synthetic group notes for layout verification" || groupNotes.MaxLength != PwGroup.MaximumNotesLength)
                     throw new InvalidDataException("The group editor is missing its bounded notes field.");

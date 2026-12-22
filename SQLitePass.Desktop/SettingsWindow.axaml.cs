@@ -54,6 +54,10 @@ public sealed partial class SettingsWindow : Window
         SetOption(ProtectCapture, "SettingsProtectScreenCapture", settings.ProtectScreenCapture);
         ProtectCapture.IsVisible = OperatingSystem.IsWindows();
 
+        UrlOverridesHeading.Text = text("SettingsUrlOverrides", []);
+        UrlOverridesHint.Text = text("SettingsUrlOverridesHint", []);
+        UrlOverrides.Text = settings.UrlSchemeOverrides;
+
         TrayHeading.Text = text("SettingsSectionTray", []);
         SetOption(MinimizeToTray, "SettingsMinimizeToTray", settings.MinimizeToTray);
         SetOption(CloseToTray, "SettingsCloseToTray", settings.CloseToTray);
@@ -114,6 +118,8 @@ public sealed partial class SettingsWindow : Window
     private void Save_Click(object? sender, RoutedEventArgs e)
     {
         if (_closed || _pickingFolder) return;
+        try { UrlSchemeOverrides.Parse(UrlOverrides.Text); }
+        catch (ArgumentException) { ShowValidation("SettingsUrlOverridesInvalid", UrlOverrides); return; }
         if (!int.TryParse(ClipboardSeconds.Text, out int seconds) || seconds is < 3 or > 300)
         {
             ShowValidation("ClipboardTimeoutInvalid", ClipboardSeconds);
@@ -149,6 +155,7 @@ public sealed partial class SettingsWindow : Window
         }
 
         Settings.Language = (LanguageChoice.SelectedItem as ComboBoxItem)?.Tag as string ?? "";
+        Settings.UrlSchemeOverrides = UrlOverrides.Text ?? string.Empty;
         Settings.DarkMode = DarkTheme.IsChecked == true;
         Settings.ShowPasswordColumnDefault = ShowPasswordsOnUnlock.IsChecked == true;
         Settings.EnableDiagnosticLogging = DiagnosticLogging.IsChecked == true;

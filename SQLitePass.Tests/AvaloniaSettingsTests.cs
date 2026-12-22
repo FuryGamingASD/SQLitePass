@@ -40,6 +40,11 @@ public sealed partial class AvaloniaVaultTests
                 {
                     var cancelled = window.OpenSettingsAsync(store.Load, Persist);
                     var dialog = await FindDialogAsync<SettingsWindow>(window, cancelled, timeout.Token);
+                    dialog.FindControl<TextBox>("UrlOverrides")!.Text = "https = first\nHTTPS = duplicate";
+                    Click(dialog, "Save");
+                    Assert.True(dialog.IsVisible);
+                    Assert.True(dialog.FindControl<TextBlock>("Validation")!.IsVisible);
+                    dialog.FindControl<TextBox>("UrlOverrides")!.Text = "";
                     dialog.FindControl<TextBox>("ClipboardSeconds")!.Text = "2";
                     Click(dialog, "Save");
                     Assert.True(dialog.IsVisible);
@@ -53,6 +58,7 @@ public sealed partial class AvaloniaVaultTests
                     Assert.True(window.FindControl<Grid>("VaultPanel")!.IsVisible);
                     var saving = window.OpenSettingsAsync(store.Load, Persist);
                     dialog = await FindDialogAsync<SettingsWindow>(window, saving, timeout.Token);
+                    dialog.FindControl<TextBox>("UrlOverrides")!.Text = "https = https://proxy.invalid/{BASE:HOST}";
                     dialog.FindControl<TextBox>("ClipboardSeconds")!.Text = "19";
                     dialog.FindControl<TextBox>("IdleMinutes")!.Text = "17";
                     dialog.FindControl<CheckBox>("AlwaysOnTop")!.IsChecked = true;
@@ -68,6 +74,7 @@ public sealed partial class AvaloniaVaultTests
                     Assert.Equal("Automatic backup disabled", window.FindControl<TextBlock>("BackupStatus")!.Text);
                     var saved = store.Load();
                     Assert.Equal(19, saved.ClipboardClearSeconds);
+                    Assert.Equal("https = https://proxy.invalid/{BASE:HOST}", saved.UrlSchemeOverrides);
                     Assert.Equal(17, saved.AutoLockMinutes);
                     Assert.Equal(secondaryFolder, saved.SecondaryBackupDir);
                     Assert.Equal(concurrentPath, saved.LastOpenedVaultPath);

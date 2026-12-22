@@ -1,6 +1,8 @@
 # Parità KeePass e scaletta di SQLitePass
 
-Gli override URL per voce sono disponibili in WPF e Avalonia. L’apertura conferma la destinazione HTTP/HTTPS e rifiuta schemi e template non supportati. KDBX/XML conservano il campo e la cronologia. Restano aperti gli override globali per schema, i comandi e alcuni placeholder. [Guida](../ENTRY_URL_OVERRIDES.md).
+Gli override URL globali per schema sono configurabili nelle impostazioni locali di entrambe le interfacce. Supportano `{BASE}` e i suoi componenti, regole disattivabili e precedenza dell’override per voce. La destinazione HTTP/HTTPS richiede conferma. Restano aperti comandi e browser. [Guida](../ENTRY_URL_OVERRIDES.md).
+
+Gli override URL per voce sono disponibili in WPF e Avalonia. L’apertura conferma la destinazione HTTP/HTTPS e rifiuta schemi e template non supportati. KDBX/XML conservano il campo e la cronologia. Restano aperti i comandi e alcuni placeholder del browser. [Guida](../ENTRY_URL_OVERRIDES.md).
 
 I riferimenti tra voci e i placeholder di gruppo negli override URL vengono risolti nello stesso snapshot autenticato della voce. Le espansioni non valide sono errori di input e non rendono il vault di sola lettura.
 

@@ -32,6 +32,7 @@ namespace SQLitePass.UI.Dialogs
             }
 
             TxtClipboardSeconds.Text = _settings.ClipboardClearSeconds.ToString();
+            TxtUrlOverrides.Text = _settings.UrlSchemeOverrides;
 
             // Select auto-lock combo item
             foreach (ComboBoxItem item in CmbAutoLockMinutes.Items)
@@ -79,6 +80,15 @@ namespace SQLitePass.UI.Dialogs
 
         private void BtnSave_Click(object sender, RoutedEventArgs e)
         {
+            try { UrlSchemeOverrides.Parse(TxtUrlOverrides.Text); }
+            catch (ArgumentException)
+            {
+                MessageBox.Show(this, SQLitePass.UI.Services.LocalizationManager.GetString("SettingsUrlOverridesInvalid"),
+                    SQLitePass.UI.Services.LocalizationManager.GetString("InvalidValueTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                TxtUrlOverrides.Focus();
+                return;
+            }
+            _settings.UrlSchemeOverrides = TxtUrlOverrides.Text;
             if (CmbLanguage.SelectedItem is ComboBoxItem langItem && langItem.Tag is string langCode)
             {
                 _settings.Language = langCode;

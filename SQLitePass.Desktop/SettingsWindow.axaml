@@ -57,6 +57,14 @@
                 </Border>
                 <Border Classes="settings-card">
                     <StackPanel Spacing="7">
+                        <TextBlock x:Name="UrlOverridesHeading" Classes="settings-section" />
+                        <TextBlock x:Name="UrlOverridesHint" TextWrapping="Wrap" />
+                        <TextBox x:Name="UrlOverrides" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="65536"
+                                 MinHeight="90" IsUndoEnabled="False" AutomationProperties.LabeledBy="{Binding #UrlOverridesHeading}" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="settings-card">
+                    <StackPanel Spacing="7">
                         <TextBlock x:Name="BackupHeading" Classes="settings-section" />
                         <CheckBox x:Name="AutomaticBackup" />
                         <TextBlock x:Name="BackupDescription" TextWrapping="Wrap" />
