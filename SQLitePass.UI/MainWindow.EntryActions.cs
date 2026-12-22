@@ -44,7 +44,7 @@ public partial class MainWindow
                 Title = LocalizationManager.GetString("NewEntryDefault"),
                 UserName = _metadata.DefaultUserName
             });
-            var dialog = new EntryEditDialog(draft) { Owner = this };
+            var dialog = new EntryEditDialog(draft, _metadata.CustomIcons) { Owner = this };
             if (dialog.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
             if (draft.IsSaveRequired != true) return;
             await storage.SaveEntryAsync(draft.Current, crypto);
@@ -64,7 +64,7 @@ public partial class MainWindow
         try
         {
             using var draft = await PrepareEntryDraftAsync(overview, generation);
-            var dialog = new EntryEditDialog(draft) { Owner = this };
+            var dialog = new EntryEditDialog(draft, _metadata.CustomIcons) { Owner = this };
             if (dialog.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
             if (draft.IsSaveRequired != true) return;
             await storage.SaveEntryAsync(draft.Current, crypto);

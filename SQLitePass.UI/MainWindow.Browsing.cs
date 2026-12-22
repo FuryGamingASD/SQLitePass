@@ -229,6 +229,8 @@ public partial class MainWindow
     {
         Guid? selectedGroup = _selectedGroup?.Id, selectedEntry = _entryToSelectAfterRefresh ?? _selectedEntry?.Id;
         _metadata = page.Metadata; ApplyGroupExpansion(page.Groups, _metadata.VaultId);
+        _customIconImageConverter.SetCatalog(_metadata.CustomIcons);
+        _customIconVisibilityConverter.SetCatalog(_metadata.CustomIcons);
         foreach (var entry in _visibleEntries) entry.ClearSecrets();
         foreach (var group in _rootGroups) group.ClearNotes();
         _visibleEntries.Clear(); _rootGroups.Clear();

@@ -62,7 +62,7 @@ public sealed partial class VaultWindow
                 if (_session is not { } session) return;
                 using var draft = await session.Storage.OpenEntryDraftAsync(row.Id, session.Crypto, row.Revision, token);
                 token.ThrowIfCancellationRequested();
-                var editor = new EntryEditor(draft, Text, session.Storage.FilePath, readOnly: true);
+                var editor = new EntryEditor(draft, Text, session.Storage.FilePath, readOnly: true, customIcons: session.Metadata.CustomIcons);
                 await ShowOwnedAsync(editor);
                 await editor.WaitForOperationsAsync();
             });

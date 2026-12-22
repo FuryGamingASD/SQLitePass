@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using Microsoft.Win32;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
+using SQLitePass.UI.Services;
 
 namespace SQLitePass.UI.Dialogs
 {
@@ -14,6 +15,7 @@ namespace SQLitePass.UI.Dialogs
         private readonly PwEntry _entry;
         private readonly EntryEditDraft _draft;
         private readonly PwEntryHistory _original;
+        private readonly IReadOnlyList<PwCustomIcon> _customIcons;
         public PwEntry ResultEntry => _entry;
         private bool _isPasswordRevealed = false;
         private bool _closed;
@@ -32,14 +34,15 @@ namespace SQLitePass.UI.Dialogs
         private void DisposeLifetime()
         { if (!_lifetimeDisposed) { _lifetimeDisposed = true; _lifetime.Dispose(); } }
 
-        public EntryEditDialog(PwEntry entry) : this(EntryEditDraft.Create(entry)) { }
-        public EntryEditDialog(EntryEditDraft draft)
+        public EntryEditDialog(PwEntry entry, IReadOnlyList<PwCustomIcon>? customIcons = null) : this(EntryEditDraft.Create(entry), customIcons) { }
+        public EntryEditDialog(EntryEditDraft draft, IReadOnlyList<PwCustomIcon>? customIcons = null)
         {
             InitializeComponent();
             ArgumentNullException.ThrowIfNull(draft);
             _original = draft.Original;
             _draft = draft;
             _entry = draft.Current;
+            _customIcons = customIcons ?? [];
             InitializeEditingState();
 
             var settings = AppSettingsManager.Load();
@@ -53,6 +56,9 @@ namespace SQLitePass.UI.Dialogs
             TxtOverrideUrl.Text = _entry.OverrideUrl;
             TxtNotes.Text = _entry.Notes;
             TxtTags.Text = _entry.Tags;
+            CmbCustomIcon.ItemsSource = CustomIconChoice.CreateChoices(_customIcons, LocalizationManager.GetString("CustomIconNone"));
+            CmbCustomIcon.SelectedItem = CmbCustomIcon.Items.OfType<CustomIconChoice>().FirstOrDefault(choice => choice.Uuid ==
+                (_entry.CustomIconUuid == Guid.Empty ? null : _entry.CustomIconUuid)) ?? CmbCustomIcon.Items[0];
 
             if (_entry.ExpiryDate.HasValue)
             {
@@ -83,6 +89,13 @@ namespace SQLitePass.UI.Dialogs
                 _original.Title = _original.Password = _original.Notes = _original.UserName = _original.Url = _original.SnapshotJson = string.Empty;
                 if (DialogResult != true) _entry.ClearSecrets();
             };
+        }
+
+        private void CmbCustomIcon_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (CmbCustomIcon.SelectedItem is CustomIconChoice choice)
+                _entry.CustomIconUuid = choice.Uuid ?? Guid.Empty;
+            MarkEdited();
         }
 
         protected override void OnClosing(CancelEventArgs e)
@@ -339,6 +352,7 @@ namespace SQLitePass.UI.Dialogs
             _entry.OverrideUrl = TxtOverrideUrl.Text;
             _entry.Notes = TxtNotes.Text;
             _entry.Tags = TxtTags.Text.Trim();
+            _entry.CustomIconUuid = (CmbCustomIcon.SelectedItem as CustomIconChoice)?.Uuid ?? Guid.Empty;
             _entry.ExpiryDate = ChkExpires.IsChecked == true ? DpExpiry.SelectedDate : null;
             _entry.AutoTypeEnabled = ChkAutoTypeEnabled.IsChecked == true;
             _entry.AutoTypeSequence = TxtAutoTypeSeq.Text;

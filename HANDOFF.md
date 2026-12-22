@@ -667,6 +667,41 @@ Both locked restores passed. Both Release builds completed with zero warnings an
 
 Implement the follow-up custom-icon UI gate as a cohesive batch: assignment controls in both WPF and Avalonia, safe bounded decoding/preview with a neutral fallback, visible references in the workspace, and regression coverage. Keep XML custom-icon exchange separate until its plaintext limits are specified. Group properties and Auto-Type associations remain open; browser transport, temporary permissions and credential delivery remain blocked pending the versioned protocol and threat review.
 
+## Session update — 22 December 2026 (custom icon desktop UI)
+
+### In progress on branch `codex/custom-icon-ui`
+
+- Started from synchronized `main` commit `0a0b467` after the custom-icon preservation batch merge.
+- Added a shared `CustomIconChoice` surface for existing catalog UUIDs. WPF and Avalonia entry editors and group dialogs/folder editors expose the selector; create, edit, template and read-only flows preserve the selected UUID without copying image bytes into the entry/group payload.
+- Added `CustomIconImagePolicy` in Core. Before either toolkit decodes bytes, the policy accepts only recognized PNG/GIF/BMP/JPEG headers with positive dimensions no larger than 4096×4096 and 16 megapixels. Avalonia keeps disposable bounded bitmaps at workspace-row scope; WPF uses a 32-pixel `BitmapImage`. Invalid, corrupt or unsupported images use the existing neutral synthetic icon.
+- Group tree and entry grid now show the catalog image when the preflight succeeds. Existing SQLite Format 2 vaults and the encrypted catalog contract are unchanged; XML custom-icon exchange and selective catalog maintenance remain explicitly open.
+
+### Verification
+
+```powershell
+dotnet build SQLitePass.slnx --no-restore --warnaserror
+dotnet build SQLitePass.LegacyWpf.slnx --no-restore --warnaserror
+dotnet test SQLitePass.slnx --no-restore --verbosity minimal
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/custom-icon-ui-20261222
+git diff --check
+```
+
+Debug and Release suites passed **543/543**. Shared and legacy Release builds completed with **0 warnings / 0 errors**. Targeted custom-icon policy/choice tests passed **5/5**; Avalonia workspace/editor checks passed; the UI verifier rendered **1,380** in-memory cases without showing windows or sending desktop input; `git diff --check` passed.
+
+### Documentation updated in this batch
+
+`README.md`, `CHANGELOG.md`, `docs/CUSTOM_ICONS.md`, `docs/audit/KEEPASS_PARITY.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_GAP_ROADMAP.md`, `docs/audit/FEATURE_PARITY_1.2.0.md`, `scripts/Verify-ReleaseArtifacts.ps1` and this handoff now describe assignment, bounded preview/rendering, fallback behavior and the remaining XML/catalog-maintenance gaps. The release-artifact test expectation is **543**.
+
+### Next steps
+
+1. Review, commit and push this cohesive UI batch on `codex/custom-icon-ui`, then open a draft PR and mark it ready only after required checks are available and green.
+2. Wait for all CI/analysis checks, squash-merge, delete the branch, synchronize `main` and repeat the Release gates post-merge.
+3. Keep XML custom-icon exchange separate until plaintext size/format limits are specified; define selective catalog removal/age maintenance before exposing destructive controls.
+4. Group properties and Auto-Type associations remain open. Browser transport, temporary permissions and credential delivery remain blocked pending the versioned protocol and threat review.
+
 ### Post-merge status
 
 - PR #126 was marked ready after CI started and all required checks reached terminal success (`Verify` Windows/Linux, `Semgrep` and `CodeQL`). It was squash-merged as `28c81bc7f79bc772024815eb128ee584f60d5665`. The remote and local feature branches were deleted and `main` is synchronized at that commit.

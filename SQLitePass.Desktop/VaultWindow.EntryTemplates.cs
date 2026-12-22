@@ -35,7 +35,8 @@ public sealed partial class VaultWindow
         using var draft = await session.Storage.OpenTemplateDraftAsync(choice.Id, choice.Revision, destination, session.Crypto, token);
         token.ThrowIfCancellationRequested();
         var editor = new EntryEditor(draft, Text, session.Storage.FilePath,
-            previousPassword => CreatePasswordGenerator(token, allowUse: true, previousPassword), machinePolicy: _machinePolicy);
+            previousPassword => CreatePasswordGenerator(token, allowUse: true, previousPassword), machinePolicy: _machinePolicy,
+            customIcons: session.Metadata.CustomIcons);
         bool saved = await ShowOwnedAsync(editor);
         await editor.WaitForOperationsAsync();
         token.ThrowIfCancellationRequested();

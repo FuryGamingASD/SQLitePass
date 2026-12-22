@@ -338,6 +338,8 @@
   "GroupEditTitle": "Gruppe bearbeiten",
   "GroupNewTitle": "Neue Gruppe",
   "LblGroupName": "Gruppenname:",
+  "LblCustomIcon": "Benutzerdefiniertes Symbol:",
+  "CustomIconNone": "Kein benutzerdefiniertes Symbol",
   "LblGroupAutoTypeSequence": "Standard-Auto-Type-Sequenz (leer übernimmt die übergeordnete Gruppe):",
   "LblGroupNotes": "Gruppennotizen",
   "GroupAutoTypeRule": "Auto-Type für Einträge in dieser Gruppe:",

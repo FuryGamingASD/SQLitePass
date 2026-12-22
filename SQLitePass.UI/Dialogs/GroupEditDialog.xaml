@@ -23,26 +23,29 @@
         <TextBlock Text="{DynamicResource LblGroupName}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,8"/>
         <TextBox x:Name="TxtGroupName" AutomationProperties.Name="{DynamicResource LblGroupName}" Grid.Row="1" FontSize="14" Padding="8,6"/>
 
-        <TextBlock Grid.Row="2" Text="{DynamicResource LblGroupAutoTypeSequence}" FontWeight="SemiBold"
+        <TextBlock Grid.Row="2" Text="{DynamicResource LblCustomIcon}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,14,0,8"/>
+        <ComboBox x:Name="CmbCustomIcon" Grid.Row="3" AutomationProperties.Name="{DynamicResource LblCustomIcon}"/>
+
+        <TextBlock Grid.Row="4" Text="{DynamicResource LblGroupAutoTypeSequence}" FontWeight="SemiBold"
                    Foreground="{DynamicResource TextPrimary}" Margin="0,14,0,8"/>
-        <TextBox x:Name="TxtDefaultAutoTypeSequence" Grid.Row="3" MaxLength="4096" AcceptsReturn="True"
+        <TextBox x:Name="TxtDefaultAutoTypeSequence" Grid.Row="5" MaxLength="4096" AcceptsReturn="True"
                  TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" FontSize="13" Padding="8,6"
                  AutomationProperties.Name="{DynamicResource LblGroupAutoTypeSequence}"/>
 
-        <TextBlock Grid.Row="4" Text="{DynamicResource GroupAutoTypeRule}" FontWeight="SemiBold"
+        <TextBlock Grid.Row="6" Text="{DynamicResource GroupAutoTypeRule}" FontWeight="SemiBold"
                    Foreground="{DynamicResource TextPrimary}" Margin="0,14,0,4"/>
-        <ComboBox x:Name="CmbEnableAutoType" Grid.Row="5" AutomationProperties.Name="{DynamicResource GroupAutoTypeRule}"/>
-        <TextBlock Grid.Row="6" Text="{DynamicResource GroupSearchRule}" FontWeight="SemiBold"
+        <ComboBox x:Name="CmbEnableAutoType" Grid.Row="7" AutomationProperties.Name="{DynamicResource GroupAutoTypeRule}"/>
+        <TextBlock Grid.Row="8" Text="{DynamicResource GroupSearchRule}" FontWeight="SemiBold"
                    Foreground="{DynamicResource TextPrimary}" Margin="0,10,0,4"/>
-        <ComboBox x:Name="CmbEnableSearching" Grid.Row="7" AutomationProperties.Name="{DynamicResource GroupSearchRule}"/>
+        <ComboBox x:Name="CmbEnableSearching" Grid.Row="9" AutomationProperties.Name="{DynamicResource GroupSearchRule}"/>
 
-        <TextBlock Grid.Row="8" Text="{DynamicResource LblGroupNotes}" FontWeight="SemiBold"
+        <TextBlock Grid.Row="10" Text="{DynamicResource LblGroupNotes}" FontWeight="SemiBold"
                    Foreground="{DynamicResource TextPrimary}" Margin="0,14,0,8"/>
-        <TextBox x:Name="TxtGroupNotes" Grid.Row="9" MaxLength="1048576" AcceptsReturn="True"
+        <TextBox x:Name="TxtGroupNotes" Grid.Row="11" MaxLength="1048576" AcceptsReturn="True"
                  TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" FontSize="13" Padding="8,6"
                  AutomationProperties.Name="{DynamicResource LblGroupNotes}"/>
 
-        <StackPanel Grid.Row="10" Orientation="Horizontal" HorizontalAlignment="Right">
+        <StackPanel Grid.Row="12" Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="{DynamicResource Save}" Click="BtnSave_Click" IsDefault="True" Padding="18,8" Margin="0,0,10,0"
                     Background="{DynamicResource AccentColor}" Foreground="{DynamicResource AccentForeground}" BorderThickness="0" Cursor="Hand" FontWeight="SemiBold"/>
             <Button Content="{DynamicResource Cancel}" Click="BtnCancel_Click" IsCancel="True" Padding="14,8"

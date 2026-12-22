@@ -9,6 +9,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
+using SQLitePass.Desktop.Services;
 using SQLitePass.UI.Controls;
 
 namespace SQLitePass.Desktop;
@@ -162,7 +163,11 @@ public sealed partial class VaultWindow
         var choices = new List<GroupChoice> { all };
         var roots = new List<GroupChoice> { all };
         foreach (var group in children[null]) roots.Add(Build(group, null));
-        foreach (GroupChoice choice in FolderChoices) choice.Folder?.ClearNotes();
+        foreach (GroupChoice choice in FolderChoices)
+        {
+            choice.Folder?.ClearNotes();
+            choice.ClearCustomIconImage();
+        }
         FolderChoices = choices;
         Groups.ItemsSource = roots;
         var selection = choices.FirstOrDefault(choice => choice.Id == selected) ?? all;
@@ -175,7 +180,11 @@ public sealed partial class VaultWindow
             var path = $"{vaultId:N}/{group.Id:N}";
             bool expanded = previous.TryGetValue(group.Id, out bool current) ? current :
                 _settings.GroupExpansion.GetValueOrDefault(path, group.IsRoot || group.IsExpanded);
-            var choice = new GroupChoice(group, name) { Expanded = expanded };
+            var choice = new GroupChoice(group, name)
+            {
+                Expanded = expanded,
+                CustomIconImage = CustomIconPreview.TryDecode(_session?.Metadata.CustomIcons.FirstOrDefault(icon => icon.Uuid == group.CustomIconUuid)?.Data)
+            };
             choices.Add(choice);
             choice.Children = children[group.Id].Select(child => Build(child, name)).ToArray();
             choice.ExpansionChanged = (id, value) => QueueExpansion(vaultId, id, value);
