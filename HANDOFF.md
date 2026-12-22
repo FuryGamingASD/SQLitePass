@@ -6,6 +6,40 @@ Continue toward full built-in KeePass 2.x parity using `docs/audit/KEEPASS_PARIT
 
 For user-visible milestones update README, changelog, the feature guide and both audits. Update the release test count when it changes. Run Release gates, open a draft PR, wait for required checks, mark ready and squash-merge into main. Keep generated artifacts out of commits.
 
+## Session update — 22 December 2026 (custom-icon catalog maintenance)
+
+### Current branch and batch
+
+- Branch: `codex/custom-icon-maintenance`, based on clean `main`/`origin/main` at `f435b9d`; no open GitHub PRs were present when work started.
+- Added `CustomIconMaintenanceReport`, reference counts and safe cleanup APIs to `SqliteStorageProvider`. Inventory and removal scan the authenticated vault transaction and project only entry identity/group identity plus `CustomIconUuid`; entry secrets, custom fields, attachments and history are not materialized for this operation.
+- `RemoveUnusedCustomIconsAsync` accepts explicit UUIDs and removes only unreferenced catalog items. `PruneUnusedCustomIconsAsync` removes only unreferenced icons with a UTC `LastModificationTime` at or before the cutoff. Referenced icons, missing UUIDs, recent icons and icons without a timestamp are reported and retained.
+- Cleanup re-encrypts the catalog atomically and clears decrypted icon bytes, projected entries and group notes in `finally` paths. No SQLite Format 2 schema or payload migration is required. No destructive command has been connected to WPF/Avalonia; the future UI must show the inventory and require explicit confirmation.
+
+### Verification
+
+```powershell
+dotnet test SQLitePass.Tests\SQLitePass.Tests.csproj --no-restore --filter "FullyQualifiedName~CustomIconMaintenanceReportsReferencesAndAppliesSafeAgeAndReferenceGuards|FullyQualifiedName~CustomIconsRoundTripThroughEncryptedMetadataAndRejectOversizedCatalogItems" --verbosity minimal
+dotnet build SQLitePass.slnx --no-restore --warnaserror
+dotnet test SQLitePass.slnx --no-restore --verbosity minimal
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
+git diff --check
+```
+
+Focused tests passed **2/2**; Debug and Release suites passed **544/544**; shared and legacy Release builds passed with **0 warnings / 0 errors**. `git diff --check` passed. The UI verifier was not rerun because this Core-only batch does not change desktop layouts or platform hooks; the previous custom-icon UI verification remains valid for that batch.
+
+### Documentation updated
+
+Updated `README.md`, `CHANGELOG.md`, `docs/CUSTOM_ICONS.md`, `docs/audit/KEEPASS_PARITY.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_GAP_ROADMAP.md`, `docs/audit/FEATURE_PARITY_1.2.0.md`, `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests = 544`) and this handoff. The six-phase checkpoint now records Core inventory/reference-safe pruning in Fase 1; XML custom-icon exchange and a confirmed destructive desktop command remain open. Browser transport/permissions/credential delivery remain blocked pending protocol and threat review.
+
+### Next steps
+
+1. Review the diff, commit and push this cohesive Core/docs batch on `codex/custom-icon-maintenance`, then open a draft PR.
+2. Wait for all required CI/analysis checks, mark ready only when they are terminal and green, squash-merge, delete the feature branch and synchronize `main`.
+3. Run post-merge Release gates and update this handoff with the merge SHA and evidence.
+4. Next parity candidates are XML custom-icon exchange with explicit plaintext limits, or group batch metadata/Auto-Type associations. Do not expose destructive custom-icon UI controls until confirmation and recovery-copy behavior are specified.
+
 ## Current Git & Environment State
 
 At the end of this continuation, `main` and `origin/main` are clean at `f355e68` after squash-merging PR #113. The print-report capability is merged and tracked as partial parity pending native printer evidence and additional report formats. Check `git status`, `git diff`, `git diff --cached` and `git log -n 10` before the next feature.
