@@ -4,7 +4,7 @@
 
 ### Current branch and batch
 
-- The feature branch is `codex/keepass-xml-custom-icons`, based on clean `main` commit `a827f77`. No PR has been opened yet; the implementation and documentation for this cohesive batch are still uncommitted.
+- PR #130 from `codex/keepass-xml-custom-icons` was marked ready after all required checks passed and squash-merged as `9b03458d59faa0fb477829787d1d52ef2ffc18e2`. The feature branch was deleted; local `main` is synchronized with `origin/main` at that merge commit before this handoff-only update.
 - KeePass 2.x XML import/export now transfers the bounded custom-icon catalog (`UUID`, name, timestamp and Base64 image bytes) and preserves group, entry and history references. XML 1.x is intentionally unchanged.
 - `VaultFileImportPlan`, both desktop XML import flows and `SqliteStorageProvider.ImportEntriesAsync` now carry custom icons through the authenticated transaction. Existing catalog items are cloned, exact UUID/data collisions are accepted, conflicting UUID reuse is rejected, references are validated against the merged catalog and temporary icon bytes are cleared.
 - XML parsing enforces the existing custom-icon limits (256 items, 512 KiB per image and 8 MiB aggregate through collection validation), rejects duplicate UUIDs and malformed/oversized data, and keeps plaintext XML warnings unchanged. Export validates catalog references and clears custom-icon bytes in all export cleanup paths.
@@ -21,14 +21,25 @@ git diff --check
 # passed
 ```
 
-The Release build/test gate and PR CI are still pending. The UI verifier is not required for this batch because no desktop layout, rendering contract or platform hook changed; only the existing XML import data path was wired to preserve the new fields.
+The local Release build/test gate passed: shared and Legacy WPF builds completed with 0 warnings/errors and the suite passed 547/547. PR #130 Verify, Analyze C#, Semgrep and both Linux/Windows matrix executions passed; CodeQL was neutral/skipped by the workflow and release attestation was skipped for this non-release run. The UI verifier was not required because no desktop layout, rendering contract or platform hook changed; only the existing XML import data path was wired to preserve the new fields.
 
 ### Next steps
 
-1. Run the Release shared/legacy builds and Release suite, then inspect the final diff.
-2. Commit the implementation, tests and batch documentation, open a draft PR, wait for Verify/CodeQL/Semgrep, mark ready and squash-merge only after all required checks are green.
-3. Delete the feature branch, sync `main`, run post-merge gates and update this handoff with the merge SHA and final CI evidence.
-4. Continue with the next open parity item: an explicitly confirmed desktop workflow for custom-icon catalog maintenance. Keep browser transport/credential delivery blocked pending protocol and threat review.
+1. Complete the post-merge locked-restore/build/test gates below and record their outcome in the final handoff commit.
+2. Continue with the next open parity item: an explicitly confirmed desktop workflow for custom-icon catalog maintenance. Keep browser transport/credential delivery blocked pending protocol and threat review.
+
+### Post-merge verification to run on `9b03458`
+
+```powershell
+dotnet restore SQLitePass.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet restore SQLitePass.LegacyWpf.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
+git diff --check
+```
+
+Post-merge verification passed on `9b03458`: both locked restores completed from explicit NuGet.org, shared and Legacy WPF Release builds completed with **0 warnings / 0 errors**, the Release suite passed **547/547**, and `git diff --check` passed. No UI verifier run was added because this batch changed no desktop layout, rendering contract or platform hook. The remaining working-tree change is this handoff update only.
 
 ## Objective & Scope
 
