@@ -704,6 +704,16 @@ Debug and Release suites passed **543/543**. Shared and legacy Release builds co
 
 ### Post-merge status
 
+- PR #128 was marked ready after all required checks reached terminal success (`Verify #704`, `Semgrep #284` and `CodeQL #294`) and was squash-merged as `197b1bb2bf4bbcf3f5d73a4cb4616c7c6305b237`. The remote and local feature branches were deleted and `main` is synchronized at that commit.
+- Post-merge gates passed: both locked restores from the explicit NuGet.org source, legacy and shared Release builds with **0 warnings / 0 errors**, full Release suite **543/543**, UI verifier **1,380** in-memory cases without showing windows or sending desktop input, and `git diff --check`.
+- The six-phase checkpoint remains honest: custom-icon assignment and bounded workspace rendering are covered in WPF/Avalonia; XML custom-icon exchange, selective catalog maintenance, group batch metadata, Auto-Type associations and external accessibility remain open. The UI verifier remains headless and is not evidence that a real SQLitePass desktop window is interactively usable.
+
+### Next concrete batch
+
+Select a cohesive remaining catalog batch. The clearest custom-icon follow-up is to specify and test selective catalog removal/age maintenance before exposing destructive controls, while keeping XML custom-icon exchange separate until plaintext size/format limits are agreed. Group batch metadata and Auto-Type associations remain open. Do not reopen browser transport, temporary permissions or credential delivery until the versioned protocol and threat review are specified.
+
+### Post-merge status
+
 - PR #126 was marked ready after CI started and all required checks reached terminal success (`Verify` Windows/Linux, `Semgrep` and `CodeQL`). It was squash-merged as `28c81bc7f79bc772024815eb128ee584f60d5665`. The remote and local feature branches were deleted and `main` is synchronized at that commit.
 - Post-merge gates on `main` passed again: both locked restores from the explicit NuGet.org source, legacy and shared Release builds with **0 warnings / 0 errors**, full Release suite **537/537**, UI verifier **1,380** in-memory cases and `git diff --check`.
 - The six-phase checkpoint remains honest: Fase 1 advanced batch properties are covered, while custom icons, group batch metadata, Auto-Type associations and external accessibility remain open. The UI verifier remains headless and is not evidence that a real SQLitePass desktop window is interactively usable.
