@@ -1,18 +1,20 @@
 # SQLitePass — handoff for a fresh Codex session
 
-## 1. Objective & Scope
+## Objective & Scope
 
-Continue implementing built-in KeePass 2.x capabilities. The authoritative scope and evidence ledger are `docs/audit/KEEPASS_PARITY.md` and `docs/audit/KEEPASS_FEATURE_CATALOG.md`. Done means every in-scope capability has evidence or a justified exclusion. Preserve existing Format 2 vaults, with SQLite as native storage and KDBX/XML at interchange boundaries. The overall goal remains active.
+Continue toward full built-in KeePass 2.x parity using `docs/audit/KEEPASS_PARITY.md` and `docs/audit/KEEPASS_FEATURE_CATALOG.md` as the scope and evidence ledger. Done means each in-scope capability has behavioral, security and relevant interoperability evidence or a justified exclusion. Preserve existing Format 2 vaults. SQLite remains native storage, with KDBX/XML at interchange boundaries. The user requested a pause after the current intervention. Resume only when asked.
 
-For each user-visible milestone update README, changelog, the feature guide and both audit documents. Run Release gates, open a draft PR, wait for required checks, fix failures and squash-merge into main.
+For user-visible milestones update README, changelog, the feature guide and both audits. Update the release test count when it changes. Run Release gates, open a draft PR, wait for required checks, mark ready and squash-merge into main. Keep generated artifacts out of commits.
 
-## 2. Current Git & Environment State
+## Current Git & Environment State
 
-Before this handoff edit, `main` was clean and synchronized with `origin/main` at `ae1910375408ed0837a9fde289985a8d82ee3da5`. Both staged and unstaged diffs were empty. This handoff is being prepared on `codex/handoff-url-context`.
+At inspection `main` and `origin/main` were clean at `10f500f9b7d95f5da3c8a1f70eda24838ed655fb` after merging PR #100. Both staged and unstaged diffs were empty. This document is prepared on `codex/handoff-url-schemes`; its only intended change is the handoff itself. Check `git status`, `git diff`, `git diff --cached` and `git log -n 10` on the next machine.
 
-Recent commits at inspection:
+Recent commits at inspection
 
 ```text
+10f500f feat: add global URL scheme overrides (#100)
+11b47d0 docs: refresh handoff after URL reference support (#99)
 ae19103 feat: resolve URL references in authenticated vault context (#98)
 15ea5ef feat: add KeePass-style entry URL overrides (#97)
 1e927a4 fix: preserve inherited Auto-Type syntax on export (#96)
@@ -21,54 +23,48 @@ c21de1f feat: support KeePass Auto-Type Enter alias (#94)
 5aaa0d4 feat: support KeePass Auto-Type modifiers (#93)
 c865686 docs: refresh handoff after Auto-Type delay (#92)
 e51b878 feat: add KeePass Auto-Type default delay (#91)
-0c3e34c docs: align handoff with merged checkpoint (#90)
-5177427 docs: refresh Auto-Type special keys handoff (#89)
 ```
 
-The development host used Windows, PowerShell 7.6.9, Git 2.56.0.windows.3, GitHub CLI 2.103.2 and .NET SDK 10.0.404 pinned by `global.json`. The local `vpk` tool is pinned in `.config/dotnet-tools.json`. Local build and test commands require no environment variables. CI and optional probes use names including `GITHUB_ACTIONS`, `GITHUB_EVENT_NAME`, `GITHUB_REF`, `GITHUB_SHA`, `GITHUB_OUTPUT`, `GITHUB_REPOSITORY`, `GITHUB_STEP_SUMMARY`, `RUNNER_ENVIRONMENT`, `PACKAGE_IDENTITY`, `UPDATE_SIGNING_PUBLIC_KEY`, `RELEASE_REHEARSAL`, `DISPLAY`, `DBUS_SESSION_BUS_ADDRESS`, `XDG_CURRENT_DESKTOP`, `XDG_SESSION_ID`, `APPIMAGE`, `SQLITEPASS_VERIFY_WAYLAND_CLIPBOARD`, `SQLITEPASS_VERIFY_WINDOWS_CLIPBOARD_HISTORY`, `SQLITEPASS_VERIFY_XWAYLAND_DESKTOP` and `SQLITEPASS_TRAY_PROBE_WATCHER`. No values or credentials are recorded.
+Windows host used .NET SDK 10.0.404 pinned in `global.json`, PowerShell 7.6.9, Git 2.56.0.windows.3 and GitHub CLI 2.103.2. The local `vpk` tool is pinned in `.config/dotnet-tools.json`. Local builds and tests require no environment variables. CI and optional probes use names including `GITHUB_ACTIONS`, `GITHUB_EVENT_NAME`, `GITHUB_REF`, `GITHUB_SHA`, `GITHUB_OUTPUT`, `GITHUB_REPOSITORY`, `GITHUB_STEP_SUMMARY`, `RUNNER_ENVIRONMENT`, `PACKAGE_IDENTITY`, `UPDATE_SIGNING_PUBLIC_KEY`, `RELEASE_REHEARSAL`, `DISPLAY`, `DBUS_SESSION_BUS_ADDRESS`, `XDG_CURRENT_DESKTOP`, `XDG_SESSION_ID`, `APPIMAGE`, `SQLITEPASS_VERIFY_WAYLAND_CLIPBOARD`, `SQLITEPASS_VERIFY_WINDOWS_CLIPBOARD_HISTORY`, `SQLITEPASS_VERIFY_XWAYLAND_DESKTOP` and `SQLITEPASS_TRAY_PROBE_WATCHER`. Values are omitted.
 
-## 3. Completed Work & Key Files
+## Completed Work & Key Files
 
-- PR #96 updated `SQLitePass.Core/Services/AutoTypeService.cs`, `KdbxExportService.cs` and `KeePassXmlExportService.cs` to materialize inherited entry sequences when legacy literal keys need escaping. Nested groups and history are covered by `SQLitePass.Tests/KdbxExportTests.cs`.
-- PR #97 added `PwEntry.OverrideUrl`, editor controls in `SQLitePass.Desktop/EntryEditor.*` and `SQLitePass.UI/Dialogs/EntryEditDialog.*`, and KDBX/XML import/export. `EntryUrlService` resolves HTTP/HTTPS destinations and the UIs confirm the destination before opening.
-- PR #98 added `SqliteStorageProvider.ResolveEntryUrlAsync` in `SQLitePass.Core/Database/VaultBrowsing.cs`. Group context and field references resolve in one authenticated snapshot with revision checks. Temporary entries and group notes are cleared. Invalid template expansion leaves the vault writable.
-- `SQLitePass.Tests/EntryUrlServiceTests.cs` and `KdbxExportTests.cs` cover URL validation, interchange, references, stale revisions and integrity-state preservation. `SQLitePass.UI.Verification/Program.cs` checks the WPF override field.
-- README, changelog, `docs/ENTRY_URL_OVERRIDES.md`, `docs/GROUP_AUTOTYPE_DEFAULTS.md` and both audit documents describe the changes. `scripts/Verify-ReleaseArtifacts.ps1` expects 489 tests.
+- PR #100 added `SQLitePass.Core/Services/UrlSchemeOverrides.cs` to parse bounded, case-insensitive local scheme rules, including disabled rules. `EntryUrlService.cs` expands `{BASE}` components and gives entry overrides precedence. `SQLitePass.Core/Database/VaultBrowsing.cs` resolves references and group context in the authenticated snapshot.
+- `AppSettingsManager.cs` and `AppSettingsStore.cs` persist rules. `SQLitePass.Desktop/SettingsWindow.axaml` and its code-behind, `SQLitePass.UI/Dialogs/SettingsDialog.xaml` and its code-behind provide validation and editing. Both desktop launch paths pass the settings and confirm the HTTP/HTTPS destination.
+- `SQLitePass.Tests/EntryUrlServiceTests.cs`, `KdbxExportTests.cs` and `AvaloniaSettingsTests.cs` cover parsing, precedence, authenticated resolution, rejection and settings validation. `SQLitePass.UI.Verification/Program.cs` checks the WPF settings control.
+- PRs #97–#98 added encrypted per-entry URL overrides, KDBX/XML interchange, group context and field references. PR #96 preserves inherited Auto-Type syntax on export. Documentation is in `docs/ENTRY_URL_OVERRIDES.md`, `docs/GROUP_AUTOTYPE_DEFAULTS.md`, README, changelog and both audits. `scripts/Verify-ReleaseArtifacts.ps1` expects 492 tests.
 
-## 4. Architectural Decisions & Trade-offs
+## Architectural Decisions & Trade-offs
 
-- Existing entry Auto-Type syntax options default to false. Export escapes legacy literals and adds entry overrides only where group inheritance would change behavior.
-- URL overrides preserve the original URL and are encrypted in the existing entry payload. No schema migration was needed. Unsupported schemes and commands are preserved during interchange and rejected on launch.
-- URL resolution reuses the bounded Auto-Type placeholder compiler and authenticated reference lookup. Reference read failures retain the storage integrity path. Invalid template expansion is surfaced as an input error.
-- The HTTP/HTTPS destination is shown for confirmation before an override is opened. Do not execute arbitrary command strings through a shell. Future command support needs explicit consent and argument handling.
-- The first full run for #97 detected an Avalonia editor layout regression. Increasing its initial height to 640 restored the layout test. The complete gates passed afterward.
+- Global rules are local settings and are unencrypted. Never put credentials in rules. Use entry placeholders for sensitive values. Entry overrides take precedence. Existing vaults require no migration.
+- Only absolute HTTP/HTTPS destinations without embedded credentials are opened. Overrides require confirmation. Commands and browser executable placeholders remain unsupported. Avoid shell execution of arbitrary strings. Any future support needs explicit consent and safe argument handling.
+- URL expansion reuses the bounded placeholder compiler. Keep reference resolution inside authenticated reads, clear temporary secrets, and treat invalid templates as input errors so a vault does not become read-only. Storage integrity failures retain their existing handling.
+- Global rules are validated on save and on use. A prior settings validation placement error was corrected before the final test run.
 
-## 5. Verification & Test Results
+## Verification & Test Results
 
-The following Release gates passed on the final source for #98:
+The following commands passed for PR #100
 
 ```powershell
 dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
 dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
 dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
-dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/url-reference-context-20261222-run1
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/url-scheme-overrides-20261222-run1
 git diff --check
 ```
 
-Both builds had zero warnings and errors. The suite passed 489/489 and the UI verifier rendered 1,380 in-memory cases. PRs #96, #97 and #98 passed Windows, Linux x64, shared Avalonia assembly, CodeQL analysis and Semgrep checks before merge. Release attestation was skipped for non-release runs. No failing local command or outstanding stack trace remains.
+Both builds had zero warnings and errors, 492/492 tests passed, and the UI verifier rendered 1,380 in-memory cases. A targeted URL/settings run passed 6/6. Windows, Linux x64, shared Avalonia assembly, CodeQL analysis and Semgrep checks passed before merge. Release attestation was skipped on non-release runs. No current failing test or stack trace remains. The line-ending warning for AGENTS.md is benign.
 
-## 6. Known Issues, Risks & Open Questions
+## Known Issues, Risks & Open Questions
 
-- Overall parity remains incomplete. The catalog records 15 complete, 23 partial, 9 missing and one excluded item. Check the current ledger before changing counts.
-- URL overrides still lack global scheme configuration, browser executable placeholders and command execution. URL references and group context are now supported within the documented bounds.
+- Full parity remains incomplete. The catalog records 15 complete, 23 partial, 9 missing and one excluded item. Consult the current ledger before changing counts.
+- URL command execution and browser executable placeholders remain open. Local settings are plaintext and expanded URLs may be retained by receiving applications.
 - Remaining Auto-Type commands include `{CLEARFIELD}`, `{VKEY ...}`, `{APPACTIVATE ...}` and `{BEEP ...}`. Native Wayland and additional desktop coverage remain open.
 - Other gaps include synchronization, multiple vaults, browser integration, printing, drag-and-drop, additional import formats, triggers and automation APIs. Review the catalog for exact scope and exclusions.
-- HTTP/HTTPS override URLs can contain sensitive data. Receiving applications may retain them. The confirmation shows the destination authority, and embedded credentials are rejected.
 
-## 7. Immediate Next Steps (Ordered)
+## Immediate Next Steps (Ordered)
 
-1. Start with `SQLitePass.Core/Services/EntryUrlService.cs` and design global URL scheme overrides following the [KeePass URL field guide](https://keepass.info/help/base/autourl.html). Define precedence between entry and scheme overrides and test it before changing launch behavior.
-2. Inspect `SQLitePass.Core/Services/AppSettingsManager.cs`, `AppSettingsStore.cs`, and both settings dialogs. Decide how to persist and validate per-scheme templates without storing credentials in plaintext.
-3. Add UI and tests for safe scheme matching, placeholder expansion, disabled overrides, unsupported commands and explicit destination confirmation. Preserve the existing authenticated snapshot boundary.
-4. Update docs and the test count when applicable. Run the Release gates with a unique verifier directory, open a draft PR, wait for checks and squash-merge.
-5. Continue the full parity objective from the catalog. Review the remaining gaps after each milestone.
+1. Start in `SQLitePass.Core/Services/AutoTypeService.cs`. Inspect the compiler and execution interfaces for `{CLEARFIELD}` and `{VKEY ...}` against the KeePass Auto-Type documentation. Select the next bounded capability and add failing tests for accepted syntax and invalid input.
+2. Implement the selected capability without changing legacy literal behavior. Add platform-specific execution only where supported, clear temporary buffers, and preserve the vault integrity error boundary.
+3. Test relevant KDBX/XML inheritance and round trips if syntax behavior changes. Update the feature guide, README, changelog, both audits and expected test count as needed.
+4. Run both Release builds, full tests, UI verification with a unique output directory and `git diff --check`. Open a draft PR, wait for checks, squash-merge and refresh this handoff.
