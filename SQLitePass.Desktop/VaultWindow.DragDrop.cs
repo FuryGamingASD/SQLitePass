@@ -4,12 +4,14 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
+using SQLitePass.UI.Services;
 
 namespace SQLitePass.Desktop;
 
 public sealed partial class VaultWindow
 {
     private sealed record WorkspaceDrag(VaultSession Session, object Row, PointerPressedEventArgs Press, Point Origin);
+    private sealed record EntryFieldDrag(WorkspaceDrag Workspace, EntryDragField Field);
     private enum DropPlacement { Inside, Before, After }
     private sealed record FolderDrop(WorkspaceDrag Drag, PwGroup Target, DropPlacement Placement);
 
@@ -17,6 +19,7 @@ public sealed partial class VaultWindow
         DataFormat.CreateInProcessFormat<WorkspaceDrag>("sqlitepass.workspace-drag");
 
     private WorkspaceDrag? _pendingWorkspaceDrag;
+    private EntryFieldDrag? _pendingEntryFieldDrag;
     private WorkspaceDrag? _activeWorkspaceDrag;
     private Control? _highlightedDropRow;
     private string? _dropIndicatorClass;
@@ -32,6 +35,25 @@ public sealed partial class VaultWindow
         if (sender is not Control { DataContext: EntryRow row }) return;
         if (e.GetCurrentPoint(this).Properties.IsRightButtonPressed) Entries.SelectedItem = row;
         if (!_query.OnlyRecycleBin) PrepareWorkspaceDrag(row, e);
+    }
+
+    private void EntryField_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is not Control control || control.DataContext is not EntryRow row || _query.OnlyRecycleBin) return;
+        var point = e.GetCurrentPoint(this);
+        if (!point.Properties.IsLeftButtonPressed || _session is not { Storage.IsReadOnly: false } session || _operation != null) return;
+        Entries.SelectedItem = row;
+        _pendingWorkspaceDrag = null;
+        _pendingEntryFieldDrag = new EntryFieldDrag(new WorkspaceDrag(session, row, e, point.Position),
+            control.Name switch
+            {
+                "EntryTitleCell" => EntryDragField.Title,
+                "EntryUserCell" => EntryDragField.UserName,
+                "EntryPasswordCell" => EntryDragField.Password,
+                "EntryUrlCell" => EntryDragField.Url,
+                _ => EntryDragField.Notes
+            });
+        e.Handled = true;
     }
 
     private void GroupRow_PointerPressed(object? sender, PointerPressedEventArgs e)
@@ -52,6 +74,21 @@ public sealed partial class VaultWindow
 
     private async void WorkspacePointerMoved(object? sender, PointerEventArgs e)
     {
+        if (_pendingEntryFieldDrag is { } fieldDrag && e.Pointer == fieldDrag.Workspace.Press.Pointer)
+        {
+            var fieldPoint = e.GetCurrentPoint(this);
+            if (!fieldPoint.Properties.IsLeftButtonPressed)
+            {
+                _pendingEntryFieldDrag = null;
+                return;
+            }
+            var fieldOffset = fieldPoint.Position - fieldDrag.Workspace.Origin;
+            if (Math.Abs(fieldOffset.X) < 6 && Math.Abs(fieldOffset.Y) < 6) return;
+            _pendingEntryFieldDrag = null;
+            if (_operation != null || !ReferenceEquals(_session, fieldDrag.Workspace.Session)) return;
+            await StartEntryFieldDragAsync(fieldDrag);
+            return;
+        }
         if (_pendingWorkspaceDrag is not { } drag || e.Pointer != drag.Press.Pointer) return;
         var point = e.GetCurrentPoint(this);
         if (!point.Properties.IsLeftButtonPressed)
@@ -85,8 +122,55 @@ public sealed partial class VaultWindow
 
     private async void WorkspacePointerReleased(object? sender, PointerReleasedEventArgs e)
     {
+        if (_pendingEntryFieldDrag is { } fieldDrag && e.Pointer == fieldDrag.Workspace.Press.Pointer && e.InitialPressMouseButton == MouseButton.Left)
+            _pendingEntryFieldDrag = null;
         if (_pendingWorkspaceDrag is { } drag && e.Pointer == drag.Press.Pointer && e.InitialPressMouseButton == MouseButton.Left)
             await FinishWorkspacePressAsync(drag);
+    }
+
+    private async Task StartEntryFieldDragAsync(EntryFieldDrag fieldDrag)
+    {
+        if (fieldDrag.Workspace.Row is not EntryRow row) return;
+        string value;
+        switch (fieldDrag.Field)
+        {
+            case EntryDragField.Password when !row.TryGetRevealedPassword(out value):
+                return;
+            case EntryDragField.Title:
+                value = row.Title;
+                break;
+            case EntryDragField.UserName:
+                value = row.UserName;
+                break;
+            case EntryDragField.Url:
+                value = row.Url;
+                break;
+            case EntryDragField.Notes:
+                value = row.Notes;
+                break;
+            default:
+                return;
+        }
+        if (value.Length == 0) return;
+
+        try
+        {
+            _activeWorkspaceDrag = fieldDrag.Workspace;
+            var transfer = new DataTransfer();
+            transfer.Add(DataTransferItem.Create(WorkspaceDragFormat, fieldDrag.Workspace));
+            transfer.Add(DataTransferItem.CreateText(value));
+            await DragDrop.DoDragDropAsync(fieldDrag.Workspace.Press, transfer, DragDropEffects.Copy | DragDropEffects.Move);
+        }
+        catch (Exception error) when (error is InvalidOperationException or NotSupportedException)
+        {
+            AppLogger.LogError("Could not start an entry field drag", error);
+            if (_session != null) StatusText.Text = Text("ErrorUnexpected");
+        }
+        finally
+        {
+            _activeWorkspaceDrag = null;
+            SetDropIndicator(null, null);
+        }
     }
 
     private Task FinishWorkspacePressAsync(WorkspaceDrag drag)

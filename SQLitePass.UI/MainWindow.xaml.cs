@@ -40,6 +40,7 @@ namespace SQLitePass.UI
         private System.Windows.Point _dragStartPoint;
         private System.Windows.Point _groupDragStartPoint;
         private PwGroup? _dragCandidateGroup;
+        private EntryDragField? _dragField;
         private TreeViewDropAdorner? _dropAdorner;
 
         private SystemTrayCoordinator? _trayCoordinator;
@@ -494,6 +495,22 @@ namespace SQLitePass.UI
         private void DgEntries_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
             _dragStartPoint = e.GetPosition(null);
+            _dragField = null;
+            var depObj = e.OriginalSource as DependencyObject;
+            while (depObj != null && depObj is not DataGridCell && depObj is not DataGrid)
+                depObj = System.Windows.Media.VisualTreeHelper.GetParent(depObj);
+            if (depObj is DataGridCell cell)
+            {
+                _dragField = cell.Column.SortMemberPath?.ToUpperInvariant() switch
+                {
+                    "TITLE" => EntryDragField.Title,
+                    "USERNAME" => EntryDragField.UserName,
+                    "PASSWORD" => EntryDragField.Password,
+                    "URL" => EntryDragField.Url,
+                    "NOTES" => EntryDragField.Notes,
+                    _ => null
+                };
+            }
         }
 
         private void DgEntries_PreviewMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
@@ -508,10 +525,18 @@ namespace SQLitePass.UI
                 {
                     try
                     {
-                        DragDrop.DoDragDrop(DgEntries, new DataObject("SQLitePass.EntryId", _selectedEntry.Id.ToString()), DragDropEffects.Move);
+                        var data = new DataObject("SQLitePass.EntryId", _selectedEntry.Id.ToString());
+                        if (_dragField is { } field && EntryFieldDrag.TryGetValue(_selectedEntry, field, _showPasswordColumn, out var value))
+                        {
+                            data.SetData(DataFormats.UnicodeText, value);
+                            data.SetData(DataFormats.Text, value);
+                            data.SetData("SQLitePass.EntryField", field.ToString());
+                        }
+                        DragDrop.DoDragDrop(DgEntries, data, DragDropEffects.Copy | DragDropEffects.Move);
                     }
                     finally
                     {
+                        _dragField = null;
                         ClearDropAdorner();
                     }
                 }

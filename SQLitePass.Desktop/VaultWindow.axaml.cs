@@ -41,6 +41,14 @@ internal sealed class EntryRow(Guid id, long revision, string title, string user
     public string PasswordMask => HasPassword ? "••••••••" : "";
     public string DisplayPassword => _revealedPassword ?? PasswordMask;
 
+    internal bool TryGetRevealedPassword(out string password)
+    {
+        password = _revealedPassword ?? string.Empty;
+        return password.Length > 0;
+    }
+
+    internal void ClearRevealedPassword() => SetRevealedPassword(null);
+
     public void SetRevealedPassword(string? password)
     {
         if (_revealedPassword == password) return;

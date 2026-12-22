@@ -109,13 +109,13 @@ La verifica è stata fatta su sorgenti, test, documentazione e release notes. I 
 
 ## Riepilogo dell’audit
 
-Le 48 unità tracciate si distribuiscono in **15 complete, 23 parziali, 9 mancanti e 1 fuori ambito**. Il conteggio non pesa la complessità delle funzioni e non rappresenta una percentuale di parità.
+Le 48 unità tracciate si distribuiscono in **15 complete, 24 parziali, 8 mancanti e 1 fuori ambito**. Il conteggio non pesa la complessità delle funzioni e non rappresenta una percentuale di parità.
 
 | Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Database e protezione | 4 | 3 | 2 | 0 | 9 |
 | Voci, gruppi e organizzazione | 4 | 5 | 0 | 0 | 9 |
-| Navigazione e uso quotidiano | 2 | 3 | 2 | 0 | 7 |
+| Navigazione e uso quotidiano | 2 | 4 | 1 | 0 | 7 |
 | Password, codici e Auto-Type | 1 | 5 | 2 | 0 | 8 |
 | Importazione, esportazione e portabilità | 2 | 5 | 1 | 0 | 8 |
 | Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
@@ -150,7 +150,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 23 parziali, 9 mancan
 - [~] **Parziale** — Ricerca globale e avanzata con campi selezionabili, termini, esclusioni, regex limitate, maiuscole e ambito del gruppo. Rispetta le regole ereditarie di ricerca e può ignorarle su richiesta. Password e valori protetti richiedono selezione esplicita. Scadenza, cestino e tag si combinano con la ricerca. Restano profili, XPath, storico e contenuto degli allegati. [Limiti](../ADVANCED_SEARCH.md).
 - [x] **Completa** — Copia protetta di credenziali e apertura dell’URL della voce.
 - [~] **Parziale** — Clipboard multi-campo, limitazioni e pulizia temporizzata. Le protezioni sono estese, ma modalità e impostazioni non coprono tutte le azioni KeePass.
-- [ ] **Mancante** — Trascinamento di campi delle voci verso applicazioni esterne.
+- [~] **Parziale** — Trascinamento nativo di titolo, nome utente, URL e note verso applicazioni esterne su Windows e Linux desktop. La password richiede una rivelazione temporanea esplicita e non viene mai trascinata mascherata; il payload mantiene anche l’identificativo interno per non rompere lo spostamento esistente verso i gruppi. Il sistema operativo o l’applicazione ricevente può trattenere il testo in chiaro; Wayland nativo e la matrice completa dei toolkit riceventi restano da verificare. [Limiti e contratto](../EXTERNAL_FIELD_DRAG.md).
 - [ ] **Mancante** — Stampa di voci, gruppi e database in modalità tabellare o dettagliata.
 - [~] **Parziale** — Lingue e accessibilità. Sono presenti cinque lingue e supporto desktop Windows/Linux. La matrice di accessibilità, scorciatoie e localizzazioni non è completa.
 

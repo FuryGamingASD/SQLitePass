@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add external entry-field drag-and-drop on Windows and Linux desktop builds for title, user name, URL and notes. Require an explicit temporary password reveal before exporting a password payload, preserve existing drag-to-group moves, and document that receiving applications may retain dragged plain text. No vault schema or process-launch behavior changes.
+
 - Add KeePass `{BEEP X Y}` Auto-Type support on Windows with validated frequency/duration limits and a bounded total duration. Unsupported adapters reject the command without invoking external processes.
 
 - Add KeePass `{APPACTIVATE WindowTitle}` Auto-Type support on Windows. Match an exact window title case-insensitively, bound the title input and update focus/process checks after activation without launching commands or processes.
