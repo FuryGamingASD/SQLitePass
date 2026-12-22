@@ -308,6 +308,23 @@ The machine-level NuGet source list remains empty, so the complete locked restor
 2. Select the next missing capability from the current catalog after reviewing open PRs and keeping the print contract stable.
 3. Keep Dependabot #28, #105, #25 and #26 open until their failing checks resolve; do not force-merge them.
 
+## Session update — 22 December 2026 (keyboard focus for search)
+
+### Completed in this session
+
+- Resumed from clean `main` commit `97d3f9e` after confirming no open PRs. Created branch `codex/keyboard-focus-search`.
+- Added window-level `Ctrl+F` handling to WPF and Avalonia unlocked vaults. The shortcut focuses the entry search box and selects its current text; it does not execute a query, change scope, read protected values or change SQLite Format 2.
+- Added a headless workspace regression assertion, `docs/KEYBOARD_ACCESSIBILITY.md`, and updates to README, changelog and both parity audits. The suite count remains **509**.
+
+### Verification
+
+Locked restore for both solutions, both Release builds with zero warnings/errors, the focused workspace test, full suite **509/509**, UI verification **1,380** cases without shown windows or desktop input, and `git diff --check` all passed. The UI verifier output is ignored under `artifacts/verification/`.
+
+### Next steps
+
+1. Commit and open the draft PR for `Ctrl+F`; wait for all terminal checks, mark ready, squash-merge and delete the branch.
+2. After merge, continue the accessibility/navigation matrix with a bounded item; native printer verification remains environment-dependent.
+
 ## Session update — 22 December 2026 (KeePass 1.x XML import)
 
 ### Completed in this session

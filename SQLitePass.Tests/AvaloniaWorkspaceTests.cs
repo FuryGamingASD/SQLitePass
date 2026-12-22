@@ -83,6 +83,14 @@ public sealed partial class AvaloniaVaultTests
                     Assert.True(window.FindControl<Button>("VaultDefaultUserName")!.IsVisible);
                     Assert.True(window.FindControl<Button>("VaultTheme")!.IsVisible);
                     Assert.True(window.FindControl<StackPanel>("VaultToolbar")!.IsVisible);
+                    var searchBox = window.FindControl<TextBox>("SearchBox")!;
+                    window.RaiseEvent(new KeyEventArgs
+                    {
+                        RoutedEvent = InputElement.KeyDownEvent,
+                        Key = Key.F,
+                        KeyModifiers = KeyModifiers.Control
+                    });
+                    Assert.True(searchBox.IsFocused);
                     foreach (string name in new[] { "WindowMinimize", "WindowMaximize", "WindowClose" })
                         Assert.True(window.FindControl<Button>(name)!.IsEffectivelyVisible);
 

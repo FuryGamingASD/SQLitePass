@@ -16,6 +16,8 @@ Incremento del 22 dicembre 2026: WPF e Avalonia importano il formato XML KeePass
 
 Incremento del 22 dicembre 2026: i dialoghi TOTP mostrano un avviso esplicito sulla dipendenza dall’orologio UTC del dispositivo e sulla sincronizzazione automatica. SQLitePass non contatta servizi orari esterni e non calcola un offset di rete, quindi il controllo resta informativo e rispettoso della privacy. HOTP e il contratto di generazione esistente non cambiano. La suite Release prevista resta a **509/509**.
 
+Incremento del 22 dicembre 2026: `Ctrl+F` porta il focus alla casella di ricerca e seleziona il testo corrente in entrambe le UI quando il vault è sbloccato. La scorciatoia è gestita a livello di finestra, non esegue la ricerca e non materializza valori protetti. Restano da verificare la matrice completa di accessibilità, screen reader, alto contrasto, DPI e tutte le scorciatoie su Windows/Linux. [Guida tastiera e accessibilità](../KEYBOARD_ACCESSIBILITY.md).
+
 Gli override URL per voce sono disponibili in WPF e Avalonia. L’apertura conferma la destinazione HTTP/HTTPS e rifiuta schemi e template non supportati. KDBX/XML conservano il campo e la cronologia. Restano aperti i comandi e alcuni placeholder del browser. [Guida](../ENTRY_URL_OVERRIDES.md).
 
 I riferimenti tra voci e i placeholder di gruppo negli override URL vengono risolti nello stesso snapshot autenticato della voce. Le espansioni non valide sono errori di input e non rendono il vault di sola lettura.
@@ -206,7 +208,7 @@ Le fasi sono incrementali. L’ordine può essere riordinato in base alla priori
 - [~] Completare tag, icone personalizzate, metadati dei gruppi e gestione della cronologia. Sono ora configurabili i limiti automatici per conteggio e dimensione; restano la rimozione selettiva e la manutenzione globale per età.
 - [~] Implementare template di voce e valori predefiniti per database e gruppo. Il gruppo modelli, lo scambio KDBX/XML e la creazione da modello sono disponibili. Nome e descrizione del database sono configurabili in entrambe le UI e passano attraverso KDBX; l’export XML include i metadata globali supportati. L’Auto-Type eredita i default configurati nei gruppi e viene conservato negli scambi KDBX/XML. I default radice sono configurabili nell’interfaccia e l’import XML conserva i gruppi vuoti. Restano altre opzioni di manutenzione.
 - [~] Completare ricerca per campo, filtri combinati e selezione multipla. Ricerca e filtri combinati sono disponibili. Le azioni batch modificano campi standard, Auto-Type, scadenza e un campo personalizzato per volta, con controllo atomico delle revisioni. Avalonia conserva la selezione tra pagine della stessa query e WPF mostra l’elenco non paginato. Icone, gruppi, associazioni e altre proprietà batch restano aperte.
-- [ ] Migliorare navigazione da tastiera, accessibilità e impostazioni di colonne mantenendo l’esperienza attuale.
+- [~] Migliorare navigazione da tastiera, accessibilità e impostazioni di colonne mantenendo l’esperienza attuale. `Ctrl+F` ora porta il focus alla ricerca e seleziona il testo in WPF/Avalonia; restano la matrice completa di screen reader, alto contrasto, DPI, scorciatoie e colonne.
 
 ### Fase 2 — Interoperabilità bidirezionale
 

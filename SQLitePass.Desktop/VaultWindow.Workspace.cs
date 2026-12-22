@@ -363,6 +363,12 @@ public sealed partial class VaultWindow
         }
         if (e.KeyModifiers != KeyModifiers.Control) return;
         bool textInput = e.Source is TextBox || FocusManager?.GetFocusedElement() is TextBox;
+        if (e.Key == Key.F)
+        {
+            FocusSearchBox();
+            e.Handled = true;
+            return;
+        }
         var action = e.Key switch
         {
             Key.I => NewEntryCommand,
@@ -377,6 +383,12 @@ public sealed partial class VaultWindow
             _ => null
         };
         InvokeShortcut(action, e);
+    }
+
+    private void FocusSearchBox()
+    {
+        SearchBox.Focus();
+        SearchBox.SelectAll();
     }
 
     private static void InvokeShortcut(MenuItem? action, KeyEventArgs e)
