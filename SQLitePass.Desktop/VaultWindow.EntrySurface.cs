@@ -74,20 +74,22 @@ public sealed partial class VaultWindow
 
     private Task OpenEntryUrlAsync(EntryRow row) => RunOperationAsync(async token =>
     {
-        if (_session == null || _query.OnlyRecycleBin || EntryUri(row.Url) is not { } uri) return;
+        if (_session is not { } session || _query.OnlyRecycleBin) return;
+        var entry = await session.Storage.LoadEntryForUrlAsync(row.Id, session.Crypto, row.Revision, token);
+        Uri uri;
+        bool overridden;
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            overridden = !string.IsNullOrWhiteSpace(entry.OverrideUrl);
+            uri = EntryUrlService.Resolve(entry);
+        }
+        finally { entry.ClearSecrets(); }
+        if (overridden && !await ConfirmAsync(Text("LblOverrideUrl"), Text("UrlOverrideConfirm", uri.GetLeftPart(UriPartial.Authority)))) return;
         token.ThrowIfCancellationRequested();
+        if (!ReferenceEquals(_session, session)) return;
         if (!await Launcher.LaunchUriAsync(uri)) StatusText.Text = Text("ErrorUnexpected");
     });
-
-    private static Uri? EntryUri(string url)
-    {
-        if (string.IsNullOrWhiteSpace(url)) return null;
-        string input = url.Trim();
-        if (!input.Contains("://", StringComparison.Ordinal)) input = "https://" + input;
-        return Uri.TryCreate(input, UriKind.Absolute, out var uri) &&
-            (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp) &&
-            uri.Host.Length != 0 && uri.UserInfo.Length == 0 ? uri : null;
-    }
 
     private void UpdateEntryPreview()
     {

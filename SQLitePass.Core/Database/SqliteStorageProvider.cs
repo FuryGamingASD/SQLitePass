@@ -531,6 +531,15 @@ public sealed partial class SqliteStorageProvider : IDisposable
     public Task<PwEntry> LoadEntryOverviewAsync(Guid entryId, CryptoEngine crypto, long expectedRevision,
         CancellationToken cancellationToken = default) => LoadEntryAsync(entryId, crypto, expectedRevision, EntrySerialization.OverviewOptions, cancellationToken);
 
+    public async Task<PwEntry> LoadEntryForUrlAsync(Guid entryId, CryptoEngine crypto, long expectedRevision,
+        CancellationToken cancellationToken = default)
+    {
+        var entry = await LoadEntryAsync(entryId, crypto, expectedRevision, EntrySerialization.UrlOptions, cancellationToken).ConfigureAwait(false);
+        if (!EntryUrlService.RequiresSensitiveFields(entry.OverrideUrl)) return entry;
+        entry.ClearSecrets();
+        return await LoadEntryAsync(entryId, crypto, expectedRevision, EntrySerialization.UrlSensitiveOptions, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<EntryEditDraft> OpenEntryDraftAsync(Guid entryId, CryptoEngine crypto, long expectedRevision,
         CancellationToken cancellationToken = default)
     {
@@ -673,6 +682,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
     private static HashSet<Guid> WriteEntry(SqliteConnection c, SqliteTransaction tx, PwEntry entry, CryptoEngine crypto, VaultMetadata m)
     {
         if (!entry.HasLoadedDetails) throw new InvalidOperationException("Una vista parziale non può essere salvata. Caricare prima i dettagli completi.");
+        if (entry.OverrideUrl.Length > EntryUrlService.MaximumTemplateLength)
+            throw new ArgumentOutOfRangeException(nameof(entry), "L’URL alternativo supera il limite consentito.");
         var copy = entry.CreateStorageCopy(); copy.Revision = entry.Revision + 1; copy.UpdatedAt = DateTime.UtcNow;
         byte[]? plain = null;
         try

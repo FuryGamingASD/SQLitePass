@@ -165,6 +165,9 @@ public static partial class ImportExportService
             IReadOnlyList<string?> groupDefaultAutoTypeSequences, IReadOnlyList<bool?> groupAutoTypeRules,
             IReadOnlyList<bool?> groupSearchRules, string? rootDefaultAutoTypeSequence, bool includeHistory)
         {
+            string overrideUrl = ReadText(element, "OverrideURL", required: false) ?? string.Empty;
+            if (overrideUrl.Length > EntryUrlService.MaximumTemplateLength)
+                throw new InvalidDataException("L’URL alternativo KeePass supera il limite consentito.");
             var strings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var customFields = new List<PwCustomField>();
             foreach (XElement field in Children(element, "String"))
@@ -218,6 +221,7 @@ public static partial class ImportExportService
                 UserName = strings.GetValueOrDefault("UserName", string.Empty),
                 Password = strings.GetValueOrDefault("Password", string.Empty),
                 Url = strings.GetValueOrDefault("URL", string.Empty),
+                OverrideUrl = overrideUrl,
                 Notes = strings.GetValueOrDefault("Notes", string.Empty),
                 Tags = ReadText(element, "Tags", required: false) ?? string.Empty,
                 IconIndex = iconIndex,

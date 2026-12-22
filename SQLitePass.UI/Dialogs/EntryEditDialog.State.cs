@@ -35,7 +35,7 @@ public partial class EntryEditDialog
 
     private void StartTrackingEdits()
     {
-        foreach (var box in new[] { TxtTitle, TxtUserName, TxtUrl, TxtNotes, TxtTags, TxtAutoTypeSeq })
+        foreach (var box in new[] { TxtTitle, TxtUserName, TxtUrl, TxtOverrideUrl, TxtNotes, TxtTags, TxtAutoTypeSeq })
             box.TextChanged += (_, _) => MarkEdited();
         foreach (var box in new[] { ChkExpires, ChkAutoTypeEnabled, ChkTwoChannelAutoType, ChkUseKeePassModifiers, ChkUseKeePassEnterAlias })
         { box.Checked += (_, _) => MarkEdited(); box.Unchecked += (_, _) => MarkEdited(); }

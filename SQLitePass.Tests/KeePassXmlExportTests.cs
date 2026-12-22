@@ -56,6 +56,7 @@ public sealed class KeePassXmlExportTests
             UserName = "synthetic-user",
             Password = "synthetic-xml-secret",
             Url = "https://example.invalid/xml-export",
+            OverrideUrl = "https://alternate.invalid/{URL:HOST}",
             Notes = "KeePass XML exchange fixture",
             Tags = "synthetic;roundtrip",
             IconIndex = 4,
@@ -111,6 +112,7 @@ public sealed class KeePassXmlExportTests
         {
             PwEntry roundTrip = Assert.Single(imported);
             Assert.Equal("XML export Ω", roundTrip.Title);
+            Assert.Equal("https://alternate.invalid/{URL:HOST}", roundTrip.OverrideUrl);
             Assert.Equal(1, roundTrip.AutoTypeDataTransferObfuscation);
             Assert.True(roundTrip.AutoTypeUseKeePassModifiers);
             Assert.True(roundTrip.AutoTypeUseKeePassEnterAlias);

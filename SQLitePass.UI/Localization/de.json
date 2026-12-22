@@ -311,6 +311,8 @@
   "LblPassword": "Passwort:",
   "LblQuality": "Qualität:",
   "BtnGenerate": "Generieren",
+  "LblOverrideUrl": "URL-Überschreibung:",
+  "UrlOverrideConfirm": "URL-Überschreibung für {0} öffnen? Die URL kann sensible Eintragsdaten enthalten.",
   "LblUrl": "URL:",
   "LblExpiration": "Ablaufdatum:",
   "ChkEnableExpiry": "Ablaufdatum aktivieren",

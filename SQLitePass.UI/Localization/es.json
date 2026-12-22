@@ -311,6 +311,8 @@
   "LblPassword": "Contraseña:",
   "LblQuality": "Calidad:",
   "BtnGenerate": "Generar",
+  "LblOverrideUrl": "URL alternativa:",
+  "UrlOverrideConfirm": "¿Abrir la URL alternativa para {0}? La URL puede contener datos sensibles de la entrada.",
   "LblUrl": "URL:",
   "LblExpiration": "Caducidad:",
   "ChkEnableExpiry": "Habilitar fecha de caducidad",

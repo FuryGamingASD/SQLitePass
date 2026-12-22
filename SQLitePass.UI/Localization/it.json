@@ -311,6 +311,8 @@
   "LblPassword": "Password:",
   "LblQuality": "Qualità:",
   "BtnGenerate": "Genera",
+  "LblOverrideUrl": "URL alternativo:",
+  "UrlOverrideConfirm": "Aprire l’URL alternativo per {0}? L’URL può contenere dati sensibili della voce.",
   "LblUrl": "URL:",
   "LblExpiration": "Scadenza:",
   "ChkEnableExpiry": "Abilita data di scadenza",
