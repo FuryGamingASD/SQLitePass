@@ -32,6 +32,70 @@ public interface IAutoTypeInput
     void PasteFromClipboard() => throw new PlatformNotSupportedException("Clipboard paste is unavailable for this Auto-Type input.");
 }
 
+public enum AutoTypePickCharsConversion
+{
+    None,
+    DownArrow
+}
+
+/// <summary>Secret-free metadata and a temporary source buffer for a PICKCHARS dialog.</summary>
+public sealed class AutoTypePickCharsRequest : IDisposable
+{
+    private char[] _source;
+
+    internal AutoTypePickCharsRequest(string entryTitle, string fieldName, string source, int? count, bool hide,
+        string cacheKey, AutoTypePickCharsConversion conversion, int conversionOffset, string conversionFormat)
+    {
+        EntryTitle = entryTitle;
+        FieldName = fieldName;
+        _source = source.ToCharArray();
+        Count = count;
+        Hide = hide;
+        CacheKey = cacheKey;
+        Conversion = conversion;
+        ConversionOffset = conversionOffset;
+        ConversionFormat = conversionFormat;
+    }
+
+    public string EntryTitle { get; }
+    public string FieldName { get; }
+    public ReadOnlySpan<char> Source => _source;
+    public int? Count { get; }
+    public bool Hide { get; }
+    public AutoTypePickCharsConversion Conversion { get; }
+    public int ConversionOffset { get; }
+    public string ConversionFormat { get; }
+    internal string CacheKey { get; }
+
+    public void Dispose()
+    {
+        Array.Clear(_source, 0, _source.Length);
+        _source = [];
+    }
+}
+
+/// <summary>A temporary, clearable selection returned by a PICKCHARS adapter.</summary>
+public sealed class AutoTypePickCharsResult : IDisposable
+{
+    private char[] _characters;
+
+    private AutoTypePickCharsResult(char[] characters) => _characters = characters;
+
+    public static AutoTypePickCharsResult FromText(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return new AutoTypePickCharsResult(text.ToCharArray());
+    }
+
+    internal ReadOnlySpan<char> Characters => _characters;
+
+    public void Dispose()
+    {
+        Array.Clear(_characters, 0, _characters.Length);
+        _characters = [];
+    }
+}
+
 [Flags]
 public enum AutoTypeModifiers { None = 0, Shift = 1, Control = 2, Alt = 4 }
 
@@ -71,6 +135,14 @@ public sealed record AutoTypeStep
     internal int BeepDurationMilliseconds { get; init; }
     internal bool GenerateTimeOtpOnExecution { get; init; }
     internal bool GenerateHmacOtpOnExecution { get; init; }
+    internal bool IsPickChars { get; init; }
+    internal string PickCharsField { get; init; } = string.Empty;
+    internal string PickCharsCacheKey { get; init; } = string.Empty;
+    internal int? PickCharsCount { get; init; }
+    internal bool PickCharsHide { get; init; }
+    internal AutoTypePickCharsConversion PickCharsConversion { get; init; }
+    internal int PickCharsConversionOffset { get; init; }
+    internal string PickCharsConversionFormat { get; init; } = string.Empty;
 
     internal void ClearSensitiveText() => _text = string.Empty;
     internal void SetSensitiveText(string text) => _text = text;
@@ -97,6 +169,10 @@ public static class AutoTypeService
     private const int DefaultKeypressDelayMilliseconds = 10;
     private const int MaximumKeypressDelayMilliseconds = 10000;
     private const int MaximumAdditionalSequenceDelayMilliseconds = 30000;
+    private const int MaximumPickCharsCount = 4096;
+    private const int MaximumPickCharsFormatLength = 32;
+    private const int MaximumPickCharsKeyPresses = 4096;
+    private const ushort DownKey = 0x28;
     // Cross-platform input adapters use Windows virtual-key values as the shared key identifiers.
     private static readonly Dictionary<string, ushort> SpecialAutoTypeKeys = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -873,6 +949,24 @@ public static class AutoTypeService
                     HmacOtpService.ValidateConfiguration(entry);
                     AddStep(new AutoTypeStep(Text: "0123456789") { GenerateHmacOtpOnExecution = true });
                 }
+                else if (TryParsePickChars(token, out string pickField, out string pickCacheKey, out int? pickCount,
+                    out bool pickHide, out AutoTypePickCharsConversion pickConversion, out int pickOffset,
+                    out string pickFormat))
+                {
+                    if (pendingModifiers != AutoTypeModifiers.None || groupModifiers != AutoTypeModifiers.None)
+                        throw new AutoTypeSyntaxException("PICKCHARS non può essere combinato con modificatori Auto-Type.");
+                    AddStep(new AutoTypeStep
+                    {
+                        IsPickChars = true,
+                        PickCharsField = pickField,
+                        PickCharsCacheKey = pickCacheKey,
+                        PickCharsCount = pickCount,
+                        PickCharsHide = pickHide,
+                        PickCharsConversion = pickConversion,
+                        PickCharsConversionOffset = pickOffset,
+                        PickCharsConversionFormat = pickFormat
+                    });
+                }
                 else if (TryExpandSpecialCharacter(token, out string escapedCharacter)) AddStep(new(Text: escapedCharacter));
                 else if (token.StartsWith("{S:", StringComparison.OrdinalIgnoreCase))
                 {
@@ -973,6 +1067,146 @@ public static class AutoTypeService
     {
         foreach (var step in steps) step.ClearSensitiveText();
         steps.Clear();
+    }
+
+    private static bool TryParsePickChars(ReadOnlySpan<char> token, out string field, out string cacheKey,
+        out int? count, out bool hide, out AutoTypePickCharsConversion conversion, out int conversionOffset,
+        out string conversionFormat)
+    {
+        field = "Password";
+        cacheKey = string.Empty;
+        count = null;
+        hide = true;
+        conversion = AutoTypePickCharsConversion.None;
+        conversionOffset = 0;
+        conversionFormat = string.Empty;
+        if (!token.StartsWith("{PICKCHARS", StringComparison.OrdinalIgnoreCase)) return false;
+        if (token.Length < 11 || token[^1] != '}' ||
+            (token.Length > 11 && token[10] != ':'))
+            throw new AutoTypeSyntaxException("Placeholder PICKCHARS malformato.");
+        if (token.Length == 11) return true;
+
+        string body = token[11..^1].ToString();
+        if (body.Length == 0 || body.Any(char.IsControl))
+            throw new AutoTypeSyntaxException("Parametri PICKCHARS non validi.");
+        string[] parts = body.Split(':');
+        int optionStart = 0;
+        if (!parts[0].Contains('=', StringComparison.Ordinal))
+        {
+            field = parts[0].Trim();
+            optionStart = 1;
+            if (field.Length is 0 or > 256)
+                throw new AutoTypeSyntaxException("Campo PICKCHARS non valido.");
+        }
+
+        var normalized = new StringBuilder("{PICKCHARS:", body.Length + 12);
+        normalized.Append(field.ToUpperInvariant());
+        for (int index = optionStart; index < parts.Length; index++) normalized.Append(':').Append(parts[index].Trim().ToUpperInvariant());
+        cacheKey = normalized.ToString();
+        string? id = null;
+        for (int index = optionStart; index < parts.Length; index++)
+        {
+            foreach (string option in parts[index].Split(',', StringSplitOptions.TrimEntries))
+            {
+                if (option.Length == 0) throw new AutoTypeSyntaxException("Opzione PICKCHARS vuota.");
+                int separator = option.IndexOf('=');
+                if (separator <= 0 || separator == option.Length - 1)
+                    throw new AutoTypeSyntaxException("Opzione PICKCHARS non valida.");
+                string name = option[..separator].Trim();
+                string value = option[(separator + 1)..].Trim();
+                switch (name.ToUpperInvariant())
+                {
+                    case "ID":
+                        if (value.Length is 0 or > 64 || !value.All(char.IsLetterOrDigit))
+                            throw new AutoTypeSyntaxException("ID PICKCHARS non valido.");
+                        id = value;
+                        break;
+                    case "C":
+                    case "COUNT":
+                        if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int parsedCount) ||
+                            parsedCount is < 1 or > MaximumPickCharsCount)
+                            throw new AutoTypeSyntaxException("Conteggio PICKCHARS non valido.");
+                        count = parsedCount;
+                        break;
+                    case "HIDE":
+                        if (!bool.TryParse(value, out hide))
+                            throw new AutoTypeSyntaxException("Opzione Hide PICKCHARS non valida.");
+                        break;
+                    case "CONV":
+                        if (!value.Equals("D", StringComparison.OrdinalIgnoreCase))
+                            throw new AutoTypeSyntaxException("Conversione PICKCHARS non supportata.");
+                        conversion = AutoTypePickCharsConversion.DownArrow;
+                        break;
+                    case "CONV-OFFSET":
+                        if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out conversionOffset) ||
+                            conversionOffset is < 0 or > MaximumPickCharsCount)
+                            throw new AutoTypeSyntaxException("Conv-Offset PICKCHARS non valido.");
+                        break;
+                    case "CONV-FMT":
+                        if (value.Length is 0 or > MaximumPickCharsFormatLength ||
+                            value.Any(character => character is not ('0' or '1' or 'A' or 'a' or '?')))
+                            throw new AutoTypeSyntaxException("Conv-Fmt PICKCHARS non valido.");
+                        conversionFormat = value;
+                        break;
+                    default:
+                        throw new AutoTypeSyntaxException("Opzione PICKCHARS non supportata.");
+                }
+            }
+        }
+        if (conversion == AutoTypePickCharsConversion.None && (conversionOffset != 0 || conversionFormat.Length != 0))
+            throw new AutoTypeSyntaxException("Conv-Offset e Conv-Fmt richiedono Conv=D.");
+        if (conversion == AutoTypePickCharsConversion.DownArrow && conversionFormat.Length == 0)
+            conversionFormat = "0A";
+        if (id != null) cacheKey = "ID:" + id.ToUpperInvariant();
+        return true;
+    }
+
+    private static string ResolvePickCharsField(PwEntry entry, string field)
+    {
+        if (field.Equals("TITLE", StringComparison.OrdinalIgnoreCase)) return entry.Title;
+        if (field.Equals("USERNAME", StringComparison.OrdinalIgnoreCase)) return entry.UserName;
+        if (field.Equals("PASSWORD", StringComparison.OrdinalIgnoreCase)) return entry.Password;
+        if (field.Equals("URL", StringComparison.OrdinalIgnoreCase)) return entry.Url;
+        if (field.Equals("NOTES", StringComparison.OrdinalIgnoreCase)) return entry.Notes;
+        return entry.CustomFields.FirstOrDefault(candidate => string.Equals(candidate.Key, field, StringComparison.OrdinalIgnoreCase))?.Value ?? string.Empty;
+    }
+
+    private static int PickCharsDownArrowCount(char character, string format, int offset)
+    {
+        bool hasUpper = format.Contains('A');
+        bool hasLower = format.Contains('a');
+        int position = 0;
+        foreach (char category in format)
+        {
+            if (category == '?') { position++; continue; }
+            if (category == '0' || category == '1')
+            {
+                for (int index = 0; index < 10; index++)
+                {
+                    char candidate = category == '0' ? (char)('0' + index) : index == 9 ? '0' : (char)('1' + index);
+                    if (character == candidate) return checked(position + index + offset);
+                }
+                position += 10;
+            }
+            else if (category == 'A' || category == 'a')
+            {
+                if (hasUpper && hasLower)
+                {
+                    if (category == 'A' && character is >= 'A' and <= 'Z')
+                        return checked(position + character - 'A' + offset);
+                    if (category == 'a' && character is >= 'a' and <= 'z')
+                        return checked(position + character - 'a' + offset);
+                }
+                else
+                {
+                    char normalized = char.ToUpperInvariant(character);
+                    if (normalized is >= 'A' and <= 'Z')
+                        return checked(position + normalized - 'A' + offset);
+                }
+                position += 26;
+            }
+        }
+        throw new ArgumentException("Un carattere selezionato non è rappresentato dal formato della combo PICKCHARS.");
     }
 
     private static bool IsEnvironmentVariableName(string name, bool modifierSyntax) =>
@@ -1250,36 +1484,40 @@ public static class AutoTypeService
     public static Task ExecuteAutoTypeAsync(PwEntry? entry, IntPtr targetWindow, int initialDelayMs = 500,
         CancellationToken cancellationToken = default, IAutoTypeInput? input = null, string? expectedTitle = null,
         uint? expectedProcessId = null, Func<CancellationToken, Task<string>>? generateHmacOtp = null,
-        string? inheritedGroupSequence = null, string? groupNotes = null) =>
+        string? inheritedGroupSequence = null, string? groupNotes = null,
+        Func<AutoTypePickCharsRequest, CancellationToken, Task<AutoTypePickCharsResult?>>? pickChars = null) =>
         ExecuteAutoTypeCoreAsync(entry, targetWindow, initialDelayMs, cancellationToken, input, expectedTitle,
-            expectedProcessId, generateHmacOtp, inheritedGroupSequence, groupNotes, null, null, null);
+            expectedProcessId, generateHmacOtp, inheritedGroupSequence, groupNotes, null, null, null, pickChars);
 
     public static Task ExecuteAutoTypeAsync(AutoTypeEntryContext context, IntPtr targetWindow, int initialDelayMs = 500,
         CancellationToken cancellationToken = default, IAutoTypeInput? input = null, string? expectedTitle = null,
         uint? expectedProcessId = null, Func<CancellationToken, Task<string>>? generateHmacOtp = null,
-        string? inheritedGroupSequence = null)
+        string? inheritedGroupSequence = null,
+        Func<AutoTypePickCharsRequest, CancellationToken, Task<AutoTypePickCharsResult?>>? pickChars = null)
     {
         ArgumentNullException.ThrowIfNull(context);
         return ExecuteAutoTypeCoreAsync(context.Entry, targetWindow, initialDelayMs, cancellationToken, input,
             expectedTitle, expectedProcessId, generateHmacOtp, inheritedGroupSequence,
-            context.GroupNotes, context.GroupName, context.GroupPath, null);
+            context.GroupNotes, context.GroupName, context.GroupPath, null, pickChars);
     }
 
     public static Task ExecuteAutoTypeAsync(AutoTypeExecutionPlan plan, IntPtr targetWindow, int initialDelayMs = 500,
         CancellationToken cancellationToken = default, IAutoTypeInput? input = null, string? expectedTitle = null,
-        uint? expectedProcessId = null, Func<CancellationToken, Task<string>>? generateHmacOtp = null)
+        uint? expectedProcessId = null, Func<CancellationToken, Task<string>>? generateHmacOtp = null,
+        Func<AutoTypePickCharsRequest, CancellationToken, Task<AutoTypePickCharsResult?>>? pickChars = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
         return ExecuteAutoTypeCoreAsync(plan.Entry, targetWindow, initialDelayMs, cancellationToken, input,
             expectedTitle, expectedProcessId, generateHmacOtp, inheritedGroupSequence: null,
-            groupNotes: null, groupName: null, groupPath: null, plan.Steps);
+            groupNotes: null, groupName: null, groupPath: null, plan.Steps, pickChars);
     }
 
     private static async Task ExecuteAutoTypeCoreAsync(PwEntry? entry, IntPtr targetWindow, int initialDelayMs,
         CancellationToken cancellationToken, IAutoTypeInput? input, string? expectedTitle,
         uint? expectedProcessId, Func<CancellationToken, Task<string>>? generateHmacOtp,
         string? inheritedGroupSequence, string? groupNotes, string? groupName, string? groupPath,
-        List<AutoTypeStep>? precompiledSteps)
+        List<AutoTypeStep>? precompiledSteps,
+        Func<AutoTypePickCharsRequest, CancellationToken, Task<AutoTypePickCharsResult?>>? pickChars)
     {
         ArgumentNullException.ThrowIfNull(entry);
         if (targetWindow == IntPtr.Zero) throw new InvalidOperationException("Selezionare esplicitamente una finestra destinataria.");
@@ -1294,8 +1532,10 @@ public static class AutoTypeService
             sequenceOverride: ResolveSequence(entry, expectedTitle, inheritedGroupSequence, groupNotes, groupName, groupPath),
             groupNotes: groupNotes, groupName: groupName, groupPath: groupPath);
         var heldVirtualKeys = new Dictionary<ushort, AutoTypeVirtualKeyFlags>();
+        var pickedCharacters = new Dictionary<string, AutoTypePickCharsResult>(StringComparer.OrdinalIgnoreCase);
         IntPtr activeWindow = targetWindow;
         int totalBeepDurationMilliseconds = 0;
+        int totalPickCharsKeyPresses = 0;
         try
         {
             input.Prepare(steps);
@@ -1373,6 +1613,59 @@ public static class AutoTypeService
                     if (totalBeepDurationMilliseconds > MaximumBeepDurationMilliseconds)
                         throw new InvalidDataException("La sequenza Auto-Type contiene troppa durata BEEP.");
                     input.Beep(step.BeepFrequency, step.BeepDurationMilliseconds);
+                    VerifyTarget();
+                    continue;
+                }
+                if (step.IsPickChars)
+                {
+                    if (!pickedCharacters.TryGetValue(step.PickCharsCacheKey, out AutoTypePickCharsResult? picked))
+                    {
+                        if (pickChars == null)
+                            throw new InvalidOperationException("PICKCHARS richiede un adattatore UI.");
+                        string source = ResolvePickCharsField(entry, step.PickCharsField);
+                        using var request = new AutoTypePickCharsRequest(entry.Title, step.PickCharsField, source,
+                            step.PickCharsCount, step.PickCharsHide, step.PickCharsCacheKey, step.PickCharsConversion,
+                            step.PickCharsConversionOffset, step.PickCharsConversionFormat);
+                        VerifyTarget();
+                        picked = await pickChars(request, cancellationToken).ConfigureAwait(false);
+                        if (picked == null) throw new OperationCanceledException("PICKCHARS annullato.");
+                        pickedCharacters.Add(step.PickCharsCacheKey, picked);
+                        VerifyTarget();
+                    }
+                    if (picked.Characters.Length > MaximumPickCharsCount ||
+                        (step.PickCharsCount.HasValue && picked.Characters.Length != step.PickCharsCount.Value))
+                        throw new ArgumentException("Il numero di caratteri selezionati per PICKCHARS non è valido.");
+
+                    char[] selectedCharacters = picked.Characters.ToArray();
+                    try
+                    {
+                        if (step.PickCharsConversion == AutoTypePickCharsConversion.DownArrow)
+                        {
+                            foreach (char character in selectedCharacters)
+                            {
+                                int presses = PickCharsDownArrowCount(character, step.PickCharsConversionFormat,
+                                    step.PickCharsConversionOffset);
+                                totalPickCharsKeyPresses = checked(totalPickCharsKeyPresses + presses);
+                                if (totalPickCharsKeyPresses > MaximumPickCharsKeyPresses)
+                                    throw new InvalidDataException("La sequenza PICKCHARS contiene troppe pressioni di tasto.");
+                                for (int repeat = 0; repeat < presses; repeat++)
+                                    await SendKey(DownKey, step.KeypressDelayMilliseconds,
+                                        step.GroupModifiers | step.FirstModifiers).ConfigureAwait(false);
+                            }
+                        }
+                        else
+                        {
+                            for (int index = 0; index < selectedCharacters.Length; index++)
+                                await SendCharacter(selectedCharacters[index], step.KeypressDelayMilliseconds,
+                                    step.GroupModifiers | (index == 0 ? step.FirstModifiers : AutoTypeModifiers.None)).ConfigureAwait(false);
+                        }
+                    }
+                    finally
+                    {
+                        Array.Clear(selectedCharacters, 0, selectedCharacters.Length);
+                    }
+                    if (step.DelayMilliseconds > 0)
+                        await Task.Delay(step.DelayMilliseconds, cancellationToken).ConfigureAwait(false);
                     VerifyTarget();
                     continue;
                 }
@@ -1455,6 +1748,8 @@ public static class AutoTypeService
                 try { input.VirtualKey(key, flags | AutoTypeVirtualKeyFlags.KeyUp); }
                 catch { /* Best-effort release after cancellation or target loss. */ }
             }
+            foreach (AutoTypePickCharsResult picked in pickedCharacters.Values) picked.Dispose();
+            pickedCharacters.Clear();
             ClearSteps(steps);
         }
 

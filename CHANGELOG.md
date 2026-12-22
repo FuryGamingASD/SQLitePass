@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add KeePass Auto-Type `{PICKCHARS}` with standard/custom field selection, bounded count, `ID` reuse, `Hide`, `Conv=D`, `Conv-Offset` and `Conv-Fmt`. Avalonia and legacy WPF use an explicit modal picker; the selected value is held in clearable temporary buffers and the original target window/process must be re-confirmed before typing resumes. Release verification covers 563 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
+
 - Add KeePass Auto-Type `{NEWPASSWORD}` for sequence-only generation. It resolves the configured new-entry profile, a named local profile, a password-derived profile (`~`) or a bounded `#` pattern with optional random permutation, and evaluates once per Auto-Type sequence so repeated placeholders agree. Generated values remain transient and do not mutate the vault. Release verification covers 559 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
 
 - Add KeePass Auto-Type database placeholders `{DB_PATH}`, `{DB_DIR}`, `{DB_NAME}`, `{DB_BASENAME}` and `{DB_EXT}`. Resolve them from the authenticated storage context without serializing the path, opening files or exposing vault content; missing context produces empty text. Release verification covers 556 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).

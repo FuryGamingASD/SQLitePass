@@ -239,10 +239,24 @@ namespace SQLitePass.UI
                 // A confirmation must not authorize credentials from a revision changed meanwhile.
                 confirmedContext = await storage.LoadAutoTypeEntryContextAsync(selected.Id, selected.Revision, crypto, cancellation.Token);
                 if (_isLocked || generation != _sessionGeneration) return;
+                var autoTypeInput = new WindowsAutoTypeInput(allowActivation: false,
+                    clipboardOwner: new WindowInteropHelper(this).Handle);
                 await AutoTypeService.ExecuteAutoTypeAsync(confirmedContext, foregroundWin, 250, cancellation.Token,
-                    input: new WindowsAutoTypeInput(allowActivation: false,
-                        clipboardOwner: new WindowInteropHelper(this).Handle),
-                    expectedTitle: winTitle, expectedProcessId: foregroundProcessId);
+                    input: autoTypeInput, expectedTitle: winTitle, expectedProcessId: foregroundProcessId,
+                    pickChars: async (request, pickerToken) =>
+                    {
+                        var picker = new AutoTypePickCharsDialog(request) { Owner = this };
+                        if (picker.ShowDialog() != true || picker.Result is not { } result) return null;
+                        long started = Stopwatch.GetTimestamp();
+                        while (Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(12))
+                        {
+                            pickerToken.ThrowIfCancellationRequested();
+                            if (_isLocked || generation != _sessionGeneration) throw new OperationCanceledException();
+                            if (AutoTypeService.IsForegroundTarget(foregroundWin, winTitle, foregroundProcessId)) return result;
+                            await Task.Delay(100, pickerToken);
+                        }
+                        throw new TimeoutException();
+                    });
             }
             catch (OperationCanceledException)
             {
