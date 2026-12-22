@@ -454,3 +454,33 @@ The first focused attempt exposed a missing `using Avalonia.Automation` in the t
 1. Run both locked restores, sequential Release builds, the full 509-test suite, the UI verifier with a unique output directory and `git diff --check`.
 2. Commit and open a draft PR for the workspace accessibility names; wait for all terminal checks, mark ready, squash-merge, delete the branch and rerun post-merge gates.
 3. Keep native printer evidence environment-dependent and continue the remaining accessibility matrix only in bounded, testable increments.
+
+## Session update — 22 December 2026 (KeePass 1.x XML export)
+
+### Completed in this session
+
+- Resumed from clean `main` / `origin/main` commit `145d9847` after PR #120 was merged. No pull requests were open. The native printer evidence item was checked read-only: Windows exposes PDF24, Microsoft Print to PDF and Kyocera printers, but the desktop computer-use runtime failed to initialize twice because its browser-client module is missing. No print job or desktop input was sent; this remains an environment/tool blocker, not an application failure.
+- Created branch `codex/keepass-xml1-export` and added bounded plaintext KeePass 1.x XML export in `SQLitePass.Core/Services/KeePassXml1ExportService.cs`, with an atomic private temporary file, 32 MiB output cap, XML-safe input validation, group-path/UUID/date/expiry/icon mapping and Recycle Bin exclusion. The storage provider clears the loaded snapshot in `finally`.
+- Added separate WPF and Avalonia menu commands, localized plaintext warnings in all five languages, an Avalonia workflow test, Core round-trip/escaping/atomicity tests, and updated `docs/KEEPASS_XML1.md`, `docs/DATA_PROTECTION.md`, the README, changelog and KeePass parity audits. No SQLite schema, vault payload or existing KeePass 2.x contract changed. KeePass 1.x-only export omits custom fields, attachments, tags, Auto-Type and history.
+
+### Verification
+
+```powershell
+dotnet restore SQLitePass.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet restore SQLitePass.LegacyWpf.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~KeePassXml1Export --verbosity minimal
+dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~SharedDesktopImportsSupportedFormatsAndExportsCsvXmlAndKdbx --verbosity minimal
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/keepass-xml1-3f46ab53e8f74f338c6fb613a64494b0
+git diff --check
+```
+
+All commands passed: restores completed, both Release builds reported zero warnings/errors, the targeted tests passed (2/2 and 1/1), the full suite passed **511/511**, and the UI verifier rendered 1,380 in-memory layout cases without showing windows or sending desktop input. The explicit NuGet.org source remains required because the machine-level source list is empty. Generated verification output remains ignored.
+
+### Next steps
+
+1. Commit and open the draft PR for KeePass 1.x XML export; wait for every required check to reach a terminal state, mark ready, squash-merge, delete the remote feature branch and rerun post-merge gates.
+2. Keep native printer evidence blocked only by the missing computer-use runtime; retry when that runtime is available, without sending unattended print jobs.
+3. Continue with the next bounded parity item after reviewing the updated catalog; remaining KeePass 1.x limitations and broader native interoperability remain partial by design.

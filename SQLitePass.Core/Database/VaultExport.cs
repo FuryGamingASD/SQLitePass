@@ -59,6 +59,34 @@ public sealed partial class SqliteStorageProvider
         }
     }
 
+    public async Task ExportKeePassXml1Async(string path, CryptoEngine crypto, CancellationToken cancellationToken = default,
+        IProgress<VaultReadProgress>? progress = null)
+    {
+        CheckCrypto(crypto);
+        string destination = Path.GetFullPath(path);
+        if (destination.Equals(FilePath, StringComparison.OrdinalIgnoreCase) ||
+            destination.StartsWith(FilePath + ".", StringComparison.OrdinalIgnoreCase) ||
+            destination.Equals(FilePath + "-wal", StringComparison.OrdinalIgnoreCase) ||
+            destination.Equals(FilePath + "-shm", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Il vault e i file di recupero non possono essere sostituiti dall’esportazione.", nameof(path));
+
+        var snapshot = await LoadSnapshotForExportAsync(crypto, KdbxExportService.MaximumSnapshotPayloadBytes,
+            cancellationToken, progress).ConfigureAwait(false);
+        try
+        {
+            int totalEntries = snapshot.Entries.Count;
+            IProgress<int>? exportProgress = progress is null ? null : new Progress<int>(count =>
+                progress.Report(new VaultReadProgress(VaultReadPhase.LoadingEntries, count, totalEntries)));
+            await KeePassXml1ExportService.ExportAsync(destination, snapshot, cancellationToken, exportProgress).ConfigureAwait(false);
+        }
+        finally
+        {
+            foreach (var entry in snapshot.Entries) entry.ClearSecrets();
+            snapshot.Entries.Clear();
+            snapshot.Groups.Clear();
+        }
+    }
+
     public async Task ExportCsvAsync(string path, CryptoEngine crypto, CancellationToken cancellationToken = default,
         IProgress<int>? progress = null)
     {

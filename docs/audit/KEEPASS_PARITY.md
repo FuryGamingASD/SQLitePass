@@ -2,6 +2,8 @@
 
 Gli override URL globali per schema sono configurabili nelle impostazioni locali di entrambe le interfacce. Supportano `{BASE}` e i suoi componenti, regole disattivabili e precedenza dell’override per voce. La destinazione HTTP/HTTPS richiede conferma. Restano aperti comandi e browser. [Guida](../ENTRY_URL_OVERRIDES.md).
 
+Incremento del 22 dicembre 2026: WPF e Avalonia esportano il formato XML KeePass 1.x non cifrato. Il writer conserva campi standard, percorsi dei gruppi, UUID, date, scadenza e icone standard, esclude il Cestino, valida caratteri XML e nomi dei gruppi e sostituisce la destinazione tramite file temporaneo privato entro 32 MiB. Campi personalizzati, allegati, tag, Auto-Type e cronologia restano fuori dal formato. La suite Release prevista è **511/511**. [Specifiche e formati KeePass](https://keepass.info/help/base/importexport.html) · [documentazione XML 1.x](../KEEPASS_XML1.md).
+
 Incremento del 22 dicembre 2026: Auto-Type supporta `{CLEARFIELD}` in forma case-insensitive. Il compilatore produce Ctrl+A seguito da Backspace, con le verifiche di focus e processo già applicate all’esecuzione, e rifiuta token malformati o modificatori esterni. La suite copre l’ordine degli eventi e la validazione senza cambiare il formato SQLite. Restano `{VKEY ...}`, `{APPACTIVATE ...}` e `{BEEP ...}`.
 
 Incremento del 22 dicembre 2026: Auto-Type supporta `{VKEY X [F]}` con codici decimali 1–255, flag E/N/D/U validati e coppie down/up bilanciate. Shift, Ctrl e Alt restano esclusi dal comando e richiedono la sintassi dei modificatori. Windows applica i flag hardware richiesti; X11 usa la keymap attiva per la conversione. La suite copre codici, flag, rilascio e input non valido senza cambiare il formato SQLite. Restano `{APPACTIVATE ...}` e `{BEEP ...}`.
@@ -218,7 +220,7 @@ Le fasi sono incrementali. L’ordine può essere riordinato in base alla priori
 - [ ] Aprire KDBX esportati con KeePass reale su più versioni e verificare gruppi, campi protetti, allegati, storico, cestino, tag, date e Auto-Type.
 - [x] Aggiungere import KDBX 3.x con limiti AES-KDF e decompressione e fixture indipendente KeePass 2.62.
 - [ ] Completare algoritmi e proprietà residue KDBX 3/4, con report per ogni oggetto escluso.
-- [~] Importare ed esportare KeePass 2.x XML in chiaro, con fixture KeePass, limiti di parsing e output atomico. Restano KeePass 1.x XML e verifica dell’export con ulteriori versioni KeePass.
+- [~] Importare ed esportare KeePass 1.x e 2.x XML in chiaro, con fixture, limiti di parsing e output atomico. Restano la verifica dell’interoperabilità con ulteriori versioni KeePass e i campi non rappresentati dal formato 1.x.
 - [x] Aggiungere import CSV generico con codifica, sintassi e mappatura configurabili, anteprima mascherata e verifica delle modifiche al file.
 - [~] Aggiungere HTML/TXT e stampa con selezione dei campi, avvisi per l’output in chiaro e test sui file temporanei. La stampa tabellare/dettagliata e l’export TXT/HTML sono disponibili; resta la verifica con stampanti reali.
 - [ ] Introdurre adapter riusabili e aggiungere i formati esterni documentati in base a priorità e fixture disponibili.
