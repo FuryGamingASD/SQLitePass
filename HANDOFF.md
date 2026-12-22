@@ -10,7 +10,7 @@ For user-visible milestones update README, changelog, the feature guide and both
 
 ### Current branch and batch
 
-- Branch: `codex/custom-icon-maintenance`, based on clean `main`/`origin/main` at `f435b9d`; no open GitHub PRs were present when work started.
+- PR #129 from `codex/custom-icon-maintenance` was squash-merged as `17b66fe3d2dfed03f7d7fe23b525664e560de7fb`. The remote and local feature branches were deleted; `main` and `origin/main` are now clean and synchronized at `17b66fe`.
 - Added `CustomIconMaintenanceReport`, reference counts and safe cleanup APIs to `SqliteStorageProvider`. Inventory and removal scan the authenticated vault transaction and project only entry identity/group identity plus `CustomIconUuid`; entry secrets, custom fields, attachments and history are not materialized for this operation.
 - `RemoveUnusedCustomIconsAsync` accepts explicit UUIDs and removes only unreferenced catalog items. `PruneUnusedCustomIconsAsync` removes only unreferenced icons with a UTC `LastModificationTime` at or before the cutoff. Referenced icons, missing UUIDs, recent icons and icons without a timestamp are reported and retained.
 - Cleanup re-encrypts the catalog atomically and clears decrypted icon bytes, projected entries and group notes in `finally` paths. No SQLite Format 2 schema or payload migration is required. No destructive command has been connected to WPF/Avalonia; the future UI must show the inventory and require explicit confirmation.
@@ -29,24 +29,31 @@ git diff --check
 
 Focused tests passed **2/2**; Debug and Release suites passed **544/544**; shared and legacy Release builds passed with **0 warnings / 0 errors**. `git diff --check` passed. The UI verifier was not rerun because this Core-only batch does not change desktop layouts or platform hooks; the previous custom-icon UI verification remains valid for that batch.
 
+PR checks were all green before merge: `Verify #708`, `Semgrep #287` and `CodeQL #297`. Post-merge gates on `17b66fe` also passed: locked restores from explicit NuGet.org for both solutions, shared and legacy Release builds with **0 warnings / 0 errors**, and the full Release suite **544/544**. No generated release artifacts were committed.
+
 ### Documentation updated
 
 Updated `README.md`, `CHANGELOG.md`, `docs/CUSTOM_ICONS.md`, `docs/audit/KEEPASS_PARITY.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_GAP_ROADMAP.md`, `docs/audit/FEATURE_PARITY_1.2.0.md`, `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests = 544`) and this handoff. The six-phase checkpoint now records Core inventory/reference-safe pruning in Fase 1; XML custom-icon exchange and a confirmed destructive desktop command remain open. Browser transport/permissions/credential delivery remain blocked pending protocol and threat review.
 
 ### Next steps
 
-1. Review the diff, commit and push this cohesive Core/docs batch on `codex/custom-icon-maintenance`, then open a draft PR.
-2. Wait for all required CI/analysis checks, mark ready only when they are terminal and green, squash-merge, delete the feature branch and synchronize `main`.
-3. Run post-merge Release gates and update this handoff with the merge SHA and evidence.
-4. Next parity candidates are XML custom-icon exchange with explicit plaintext limits, or group batch metadata/Auto-Type associations. Do not expose destructive custom-icon UI controls until confirmation and recovery-copy behavior are specified.
+1. Next parity candidates are XML custom-icon exchange with explicit plaintext limits, or group batch metadata/Auto-Type associations.
+2. Do not expose destructive custom-icon UI controls until confirmation and recovery-copy behavior are specified.
+3. Keep browser transport, temporary permissions and credential delivery blocked pending a versioned protocol and threat review.
 
 ## Current Git & Environment State
 
-At the end of this continuation, `main` and `origin/main` are clean at `f355e68` after squash-merging PR #113. The print-report capability is merged and tracked as partial parity pending native printer evidence and additional report formats. Check `git status`, `git diff`, `git diff --cached` and `git log -n 10` before the next feature.
+At the end of this continuation, `main` and `origin/main` are clean at `17b66fe` after squash-merging PR #129. Custom-icon catalog maintenance is merged and tracked as Core-complete for inventory/reference-safe removal and UTC age pruning; XML exchange and confirmed destructive desktop controls remain open. Check `git status`, `git diff`, `git diff --cached` and `git log -n 10` before the next feature.
 
 Recent commits at inspection
 
 ```text
+17b66fe feat: add safe custom icon catalog maintenance (#129)
+f435b9d docs: record custom icon UI merge verification
+197b1bb feat: add custom icon desktop UI (#128)
+0a0b467 docs: record custom icon merge verification
+fa4f878 feat: preserve custom icons across KDBX (#127)
+7ed1f73 docs: record advanced batch merge verification
 f355e68 feat: add vault print reports (#113)
 f181dcd docs: refresh post-merge handoff (#112)
 f26d16b feat: add external entry field drag and drop (#111)
