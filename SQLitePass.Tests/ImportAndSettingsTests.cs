@@ -138,6 +138,8 @@ public class ImportAndSettingsTests
         Assert.Equal(51u, PasswordGenerator.EstimateQualityBits("111oo1o11oo1o1ooo1oo111oo11o1oooo1o11111"));
         Assert.Equal(135u, PasswordGenerator.EstimateQualityBits("hyevwfzfgyrlyafozwatdhujxlyltfdr"));
         Assert.Equal(0u, PasswordGenerator.EstimateQualityBits(string.Empty));
+        Assert.True(PasswordGenerator.EstimateQualityBits(new string('a', 257)) > 0);
+        Assert.True(PasswordGenerator.EstimateQualityBits(new string('a', PasswordGenerator.MaximumQualityEstimateLength)) > 0);
         Assert.Equal(0d, PasswordGenerator.CalculateEntropy(new string('a', 28)));
         Assert.InRange(PasswordGenerator.CalculateEntropy("Password123!"), 0, 20);
         Assert.Equal(20d, PasswordGenerator.CalculateEntropy("À9!PaSSwORd£6$"));

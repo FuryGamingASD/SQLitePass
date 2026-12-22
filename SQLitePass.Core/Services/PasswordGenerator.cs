@@ -95,7 +95,7 @@ namespace SQLitePass.Core.Services
     public static class PasswordGenerator
     {
         private const int ExactSamplingMaximumLength = 64;
-        public const int MaximumQualityEstimateLength = 256;
+        public const int MaximumQualityEstimateLength = 1024;
         public const string UpperCaseChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         public const string LowerCaseChars = "abcdefghijklmnopqrstuvwxyz";
         public const string DigitChars = "0123456789";

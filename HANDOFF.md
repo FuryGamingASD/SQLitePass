@@ -308,6 +308,35 @@ The machine-level NuGet source list remains empty, so the complete locked restor
 2. Select the next missing capability from the current catalog after reviewing open PRs and keeping the print contract stable.
 3. Keep Dependabot #28, #105, #25 and #26 open until their failing checks resolve; do not force-merge them.
 
+## Session update — 22 December 2026 (long password quality estimates)
+
+### Completed in this session
+
+- Resumed from clean `main` commit `c233a5c` after PR #115 was merged and confirmed that no pull requests remain open.
+- Extended the KeePass 2.62 quality estimator boundary from 256 to 1,024 UTF-16 code units, matching the existing Core generator maximum. The 500 ms pattern-search budget and the unestimated behavior above the boundary are unchanged; no SQLite schema or vault payload changed.
+- Added assertions for 257-unit and maximum-length values and updated `README.md`, `CHANGELOG.md`, `docs/PASSWORD_GENERATOR.md`, `docs/CRYPTOGRAPHY.md` and both parity audits. The catalog now closes the specific >256 quality-estimate gap while retaining the broader generator and KeePass-plugin exclusions.
+
+### Verification
+
+```powershell
+dotnet restore SQLitePass.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet restore SQLitePass.LegacyWpf.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~ImportAndSettingsTests.PasswordQualityUsesKeePassEstimatedEntropyBits --verbosity minimal
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/long-password-quality-20261222-run1
+git diff --check
+```
+
+All commands passed: targeted and full tests passed (the full suite remains **507/507**), both builds reported zero warnings/errors, and the UI verifier rendered 1,380 in-memory layout cases without showing windows or sending desktop input. The explicit NuGet.org source remains required because the machine-level source list is empty. Generated verification output remains ignored.
+
+### Next steps
+
+1. Commit and open the draft PR for the long-password quality estimate change; wait for all required checks, mark ready, squash-merge and delete the remote feature branch.
+2. Continue with the next bounded parity item after reviewing the catalog; native printer evidence remains environment-dependent.
+3. Keep any future dependency PRs subject to terminal green/neutral/skipped checks before merge.
+
 ## Session update — 22 December 2026 (TXT/HTML report export)
 
 ### Completed in this session
