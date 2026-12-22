@@ -17,6 +17,12 @@ public interface IAutoTypeInput
     bool Activate(IntPtr window);
     void Character(char character);
     void Key(ushort key);
+    void VirtualKey(ushort key, AutoTypeVirtualKeyFlags flags)
+    {
+        if ((flags & (AutoTypeVirtualKeyFlags.KeyDown | AutoTypeVirtualKeyFlags.KeyUp)) != 0)
+            throw new PlatformNotSupportedException("Virtual-key hold/release is unavailable.");
+        Key(key);
+    }
     void ModifiedCharacter(char character, AutoTypeModifiers modifiers) =>
         throw new PlatformNotSupportedException("Modified Auto-Type input is unavailable.");
     void ModifiedKey(ushort key, AutoTypeModifiers modifiers) =>
@@ -26,6 +32,9 @@ public interface IAutoTypeInput
 
 [Flags]
 public enum AutoTypeModifiers { None = 0, Shift = 1, Control = 2, Alt = 4 }
+
+[Flags]
+public enum AutoTypeVirtualKeyFlags { None = 0, Extended = 1, NonExtended = 2, KeyDown = 4, KeyUp = 8 }
 
 public interface IAutoTypeClipboardSession : IDisposable
 {
@@ -52,6 +61,8 @@ public sealed record AutoTypeStep
     public AutoTypeModifiers GroupModifiers { get; internal set; }
     public AutoTypeModifiers FirstModifiers { get; internal set; }
     internal int RepeatCount { get; init; } = 1;
+    internal bool IsVirtualKey { get; init; }
+    internal AutoTypeVirtualKeyFlags VirtualKeyFlags { get; init; }
     internal bool GenerateTimeOtpOnExecution { get; init; }
     internal bool GenerateHmacOtpOnExecution { get; init; }
 
@@ -74,6 +85,7 @@ public static class AutoTypeService
     private const ushort SelectAllKey = 0x41;
     private const int MaximumKeyRepeatCount = 1000;
     private const int MaximumRepeatedKeyPresses = 4096;
+    private const int MaximumVirtualKeyEvents = 4096;
     private const int DefaultKeypressDelayMilliseconds = 10;
     private const int MaximumKeypressDelayMilliseconds = 10000;
     private const int MaximumAdditionalSequenceDelayMilliseconds = 30000;
@@ -516,6 +528,8 @@ public static class AutoTypeService
         var state = new SprCompilationState();
         var steps = new List<AutoTypeStep>();
         int repeatedKeyPresses = 0;
+        int virtualKeyEvents = 0;
+        var heldVirtualKeys = new HashSet<ushort>();
         int keypressDelayMilliseconds = DefaultKeypressDelayMilliseconds;
         AutoTypeModifiers pendingModifiers = AutoTypeModifiers.None;
         AutoTypeModifiers groupModifiers = AutoTypeModifiers.None;
@@ -681,6 +695,22 @@ public static class AutoTypeService
                     AddStep(new AutoTypeStep(Key: SelectAllKey));
                     AddStep(new AutoTypeStep(Key: BackspaceKey));
                 }
+                else if (TryParseVirtualKey(token, out ushort virtualKey, out AutoTypeVirtualKeyFlags virtualKeyFlags))
+                {
+                    if (pendingModifiers != AutoTypeModifiers.None || groupModifiers != AutoTypeModifiers.None)
+                        throw new AutoTypeSyntaxException("VKEY non può essere combinato con modificatori Auto-Type; usare +, ^ o %.");
+                    if (virtualKey is 0x10 or 0x11 or 0x12)
+                        throw new InvalidDataException("VKEY non può modificare lo stato di Shift, Ctrl o Alt.");
+                    bool keyDown = (virtualKeyFlags & AutoTypeVirtualKeyFlags.KeyDown) != 0;
+                    bool keyUp = (virtualKeyFlags & AutoTypeVirtualKeyFlags.KeyUp) != 0;
+                    if (keyDown && !heldVirtualKeys.Add(virtualKey))
+                        throw new InvalidDataException("VKEY tiene già premuto questo tasto.");
+                    if (keyUp && !heldVirtualKeys.Remove(virtualKey))
+                        throw new InvalidDataException("VKEY rilascia un tasto non premuto.");
+                    if (++virtualKeyEvents > MaximumVirtualKeyEvents)
+                        throw new InvalidDataException("La sequenza Auto-Type contiene troppi comandi VKEY.");
+                    AddStep(new AutoTypeStep(Key: virtualKey) { IsVirtualKey = true, VirtualKeyFlags = virtualKeyFlags });
+                }
                 else if (token.StartsWith("{DELAY=", StringComparison.OrdinalIgnoreCase))
                 {
                     if (!int.TryParse(token[7..^1], NumberStyles.None, CultureInfo.InvariantCulture, out int keypressDelay) ||
@@ -701,6 +731,8 @@ public static class AutoTypeService
 
             if (pendingModifiers != AutoTypeModifiers.None || modifierGroups.Count != 0)
                 throw new AutoTypeSyntaxException("Gruppo o modificatore Auto-Type incompleto.");
+            if (heldVirtualKeys.Count != 0)
+                throw new InvalidDataException("La sequenza Auto-Type non rilascia tutti i tasti VKEY premuti.");
             FlushLiteral(sequence.Length);
             long configuredKeypressDelay = steps.Sum(step =>
                 (long)Math.Max(0, step.KeypressDelayMilliseconds - DefaultKeypressDelayMilliseconds) *
@@ -806,6 +838,43 @@ public static class AutoTypeService
             if (!int.TryParse(contents[(separator + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out repeatCount) ||
                 repeatCount is < 1 or > MaximumKeyRepeatCount)
                 throw new InvalidDataException("Il numero di ripetizioni del tasto Auto-Type non è valido.");
+        }
+        return true;
+    }
+
+    private static bool TryParseVirtualKey(ReadOnlySpan<char> token, out ushort key, out AutoTypeVirtualKeyFlags flags)
+    {
+        key = 0;
+        flags = AutoTypeVirtualKeyFlags.None;
+        if (!token.StartsWith("{VKEY", StringComparison.OrdinalIgnoreCase)) return false;
+        if (token.Length < 8 || token[^1] != '}' || token[5] != ' ')
+            throw new InvalidDataException("Comando VKEY malformato.");
+
+        string body = token[6..^1].ToString();
+        string[] parts = body.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length is < 1 or > 2 || !ushort.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out key) ||
+            key is 0 or > 0xFF)
+            throw new InvalidDataException("Codice virtuale VKEY non valido.");
+        if (parts.Length == 2)
+        {
+            foreach (char flag in parts[1])
+            {
+                AutoTypeVirtualKeyFlags parsed = char.ToUpperInvariant(flag) switch
+                {
+                    'E' => AutoTypeVirtualKeyFlags.Extended,
+                    'N' => AutoTypeVirtualKeyFlags.NonExtended,
+                    'D' => AutoTypeVirtualKeyFlags.KeyDown,
+                    'U' => AutoTypeVirtualKeyFlags.KeyUp,
+                    _ => throw new InvalidDataException("Flag VKEY non valido.")
+                };
+                if ((flags & parsed) != 0 ||
+                    (parsed == AutoTypeVirtualKeyFlags.Extended && (flags & AutoTypeVirtualKeyFlags.NonExtended) != 0) ||
+                    (parsed == AutoTypeVirtualKeyFlags.NonExtended && (flags & AutoTypeVirtualKeyFlags.Extended) != 0) ||
+                    (parsed == AutoTypeVirtualKeyFlags.KeyDown && (flags & AutoTypeVirtualKeyFlags.KeyUp) != 0) ||
+                    (parsed == AutoTypeVirtualKeyFlags.KeyUp && (flags & AutoTypeVirtualKeyFlags.KeyDown) != 0))
+                    throw new InvalidDataException("Flag VKEY duplicato o incompatibile.");
+                flags |= parsed;
+            }
         }
         return true;
     }
@@ -978,6 +1047,7 @@ public static class AutoTypeService
         List<AutoTypeStep> steps = precompiledSteps ?? ParseSteps(entry, deferTimeOtp: true,
             sequenceOverride: ResolveSequence(entry, expectedTitle, inheritedGroupSequence, groupNotes, groupName, groupPath),
             groupNotes: groupNotes, groupName: groupName, groupPath: groupPath);
+        var heldVirtualKeys = new Dictionary<ushort, AutoTypeVirtualKeyFlags>();
         try
         {
             input.Prepare(steps);
@@ -1007,6 +1077,18 @@ public static class AutoTypeService
                 VerifyTarget();
                 if (modifiers == AutoTypeModifiers.None) input.Key(key);
                 else input.ModifiedKey(key, modifiers);
+                VerifyTarget();
+                if (keypressDelayMilliseconds > 0)
+                    await Task.Delay(keypressDelayMilliseconds, cancellationToken).ConfigureAwait(false);
+            }
+            async Task SendVirtualKey(ushort key, AutoTypeVirtualKeyFlags flags, int keypressDelayMilliseconds)
+            {
+                VerifyTarget();
+                input.VirtualKey(key, flags);
+                bool keyDown = (flags & AutoTypeVirtualKeyFlags.KeyDown) != 0;
+                bool keyUp = (flags & AutoTypeVirtualKeyFlags.KeyUp) != 0;
+                if (keyDown) heldVirtualKeys[key] = flags & (AutoTypeVirtualKeyFlags.Extended | AutoTypeVirtualKeyFlags.NonExtended);
+                if (keyUp) heldVirtualKeys.Remove(key);
                 VerifyTarget();
                 if (keypressDelayMilliseconds > 0)
                     await Task.Delay(keypressDelayMilliseconds, cancellationToken).ConfigureAwait(false);
@@ -1072,7 +1154,11 @@ public static class AutoTypeService
                         }
                     }
                 }
-                if (step.Key != 0)
+                if (step.IsVirtualKey)
+                {
+                    await SendVirtualKey(step.Key, step.VirtualKeyFlags, step.KeypressDelayMilliseconds).ConfigureAwait(false);
+                }
+                else if (step.Key != 0)
                 {
                     for (int repeat = 0; repeat < step.RepeatCount; repeat++)
                         await SendKey(step.Key, step.KeypressDelayMilliseconds, step.GroupModifiers | step.FirstModifiers).ConfigureAwait(false);
@@ -1082,7 +1168,15 @@ public static class AutoTypeService
                 VerifyTarget();
             }
         }
-        finally { ClearSteps(steps); }
+        finally
+        {
+            foreach (var (key, flags) in heldVirtualKeys.Reverse())
+            {
+                try { input.VirtualKey(key, flags | AutoTypeVirtualKeyFlags.KeyUp); }
+                catch { /* Best-effort release after cancellation or target loss. */ }
+            }
+            ClearSteps(steps);
+        }
 
         static bool IsClipboardSafe(char character) =>
             !char.IsWhiteSpace(character) && !char.IsControl(character) && !char.IsSurrogate(character) &&

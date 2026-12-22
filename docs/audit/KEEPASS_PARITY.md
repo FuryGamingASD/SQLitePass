@@ -4,6 +4,8 @@ Gli override URL globali per schema sono configurabili nelle impostazioni locali
 
 Incremento del 22 dicembre 2026: Auto-Type supporta `{CLEARFIELD}` in forma case-insensitive. Il compilatore produce Ctrl+A seguito da Backspace, con le verifiche di focus e processo già applicate all’esecuzione, e rifiuta token malformati o modificatori esterni. La suite copre l’ordine degli eventi e la validazione senza cambiare il formato SQLite. Restano `{VKEY ...}`, `{APPACTIVATE ...}` e `{BEEP ...}`.
 
+Incremento del 22 dicembre 2026: Auto-Type supporta `{VKEY X [F]}` con codici decimali 1–255, flag E/N/D/U validati e coppie down/up bilanciate. Shift, Ctrl e Alt restano esclusi dal comando e richiedono la sintassi dei modificatori. Windows applica i flag hardware richiesti; X11 usa la keymap attiva per la conversione. La suite copre codici, flag, rilascio e input non valido senza cambiare il formato SQLite. Restano `{APPACTIVATE ...}` e `{BEEP ...}`.
+
 Gli override URL per voce sono disponibili in WPF e Avalonia. L’apertura conferma la destinazione HTTP/HTTPS e rifiuta schemi e template non supportati. KDBX/XML conservano il campo e la cronologia. Restano aperti i comandi e alcuni placeholder del browser. [Guida](../ENTRY_URL_OVERRIDES.md).
 
 I riferimenti tra voci e i placeholder di gruppo negli override URL vengono risolti nello stesso snapshot autenticato della voce. Le espansioni non valide sono errori di input e non rendono il vault di sola lettura.
