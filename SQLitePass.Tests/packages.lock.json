@@ -257,8 +257,8 @@
       },
       "Microsoft.Win32.SystemEvents": {
         "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "cI7p6SRuPcNTsgoryUpb367r1DhE+69l5XZeAS1UmyU293gwkguh2LPMiCg0YlZUZxBx0CPfXqI59Q/20Dlnvg=="
+        "resolved": "11.0.1",
+        "contentHash": "V0QFnRdBLVD0idD1Fq88jypOfAjkZEeoAlrAiszlexiUddE2yylYZqQaLjZt1J1/AaggKuTY1We6IaLxiK654Q=="
       },
       "Microsoft.Windows.CsWinRT": {
         "type": "Transitive",
@@ -397,7 +397,7 @@
         "dependencies": {
           "Avalonia.Desktop": "[12.2.0, )",
           "Avalonia.Themes.Fluent": "[12.2.1, )",
-          "Microsoft.Win32.SystemEvents": "[11.0.0, )",
+          "Microsoft.Win32.SystemEvents": "[11.0.1, )",
           "Microsoft.Windows.CsWinRT": "[2.3.1, )",
           "SQLitePass.Core": "[1.3.1, )",
           "SkiaSharp": "[3.119.4, )",
@@ -450,8 +450,8 @@
       },
       "Microsoft.Win32.SystemEvents": {
         "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "cI7p6SRuPcNTsgoryUpb367r1DhE+69l5XZeAS1UmyU293gwkguh2LPMiCg0YlZUZxBx0CPfXqI59Q/20Dlnvg=="
+        "resolved": "11.0.1",
+        "contentHash": "V0QFnRdBLVD0idD1Fq88jypOfAjkZEeoAlrAiszlexiUddE2yylYZqQaLjZt1J1/AaggKuTY1We6IaLxiK654Q=="
       },
       "SkiaSharp.NativeAssets.Linux": {
         "type": "Transitive",
