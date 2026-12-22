@@ -84,6 +84,7 @@ public partial class MainWindow
         if (Keyboard.Modifiers != ModifierKeys.Control) return;
         Action? command = e.Key switch
         {
+            Key.F => FocusSearchBox,
             Key.I => () => BtnAddEntry_Click(this, new RoutedEventArgs()),
             Key.G => () => BtnAddGroup_Click(this, new RoutedEventArgs()),
             Key.L => () => BtnLock_Click(this, new RoutedEventArgs()),
@@ -97,5 +98,11 @@ public partial class MainWindow
         };
         if (command == null) return;
         e.Handled = true; command();
+    }
+
+    private void FocusSearchBox()
+    {
+        TxtSearch.Focus();
+        TxtSearch.SelectAll();
     }
 }
