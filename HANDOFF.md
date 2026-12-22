@@ -1,5 +1,19 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 22 December 2026 (Auto-Type database placeholders)
+
+### Current branch and batch
+
+- The next cohesive phase-3 batch is implemented on `codex/autotype-database-placeholders`, based on clean `main` at `e66819e`. It adds `{DB_PATH}`, `{DB_DIR}`, `{DB_NAME}`, `{DB_BASENAME}` and `{DB_EXT}` to Auto-Type sequences, window filters and supported templates.
+- `PwEntry.SourceDatabasePath` is a transient, JSON-ignored context populated by `SqliteStorageProvider` during authenticated Auto-Type reads and cleared with the entry secrets. The compiler only derives path components and never opens a file; missing context expands to empty text. SQLite Format 2 and the vault schema are unchanged.
+- Core tests cover sequence/template expansion and storage propagation/cleanup. The WPF verifier and desktop UI do not need changes because the feature is a deterministic Core rule.
+- Updated `README.md`, `CHANGELOG.md`, `docs/AUTOTYPE_ASSOCIATIONS.md`, both parity catalogs, `docs/audit/KEEPASS_GAP_ROADMAP.md`, `docs/audit/FEATURE_PARITY_1.2.0.md`, `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests = 556`) and this handoff.
+
+### Next task and open risks
+
+1. Complete local verification, open the focused PR, wait for all required CI checks, merge only when green, then select the next safe Auto-Type token/command batch.
+2. Keep interactive/side-effecting placeholders, KeePass-real interoperability, native screen-reader/DPI/accessibility, Wayland and browser protocol/credential delivery as explicit external or design-gated work.
+
 ## Session update — 22 December 2026 (post-merge verification for Auto-Type environment placeholders)
 
 ### Current branch and batch

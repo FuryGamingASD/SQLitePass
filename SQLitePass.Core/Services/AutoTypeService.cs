@@ -499,6 +499,11 @@ public static class AutoTypeService
         token.Equals("{APPDIR}", StringComparison.OrdinalIgnoreCase) ||
         token.Equals("{ENV_DIRSEP}", StringComparison.OrdinalIgnoreCase) ||
         token.Equals("{ENV_PROGRAMFILES_X86}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{DB_PATH}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{DB_DIR}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{DB_NAME}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{DB_BASENAME}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{DB_EXT}", StringComparison.OrdinalIgnoreCase) ||
         token.StartsWith("{S:", StringComparison.OrdinalIgnoreCase) && token.Length > 4 ||
         IsDateTimePlaceholder(token) || IsUrlPlaceholder(token);
 
@@ -541,7 +546,7 @@ public static class AutoTypeService
         else if (token.Equals("{GROUP}", StringComparison.OrdinalIgnoreCase)) value = groupName ?? string.Empty;
         else if (token.Equals("{GROUP_PATH}", StringComparison.OrdinalIgnoreCase)) value = groupPath ?? string.Empty;
         else if (token.Equals("{GROUP_NOTES}", StringComparison.OrdinalIgnoreCase)) value = groupNotes ?? string.Empty;
-        else if (TryExpandSystemPlaceholder(token, out value)) return true;
+        else if (TryExpandSystemPlaceholder(token, entry, out value)) return true;
         else if (token.StartsWith("{S:", StringComparison.OrdinalIgnoreCase))
         {
             string name = token[3..^1].ToString();
@@ -553,7 +558,7 @@ public static class AutoTypeService
         return true;
     }
 
-    private static bool TryExpandSystemPlaceholder(ReadOnlySpan<char> token, out string value)
+    private static bool TryExpandSystemPlaceholder(ReadOnlySpan<char> token, PwEntry entry, out string value)
     {
         if (token.Equals("{APPDIR}", StringComparison.OrdinalIgnoreCase))
         {
@@ -570,6 +575,21 @@ public static class AutoTypeService
         {
             value = Environment.GetEnvironmentVariable("ProgramFiles(x86)") ??
                 Environment.GetEnvironmentVariable("ProgramFiles") ?? string.Empty;
+            if (value.Length > 4096) throw new InvalidDataException("Placeholder Auto-Type troppo lungo dopo l’espansione.");
+            return true;
+        }
+        if (token.Equals("{DB_PATH}", StringComparison.OrdinalIgnoreCase) ||
+            token.Equals("{DB_DIR}", StringComparison.OrdinalIgnoreCase) ||
+            token.Equals("{DB_NAME}", StringComparison.OrdinalIgnoreCase) ||
+            token.Equals("{DB_BASENAME}", StringComparison.OrdinalIgnoreCase) ||
+            token.Equals("{DB_EXT}", StringComparison.OrdinalIgnoreCase))
+        {
+            string path = entry.SourceDatabasePath ?? string.Empty;
+            value = token.Equals("{DB_PATH}", StringComparison.OrdinalIgnoreCase) ? path :
+                token.Equals("{DB_DIR}", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(path) ?? string.Empty :
+                token.Equals("{DB_NAME}", StringComparison.OrdinalIgnoreCase) ? Path.GetFileName(path) :
+                token.Equals("{DB_BASENAME}", StringComparison.OrdinalIgnoreCase) ? Path.GetFileNameWithoutExtension(path) :
+                Path.GetExtension(path);
             if (value.Length > 4096) throw new InvalidDataException("Placeholder Auto-Type troppo lungo dopo l’espansione.");
             return true;
         }
@@ -730,7 +750,7 @@ public static class AutoTypeService
                 else if (token.Equals("{GROUP}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: groupName ?? string.Empty));
                 else if (token.Equals("{GROUP_PATH}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: groupPath ?? string.Empty));
                 else if (token.Equals("{GROUP_NOTES}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: groupNotes ?? string.Empty));
-                else if (TryExpandSystemPlaceholder(token, out string systemValue)) AddStep(new(Text: systemValue));
+                else if (TryExpandSystemPlaceholder(token, entry, out string systemValue)) AddStep(new(Text: systemValue));
                 else if (TryExpandDateTime(token, localNow, utcNow, out string dateTime)) AddStep(new(Text: dateTime));
                 else if (TryExpandUrlComponent(token, entry.Url, out string urlComponent)) AddStep(new(Text: urlComponent));
                 else if (token.Equals("{TIMEOTP}", StringComparison.OrdinalIgnoreCase))

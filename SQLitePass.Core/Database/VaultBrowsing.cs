@@ -295,6 +295,7 @@ public sealed partial class SqliteStorageProvider
             {
                 try
                 {
+                    entry.SourceDatabasePath = FilePath;
                     if (selectedEntryId.HasValue && expectedRevision.HasValue && entry.Revision != expectedRevision)
                         throw new VaultConflictException("Entry changed before Auto-Type.");
                     bool matches = false;
@@ -313,6 +314,7 @@ public sealed partial class SqliteStorageProvider
                                     detailedEntry = ReadEntries(connection, transaction, key, metadata, entryId: entry.Id,
                                         cancellationToken: cancellationToken, projection: EntrySerialization.AutoTypeExecutionOptions)
                                         .SingleOrDefault();
+                                    if (detailedEntry != null) detailedEntry.SourceDatabasePath = FilePath;
                                     if (detailedEntry == null || detailedEntry.Revision != entry.Revision)
                                         throw new VaultConflictException("Entry changed while compiling Auto-Type window filters.");
                                 }
@@ -508,6 +510,7 @@ public sealed partial class SqliteStorageProvider
             var entry = ReadEntries(connection, transaction, key, metadata, entryId: entryId,
                 cancellationToken: cancellationToken, projection: EntrySerialization.AutoTypeExecutionOptions).SingleOrDefault()
                 ?? throw new VaultConflictException("The Auto-Type entry no longer exists.");
+            entry.SourceDatabasePath = FilePath;
             if (entry.Revision != expectedRevision || !entry.AutoTypeEnabled || entry.GroupId == metadata.RecycleBinGroupId ||
                 !enabledByGroup.GetValueOrDefault(entry.GroupId) || !groupsById.ContainsKey(entry.GroupId))
             { entry.ClearSecrets(); throw new VaultConflictException("The confirmed Auto-Type entry changed or is unavailable."); }
@@ -531,6 +534,7 @@ public sealed partial class SqliteStorageProvider
             PwEntry entry = ReadEntries(connection, transaction, key, metadata, entryId: entryId,
                 cancellationToken: cancellationToken, projection: EntrySerialization.AutoTypeExecutionOptions).SingleOrDefault()
                 ?? throw new VaultConflictException("La voce Auto-Type non esiste più.");
+            entry.SourceDatabasePath = FilePath;
             bool ownershipTransferred = false;
             try
             {

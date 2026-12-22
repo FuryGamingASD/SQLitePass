@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add KeePass Auto-Type database placeholders `{DB_PATH}`, `{DB_DIR}`, `{DB_NAME}`, `{DB_BASENAME}` and `{DB_EXT}`. Resolve them from the authenticated storage context without serializing the path, opening files or exposing vault content; missing context produces empty text. Release verification covers 556 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
+
 - Add deterministic KeePass Auto-Type environment placeholders `{APPDIR}`, `{ENV_DIRSEP}` and `{ENV_PROGRAMFILES_X86}`. Values come only from the local application/platform context, with a `ProgramFiles` fallback, and do not read vault data or launch processes. Release verification covers 555 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
 
 - Support the deterministic KeePass `{C:Comment}` Auto-Type placeholder in sequences, window filters and supported templates. Comments are removed during compilation and unterminated forms fail input validation before execution; no clipboard, process or SQLite Format 2 change is involved. Release verification covers 554 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
