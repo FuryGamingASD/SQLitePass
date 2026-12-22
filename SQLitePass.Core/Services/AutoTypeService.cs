@@ -129,13 +129,24 @@ public static class AutoTypeService
     {
         var steps = ParseSteps(entry, groupNotes: string.Empty, validateOnly: true);
         ClearSteps(steps);
-        new AutoTypeWindowMatcher().Validate(entry.AutoTypeAssociations,
+        ValidateWindowAssociations(entry, entry.AutoTypeAssociations);
+    }
+
+    /// <summary>
+    /// Validates window filters and per-window sequences before an editor commits them.
+    /// The caller can validate a draft association list without replacing the entry's stored list.
+    /// </summary>
+    public static void ValidateWindowAssociations(PwEntry entry, IReadOnlyList<AutoTypeWindowAssociation> associations)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        ArgumentNullException.ThrowIfNull(associations);
+        new AutoTypeWindowMatcher().Validate(associations,
             pattern => ExpandWindowPattern(pattern, entry, string.Empty, string.Empty, string.Empty,
                 DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, validateOnly: true));
-        foreach (var association in entry.AutoTypeAssociations)
+        foreach (var association in associations)
         {
-            steps = ParseSteps(entry, sequenceOverride: association.Sequence, groupNotes: string.Empty, validateOnly: true);
-            ClearSteps(steps);
+            var associationSteps = ParseSteps(entry, sequenceOverride: association.Sequence, groupNotes: string.Empty, validateOnly: true);
+            ClearSteps(associationSteps);
         }
     }
 
