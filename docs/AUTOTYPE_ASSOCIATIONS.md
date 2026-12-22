@@ -10,6 +10,8 @@ Le sequenze Auto-Type e i testi usati per il confronto supportano anche `%NOME_V
 
 Il placeholder KeePass `{C:Commento}` viene rimosso durante la compilazione. È consentito nelle sequenze, nei filtri finestra e nei template già supportati; il testo del commento non viene materializzato nell’output. Una forma non terminata viene rifiutata come errore di sintassi prima dell’esecuzione.
 
+I placeholder di ambiente `{APPDIR}`, `{ENV_DIRSEP}` e `{ENV_PROGRAMFILES_X86}` espandono rispettivamente la directory dell’applicazione, il separatore di directory della piattaforma e `ProgramFiles(x86)` con fallback a `ProgramFiles` quando disponibile. Se il valore di ambiente non esiste, l’ultimo placeholder produce testo vuoto. Questi valori non leggono il vault e non avviano processi.
+
 Le sequenze accettano i codici tasto KeePass per `TAB`, `ENTER`, le frecce, `INSERT`/`INS`, `DELETE`/`DEL`, `HOME`, `END`, `PGUP`, `PGDN`, `SPACE`, `BACKSPACE`/`BS`/`BKSP`, `BREAK`, `CAPSLOCK`, `ESC`, `WIN`/`LWIN`/`RWIN`, `APPS`, `HELP`, `NUMLOCK`, `PRTSC`, `SCROLLLOCK`, `F1`–`F16`, `NUMPAD0`–`NUMPAD9` e `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`. I nomi sono senza distinzione tra maiuscole e minuscole. I tasti speciali possono avere un conteggio, per esempio `{TAB 5}`. Il limite è 1.000 ripetizioni per token e 4.096 pressioni speciali ripetute per sequenza. Sono supportate anche le escape testuali `{+}`, `{%}`, `{^}`, `{~}`, `{(}`, `{)}`, `{[}`, `{]}`, `{{}` e `{}}`.
 
 Le sequenze supportano anche `{DELAY X}`, che attende X millisecondi, e `{DELAY=X}`, che imposta l’intervallo tra i tasti successivi. Il valore predefinito è 10 ms. I valori ammessi sono da 0 a 10.000 ms e l’attesa aggiuntiva configurata insieme ai ritardi espliciti non può superare 30 secondi per sequenza.

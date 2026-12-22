@@ -496,6 +496,9 @@ public static class AutoTypeService
         token.Equals("{GROUP}", StringComparison.OrdinalIgnoreCase) ||
         token.Equals("{GROUP_PATH}", StringComparison.OrdinalIgnoreCase) ||
         token.Equals("{GROUP_NOTES}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{APPDIR}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{ENV_DIRSEP}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{ENV_PROGRAMFILES_X86}", StringComparison.OrdinalIgnoreCase) ||
         token.StartsWith("{S:", StringComparison.OrdinalIgnoreCase) && token.Length > 4 ||
         IsDateTimePlaceholder(token) || IsUrlPlaceholder(token);
 
@@ -538,6 +541,7 @@ public static class AutoTypeService
         else if (token.Equals("{GROUP}", StringComparison.OrdinalIgnoreCase)) value = groupName ?? string.Empty;
         else if (token.Equals("{GROUP_PATH}", StringComparison.OrdinalIgnoreCase)) value = groupPath ?? string.Empty;
         else if (token.Equals("{GROUP_NOTES}", StringComparison.OrdinalIgnoreCase)) value = groupNotes ?? string.Empty;
+        else if (TryExpandSystemPlaceholder(token, out value)) return true;
         else if (token.StartsWith("{S:", StringComparison.OrdinalIgnoreCase))
         {
             string name = token[3..^1].ToString();
@@ -547,6 +551,30 @@ public static class AutoTypeService
         else if (TryExpandUrlComponent(token, entry.Url, out value)) return true;
         else { value = string.Empty; return false; }
         return true;
+    }
+
+    private static bool TryExpandSystemPlaceholder(ReadOnlySpan<char> token, out string value)
+    {
+        if (token.Equals("{APPDIR}", StringComparison.OrdinalIgnoreCase))
+        {
+            value = AppContext.BaseDirectory;
+            if (value.Length > 4096) throw new InvalidDataException("Placeholder Auto-Type troppo lungo dopo l’espansione.");
+            return true;
+        }
+        if (token.Equals("{ENV_DIRSEP}", StringComparison.OrdinalIgnoreCase))
+        {
+            value = Path.DirectorySeparatorChar.ToString();
+            return true;
+        }
+        if (token.Equals("{ENV_PROGRAMFILES_X86}", StringComparison.OrdinalIgnoreCase))
+        {
+            value = Environment.GetEnvironmentVariable("ProgramFiles(x86)") ??
+                Environment.GetEnvironmentVariable("ProgramFiles") ?? string.Empty;
+            if (value.Length > 4096) throw new InvalidDataException("Placeholder Auto-Type troppo lungo dopo l’espansione.");
+            return true;
+        }
+        value = string.Empty;
+        return false;
     }
 
     private static List<AutoTypeStep> ParseSteps(PwEntry entry, bool deferTimeOtp = false, string? sequenceOverride = null,
@@ -702,6 +730,7 @@ public static class AutoTypeService
                 else if (token.Equals("{GROUP}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: groupName ?? string.Empty));
                 else if (token.Equals("{GROUP_PATH}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: groupPath ?? string.Empty));
                 else if (token.Equals("{GROUP_NOTES}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: groupNotes ?? string.Empty));
+                else if (TryExpandSystemPlaceholder(token, out string systemValue)) AddStep(new(Text: systemValue));
                 else if (TryExpandDateTime(token, localNow, utcNow, out string dateTime)) AddStep(new(Text: dateTime));
                 else if (TryExpandUrlComponent(token, entry.Url, out string urlComponent)) AddStep(new(Text: urlComponent));
                 else if (token.Equals("{TIMEOTP}", StringComparison.OrdinalIgnoreCase))
