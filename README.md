@@ -10,6 +10,8 @@ SQLitePass is a local password manager for Windows x64 and Linux x64 built with 
 
 **22 December 2026 — KeePass Auto-Type `{APPACTIVATE WindowTitle}`.** On Windows, sequences can activate an exact case-insensitive window title and continue with refreshed focus and process checks. Titles are bounded and the command never launches a process or shell command. Release verification is covered by **499 tests**. [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md) · [KeePass Auto-Type reference](https://keepass.info/help/base/autotype.html)
 
+**22 December 2026 — KeePass Auto-Type `{BEEP X Y}`.** On Windows, sequences can emit a bounded frequency/duration beep; malformed and cumulative over-duration requests are rejected, and unsupported adapters refuse the command. Release verification is covered by **501 tests**. [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md) · [KeePass Auto-Type reference](https://keepass.info/help/base/autotype.html)
+
 - **Windows x64.** Use `SQLitePass-win-Setup.exe` to install or upgrade SQLitePass. The installer is unsigned and Windows may display a publisher or reputation prompt. `SQLitePass-win-Portable.zip` is available for portable use.
 - **Linux x64.** Download `SQLitePass.AppImage`, make it executable with `chmod u+x SQLitePass.AppImage` and launch it with `./SQLitePass.AppImage`. Launch and in-place updates were verified with FUSE. Keep the AppImage in a user-writable directory to apply in-place updates.
 - **Upgrading or moving a vault.** Keep an independent backup, close the app before copying the vault and use the existing password and key file. Both platforms use the same Vault Format 2. Keep the vault on a local filesystem with SQLite locking support.

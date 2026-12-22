@@ -16,6 +16,7 @@ public interface IAutoTypeInput
     IAutoTypeClipboardSession? BeginClipboardTransfer() => null;
     bool Activate(IntPtr window);
     IntPtr ActivateWindowByTitle(string title) => throw new PlatformNotSupportedException("Window-title activation is unavailable.");
+    void Beep(int frequency, int durationMilliseconds) => throw new PlatformNotSupportedException("Beep output is unavailable.");
     void Character(char character);
     void Key(ushort key);
     void VirtualKey(ushort key, AutoTypeVirtualKeyFlags flags)
@@ -65,6 +66,9 @@ public sealed record AutoTypeStep
     internal bool IsVirtualKey { get; init; }
     internal AutoTypeVirtualKeyFlags VirtualKeyFlags { get; init; }
     internal bool IsAppActivate { get; init; }
+    internal bool IsBeep { get; init; }
+    internal int BeepFrequency { get; init; }
+    internal int BeepDurationMilliseconds { get; init; }
     internal bool GenerateTimeOtpOnExecution { get; init; }
     internal bool GenerateHmacOtpOnExecution { get; init; }
 
@@ -89,6 +93,7 @@ public static class AutoTypeService
     private const int MaximumRepeatedKeyPresses = 4096;
     private const int MaximumVirtualKeyEvents = 4096;
     private const int MaximumAppActivateTitleLength = 512;
+    private const int MaximumBeepDurationMilliseconds = 30000;
     private const int DefaultKeypressDelayMilliseconds = 10;
     private const int MaximumKeypressDelayMilliseconds = 10000;
     private const int MaximumAdditionalSequenceDelayMilliseconds = 30000;
@@ -720,6 +725,15 @@ public static class AutoTypeService
                         throw new AutoTypeSyntaxException("APPACTIVATE non può essere combinato con modificatori Auto-Type.");
                     AddStep(new AutoTypeStep(Text: appActivateTitle) { IsAppActivate = true });
                 }
+                else if (TryParseBeep(token, out int beepFrequency, out int beepDurationMilliseconds))
+                {
+                    AddStep(new AutoTypeStep
+                    {
+                        IsBeep = true,
+                        BeepFrequency = beepFrequency,
+                        BeepDurationMilliseconds = beepDurationMilliseconds
+                    });
+                }
                 else if (token.StartsWith("{DELAY=", StringComparison.OrdinalIgnoreCase))
                 {
                     if (!int.TryParse(token[7..^1], NumberStyles.None, CultureInfo.InvariantCulture, out int keypressDelay) ||
@@ -900,6 +914,22 @@ public static class AutoTypeService
         return true;
     }
 
+    private static bool TryParseBeep(ReadOnlySpan<char> token, out int frequency, out int durationMilliseconds)
+    {
+        frequency = 0;
+        durationMilliseconds = 0;
+        if (!token.StartsWith("{BEEP", StringComparison.OrdinalIgnoreCase)) return false;
+        if (token.Length < 8 || token[^1] != '}' || token[5] != ' ')
+            throw new InvalidDataException("Comando BEEP malformato.");
+        string[] parts = token[6..^1].ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length != 2 ||
+            !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out frequency) ||
+            !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out durationMilliseconds) ||
+            frequency is < 37 or > 32767 || durationMilliseconds is < 0 or > MaximumBeepDurationMilliseconds)
+            throw new InvalidDataException("Parametri BEEP non validi.");
+        return true;
+    }
+
     private static bool TryExpandSpecialCharacter(ReadOnlySpan<char> token, out string value)
     {
         if (token.Equals("{+}", StringComparison.Ordinal)) value = "+";
@@ -1070,6 +1100,7 @@ public static class AutoTypeService
             groupNotes: groupNotes, groupName: groupName, groupPath: groupPath);
         var heldVirtualKeys = new Dictionary<ushort, AutoTypeVirtualKeyFlags>();
         IntPtr activeWindow = targetWindow;
+        int totalBeepDurationMilliseconds = 0;
         try
         {
             input.Prepare(steps);
@@ -1138,6 +1169,15 @@ public static class AutoTypeService
                     ActivateWindow(step.Text);
                     if (step.DelayMilliseconds > 0)
                         await Task.Delay(step.DelayMilliseconds, cancellationToken).ConfigureAwait(false);
+                    VerifyTarget();
+                    continue;
+                }
+                if (step.IsBeep)
+                {
+                    totalBeepDurationMilliseconds = checked(totalBeepDurationMilliseconds + step.BeepDurationMilliseconds);
+                    if (totalBeepDurationMilliseconds > MaximumBeepDurationMilliseconds)
+                        throw new InvalidDataException("La sequenza Auto-Type contiene troppa durata BEEP.");
+                    input.Beep(step.BeepFrequency, step.BeepDurationMilliseconds);
                     VerifyTarget();
                     continue;
                 }

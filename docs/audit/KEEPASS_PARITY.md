@@ -8,6 +8,8 @@ Incremento del 22 dicembre 2026: Auto-Type supporta `{VKEY X [F]}` con codici de
 
 Incremento del 22 dicembre 2026: Auto-Type supporta `{APPACTIVATE WindowTitle}` su Windows. Il compilatore limita e valida il titolo; l’esecuzione seleziona una finestra dal titolo esatto senza lanciare processi o shell e aggiorna i controlli di focus e processo prima dei tasti successivi. Restano `{BEEP ...}` e l’attivazione per adapter non-Windows.
 
+Incremento del 22 dicembre 2026: Auto-Type supporta `{BEEP X Y}` su Windows con frequenza 37–32.767 Hz, durata 0–30.000 ms e durata complessiva per sequenza limitata a 30 secondi. Input non valido e adapter non supportati vengono rifiutati senza eseguire processi esterni.
+
 Gli override URL per voce sono disponibili in WPF e Avalonia. L’apertura conferma la destinazione HTTP/HTTPS e rifiuta schemi e template non supportati. KDBX/XML conservano il campo e la cronologia. Restano aperti i comandi e alcuni placeholder del browser. [Guida](../ENTRY_URL_OVERRIDES.md).
 
 I riferimenti tra voci e i placeholder di gruppo negli override URL vengono risolti nello stesso snapshot autenticato della voce. Le espansioni non valide sono errori di input e non rendono il vault di sola lettura.
