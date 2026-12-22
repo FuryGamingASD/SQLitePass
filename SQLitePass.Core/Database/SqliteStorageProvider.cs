@@ -120,6 +120,74 @@ public sealed partial class SqliteStorageProvider : IDisposable
 
     private static string DefaultUserNameContext(VaultMetadata metadata) => $"SQLitePass/default-username/{metadata.VaultId:D}";
     private static string DescriptionContext(VaultMetadata metadata) => $"SQLitePass/vault-description/{metadata.VaultId:D}";
+    private static string CustomIconsContext(VaultMetadata metadata) => $"SQLitePass/custom-icons/{metadata.VaultId:D}";
+
+    private static string? EncryptCustomIcons(IReadOnlyList<PwCustomIcon> icons, CryptoEngine crypto, VaultMetadata metadata)
+    {
+        PwCustomIcon.ValidateCollection(icons);
+        if (icons.Count == 0) return null;
+        byte[] plain = JsonSerializer.SerializeToUtf8Bytes(icons, EntrySerialization.Options);
+        try
+        {
+            byte[] encrypted = crypto.EncryptBytes(plain, CustomIconsContext(metadata));
+            try { return Convert.ToBase64String(encrypted); }
+            finally { CryptographicOperations.ZeroMemory(encrypted); }
+        }
+        finally { CryptographicOperations.ZeroMemory(plain); }
+    }
+
+    private static List<PwCustomIcon> DecryptCustomIcons(VaultMetadata metadata, CryptoEngine crypto)
+    {
+        if (string.IsNullOrEmpty(metadata.CustomIconsProtected)) return [];
+        byte[] encrypted = Convert.FromBase64String(metadata.CustomIconsProtected);
+        byte[] plain = crypto.DecryptBytes(encrypted, CustomIconsContext(metadata));
+        try
+        {
+            var icons = JsonSerializer.Deserialize<List<PwCustomIcon>>(plain, EntrySerialization.Options)
+                ?? throw new InvalidDataException("Il catalogo delle icone personalizzate è vuoto o non valido.");
+            PwCustomIcon.ValidateCollection(icons);
+            return icons;
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(encrypted);
+            CryptographicOperations.ZeroMemory(plain);
+        }
+    }
+
+    public Task<IReadOnlyList<PwCustomIcon>> LoadCustomIconsAsync(CancellationToken cancellationToken = default) =>
+        ReadAsync((_, _, crypto, metadata) =>
+        {
+            var icons = DecryptCustomIcons(metadata, crypto);
+            try { return (IReadOnlyList<PwCustomIcon>)icons.Select(icon => icon.DeepClone()).ToArray(); }
+            finally
+            {
+                foreach (var icon in icons) icon.Clear();
+                icons.Clear();
+            }
+        }, cancellationToken);
+
+    public async Task SaveCustomIconsAsync(IEnumerable<PwCustomIcon> icons, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(icons);
+        var copy = icons.Select(icon => icon.DeepClone()).ToList();
+        try
+        {
+            PwCustomIcon.ValidateCollection(copy);
+            await WriteAsync((_, _, crypto, metadata) =>
+            {
+                metadata.CustomIconsProtected = EncryptCustomIcons(copy, crypto, metadata);
+                foreach (var icon in metadata.CustomIcons) icon.Clear();
+                metadata.CustomIcons.Clear();
+                metadata.CustomIcons.AddRange(copy.Select(icon => icon.DeepClone()));
+            }, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            foreach (var icon in copy) icon.Clear();
+            copy.Clear();
+        }
+    }
 
     public Task<string> LoadDefaultUserNameAsync(CancellationToken cancellationToken = default) =>
         ReadAsync((_, _, crypto, metadata) => string.IsNullOrEmpty(metadata.DefaultUserNameProtected)
@@ -595,6 +663,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
                 ValidateTree(groups, entries); ValidateSystemGroups(groups, metadata);
                 metadata.DefaultUserName = string.IsNullOrEmpty(metadata.DefaultUserNameProtected) ? string.Empty : crypto.DecryptString(metadata.DefaultUserNameProtected, DefaultUserNameContext(metadata));
                 metadata.Description = string.IsNullOrEmpty(metadata.DescriptionProtected) ? string.Empty : crypto.DecryptString(metadata.DescriptionProtected, DescriptionContext(metadata));
+                metadata.CustomIcons.AddRange(DecryptCustomIcons(metadata, crypto));
                 return new VaultSnapshot(metadata, groups, entries);
             }
             catch { foreach (var entry in entries) entry.ClearSecrets(); throw; }
@@ -623,6 +692,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
                 ValidateTree(groups, entries); ValidateSystemGroups(groups, metadata);
                 metadata.DefaultUserName = string.IsNullOrEmpty(metadata.DefaultUserNameProtected) ? string.Empty : crypto.DecryptString(metadata.DefaultUserNameProtected, DefaultUserNameContext(metadata));
                 metadata.Description = string.IsNullOrEmpty(metadata.DescriptionProtected) ? string.Empty : crypto.DecryptString(metadata.DescriptionProtected, DescriptionContext(metadata));
+                metadata.CustomIcons.AddRange(DecryptCustomIcons(metadata, crypto));
                 return new VaultSnapshot(metadata, groups, entries);
             }
             catch { foreach (var entry in entries) entry.ClearSecrets(); throw; }
@@ -902,6 +972,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
             string description = string.IsNullOrEmpty(m.DescriptionProtected)
                 ? string.Empty
                 : key.DecryptString(m.DescriptionProtected, DescriptionContext(m));
+            var customIcons = DecryptCustomIcons(m, key);
             var groups = ReadGroups(c, tx, key, m); var entries = EntryIdentities(c, tx);
             var originalMetadata = JsonSerializer.Deserialize<VaultMetadata>(JsonSerializer.Serialize(m))!;
             CreateSnapshot(PreservedBackupPath("pre-rekey"));
@@ -913,6 +984,9 @@ public sealed partial class SqliteStorageProvider : IDisposable
             m.DescriptionProtected = description.Length == 0
                 ? null
                 : newCrypto.EncryptString(description, DescriptionContext(m));
+            m.CustomIconsProtected = EncryptCustomIcons(customIcons, newCrypto, m);
+            m.CustomIcons.AddRange(customIcons.Select(icon => icon.DeepClone()));
+            foreach (var icon in customIcons) icon.Clear();
             foreach (var group in groups)
             {
                 cancellationToken.ThrowIfCancellationRequested();

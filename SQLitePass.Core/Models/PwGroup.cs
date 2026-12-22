@@ -20,13 +20,14 @@ namespace SQLitePass.Core.Models
 
         public Guid Id { get; set; } = Guid.NewGuid();
         public Guid? ParentId { get; set; }
+        public Guid CustomIconUuid { get; set; }
         public long Revision { get; set; }
         public bool IsRecycleBin { get; set; }
         public bool IsRoot { get; set; }
         public bool IsEntryTemplatesGroup { get; set; }
         public PwGroup DeepClone() => new()
         {
-            Id = Id, ParentId = ParentId, Revision = Revision, IsRecycleBin = IsRecycleBin, IsRoot = IsRoot,
+            Id = Id, ParentId = ParentId, CustomIconUuid = CustomIconUuid, Revision = Revision, IsRecycleBin = IsRecycleBin, IsRoot = IsRoot,
             IsEntryTemplatesGroup = IsEntryTemplatesGroup,
             Name = Name, Notes = Notes, IconIndex = IconIndex, IsExpanded = IsExpanded, IsSelected = IsSelected, SortOrder = SortOrder,
             DefaultAutoTypeSequence = DefaultAutoTypeSequence,

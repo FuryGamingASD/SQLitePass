@@ -659,6 +659,7 @@
   "KdbxPreservedHistoryRetention": "Limites de conservation de l’historique de la base de données",
   "KdbxUnsupportedHistoryRetention": "Éléments d’historique supprimés selon les limites configurées dans la base de données source",
   "KdbxUnsupportedCustomIcons": "Icônes personnalisées : les références et les images ne sont pas transférées.",
+  "KdbxPreservedCustomIcons": "Les icônes personnalisées et leurs références sont conservées.",
   "KdbxUnsupportedAttachmentDates": "Dates des pièces jointes : KeePass n’en attribue pas individuellement ; SQLitePass utilise la date d’importation.",
   "KdbxPreservedActiveFolderHierarchy": "Hiérarchie des dossiers actifs, y compris les groupes vides et les noms Unicode",
   "KdbxUnsupportedKeePassUuids": "UUID KeePass : SQLitePass attribue de nouveaux identifiants aux entrées et aux groupes.",

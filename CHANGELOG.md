@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Preserve KeePass custom icon UUIDs and bounded image data in encrypted SQLitePass metadata and KDBX import/export. Validate references and image limits before mutation, clear temporary image buffers, and re-encrypt the catalog during credential rotation. UI assignment/preview and XML custom-icon exchange remain explicitly open; no SQLite Format 2 migration is required. Release verification covers 538 tests. See [custom icon limits](docs/CUSTOM_ICONS.md).
+
 - Add a Core-only browser-fill authorization boundary. Require exact extension and canonical-origin allowlists, protocol version, positive and unchanged tab id, bounded UTC request age, current-page origin recheck and explicit user confirmation. Return only a decision and reason; do not add browser transport, permissions, listeners, vault access or credential delivery. Release verification covers 536 tests. See [browser origin and authorization limits](docs/BROWSER_ORIGIN_CONTRACT.md).
 
 - Extend WPF and Avalonia batch entry editing with URL overrides, standard KeePass icon indices and the existing KeePass Auto-Type modifier, Enter-alias and two-channel options. Explicit apply controls preserve mixed values, changed-entry history and revision-checked atomic saves; icon indices are limited to 0–68 and URL overrides use the existing template length limit. Existing Format 2 vaults require no migration. Release verification covers 537 tests. See [batch editing usage and limits](docs/BATCH_ENTRY_OPERATIONS.md).

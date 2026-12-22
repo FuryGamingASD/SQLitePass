@@ -104,7 +104,7 @@ public sealed class KdbxImportTests
         Assert.Contains("KdbxPreservedGroupBehaviorRules", plan.Report.PreservedData);
         Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedGroupNotes" && item.Count == 1);
         Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedRecycleBinEntries" && item.Count == 1);
-        Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedCustomIcons" && item.Count > 0);
+        Assert.Contains("KdbxPreservedCustomIcons", plan.Report.PreservedData);
 
         using var destinationMaster = new MasterKey("new synthetic SQLitePass password");
         string destination = System.IO.Path.Combine(scratch.Path, "imported.kpd");
@@ -128,6 +128,9 @@ public sealed class KdbxImportTests
         Assert.Equal("https://example.invalid/kdbx", imported.Url);
         Assert.Equal("αβγ notes", imported.Notes);
         Assert.Equal("one;two", imported.Tags);
+        Assert.NotEqual(Guid.Empty, imported.CustomIconUuid);
+        Assert.Equal(imported.CustomIconUuid, snapshot.Metadata.CustomIcons.Single().Uuid);
+        Assert.Equal(imported.CustomIconUuid, snapshot.Groups.Single(group => group.Name == "Accounts/Personal").CustomIconUuid);
         Assert.Equal("{USERNAME}{TAB}{PASSWORD}{ENTER}", imported.AutoTypeSequence);
         Assert.Equal(1, imported.AutoTypeDataTransferObfuscation);
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedAdvancedAutoType");
@@ -471,7 +474,7 @@ public sealed class KdbxImportTests
         database.Metadata.HistoryMaxSize = historyMaxSize;
         database.Metadata.RecycleBinEnabled = true;
         Guid customIcon = Guid.NewGuid();
-        database.Metadata.CustomIcons.Add(new CustomIcon { Uuid = customIcon, Data = [0x89, 0x50, 0x4E, 0x47] });
+        database.Metadata.CustomIcons.Add(new CustomIcon { Uuid = customIcon, Name = "Synthetic icon", Data = [0x89, 0x50, 0x4E, 0x47] });
 
         var accounts = new KdbxGroup
         {

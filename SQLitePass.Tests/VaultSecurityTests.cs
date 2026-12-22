@@ -46,6 +46,28 @@ public partial class VaultSecurityTests
     }
 
     [Fact]
+    public async Task CustomIconsRoundTripThroughEncryptedMetadataAndRejectOversizedCatalogItems()
+    {
+        using var v = await TestVault.Create();
+        var icon = new PwCustomIcon { Name = "Synthetic icon", Data = [0x89, 0x50, 0x4E, 0x47] };
+        await v.Storage.SaveCustomIconsAsync([icon]);
+        var entry = new PwEntry { GroupId = v.Root.Id, Title = "Icon entry", CustomIconUuid = icon.Uuid };
+        await v.Storage.SaveEntryAsync(entry, v.Crypto);
+
+        var snapshot = await v.Storage.LoadSnapshotAsync(v.Crypto);
+        var storedIcon = Assert.Single(snapshot.Metadata.CustomIcons);
+        Assert.Equal(icon.Uuid, storedIcon.Uuid);
+        Assert.Equal(icon.Data, storedIcon.Data);
+        Assert.Equal(icon.Uuid, Assert.Single(snapshot.Entries).CustomIconUuid);
+
+        var oversized = new PwCustomIcon { Name = "Too large", Data = new byte[PwCustomIcon.MaximumDataBytes + 1] };
+        await Assert.ThrowsAsync<InvalidDataException>(() => v.Storage.SaveCustomIconsAsync([oversized]));
+        oversized.Clear();
+        storedIcon.Clear();
+        snapshot.Entries.ForEach(item => item.ClearSecrets());
+    }
+
+    [Fact]
     public async Task TamperedPayloadBlocksReadWriteAndLeavesBackupUnchanged()
     {
         using var v = await TestVault.Create(backup: true); var entry = await v.Add();

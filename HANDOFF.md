@@ -662,3 +662,40 @@ Both locked restores passed. Both Release builds completed with zero warnings an
 - PR #126 was marked ready after CI started and all required checks reached terminal success (`Verify` Windows/Linux, `Semgrep` and `CodeQL`). It was squash-merged as `28c81bc7f79bc772024815eb128ee584f60d5665`. The remote and local feature branches were deleted and `main` is synchronized at that commit.
 - Post-merge gates on `main` passed again: both locked restores from the explicit NuGet.org source, legacy and shared Release builds with **0 warnings / 0 errors**, full Release suite **537/537**, UI verifier **1,380** in-memory cases and `git diff --check`.
 - The six-phase checkpoint remains honest: Fase 1 advanced batch properties are covered, while custom icons, group batch metadata, Auto-Type associations and external accessibility remain open. The UI verifier remains headless and is not evidence that a real SQLitePass desktop window is interactively usable.
+
+## Session update — 22 December 2026 (custom icon preservation boundary)
+
+### In progress on branch `codex/custom-icon-preservation`
+
+- Started from synchronized `main` commit `7ed1f73` after the advanced batch entry-properties merge.
+- Added `PwCustomIcon` with bounded name/data validation, UUID references on `PwEntry` and `PwGroup`, and encrypted `VaultMetadata.CustomIconsProtected` storage. The existing SQLite Format 2 schema and encrypted group/entry payload contracts remain unchanged; old vaults read with an empty catalog.
+- Added authenticated storage load/save for the catalog, explicit limits of 256 icons, 512 KiB per image and 8 MiB aggregate, duplicate/reference validation, temporary-buffer clearing and catalog re-encryption during credential rotation. `VaultSession` clears loaded icon bytes when disposed.
+- KDBX import/export now preserves custom icon metadata and group/entry UUID references, rejects dangling references and transfers bounded image bytes. Import plans and staging preserve the catalog atomically with the new vault.
+- Added regression coverage for encrypted metadata persistence, invalid bounds and KDBX round-trip; added localized preserved-data report text in all five languages.
+
+### Verification
+
+```powershell
+dotnet restore SQLitePass.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet restore SQLitePass.LegacyWpf.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet build SQLitePass.slnx --no-restore --warnaserror
+dotnet test SQLitePass.Tests\SQLitePass.Tests.csproj --no-restore --filter "FullyQualifiedName~KdbxImportTests|FullyQualifiedName~KdbxExportTests|FullyQualifiedName~LocalizationTests|FullyQualifiedName~VaultSecurityTests.CustomIconsRoundTripThroughEncryptedMetadataAndRejectOversizedCatalogItems" --verbosity minimal
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/custom-icons-20261222
+git diff --check
+```
+
+Locked restores passed; Debug build passed with zero warnings/errors; focused tests passed **42/42**; the complete Debug suite passed **538/538**; both Release builds passed with zero warnings/errors; the complete Release suite passed **538/538**; the UI verifier rendered **1,380** in-memory cases without showing windows or sending desktop input; all localization JSON files parsed; and `git diff --check` passed. The UI verifier remains headless and is not evidence that a real SQLitePass desktop window is interactively usable.
+
+### Documentation updated in this batch
+
+`README.md`, `CHANGELOG.md`, `docs/CUSTOM_ICONS.md`, `docs/audit/KEEPASS_PARITY.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_GAP_ROADMAP.md`, `docs/audit/FEATURE_PARITY_1.2.0.md`, `scripts/Verify-ReleaseArtifacts.ps1` and this handoff now describe the encrypted catalog, KDBX preservation, limits and the remaining UI/XML gaps. The release-artifact test expectation is **538**.
+
+### Next steps
+
+1. Review the diff, commit this cohesive batch, push it and open a draft PR; mark it ready only after the branch checks are available and green.
+2. Wait for all required CI/analysis checks, squash-merge, delete the feature branch, sync `main` and repeat the Release gates post-merge.
+3. Implement the follow-up custom-icon UI gate: assignment controls in WPF/Avalonia, safe bounded decoding/preview with a neutral fallback, and visible references in the workspace. Keep XML custom-icon exchange explicitly separate until its plaintext limits are specified.
+4. Keep browser transport, temporary permissions and credential delivery blocked until the versioned protocol and threat review are specified.

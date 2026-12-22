@@ -5,6 +5,7 @@ using SQLitePass.Core.Models;
 using KdbxDatabase = DgNet.Keepass.Database;
 using KdbxEntry = DgNet.Keepass.Entry;
 using KdbxGroup = DgNet.Keepass.Group;
+using KdbxCustomIcon = DgNet.Keepass.CustomIcon;
 
 namespace SQLitePass.Core.Services;
 
@@ -105,6 +106,10 @@ public static class KdbxExportService
             throw new InvalidDataException($"Il nome del database supera {VaultMetadata.MaximumVaultNameLength} unità UTF-16.");
         try { VaultMetadata.ValidateHistoryRetention(snapshot.Metadata.EffectiveHistoryMaxItems, snapshot.Metadata.EffectiveHistoryMaxSize); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I limiti della cronologia del vault non sono validi.", error); }
+        PwCustomIcon.ValidateCollection(snapshot.Metadata.CustomIcons);
+        var customIconIds = snapshot.Metadata.CustomIcons.Select(icon => icon.Uuid).ToHashSet();
+        foreach (var group in snapshot.Groups) ValidateCustomIconReference(group.CustomIconUuid, customIconIds);
+        foreach (var entry in snapshot.Entries) ValidateCustomIconReference(entry.CustomIconUuid, customIconIds);
         if (snapshot.Entries.Count > MaximumEntries)
             throw new InvalidDataException("L’esportazione KDBX supporta al massimo 100.000 voci.");
         if (snapshot.Groups.Count is < 1 or > MaximumGroups + 1)
@@ -119,6 +124,8 @@ public static class KdbxExportService
             AddEstimate(ref estimatedBytes, TextBytes(group.Notes ?? string.Empty) * 4L);
             CheckEstimate(estimatedBytes);
         }
+        foreach (var icon in snapshot.Metadata.CustomIcons)
+            AddEstimate(ref estimatedBytes, 256L + icon.Data.Length * 4L);
         foreach (var entry in snapshot.Entries)
         {
             AddEntryEstimate(ref estimatedBytes, entry, includeHistory: true);
@@ -174,6 +181,12 @@ public static class KdbxExportService
         database.Metadata.EntryTemplatesGroupUuid = snapshot.Groups.SingleOrDefault(g => g.IsEntryTemplatesGroup)?.Id ?? Guid.Empty;
         database.Metadata.HistoryMaxItems = snapshot.Metadata.EffectiveHistoryMaxItems;
         database.Metadata.HistoryMaxSize = snapshot.Metadata.EffectiveHistoryMaxSize;
+        foreach (var icon in snapshot.Metadata.CustomIcons)
+            database.Metadata.CustomIcons.Add(new KdbxCustomIcon
+            {
+                Uuid = icon.Uuid, Name = icon.Name, Data = icon.Data.ToArray(),
+                LastModificationTime = icon.LastModificationTime
+            });
         CopyGroup(sourceRoot, database.RootGroup);
         var groupsById = new Dictionary<Guid, KdbxGroup> { [rootId] = database.RootGroup };
         var inheritedSequences = new Dictionary<Guid, string?> { [rootId] = sourceRoot.DefaultAutoTypeSequence };
@@ -220,6 +233,7 @@ public static class KdbxExportService
     private static void CopyGroup(PwGroup source, KdbxGroup destination)
     {
         destination.Uuid = source.Id;
+        destination.CustomIconUuid = source.CustomIconUuid;
         destination.Name = source.Name;
         destination.Notes = source.Notes ?? string.Empty;
         destination.IconId = Math.Max(0, source.IconIndex);
@@ -242,6 +256,7 @@ public static class KdbxExportService
         var destination = new KdbxEntry
         {
             Uuid = source.Id,
+            CustomIconUuid = source.CustomIconUuid,
             IconId = Math.Max(0, source.IconIndex),
             Tags = source.Tags,
             Times = new Times
@@ -315,6 +330,12 @@ public static class KdbxExportService
         DateTimeKind.Local => value.ToUniversalTime(),
         _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
     };
+
+    private static void ValidateCustomIconReference(Guid uuid, IReadOnlySet<Guid> knownIcons)
+    {
+        if (uuid != Guid.Empty && !knownIcons.Contains(uuid))
+            throw new InvalidDataException("Il vault riferisce un’icona personalizzata mancante.");
+    }
 
     private static byte[] ReadKeyFileSnapshot(string path)
     {

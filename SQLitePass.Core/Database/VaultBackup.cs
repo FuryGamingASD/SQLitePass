@@ -231,6 +231,8 @@ public sealed partial class SqliteStorageProvider
                 await stage.InitializeDatabaseAndSchemaAsync().ConfigureAwait(false);
                 await stage.SaveVaultMetadataAsync(metadata).ConfigureAwait(false);
                 await stage.AuthenticateAsync(crypto).ConfigureAwait(false);
+                if (metadata.CustomIcons.Count > 0)
+                    await stage.SaveCustomIconsAsync(metadata.CustomIcons).ConfigureAwait(false);
                 await stage.SaveGroupsBatchAsync(groups, crypto).ConfigureAwait(false);
                 await stage.SaveEntriesBatchAsync(entries, crypto).ConfigureAwait(false);
                 // Transfer ownership of the key to the published session.

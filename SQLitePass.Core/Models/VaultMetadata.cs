@@ -1,5 +1,6 @@
 using System;
 using System.Text.Json.Serialization;
+using System.Collections.Generic;
 
 namespace SQLitePass.Core.Models
 {
@@ -27,6 +28,11 @@ namespace SQLitePass.Core.Models
         public string? DefaultUserNameProtected { get; set; }
         [JsonIgnore]
         public string DefaultUserName { get; set; } = string.Empty;
+        // The serialized value stays encrypted because the metadata header itself is readable.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? CustomIconsProtected { get; set; }
+        [JsonIgnore]
+        public List<PwCustomIcon> CustomIcons { get; } = [];
         public string SaltBase64 { get; set; } = string.Empty;
         public int KdfIterations { get; set; } = 3;
         public int KdfMemoryKb { get; set; } = 64 * 1024; // 64 MB

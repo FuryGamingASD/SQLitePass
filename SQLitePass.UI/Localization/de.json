@@ -659,6 +659,7 @@
   "KdbxPreservedHistoryRetention": "Verlaufslimits der Datenbank",
   "KdbxUnsupportedHistoryRetention": "Durch die konfigurierten Verlaufslimits der Quelldatenbank entfernte Verlaufseinträge",
   "KdbxUnsupportedCustomIcons": "Benutzerdefinierte Symbole: Verweise und Bilddaten werden nicht übertragen.",
+  "KdbxPreservedCustomIcons": "Benutzerdefinierte Symbole und ihre Verweise bleiben erhalten.",
   "KdbxUnsupportedAttachmentDates": "Anhangsdaten: KeePass weist keine einzelnen Daten zu; SQLitePass verwendet den Importzeitpunkt.",
   "KdbxPreservedActiveFolderHierarchy": "Hierarchie aktiver Ordner einschließlich leerer Gruppen und Unicode-Namen",
   "KdbxUnsupportedKeePassUuids": "KeePass-UUIDs: SQLitePass weist Einträgen und Gruppen neue Kennungen zu.",
