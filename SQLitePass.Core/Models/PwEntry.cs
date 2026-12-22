@@ -11,6 +11,7 @@ namespace SQLitePass.Core.Models
         private string _userName = string.Empty;
         private string _password = string.Empty;
         private string _url = string.Empty;
+        private string _overrideUrl = string.Empty;
         private string _notes = string.Empty;
         private string _tags = string.Empty;
         private int _iconIndex = 0;
@@ -70,6 +71,13 @@ namespace SQLitePass.Core.Models
         {
             get => _url;
             set { if (_url != value) { _url = value; OnPropertyChanged(); } }
+        }
+
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public string OverrideUrl
+        {
+            get => _overrideUrl;
+            set { value ??= string.Empty; if (_overrideUrl != value) { _overrideUrl = value; OnPropertyChanged(); } }
         }
 
         public string Notes
@@ -190,7 +198,7 @@ namespace SQLitePass.Core.Models
             var copy = new PwEntry
             {
                 Id = Id, GroupId = GroupId, Revision = Revision, Title = Title, UserName = UserName, Password = Password,
-                Url = Url, Notes = Notes, Tags = Tags, IconIndex = IconIndex, ExpiryDate = ExpiryDate,
+                Url = Url, OverrideUrl = OverrideUrl, Notes = Notes, Tags = Tags, IconIndex = IconIndex, ExpiryDate = ExpiryDate,
                 AutoTypeEnabled = AutoTypeEnabled, AutoTypeSequence = AutoTypeSequence,
                 AutoTypeDataTransferObfuscation = AutoTypeDataTransferObfuscation,
                 AutoTypeUseKeePassModifiers = AutoTypeUseKeePassModifiers,
@@ -228,7 +236,7 @@ namespace SQLitePass.Core.Models
         public void ClearSecrets()
         {
             GridPasswordLength = GridAutoTypeSequenceLength = null;
-            UserName = Password = Url = Notes = Tags = Title = AutoTypeSequence = string.Empty;
+            UserName = Password = Url = OverrideUrl = Notes = Tags = Title = AutoTypeSequence = string.Empty;
             foreach (var association in AutoTypeAssociations) association.Window = association.Sequence = string.Empty;
             AutoTypeAssociations.Clear();
             foreach (var field in CustomFields) field.Value = string.Empty;

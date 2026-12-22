@@ -101,7 +101,7 @@ La verifica è stata fatta su sorgenti, test, documentazione e release notes. I 
 
 ## Riepilogo dell’audit
 
-Le 48 unità tracciate si distribuiscono in **15 complete, 22 parziali, 10 mancanti e 1 fuori ambito**. Il conteggio non pesa la complessità delle funzioni e non rappresenta una percentuale di parità.
+Le 48 unità tracciate si distribuiscono in **15 complete, 23 parziali, 9 mancanti e 1 fuori ambito**. Il conteggio non pesa la complessità delle funzioni e non rappresenta una percentuale di parità.
 
 | Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -155,7 +155,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 22 parziali, 10 manca
 - [~] **Parziale** — Invocazione globale di Auto-Type. Il collegamento è disponibile nell’esperienza Windows. Il comportamento multipiattaforma e la ricerca fra più vault richiedono parità aggiuntiva.
 - [~] **Parziale** — TOTP RFC 6238 e HOTP RFC 4226 tramite campi KeePass protetti, configurazione guidata con anteprima, URI incollati o letti da immagine QR locale, display, copia e placeholder `{TIMEOTP}`/`{HMACOTP}`. Resta un avviso verificato per lo scostamento orologio.
 - [ ] **Mancante** — Integrazione browser con riempimento diretto e associazione verificabile all’origine.
-- [ ] **Mancante** — Sostituzioni URL configurabili, variabili e sistema di placeholder compatibile con KeePass.
+- [~] **Parziale** — Override URL per voce con placeholder KeePass supportati, conferma della destinazione HTTP/HTTPS e scambio KDBX/XML con cronologia. Restano override globali per schema, comandi, browser e riferimenti esterni o di gruppo. [Guida e limiti](../ENTRY_URL_OVERRIDES.md).
 
 ## Importazione, esportazione e portabilità
 

@@ -427,10 +427,10 @@ namespace SQLitePass.UI
             _previewReveal.Toggle();
         }
 
-        private void PrevUrl_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        private async void PrevUrl_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
             if (DgEntries.SelectedItems.Count != 1 || _selectedEntry == null || IsInTrash(_selectedEntry)) return;
-            OpenUrl(_selectedEntry?.Url);
+            await OpenSelectedUrlAsync();
         }
 
         private void DgEntries_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -1101,28 +1101,36 @@ namespace SQLitePass.UI
             _clipboardCoordinator.ClearImmediately();
         }
 
-        private void BtnOpenUrl_Click(object sender, RoutedEventArgs e)
+        private async void BtnOpenUrl_Click(object sender, RoutedEventArgs e)
         {
             if (_isLocked || _isLocking || DgEntries.SelectedItems.Count != 1 || _selectedEntry is { } selected && IsInTrash(selected)) return;
-            OpenUrl(_selectedEntry?.Url);
+            await OpenSelectedUrlAsync();
         }
 
-        private static void OpenUrl(string? url)
+        private async Task OpenSelectedUrlAsync()
         {
-            if (string.IsNullOrWhiteSpace(url)) return;
+            if (_isLocked || _isLocking || _entryCommandBusy || _selectedEntry is not { } selected || IsInTrash(selected)) return;
+            _entryCommandBusy = true;
+            int generation = _sessionGeneration;
+            PwEntry? entry = null;
             try
             {
-                if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
-                    !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
-                {
-                    url = "https://" + url;
-                }
-                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+                entry = await _storage.LoadEntryForUrlAsync(selected.Id, _crypto, selected.Revision);
+                if (_isLocked || _isLocking || generation != _sessionGeneration) return;
+                bool overridden = !string.IsNullOrWhiteSpace(entry.OverrideUrl);
+                Uri uri = EntryUrlService.Resolve(entry);
+                entry.ClearSecrets(); entry = null;
+                if (overridden && MessageBox.Show(this, LocalizationManager.GetString("UrlOverrideConfirm", uri.GetLeftPart(UriPartial.Authority)),
+                    LocalizationManager.GetString("LblOverrideUrl"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                if (_isLocked || _isLocking || generation != _sessionGeneration) return;
+                Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
             }
             catch (Exception ex)
             {
-                MessageBox.Show(SQLitePass.UI.Services.UiErrorMessages.GetText(ex), LocalizationManager.GetString("OperationFailed"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                if (!_isLocked && generation == _sessionGeneration)
+                    MessageBox.Show(this, UiErrorMessages.GetText(ex), LocalizationManager.GetString("OperationFailed"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
+            finally { entry?.ClearSecrets(); _entryCommandBusy = false; }
         }
 
         private void BtnAutoType_Click(object sender, RoutedEventArgs e)

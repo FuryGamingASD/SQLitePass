@@ -311,6 +311,8 @@
   "LblPassword": "Mot de passe :",
   "LblQuality": "Qualité :",
   "BtnGenerate": "Générer",
+  "LblOverrideUrl": "URL de remplacement :",
+  "UrlOverrideConfirm": "Ouvrir l’URL de remplacement pour {0} ? L’URL peut contenir des données sensibles de l’entrée.",
   "LblUrl": "URL :",
   "LblExpiration": "Expiration :",
   "ChkEnableExpiry": "Activer la date d'expiration",

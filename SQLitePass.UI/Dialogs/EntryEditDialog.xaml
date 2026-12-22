@@ -49,6 +49,7 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
                         <!-- Title -->
@@ -107,6 +108,9 @@
                         <TextBlock Grid.Row="7" Grid.Column="0" Text="{DynamicResource LblNotes}" VerticalAlignment="Top" FontWeight="Medium" Margin="0,6"/>
                         <TextBox x:Name="TxtNotes" AutomationProperties.Name="{DynamicResource LblNotes}" Grid.Row="7" Grid.Column="1" AcceptsReturn="True" TextWrapping="Wrap"
                                  Height="110" Margin="0,4" VerticalScrollBarVisibility="Auto"/>
+                        <TextBlock Grid.Row="8" Grid.Column="0" Text="{DynamicResource LblOverrideUrl}" VerticalAlignment="Center" Margin="0,6"/>
+                        <TextBox x:Name="TxtOverrideUrl" Grid.Row="8" Grid.Column="1" MaxLength="4096" IsUndoEnabled="False"
+                                 AutomationProperties.Name="{DynamicResource LblOverrideUrl}" Margin="0,4"/>
                     </Grid>
                 </ScrollViewer>
             </TabItem>

@@ -307,7 +307,7 @@ public static class KdbxImportService
                     entries.Add(converted);
                     AddUnsupported("KdbxUnsupportedCustomIcons", entry.CustomIconUuid == Guid.Empty ? 0 : 1);
                     AddUnsupported("KdbxUnsupportedAlternateColorsAndUrls", string.IsNullOrEmpty(entry.ForegroundColor) &&
-                        string.IsNullOrEmpty(entry.BackgroundColor) && string.IsNullOrEmpty(entry.OverrideUrl) ? 0 : 1);
+                        string.IsNullOrEmpty(entry.BackgroundColor) ? 0 : 1);
                     AddUnsupported("KdbxUnsupportedAutoTypeAssociations", Math.Max(0, entry.AutoType.Associations.Count - AutoTypeWindowMatcher.MaximumAssociations));
                     AddUnsupported("KdbxUnsupportedAttachmentProtectionFlags", entry.Binaries.Count(binary => binary.IsProtected));
                     AddUnsupported("KdbxUnsupportedAttachmentDates", entry.Binaries.Count);
@@ -406,6 +406,8 @@ public static class KdbxImportService
         IReadOnlyList<string?> groupDefaultAutoTypeSequences, IReadOnlyList<bool?> groupAutoTypeRules,
         IReadOnlyList<bool?> groupSearchRules)
     {
+        if (source.OverrideUrl.Length > EntryUrlService.MaximumTemplateLength)
+            throw new InvalidDataException("L’URL alternativo KeePass supera il limite consentito.");
         var entry = new PwEntry
         {
             Id = Guid.NewGuid(),
@@ -418,6 +420,7 @@ public static class KdbxImportService
             UserName = source.UserName,
             Password = source.Password,
             Url = source.Url,
+            OverrideUrl = source.OverrideUrl,
             Notes = source.Notes,
             Tags = source.Tags,
             IconIndex = Math.Max(0, source.IconId),

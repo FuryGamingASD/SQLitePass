@@ -32,6 +32,13 @@ public static class EntrySerialization
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.UserName));
     internal static readonly JsonSerializerOptions PasswordOptions = Only(
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.Password));
+    internal static readonly JsonSerializerOptions UrlOptions = Only(
+        nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.Title),
+        nameof(PwEntry.UserName), nameof(PwEntry.Url), nameof(PwEntry.OverrideUrl));
+    internal static readonly JsonSerializerOptions UrlSensitiveOptions = Only(
+        nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.Title),
+        nameof(PwEntry.UserName), nameof(PwEntry.Url), nameof(PwEntry.OverrideUrl), nameof(PwEntry.Password),
+        nameof(PwEntry.Notes), nameof(PwEntry.CustomFields));
     internal static readonly JsonSerializerOptions TemplateChoiceOptions = Only(
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.Title), nameof(PwEntry.UserName));
     internal static readonly JsonSerializerOptions AutoTypeMatchOptions = Only(
@@ -73,7 +80,7 @@ public static class EntrySerialization
     }
 
     private static JsonSerializerOptions GridProjection(bool sortByPassword, bool includeCustomFields = false) => WithProperties(
-        name => IsOverviewProperty(name) || includeCustomFields && name == nameof(PwEntry.CustomFields), info =>
+        name => name != nameof(PwEntry.OverrideUrl) && (IsOverviewProperty(name) || includeCustomFields && name == nameof(PwEntry.CustomFields)), info =>
         {
             if (!sortByPassword)
                 ReplaceWithLength(info, nameof(PwEntry.Password), (entry, length) => entry.GridPasswordLength = length);

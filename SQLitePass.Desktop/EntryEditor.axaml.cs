@@ -40,6 +40,7 @@ public sealed partial class EntryEditor : Window
         PasswordLabel.Text = text("LblPassword", []);
         GeneratePassword.Content = text("TbGenerator", []);
         UrlLabel.Text = text("LblUrl", []);
+        OverrideUrlLabel.Text = text("LblOverrideUrl", []);
         TagsLabel.Text = text("LblTags", []);
         NotesLabel.Text = text("LblNotes", []);
         ValidationMessage.Text = text("TitleRequired", []);
@@ -67,7 +68,7 @@ public sealed partial class EntryEditor : Window
         Sections.SelectionChanged += LoadSelectedDetails;
         if (readOnly)
         {
-            foreach (var field in new[] { EntryTitle, UserName, Password, Url, Tags, Notes, FieldName, FieldValue, Sequence })
+            foreach (var field in new[] { EntryTitle, UserName, Password, Url, OverrideUrl, Tags, Notes, FieldName, FieldValue, Sequence })
                 field.IsReadOnly = true;
             foreach (var command in new[] { Save, GeneratePassword, AddField, SaveField, RemoveField, AddAttachment,
                 RemoveAttachment, RestoreHistory, DeleteHistory, ClearHistory, ConfigureTimeOtp, ConfigureHmacOtp, ConfigureAssociations })
@@ -77,7 +78,7 @@ public sealed partial class EntryEditor : Window
         }
         else TwoChannelAutoType.IsEnabled = OperatingSystem.IsWindows() || OperatingSystem.IsLinux();
         EditedIndicator.Text = text("EntryUnsavedChanges", []);
-        foreach (var field in new[] { EntryTitle, UserName, Password, Url, Tags, Notes, Sequence })
+        foreach (var field in new[] { EntryTitle, UserName, Password, Url, OverrideUrl, Tags, Notes, Sequence })
             field.TextChanged += (_, _) => MarkCredentialChanges();
         EnableExpiry.IsCheckedChanged += (_, _) => MarkCredentialChanges();
         Expiry.SelectedDateChanged += (_, _) => MarkCredentialChanges();
@@ -93,7 +94,7 @@ public sealed partial class EntryEditor : Window
             HideSensitiveValue();
             if (_confirmation?.IsVisible == true) _confirmation.Close(false);
             CustomFields.ItemsSource = Attachments.ItemsSource = History.ItemsSource = null;
-            EntryTitle.Clear(); UserName.Clear(); Password.Clear(); Url.Clear(); Tags.Clear(); Notes.Clear(); Sequence.Clear();
+            EntryTitle.Clear(); UserName.Clear(); Password.Clear(); Url.Clear(); OverrideUrl.Clear(); Tags.Clear(); Notes.Clear(); Sequence.Clear();
             FieldName.Clear(); FieldValue.Clear();
             _lifetime.Dispose();
         };
@@ -105,6 +106,7 @@ public sealed partial class EntryEditor : Window
         UserName.Text = entry.UserName;
         Password.Text = entry.Password;
         Url.Text = entry.Url;
+        OverrideUrl.Text = entry.OverrideUrl;
         Tags.Text = entry.Tags;
         Notes.Text = entry.Notes;
         EnableExpiry.IsChecked = entry.ExpiryDate.HasValue;
@@ -135,6 +137,7 @@ public sealed partial class EntryEditor : Window
         DateTime? expiry = EnableExpiry.IsChecked == true ? Expiry.SelectedDate?.Date : null;
         if ((EntryTitle.Text ?? "") != _draft.Title || (UserName.Text ?? "") != _draft.UserName ||
             (Password.Text ?? "") != _draft.Password || (Url.Text ?? "") != _draft.Url ||
+            (OverrideUrl.Text ?? "") != _draft.OverrideUrl ||
             (Tags.Text ?? "") != _draft.Tags || (Notes.Text ?? "") != _draft.Notes ||
             (Sequence.Text ?? "") != _draft.AutoTypeSequence || expiry != _draft.ExpiryDate?.Date ||
             (AutoTypeEnabled.IsChecked == true) != _draft.AutoTypeEnabled ||
@@ -229,6 +232,7 @@ public sealed partial class EntryEditor : Window
         _draft.UserName = UserName.Text ?? "";
         _draft.Password = Password.Text ?? "";
         _draft.Url = Url.Text ?? "";
+        _draft.OverrideUrl = OverrideUrl.Text ?? "";
         _draft.Tags = Tags.Text ?? "";
         _draft.Notes = Notes.Text ?? "";
         _draft.ExpiryDate = EnableExpiry.IsChecked == true ? Expiry.SelectedDate?.Date : null;

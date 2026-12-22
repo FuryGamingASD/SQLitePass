@@ -129,7 +129,7 @@ public static class KdbxExportService
     private static void AddEntryEstimate(ref long total, PwEntry entry, bool includeHistory)
     {
         long textBytes = TextBytes(entry.Title) + (long)TextBytes(entry.UserName) + TextBytes(entry.Password) +
-            TextBytes(entry.Url) + TextBytes(entry.Notes) + TextBytes(entry.Tags) + TextBytes(entry.AutoTypeSequence);
+            TextBytes(entry.Url) + TextBytes(entry.OverrideUrl) + TextBytes(entry.Notes) + TextBytes(entry.Tags) + TextBytes(entry.AutoTypeSequence);
         foreach (var association in entry.AutoTypeAssociations)
             textBytes += TextBytes(association.Window) + (long)TextBytes(association.Sequence) + 128;
         AddEstimate(ref total, 1024 + textBytes * 4L);
@@ -268,6 +268,7 @@ public static class KdbxExportService
             destination.UserName = source.UserName;
             destination.Password = source.Password;
             destination.Url = source.Url;
+            destination.OverrideUrl = source.OverrideUrl;
             destination.Notes = source.Notes;
 
             var keys = new HashSet<string>(destination.Strings.Keys, StringComparer.OrdinalIgnoreCase);

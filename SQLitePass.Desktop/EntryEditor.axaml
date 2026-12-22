@@ -3,7 +3,7 @@
         xmlns:core="using:SQLitePass.Core.Models"
         x:Class="SQLitePass.Desktop.EntryEditor"
         Background="{DynamicResource WorkspaceCanvas}" Foreground="{DynamicResource WorkspaceText}"
-        Width="640" Height="590" MinWidth="500" MinHeight="430"
+        Width="640" Height="640" MinWidth="500" MinHeight="430"
         WindowStartupLocation="CenterOwner">
     <Window.Styles>
         <Style Selector="TabItem.editor-tab">
@@ -48,6 +48,10 @@
                         <StackPanel Spacing="3">
                             <TextBlock x:Name="UrlLabel" />
                             <TextBox x:Name="Url" IsUndoEnabled="False" AutomationProperties.LabeledBy="{Binding #UrlLabel}" />
+                        </StackPanel>
+                        <StackPanel Spacing="3">
+                            <TextBlock x:Name="OverrideUrlLabel" />
+                            <TextBox x:Name="OverrideUrl" MaxLength="4096" IsUndoEnabled="False" AutomationProperties.LabeledBy="{Binding #OverrideUrlLabel}" />
                         </StackPanel>
                         <StackPanel Spacing="3">
                             <TextBlock x:Name="TagsLabel" />

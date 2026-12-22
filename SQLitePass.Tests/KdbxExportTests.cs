@@ -11,6 +11,31 @@ namespace SQLitePass.Tests;
 public sealed class KdbxExportTests
 {
     [Fact]
+    public async Task UrlLaunchLoadsSensitiveFieldsOnlyWhenTheTemplateNeedsThem()
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic URL projection test");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
+        var entry = new PwEntry { GroupId = groups.Single(group => group.Name == "General").Id,
+            Title = "Synthetic URL", Password = "synthetic-secret", OverrideUrl = "https://example.invalid/{USERNAME}" };
+        try
+        {
+            await session.Storage.SaveEntryAsync(entry, session.Crypto);
+            var basic = await session.Storage.LoadEntryForUrlAsync(entry.Id, session.Crypto, entry.Revision);
+            try { Assert.Empty(basic.Password); Assert.Equal(entry.OverrideUrl, basic.OverrideUrl); }
+            finally { basic.ClearSecrets(); }
+            entry.OverrideUrl = "https://example.invalid/?value={PASSWORD}";
+            await session.Storage.SaveEntryAsync(entry, session.Crypto);
+            var sensitive = await session.Storage.LoadEntryForUrlAsync(entry.Id, session.Crypto, entry.Revision);
+            try { Assert.Equal("synthetic-secret", sensitive.Password); }
+            finally { sensitive.ClearSecrets(); }
+        }
+        finally { entry.ClearSecrets(); }
+    }
+
+    [Fact]
     public async Task ExportsInheritedSequencesWithoutChangingLegacyEntrySyntax()
     {
         using var scratch = new Scratch();
@@ -151,6 +176,7 @@ public sealed class KdbxExportTests
             UserName = "synthetic-user",
             Password = "synthetic-secret",
             Url = "https://example.invalid/export",
+            OverrideUrl = "https://alternate.invalid/{URL:HOST}",
             Notes = "Encrypted KDBX export fixture",
             Tags = "synthetic;roundtrip",
             IconIndex = 4,
@@ -197,6 +223,7 @@ public sealed class KdbxExportTests
         Assert.Equal("synthetic-secret", validExportedEntry.Password);
         Assert.Equal(1, validExportedEntry.AutoType.DataTransferObfuscation);
         Assert.Equal("https://example.invalid/export", validExportedEntry.Url);
+        Assert.Equal("https://alternate.invalid/{URL:HOST}", validExportedEntry.OverrideUrl);
         Assert.Equal("Encrypted KDBX export fixture", validExportedEntry.Notes);
         Assert.Equal("synthetic;roundtrip", validExportedEntry.Tags);
         Assert.Equal("{USERNAME}{TAB}{+}{~}{S:pin}{TAB}{PASSWORD}{ENTER}", validExportedEntry.AutoType.DefaultSequence);
@@ -212,6 +239,7 @@ public sealed class KdbxExportTests
             Assert.Equal("Sign in*Browser", association.Window);
             Assert.Equal("{PASSWORD}{ENTER}", association.Sequence);
             PwEntry importedEntry = imported.Entries.Single(entry => entry.Title == "KeePass export Ω");
+            Assert.Equal("https://alternate.invalid/{URL:HOST}", importedEntry.OverrideUrl);
             Assert.Equal(50, importedEntry.History.Count);
             Assert.Contains(imported.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedHistoryBeyondLimit" && item.Count == 5);
         }

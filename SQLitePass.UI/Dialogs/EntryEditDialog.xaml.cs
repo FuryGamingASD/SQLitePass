@@ -50,6 +50,7 @@ namespace SQLitePass.UI.Dialogs
             TxtUserName.Text = _entry.UserName;
             SetPassword(_entry.Password);
             TxtUrl.Text = _entry.Url;
+            TxtOverrideUrl.Text = _entry.OverrideUrl;
             TxtNotes.Text = _entry.Notes;
             TxtTags.Text = _entry.Tags;
 
@@ -78,7 +79,7 @@ namespace SQLitePass.UI.Dialogs
                 _closed = true; _lifetime.Cancel();
                 _passwordReveal.Dispose();
                 if (!_fileOperationBusy) DisposeLifetime();
-                TxtPasswordMasked.Clear(); TxtPasswordPlain.Clear(); TxtNotes.Clear(); TxtUserName.Clear();
+                TxtPasswordMasked.Clear(); TxtPasswordPlain.Clear(); TxtNotes.Clear(); TxtUserName.Clear(); TxtOverrideUrl.Clear();
                 _original.Title = _original.Password = _original.Notes = _original.UserName = _original.Url = _original.SnapshotJson = string.Empty;
                 if (DialogResult != true) _entry.ClearSecrets();
             };
@@ -288,6 +289,7 @@ namespace SQLitePass.UI.Dialogs
                         TxtNotes.Text = hist.Notes;
                         if (snapshot != null)
                         {
+                            TxtOverrideUrl.Text = snapshot.OverrideUrl;
                             TxtTags.Text = snapshot.Tags; ChkExpires.IsChecked = snapshot.ExpiryDate.HasValue; DpExpiry.SelectedDate = snapshot.ExpiryDate;
                             ChkAutoTypeEnabled.IsChecked = snapshot.AutoTypeEnabled; TxtAutoTypeSeq.Text = snapshot.AutoTypeSequence;
                             ChkUseKeePassModifiers.IsChecked = snapshot.AutoTypeUseKeePassModifiers;
@@ -334,6 +336,7 @@ namespace SQLitePass.UI.Dialogs
             _entry.UserName = TxtUserName.Text.Trim();
             _entry.Password = CurrentPassword;
             _entry.Url = TxtUrl.Text.Trim();
+            _entry.OverrideUrl = TxtOverrideUrl.Text;
             _entry.Notes = TxtNotes.Text;
             _entry.Tags = TxtTags.Text.Trim();
             _entry.ExpiryDate = ChkExpires.IsChecked == true ? DpExpiry.SelectedDate : null;

@@ -190,6 +190,7 @@ public static class KeePassXmlExportService
             WriteString(writer, "UserName", entry.UserName, protectInMemory: false);
             WriteString(writer, "Password", entry.Password, protectInMemory: true);
             WriteString(writer, "URL", entry.Url, protectInMemory: false);
+            writer.WriteElementString("OverrideURL", entry.OverrideUrl);
             WriteString(writer, "Notes", entry.Notes, protectInMemory: false);
             foreach (PwCustomField field in entry.CustomFields)
                 WriteString(writer, field.Key, field.Value, field.IsProtected);

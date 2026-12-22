@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add per-entry URL overrides in WPF and Avalonia, preserve them through KDBX/XML and history, and resolve supported KeePass placeholders for confirmed HTTP/HTTPS destinations. Reject unsupported schemes and templates. Existing Format 2 vaults need no migration.
+
 - Preserve inherited Auto-Type sequences in KDBX/XML exports by writing entry overrides when legacy literal keys require KeePass escaping. Group defaults and entries already using matching syntax retain inheritance.
 
 - Add an independent per-entry option to interpret unescaped `~` as Enter. KeePass imports enable it, while existing entries retain literal tildes. Escape legacy literal tildes in KDBX/XML entry exports and preserve `{~}` as literal text.
