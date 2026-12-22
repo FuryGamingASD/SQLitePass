@@ -120,4 +120,6 @@ public sealed class BrowserOriginAllowList
 
     public bool ContainsPageUrl(string pageUrl) =>
         BrowserOrigin.TryParsePageUrl(pageUrl, out BrowserOrigin origin) && _origins.Contains(origin);
+
+    public bool Contains(BrowserOrigin origin) => _origins.Contains(origin);
 }

@@ -564,6 +564,12 @@ Results: focused **14/14** tests passed; both locked restores passed; both Relea
 - The six-phase checkpoint now records Fase 3 as partial with the Core origin boundary prototyped. Browser integration, temporary permissions, exact extension/native-messaging allowlisting, confirmation and same-tab/origin re-check remain unimplemented gates.
 - The UI verifier result remains intentionally limited: **1,380** in-memory layouts, no shown windows and no desktop input. It is not evidence that a real SQLitePass client window is interactively usable.
 
+### Repository instruction update — 22 December 2026
+
+- `AGENTS.md` was revised on `main` as commit `3924489ca7c60e6205af829fe8c545888c344e83`. The active branch now includes that revision through merge commit `2f21170`.
+- The new rule requires cohesive feature batches rather than single micro-fix PRs, and requires one final documentation update per batch covering README, CHANGELOG, the relevant guide, both parity/catalog audits, `scripts/Verify-ReleaseArtifacts.ps1` test expectations and milestone evidence. PR #125 is intentionally kept as a draft until the browser authorization work and this batch documentation satisfy that rule.
+- The browser authorization work is being treated as one security-boundary batch with eight independently evidenced conditions: extension identity, origin allowlist, protocol version, positive/same tab, UTC TTL, current-origin recheck, explicit confirmation and secret-free decision output. It remains a prototype boundary, not browser support.
+
 ### Verification
 
 ```powershell
@@ -579,3 +585,28 @@ The repository was clean and synchronized before this documentation branch. The 
 1. Review and merge this audit-only alignment PR after its documentation checks pass, then create a fresh feature branch from updated `main` for the browser-origin contract.
 2. Implement and test only the origin canonicalization/allowlist boundary first; do not add a local network listener or credential injection until the protocol and permission checks are explicit.
 3. Keep the native printer evidence environment-dependent because the computer-use runtime is missing. Fases 4–6 remain queued behind their protocol, native-verification and independent-review prerequisites.
+
+## Session update — 22 December 2026 (browser fill authorization contract)
+
+### In progress on branch `codex/browser-fill-authorization-contract`
+
+- Started from synchronized `main` commit `9452083` after the browser-origin contract merge.
+- Added `SQLitePass.Core/Services/BrowserFillAuthorization.cs`: a version-1, non-secret decision policy for a future browser fill. It requires an exact browser/extension identity allowlist, allowlisted canonical origin, positive and unchanged tab id, UTC request timestamp within a bounded TTL, revalidation of the current page origin and explicit user confirmation. It returns only an authorization decision and reason; it never opens a vault or returns credential data.
+- Strengthened default-struct input validation so an empty extension identity cannot enter a request or policy allowlist.
+- Extended `SQLitePass.Tests/BrowserFillAuthorizationTests.cs` with 10 focused cases covering the authorized path, denial reasons, expiry/future timestamps, invalid tab/protocol, current-origin changes, unknown extension/origin and malformed identities.
+- Updated `docs/BROWSER_ORIGIN_CONTRACT.md`, `docs/THREAT_MODEL.md` and `docs/audit/KEEPASS_PARITY.md` to record the new decision boundary. No extension, native-messaging transport, browser permission, listener, vault access or credential injection was added.
+
+### Verification so far
+
+```powershell
+dotnet test SQLitePass.Tests\SQLitePass.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~BrowserFillAuthorizationTests --verbosity minimal
+```
+
+Focused result: **10/10 passed**. The first remote Verify run exposed that `DateTimeOffset.ToLocalTime()` is not a portable way to create a non-UTC test input on UTC Linux runners; the test now uses an explicit `+01:00` offset. The corrected commit needs a new remote Verify run. Full restores, Release builds, the complete test suite, the headless UI verifier and `git diff --check` were already green locally before opening the PR.
+
+### Next steps
+
+1. Run the complete local release gates, using a unique ignored verifier output directory.
+2. Commit and open a draft PR; mark it ready only after the branch is pushed, then wait for all remote checks to reach terminal success.
+3. Squash-merge, delete the feature branch, sync `main` and record post-merge gates here.
+4. Keep the next browser work blocked at the design boundary: define versioned extension/native-messaging transport, temporary permissions and credential-delivery review before any connector or secret path.
