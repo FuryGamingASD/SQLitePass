@@ -564,6 +564,12 @@ Results: focused **14/14** tests passed; both locked restores passed; both Relea
 - The six-phase checkpoint now records Fase 3 as partial with the Core origin boundary prototyped. Browser integration, temporary permissions, exact extension/native-messaging allowlisting, confirmation and same-tab/origin re-check remain unimplemented gates.
 - The UI verifier result remains intentionally limited: **1,380** in-memory layouts, no shown windows and no desktop input. It is not evidence that a real SQLitePass client window is interactively usable.
 
+### Repository instruction update — 22 December 2026
+
+- `AGENTS.md` was revised on `main` as commit `3924489ca7c60e6205af829fe8c545888c344e83`. The active branch now includes that revision through merge commit `2f21170`.
+- The new rule requires cohesive feature batches rather than single micro-fix PRs, and requires one final documentation update per batch covering README, CHANGELOG, the relevant guide, both parity/catalog audits, `scripts/Verify-ReleaseArtifacts.ps1` test expectations and milestone evidence. PR #125 is intentionally kept as a draft until the browser authorization work and this batch documentation satisfy that rule.
+- The browser authorization work is being treated as one security-boundary batch with eight independently evidenced conditions: extension identity, origin allowlist, protocol version, positive/same tab, UTC TTL, current-origin recheck, explicit confirmation and secret-free decision output. It remains a prototype boundary, not browser support.
+
 ### Verification
 
 ```powershell
