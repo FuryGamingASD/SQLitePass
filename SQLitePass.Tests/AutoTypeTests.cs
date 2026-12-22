@@ -417,6 +417,28 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public void KeePassSystemEnvironmentPlaceholdersExpandWithoutVaultSecrets()
+    {
+        var entry = new PwEntry
+        {
+            AutoTypeSequence = "{APPDIR}|{ENV_DIRSEP}|{ENV_PROGRAMFILES_X86}"
+        };
+
+        IReadOnlyList<AutoTypeStep> steps = AutoTypeService.Parse(entry);
+
+        string expectedProgramFilesX86 = Environment.GetEnvironmentVariable("ProgramFiles(x86)") ??
+            Environment.GetEnvironmentVariable("ProgramFiles") ?? string.Empty;
+        Assert.Equal(
+            $"{AppContext.BaseDirectory}|{Path.DirectorySeparatorChar}|{expectedProgramFilesX86}",
+            string.Concat(steps.Select(step => step.Text)));
+        Assert.Equal(Path.DirectorySeparatorChar.ToString(), AutoTypeService.ExpandWindowPattern(
+            "{ENV_DIRSEP}", entry, null, null, null,
+            DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch));
+        Assert.Equal(AppContext.BaseDirectory, AutoTypeService.ExpandUrlTemplate(
+            "{APPDIR}", entry, DateTimeOffset.UnixEpoch, null, null, null, null));
+    }
+
+    [Fact]
     public void TextTransformationValidationAndEnvironmentExpansionAreBounded()
     {
         var entry = new PwEntry { AutoTypeSequence = "{T-CONV:/{USERNAME}/Unknown/}" };

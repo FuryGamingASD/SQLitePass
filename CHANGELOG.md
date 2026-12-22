@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add deterministic KeePass Auto-Type environment placeholders `{APPDIR}`, `{ENV_DIRSEP}` and `{ENV_PROGRAMFILES_X86}`. Values come only from the local application/platform context, with a `ProgramFiles` fallback, and do not read vault data or launch processes. Release verification covers 555 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
+
 - Support the deterministic KeePass `{C:Comment}` Auto-Type placeholder in sequences, window filters and supported templates. Comments are removed during compilation and unterminated forms fail input validation before execution; no clipboard, process or SQLite Format 2 change is involved. Release verification covers 554 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
 
 - Harden Auto-Type window-association editing in WPF and Avalonia. Both dialogs now validate bounded filters and each draft sequence before accepting changes, while Core validation leaves the stored association list untouched. Invalid user syntax remains an input-validation failure; no SQLite Format 2 migration is required. Release verification covers 552 tests and the WPF verifier rendered 1,560 synthetic cases. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).

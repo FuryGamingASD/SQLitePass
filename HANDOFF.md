@@ -1,5 +1,19 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 22 December 2026 (Auto-Type environment placeholders)
+
+### Current branch and batch
+
+- The next cohesive phase-3 batch is implemented on `codex/autotype-system-placeholders`, based on clean `main` at `67a1afb`. It adds `{APPDIR}`, `{ENV_DIRSEP}` and `{ENV_PROGRAMFILES_X86}` to Auto-Type sequences, window filters and supported templates; it does not add vault access, clipboard access, process execution, a schema change or a Format 2 migration.
+- `AutoTypeService` resolves the application directory, platform directory separator and the local `ProgramFiles(x86)`/`ProgramFiles` environment fallback. Missing environment values produce empty text; all outputs remain within the existing expansion bound.
+- Core tests cover sequence and window-filter expansion. The WPF verifier and desktop UI do not need changes because this is a deterministic Core compilation rule.
+- Updated `README.md`, `CHANGELOG.md`, `docs/AUTOTYPE_ASSOCIATIONS.md`, both parity catalogs, `docs/audit/KEEPASS_GAP_ROADMAP.md`, `docs/audit/FEATURE_PARITY_1.2.0.md`, `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests = 555`) and this handoff.
+
+### Next task and open risks
+
+1. Complete local verification, open the focused PR, wait for all required CI checks, merge only when green, then select the next safe Auto-Type token/command batch.
+2. Keep interactive/side-effecting placeholders, KeePass-real interoperability, native screen-reader/DPI/accessibility, Wayland and browser protocol/credential delivery as explicit external or design-gated work.
+
 ## Session update — 22 December 2026 (post-merge verification for Auto-Type comments)
 
 ### Current branch and batch
