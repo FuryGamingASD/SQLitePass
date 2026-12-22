@@ -1,5 +1,45 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 22 December 2026 (custom-icon desktop maintenance)
+
+### Current branch and batch
+
+- The current branch is `codex/custom-icon-maintenance-ui`, based on clean `main` at `f7c5b2b` after PR #130. This batch connects the existing authenticated custom-icon inventory/pruning APIs to both desktop UIs.
+- WPF and Avalonia now expose a Tools-menu maintenance command. The dialog lists only unreferenced icons, supports explicit selection or UTC age pruning, requires a confirmation before deletion and refreshes the workspace after the atomic write.
+- `SqliteStorageProvider.RemoveCustomIconsAsync` now requests `pre-custom-icon-maintenance-*` before the write. The Core test verifies the recovery copy is an integral SQLite database and still contains an icon from before maintenance. Existing Format 2 vaults require no migration.
+- The stale XML import note and audit wording were corrected: KeePass XML 2.x custom icons are now documented as exchanged; XML 1.x remains unchanged.
+
+Files touched in this batch: `SQLitePass.Core/Database/SqliteStorageProvider.cs`; WPF/Avalonia maintenance dialogs and menu handlers; `SQLitePass.Tests/VaultSecurityTests.cs`, `SQLitePass.Tests/AvaloniaHistoryMaintenanceTests.cs` and `SQLitePass.UI.Verification/Program.cs`; five localization JSON files; `README.md`, `CHANGELOG.md`, `docs/CUSTOM_ICONS.md`, the three audit reports, `scripts/Verify-ReleaseArtifacts.ps1` and this handoff.
+
+### Verification
+
+```powershell
+dotnet build SQLitePass.slnx --no-restore --verbosity minimal
+# passed, 0 warnings / 0 errors
+dotnet build SQLitePass.LegacyWpf.slnx --no-restore --verbosity minimal
+# passed, 0 warnings / 0 errors
+dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj --no-restore --filter "FullyQualifiedName~LocalizationTests" --verbosity minimal
+# 18/18 passed
+dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj --no-restore --filter "FullyQualifiedName~CustomIconMaintenance" --verbosity minimal
+# 1/1 passed
+dotnet test SQLitePass.slnx --no-restore --verbosity minimal
+# 548/548 passed
+dotnet run --project SQLitePass.UI.Verification -c Debug --no-build --no-restore -- artifacts/verification/custom-icon-maintenance-ui-20261222-01
+# 1,440 in-memory layout cases; no windows shown or input sent
+git diff --check
+# passed
+```
+
+`scripts/Verify-ReleaseArtifacts.ps1` is now at `ExpectedTests = 548` because the Avalonia dialog has a focused headless UI test. The verifier is intentionally headless; it does not prove that the real client window is interactively usable.
+
+### Next task and open risks
+
+1. Run the Release builds/tests, locked restores and CI checks for this batch, then open the draft PR, wait for required checks, mark it ready and squash-merge only when green.
+2. After merge, continue with the next cohesive parity batch: remaining group batch properties and Auto-Type/window-association coverage. KeePass-real interoperability and native accessibility remain external/manual gates.
+3. Keep browser transport, permissions, packaging and credential delivery blocked pending protocol and threat-model review.
+
+The three older open Dependabot PRs remain outside this feature batch. PR #105 fails because SkiaSharp 4.159 is paired with the runner’s native libSkiaSharp 119; PRs #25/#26 have stale CodeQL workflow failures. They were not merged or modified.
+
 ## Session update — 22 December 2026 (KeePass XML custom-icon exchange)
 
 ### Current branch and batch

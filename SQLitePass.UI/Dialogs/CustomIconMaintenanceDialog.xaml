@@ -1,0 +1,22 @@
+<Window x:Class="SQLitePass.UI.Dialogs.CustomIconMaintenanceDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
+        Title="{DynamicResource CustomIconMaintenanceTitle}" Width="560" SizeToContent="Height"
+        ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource AppBg}">
+    <StackPanel Margin="24">
+        <TextBlock x:Name="TxtDescription" TextWrapping="Wrap" Margin="0,0,0,8" Foreground="{DynamicResource TextPrimary}" />
+        <TextBlock x:Name="TxtSummary" TextWrapping="Wrap" Margin="0,0,0,12" Foreground="{DynamicResource TextPrimary}" />
+        <ListBox x:Name="IconList" MaxHeight="240" automation:AutomationProperties.Name="{DynamicResource CustomIconMaintenanceList}" />
+        <TextBlock x:Name="TxtDaysLabel" TextWrapping="Wrap" Margin="0,12,0,5" Foreground="{DynamicResource TextPrimary}" />
+        <TextBox x:Name="TxtDays" Text="365" MaxLength="6" automation:AutomationProperties.LabeledBy="{Binding ElementName=TxtDaysLabel}" />
+        <TextBlock x:Name="TxtWarning" TextWrapping="Wrap" Margin="0,12,0,0" Foreground="{DynamicResource DangerText}" />
+        <TextBlock x:Name="TxtValidation" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource DangerText}" Visibility="Collapsed" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="{DynamicResource Cancel}" IsCancel="True" MinWidth="100" Margin="0,0,8,0" />
+            <Button x:Name="BtnPrune" Content="{DynamicResource CustomIconMaintenancePrune}" MinWidth="140" Margin="0,0,8,0" Click="Prune_Click" />
+            <Button x:Name="BtnRemove" Content="{DynamicResource CustomIconMaintenanceRemove}" IsDefault="True" MinWidth="140" Click="Remove_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>

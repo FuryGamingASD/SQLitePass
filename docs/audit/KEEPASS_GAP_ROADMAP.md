@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-22 | Custom icon desktop maintenance | WPF and Avalonia now expose the authenticated inventory and explicit cleanup flow. Only unreferenced icons are selectable; age pruning retains referenced, recent and undated items. Each write creates a `pre-custom-icon-maintenance-*` recovery copy, and the WPF verifier covers 1,440 synthetic layout cases. The full suite passes 548/548. | KeePass-real interoperability and remaining group/property metadata are still open. |
+
 | Date | Step | Status and evidence |
 | --- | --- | --- |
 | 2026-12-22 | KeePass XML custom-icon exchange | KeePass 2.x XML now transfers the bounded catalog and group/entry/history references. Imports merge icons atomically, accept exact UUID/data collisions and reject conflicting UUID reuse, dangling references, duplicate UUIDs and oversized images. The XML-focused tests pass 24/24 and the complete Debug suite passes 547/547; XML 1.x remains intentionally unchanged. Desktop destructive catalog maintenance remains open. |

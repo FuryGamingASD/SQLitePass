@@ -3,12 +3,38 @@ using Avalonia.Headless;
 using Avalonia.Interactivity;
 using Avalonia.Automation;
 using SQLitePass.Core.Crypto;
+using SQLitePass.Core.Models;
 using SQLitePass.Desktop;
 
 namespace SQLitePass.Tests;
 
 public sealed partial class AvaloniaVaultTests
 {
+    [Fact]
+    public async Task CustomIconMaintenanceDialogListsOnlyUnusedIconsAndReturnsSelection()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            var owner = new Window();
+            owner.Show();
+            Guid unused = Guid.NewGuid();
+            var dialog = new CustomIconMaintenanceWindow(new CustomIconMaintenanceReport([
+                new(unused, "Synthetic unused icon", null, 0),
+                new(Guid.NewGuid(), "Synthetic referenced icon", null, 1)]), (key, _) => key);
+            Task<bool> operation = dialog.ShowDialog<bool>(owner);
+            Assert.Equal(1, dialog.FindControl<ListBox>("IconList")!.ItemCount);
+            var item = Assert.IsType<CheckBox>(dialog.FindControl<ListBox>("IconList")!.Items[0]);
+            item.IsChecked = true;
+            dialog.FindControl<Button>("Remove")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.True(await operation.WaitAsync(timeout.Token));
+            Assert.Equal(CustomIconMaintenanceAction.RemoveSelected, dialog.Action);
+            Assert.Equal([unused], dialog.SelectedUuids);
+            owner.Close();
+        }, timeout.Token);
+    }
+
     [Fact]
     public async Task HistoryMaintenanceDialogDefaultsValidatesAndAcceptsAge()
     {

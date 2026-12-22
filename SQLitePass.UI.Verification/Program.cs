@@ -133,7 +133,10 @@ internal static class Program
                     string.IsNullOrWhiteSpace(currentKdfStatus.Text))
                     throw new InvalidDataException("Credential rotation is missing its KDF settings action or current-parameter summary.");
                 var existingKdf = new KdfSettingsDialog(master, new SQLitePass.Core.Crypto.KdfParameters(4, 32 * 1024, 3), existingVault: true);
-                Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, historyEditor, invalid, invalidAutoType, fields, attachments, new SettingsDialog(), changeMaster, new PasswordGeneratorDialog(), new BatchEntryEditDialog(2), new GroupEditDialog("Synthetic group", groupNotes: "Synthetic group notes for layout verification"), vaultDefaults, new HistoryMaintenanceDialog(), existingKdf, new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id), new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"), new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false), populated];
+                var customIconMaintenance = new CustomIconMaintenanceDialog(new CustomIconMaintenanceReport([
+                    new(Guid.NewGuid(), "Synthetic unused icon", null, 0),
+                    new(Guid.NewGuid(), "Synthetic referenced icon", null, 1)]));
+                Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, historyEditor, invalid, invalidAutoType, fields, attachments, new SettingsDialog(), changeMaster, new PasswordGeneratorDialog(), new BatchEntryEditDialog(2), new GroupEditDialog("Synthetic group", groupNotes: "Synthetic group notes for layout verification"), vaultDefaults, new HistoryMaintenanceDialog(), customIconMaintenance, existingKdf, new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id), new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"), new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false), populated];
                 GroupEditDialog groupEditor = windows.OfType<GroupEditDialog>().Single();
                 var settingsDialog = windows.OfType<SettingsDialog>().Single();
                 if (settingsDialog.FindName("TxtUrlOverrides") is not TextBox urlOverrides ||
@@ -154,6 +157,18 @@ internal static class Program
                 historyRun.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 if (historyValidation.Visibility != Visibility.Visible || string.IsNullOrWhiteSpace(historyValidation.Text))
                     throw new InvalidDataException("The history maintenance dialog accepted an age below its supported range.");
+                var customIconDialog = windows.OfType<CustomIconMaintenanceDialog>().Single();
+                if (customIconDialog.FindName("IconList") is not ListBox iconList || iconList.Items.Count != 1 ||
+                    customIconDialog.FindName("BtnRemove") is not Button iconRemove ||
+                    customIconDialog.FindName("BtnPrune") is not Button iconPrune ||
+                    customIconDialog.FindName("TxtDays") is not TextBox iconDays ||
+                    customIconDialog.FindName("TxtWarning") is not TextBlock iconWarning || string.IsNullOrWhiteSpace(iconWarning.Text))
+                    throw new InvalidDataException("The custom-icon maintenance dialog did not keep only unused icons or expose its safety controls.");
+                iconDays.Text = "0";
+                iconPrune.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if (customIconDialog.FindName("TxtValidation") is not TextBlock iconValidation ||
+                    iconValidation.Visibility != Visibility.Visible || string.IsNullOrWhiteSpace(iconValidation.Text))
+                    throw new InvalidDataException("The custom-icon maintenance dialog accepted an age below its supported range.");
                 var kdfSettings = windows.OfType<KdfSettingsDialog>().Single();
                 if (kdfSettings.Parameters != new SQLitePass.Core.Crypto.KdfParameters() ||
                     kdfSettings.FindName("TxtDescription") is not TextBlock kdfDescription ||
