@@ -12,11 +12,13 @@ Le sequenze accettano i codici tasto KeePass per `TAB`, `ENTER`, le frecce, `INS
 
 Le sequenze supportano anche `{DELAY X}`, che attende X millisecondi, e `{DELAY=X}`, che imposta l’intervallo tra i tasti successivi. Il valore predefinito è 10 ms. I valori ammessi sono da 0 a 10.000 ms e l’attesa aggiuntiva configurata insieme ai ritardi espliciti non può superare 30 secondi per sequenza.
 
+Il comando `{CLEARFIELD}` seleziona tutto il contenuto del controllo di modifica attualmente attivo e invia **Ctrl+A**, seguito da **Backspace**, come KeePass. È destinato ai controlli di modifica a riga singola. Non accetta modificatori esterni e non cambia la sintassi letterale delle voci esistenti.
+
 L’opzione **Usa i modificatori KeePass** nell’editor voce abilita `+` per Shift, `^` per Ctrl e `%` per Alt. Per esempio `^a` invia Ctrl+A e `^+({F8}{F9})` applica Ctrl e Shift a entrambi i tasti. I modificatori consecutivi si combinano. Una parentesi dopo un modificatore apre un gruppo, con un limite di 12 livelli. Un modificatore singolo si applica al primo carattere di un campo espanso. Usare `{+}`, `{^}` e `{%}` per inserire i caratteri letterali. Le variabili d’ambiente definite mantengono la sintassi `%NOME%`.
 
 L’opzione **Usa ~ come Invio (KeePass)** interpreta `~` come `{ENTER}`. Per digitare una tilde letterale in questa modalità usare `{~}`. L’opzione è indipendente dai modificatori e vale anche per le associazioni finestra e le sequenze ereditate dai gruppi. Il testo dei campi espansi conserva le tilde letterali.
 
-Le voci esistenti conservano la sintassi letterale finché le rispettive opzioni non vengono attivate. Gli import KDBX e XML attivano entrambe le opzioni. In esportazione, i caratteri letterali delle sequenze di voce in modalità precedente vengono convertiti nelle escape KeePass. Le combinazioni richiedono tasti rappresentabili nel layout attivo. I percorsi modificati usano la tastiera anche con l’offuscamento a due canali. I comandi `{CLEARFIELD}`, `{VKEY ...}`, `{APPACTIVATE ...}` e `{BEEP ...}` restano da implementare. I vault Format 2 non richiedono migrazione.
+Le voci esistenti conservano la sintassi letterale finché le rispettive opzioni non vengono attivate. Gli import KDBX e XML attivano entrambe le opzioni. In esportazione, i caratteri letterali delle sequenze di voce in modalità precedente vengono convertiti nelle escape KeePass. Le combinazioni richiedono tasti rappresentabili nel layout attivo. I percorsi modificati usano la tastiera anche con l’offuscamento a due canali. I comandi `{VKEY ...}`, `{APPACTIVATE ...}` e `{BEEP ...}` restano da implementare. I vault Format 2 non richiedono migrazione.
 
 Le sequenze predefinite dei gruppi vengono esportate come configurate. Se contengono caratteri letterali `+`, `^`, `%` o `~`, usare le escape KeePass nella sequenza di gruppo prima dello scambio, verificando le opzioni delle voci che la ereditano.
 

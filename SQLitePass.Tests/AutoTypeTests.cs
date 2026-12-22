@@ -762,6 +762,34 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public async Task KeePassClearFieldSelectsAllAndPressesBackspace()
+    {
+        var input = new FakeInput();
+        await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry { AutoTypeSequence = "prefix{cLeArFiElD}suffix" },
+            new(123), 0, input: input);
+
+        Assert.Equal("prefixsuffix", new string(input.Characters.ToArray()));
+        Assert.Equal(new ushort[] { 0x41, 0x08 }, input.Keys);
+        Assert.Equal(("65", AutoTypeModifiers.Control), Assert.Single(input.ModifiedEvents));
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
+    public void KeePassClearFieldRejectsMalformedCommandsAndModifierGroups()
+    {
+        Assert.Throws<InvalidDataException>(() => AutoTypeService.ValidateSequence(new PwEntry
+        {
+            AutoTypeSequence = "{CLEARFIELD 1}"
+        }));
+        foreach (string sequence in new[] { "^{CLEARFIELD}", "^({CLEARFIELD})" })
+            Assert.Throws<AutoTypeSyntaxException>(() => AutoTypeService.ValidateSequence(new PwEntry
+            {
+                AutoTypeUseKeePassModifiers = true,
+                AutoTypeSequence = sequence
+            }));
+    }
+
+    [Fact]
     public async Task GroupNotesPlaceholderTypesNotesFromTheEntryParentGroup()
     {
         var entry = new PwEntry { AutoTypeSequence = "{GROUP_NOTES}" };

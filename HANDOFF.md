@@ -59,12 +59,47 @@ Both builds had zero warnings and errors, 492/492 tests passed, and the UI verif
 
 - Full parity remains incomplete. The catalog records 15 complete, 23 partial, 9 missing and one excluded item. Consult the current ledger before changing counts.
 - URL command execution and browser executable placeholders remain open. Local settings are plaintext and expanded URLs may be retained by receiving applications.
-- Remaining Auto-Type commands include `{CLEARFIELD}`, `{VKEY ...}`, `{APPACTIVATE ...}` and `{BEEP ...}`. Native Wayland and additional desktop coverage remain open.
+- Remaining Auto-Type commands include `{VKEY ...}`, `{APPACTIVATE ...}` and `{BEEP ...}`. Native Wayland and additional desktop coverage remain open.
 - Other gaps include synchronization, multiple vaults, browser integration, printing, drag-and-drop, additional import formats, triggers and automation APIs. Review the catalog for exact scope and exclusions.
 
 ## Immediate Next Steps (Ordered)
 
-1. Start in `SQLitePass.Core/Services/AutoTypeService.cs`. Inspect the compiler and execution interfaces for `{CLEARFIELD}` and `{VKEY ...}` against the KeePass Auto-Type documentation. Select the next bounded capability and add failing tests for accepted syntax and invalid input.
+1. Start in `SQLitePass.Core/Services/AutoTypeService.cs`. Inspect the compiler and execution interfaces for `{VKEY ...}` against the KeePass Auto-Type documentation. Select the next bounded capability and add failing tests for accepted syntax and invalid input.
 2. Implement the selected capability without changing legacy literal behavior. Add platform-specific execution only where supported, clear temporary buffers, and preserve the vault integrity error boundary.
 3. Test relevant KDBX/XML inheritance and round trips if syntax behavior changes. Update the feature guide, README, changelog, both audits and expected test count as needed.
 4. Run both Release builds, full tests, UI verification with a unique output directory and `git diff --check`. Open a draft PR, wait for checks, squash-merge and refresh this handoff.
+
+## Session update — 22 December 2026
+
+### Completed in this session
+
+- Cloned `FuryGamingASD/SQLitePass` at `main` commit `3ee1abc` and created branch `codex/autotype-clearfield`.
+- Implemented KeePass `{CLEARFIELD}` in `SQLitePass.Core/Services/AutoTypeService.cs`. The bounded command reuses the existing input path as Ctrl+A followed by Backspace, keeps focus/process checks and does not change the SQLite schema or legacy literal behavior. External modifier combinations and malformed forms are rejected as input validation.
+- Added execution and validation coverage in `SQLitePass.Tests/AutoTypeTests.cs`.
+- Updated `docs/AUTOTYPE_ASSOCIATIONS.md`, `README.md`, `CHANGELOG.md`, `docs/audit/KEEPASS_PARITY.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md` and `scripts/Verify-ReleaseArtifacts.ps1` (expected suite count 494).
+
+### Verification
+
+The checkout had no NuGet sources configured, so the first locked restore failed with `NU1100`. No dependencies or lockfiles were changed; restore succeeded by explicitly passing `--source https://api.nuget.org/v3/index.json` for both solutions.
+
+```powershell
+dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~AutoTypeTests --verbosity minimal
+# 49/49 passed
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
+# 494/494 passed
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+# 0 warnings, 0 errors
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+# 0 warnings, 0 errors
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/clearfield-20261222-run1
+# passed
+git diff --check
+# passed
+```
+
+Generated verification output remains under ignored `artifacts/`; no generated artifacts are part of the source diff. The working tree has the eight intended modified files and no unrelated changes.
+
+### Next steps
+
+1. Review and merge this branch through the repository’s normal draft-PR/checks/squash workflow.
+2. Continue the next bounded Auto-Type capability, `{VKEY ...}`, only after checking its KeePass parameter semantics and platform input contract. Keep `{APPACTIVATE ...}` and `{BEEP ...}` open until their safety and platform behavior are defined.
