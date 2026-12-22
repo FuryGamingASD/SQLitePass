@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add KeePass Auto-Type `{PICKFIELD}`. Avalonia and legacy WPF present standard and custom field labels without exposing their values to the picker; Core validates the returned field ID, clears the transient value and re-checks the original target window/process before typing resumes. Release verification covers 566 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
+
 - Add KeePass Auto-Type `{PICKCHARS}` with standard/custom field selection, bounded count, `ID` reuse, `Hide`, `Conv=D`, `Conv-Offset` and `Conv-Fmt`. Avalonia and legacy WPF use an explicit modal picker; the selected value is held in clearable temporary buffers and the original target window/process must be re-confirmed before typing resumes. Release verification covers 563 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
 
 - Add KeePass Auto-Type `{NEWPASSWORD}` for sequence-only generation. It resolves the configured new-entry profile, a named local profile, a password-derived profile (`~`) or a bounded `#` pattern with optional random permutation, and evaluates once per Auto-Type sequence so repeated placeholders agree. Generated values remain transient and do not mutate the vault. Release verification covers 559 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).

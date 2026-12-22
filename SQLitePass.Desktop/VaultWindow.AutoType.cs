@@ -141,6 +141,13 @@ public sealed partial class VaultWindow
                         if (!await ShowOwnedAsync(picker) || picker.Result is not { } result) return null;
                         await WaitForAutoTypeTargetAsync(input, target, pickerToken);
                         return result;
+                    }, pickField: async (request, pickerToken) =>
+                    {
+                        ShowFromTray();
+                        var picker = new AutoTypePickFieldDialog(request, key => Text(key));
+                        if (!await ShowOwnedAsync(picker) || picker.Result is not { } result) return null;
+                        await WaitForAutoTypeTargetAsync(input, target, pickerToken);
+                        return result;
                     });
                 StatusText.Text = "";
             }

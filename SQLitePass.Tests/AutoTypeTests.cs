@@ -1009,6 +1009,67 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public async Task PickFieldInsertsTheSelectedStandardOrCustomFieldWithoutExposingValuesToThePicker()
+    {
+        var input = new FakeInput();
+        var entry = new PwEntry
+        {
+            Password = "synthetic-password",
+            AutoTypeSequence = "x{PICKFIELD}y{PICKFIELD}z"
+        };
+        entry.CustomFields.Add(new PwCustomField { Key = "Token", Value = "synthetic-token" });
+        var requests = new List<AutoTypePickFieldRequest>();
+        int calls = 0;
+
+        await AutoTypeService.ExecuteAutoTypeAsync(entry, new(123), 0, input: input,
+            pickField: (request, _) =>
+            {
+                requests.Add(request);
+                calls++;
+                string id = calls == 1 ? "PASSWORD" : request.Options.Single(option => option.DisplayName == "Token").Id;
+                return Task.FromResult<string?>(id);
+            });
+
+        Assert.Equal("xsynthetic-passwordysynthetic-tokenz", new string(input.Characters.ToArray()));
+        Assert.Equal(2, requests.Count);
+        Assert.Contains(requests[0].Options, option => option.Id == "PASSWORD");
+        Assert.DoesNotContain(requests[0].Options, option => option.DisplayName.Contains("synthetic", StringComparison.OrdinalIgnoreCase));
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
+    public async Task PickFieldRejectsUnknownSelectionsAndStopsOnTargetLoss()
+    {
+        var input = new FakeInput();
+        await Assert.ThrowsAsync<ArgumentException>(() => AutoTypeService.ExecuteAutoTypeAsync(
+            new PwEntry { Password = "synthetic", AutoTypeSequence = "{PICKFIELD}" }, new(123), 0, input: input,
+            pickField: (_, _) => Task.FromResult<string?>("UNKNOWN")));
+
+        var losingInput = new FakeInput();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => AutoTypeService.ExecuteAutoTypeAsync(
+            new PwEntry { Password = "synthetic", AutoTypeSequence = "a{PICKFIELD}b" }, new(123), 0, input: losingInput,
+            pickField: (_, _) =>
+            {
+                losingInput.ForegroundWindow = new(456);
+                return Task.FromResult<string?>("PASSWORD");
+            }));
+        Assert.Equal(new[] { 'a' }, losingInput.Characters);
+        AssertAutoTypeStepsCleared(losingInput);
+    }
+
+    [Fact]
+    public void PickFieldValidatesItsSequenceOnlySyntax()
+    {
+        AutoTypeService.ValidateSequence(new PwEntry { AutoTypeSequence = "{PICKFIELD}" });
+        Assert.Throws<AutoTypeSyntaxException>(() => AutoTypeService.ValidateSequence(new PwEntry { AutoTypeSequence = "{PICKFIELD:Password}" }));
+        Assert.Throws<AutoTypeSyntaxException>(() => AutoTypeService.ValidateSequence(new PwEntry
+        {
+            AutoTypeUseKeePassModifiers = true,
+            AutoTypeSequence = "^{PICKFIELD}"
+        }));
+    }
+
+    [Fact]
     public void KeePassClearFieldRejectsMalformedCommandsAndModifierGroups()
     {
         Assert.Throws<InvalidDataException>(() => AutoTypeService.ValidateSequence(new PwEntry
