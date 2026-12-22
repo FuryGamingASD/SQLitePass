@@ -59,12 +59,12 @@ Both builds had zero warnings and errors, 492/492 tests passed, and the UI verif
 
 - Full parity remains incomplete. The catalog records 15 complete, 23 partial, 9 missing and one excluded item. Consult the current ledger before changing counts.
 - URL command execution and browser executable placeholders remain open. Local settings are plaintext and expanded URLs may be retained by receiving applications.
-- Remaining Auto-Type commands include `{APPACTIVATE ...}` and `{BEEP ...}`. Native Wayland and additional desktop coverage remain open.
+- Remaining Auto-Type commands include `{BEEP ...}`. Native Wayland and additional desktop coverage remain open.
 - Other gaps include synchronization, multiple vaults, browser integration, printing, drag-and-drop, additional import formats, triggers and automation APIs. Review the catalog for exact scope and exclusions.
 
 ## Immediate Next Steps (Ordered)
 
-1. Start in `SQLitePass.Core/Services/AutoTypeService.cs`. Inspect the compiler and execution interfaces for `{APPACTIVATE ...}` against the KeePass Auto-Type documentation. Select the next bounded capability and add failing tests for accepted syntax and invalid input.
+1. Start in `SQLitePass.Core/Services/AutoTypeService.cs`. Inspect the compiler and execution interfaces for `{BEEP ...}` against the KeePass Auto-Type documentation. Select the next bounded capability and add failing tests for accepted syntax and invalid input.
 2. Implement the selected capability without changing legacy literal behavior. Add platform-specific execution only where supported, clear temporary buffers, and preserve the vault integrity error boundary.
 3. Test relevant KDBX/XML inheritance and round trips if syntax behavior changes. Update the feature guide, README, changelog, both audits and expected test count as needed.
 4. Run both Release builds, full tests, UI verification with a unique output directory and `git diff --check`. Open a draft PR, wait for checks, squash-merge and refresh this handoff.
@@ -102,7 +102,7 @@ Generated verification output remains under ignored `artifacts/`; no generated a
 ### Next steps
 
 1. Review and merge this branch through the repository’s normal draft-PR/checks/squash workflow.
-2. Continue the next bounded Auto-Type capability, `{APPACTIVATE ...}`. Keep `{BEEP ...}` open until its safety and platform behavior is defined.
+2. Continue the next bounded Auto-Type capability, `{BEEP ...}`.
 
 ## Session update — 22 December 2026 (VKEY)
 
@@ -137,3 +137,37 @@ The explicit NuGet.org source workaround from the previous session was reused be
 
 1. Commit and open a draft PR for the VKEY implementation; wait for all required checks before marking it ready and squash-merging.
 2. After merge, delete the remote feature branch, fast-forward `main`, and continue with the bounded `{APPACTIVATE ...}` capability. Keep `{BEEP ...}` open until a safe platform contract is defined.
+
+## Session update — 22 December 2026 (APPACTIVATE)
+
+### Completed in this session
+
+- Created branch `codex/autotype-appactivate` from merged `main` commit `f481d86` and implemented KeePass `{APPACTIVATE WindowTitle}` without changing the SQLite schema or legacy literal behavior.
+- Added bounded title parsing (non-empty, no control characters, maximum 512 UTF-16 units) and rejects modifier combinations before input.
+- Added Windows-only exact, case-insensitive visible-window matching through `EnumWindows` and `SetForegroundWindow`; no process launch, shell execution or arbitrary command handling is involved. After activation, Auto-Type refreshes the verified window handle, title and process ID for subsequent input.
+- Added parser, execution and validation coverage in `SQLitePass.Tests/AutoTypeTests.cs`.
+- Updated `docs/AUTOTYPE_ASSOCIATIONS.md`, `README.md`, `CHANGELOG.md`, `docs/audit/KEEPASS_PARITY.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md` and `scripts/Verify-ReleaseArtifacts.ps1` (expected suite count 499). The official KeePass reference is [Auto-Type](https://keepass.info/help/base/autotype.html).
+
+### Verification
+
+```powershell
+dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~AutoTypeTests --verbosity minimal
+# 54/54 passed
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
+# 499/499 passed
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+# 0 warnings, 0 errors
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+# 0 warnings, 0 errors
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/appactivate-20261222-run1
+# passed; 1,380 in-memory cases, no windows shown or desktop input sent
+git diff --check
+# passed
+```
+
+The explicit NuGet.org source workaround from earlier sessions was reused because the machine-level NuGet source list remains empty. No dependency, lockfile or database-schema changes were made.
+
+### Next steps
+
+1. Commit and open a draft PR for the APPACTIVATE implementation; wait for all required checks before marking it ready and squash-merging.
+2. After merge, delete the remote feature branch, fast-forward `main`, and continue with the bounded `{BEEP ...}` capability.

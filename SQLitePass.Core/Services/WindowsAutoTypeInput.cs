@@ -31,6 +31,19 @@ public sealed class WindowsAutoTypeInput(bool allowActivation = true, IntPtr cli
         return true;
     }
 
+    public IntPtr ActivateWindowByTitle(string title)
+    {
+        IntPtr match = IntPtr.Zero;
+        EnumWindows((window, _) =>
+        {
+            if (!IsWindowVisible(window) || !string.Equals(WindowTitle(window), title, StringComparison.OrdinalIgnoreCase))
+                return true;
+            match = window;
+            return false;
+        }, IntPtr.Zero);
+        return match != IntPtr.Zero && Activate(match) ? match : IntPtr.Zero;
+    }
+
     public void Prepare(IReadOnlyList<AutoTypeStep> steps)
     {
         _modifiedCharacters = steps.Where(step => step.GroupModifiers != AutoTypeModifiers.None)
@@ -164,6 +177,9 @@ public sealed class WindowsAutoTypeInput(bool allowActivation = true, IntPtr cli
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
     [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, StringBuilder text, int count);
+    private delegate bool EnumWindowsProc(IntPtr window, IntPtr parameter);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr parameter);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32.dll", SetLastError = true)] private static extern uint SendInput(uint count, Input[] inputs, int size);
 
     [StructLayout(LayoutKind.Sequential)] private struct Input { public uint Type; public InputUnion Data; }

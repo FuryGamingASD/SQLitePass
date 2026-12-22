@@ -20,8 +20,10 @@ public class AutoTypeTests
         public bool ChangeProcessAfterCharacter { get; set; }
         public bool ReplaceClipboardAfterPaste { get; set; }
         public bool ChangeTitleOnActivate { get; set; }
+        public bool AppActivationSucceeds { get; set; } = true;
         public int ActivationCount { get; private set; }
         public int PasteCount { get; private set; }
+        public List<string> ActivatedWindowTitles { get; } = [];
         public List<char> Characters { get; } = [];
         public List<ushort> Keys { get; } = [];
         public List<(ushort Key, AutoTypeVirtualKeyFlags Flags)> VirtualKeys { get; } = [];
@@ -45,6 +47,15 @@ public class AutoTypeTests
             ActivationCount++;
             if (ChangeTitleOnActivate) Title = "Reused target title";
             return ActivationSucceeds;
+        }
+        public IntPtr ActivateWindowByTitle(string title)
+        {
+            ActivatedWindowTitles.Add(title);
+            if (!AppActivationSucceeds) return IntPtr.Zero;
+            ForegroundWindow = new(789);
+            Title = title;
+            CurrentProcessId = 7890;
+            return ForegroundWindow;
         }
         public void Character(char character)
         {
@@ -844,6 +855,34 @@ public class AutoTypeTests
             (Key: (ushort)91, Flags: AutoTypeVirtualKeyFlags.KeyUp)
         }, input.VirtualKeys);
         AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
+    public async Task KeePassAppActivateChangesTheVerifiedTarget()
+    {
+        var input = new FakeInput();
+
+        await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
+        {
+            AutoTypeSequence = "a{APPACTIVATE Editor}b"
+        }, new(123), 0, input: input);
+
+        Assert.Equal("ab", new string(input.Characters.ToArray()));
+        Assert.Equal(new[] { "Editor" }, input.ActivatedWindowTitles);
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
+    public void KeePassAppActivateValidatesTitleAndModifiers()
+    {
+        AutoTypeService.ValidateSequence(new PwEntry { AutoTypeSequence = "{APPACTIVATE Login Window}" });
+        foreach (string invalid in new[] { "{APPACTIVATE}", "{APPACTIVATE }", "{APPACTIVATE\nWindow}" })
+            Assert.Throws<InvalidDataException>(() => AutoTypeService.ValidateSequence(new PwEntry { AutoTypeSequence = invalid }));
+        Assert.Throws<AutoTypeSyntaxException>(() => AutoTypeService.ValidateSequence(new PwEntry
+        {
+            AutoTypeUseKeePassModifiers = true,
+            AutoTypeSequence = "^{APPACTIVATE Login}"
+        }));
     }
 
     [Fact]

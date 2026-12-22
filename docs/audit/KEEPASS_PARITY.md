@@ -6,6 +6,8 @@ Incremento del 22 dicembre 2026: Auto-Type supporta `{CLEARFIELD}` in forma case
 
 Incremento del 22 dicembre 2026: Auto-Type supporta `{VKEY X [F]}` con codici decimali 1–255, flag E/N/D/U validati e coppie down/up bilanciate. Shift, Ctrl e Alt restano esclusi dal comando e richiedono la sintassi dei modificatori. Windows applica i flag hardware richiesti; X11 usa la keymap attiva per la conversione. La suite copre codici, flag, rilascio e input non valido senza cambiare il formato SQLite. Restano `{APPACTIVATE ...}` e `{BEEP ...}`.
 
+Incremento del 22 dicembre 2026: Auto-Type supporta `{APPACTIVATE WindowTitle}` su Windows. Il compilatore limita e valida il titolo; l’esecuzione seleziona una finestra dal titolo esatto senza lanciare processi o shell e aggiorna i controlli di focus e processo prima dei tasti successivi. Restano `{BEEP ...}` e l’attivazione per adapter non-Windows.
+
 Gli override URL per voce sono disponibili in WPF e Avalonia. L’apertura conferma la destinazione HTTP/HTTPS e rifiuta schemi e template non supportati. KDBX/XML conservano il campo e la cronologia. Restano aperti i comandi e alcuni placeholder del browser. [Guida](../ENTRY_URL_OVERRIDES.md).
 
 I riferimenti tra voci e i placeholder di gruppo negli override URL vengono risolti nello stesso snapshot autenticato della voce. Le espansioni non valide sono errori di input e non rendono il vault di sola lettura.
