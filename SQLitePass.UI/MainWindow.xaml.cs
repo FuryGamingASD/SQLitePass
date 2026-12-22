@@ -256,6 +256,20 @@ namespace SQLitePass.UI
                             await Task.Delay(100, pickerToken);
                         }
                         throw new TimeoutException();
+                    },
+                    pickField: async (request, pickerToken) =>
+                    {
+                        var picker = new AutoTypePickFieldDialog(request) { Owner = this };
+                        if (picker.ShowDialog() != true || picker.Result is not { } result) return null;
+                        long started = Stopwatch.GetTimestamp();
+                        while (Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(12))
+                        {
+                            pickerToken.ThrowIfCancellationRequested();
+                            if (_isLocked || generation != _sessionGeneration) throw new OperationCanceledException();
+                            if (AutoTypeService.IsForegroundTarget(foregroundWin, winTitle, foregroundProcessId)) return result;
+                            await Task.Delay(100, pickerToken);
+                        }
+                        throw new TimeoutException();
                     });
             }
             catch (OperationCanceledException)

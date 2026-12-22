@@ -96,6 +96,21 @@ public sealed class AutoTypePickCharsResult : IDisposable
     }
 }
 
+public sealed record AutoTypePickFieldOption(string Id, string DisplayName);
+
+/// <summary>Non-secret field choices presented by a PICKFIELD adapter.</summary>
+public sealed class AutoTypePickFieldRequest
+{
+    internal AutoTypePickFieldRequest(string entryTitle, IReadOnlyList<AutoTypePickFieldOption> options)
+    {
+        EntryTitle = entryTitle;
+        Options = options;
+    }
+
+    public string EntryTitle { get; }
+    public IReadOnlyList<AutoTypePickFieldOption> Options { get; }
+}
+
 [Flags]
 public enum AutoTypeModifiers { None = 0, Shift = 1, Control = 2, Alt = 4 }
 
@@ -143,6 +158,7 @@ public sealed record AutoTypeStep
     internal AutoTypePickCharsConversion PickCharsConversion { get; init; }
     internal int PickCharsConversionOffset { get; init; }
     internal string PickCharsConversionFormat { get; init; } = string.Empty;
+    internal bool IsPickField { get; init; }
 
     internal void ClearSensitiveText() => _text = string.Empty;
     internal void SetSensitiveText(string text) => _text = text;
@@ -967,6 +983,12 @@ public static class AutoTypeService
                         PickCharsConversionFormat = pickFormat
                     });
                 }
+                else if (TryParsePickField(token))
+                {
+                    if (pendingModifiers != AutoTypeModifiers.None || groupModifiers != AutoTypeModifiers.None)
+                        throw new AutoTypeSyntaxException("PICKFIELD non può essere combinato con modificatori Auto-Type.");
+                    AddStep(new AutoTypeStep { IsPickField = true });
+                }
                 else if (TryExpandSpecialCharacter(token, out string escapedCharacter)) AddStep(new(Text: escapedCharacter));
                 else if (token.StartsWith("{S:", StringComparison.OrdinalIgnoreCase))
                 {
@@ -1161,6 +1183,14 @@ public static class AutoTypeService
         return true;
     }
 
+    private static bool TryParsePickField(ReadOnlySpan<char> token)
+    {
+        if (!token.StartsWith("{PICKFIELD", StringComparison.OrdinalIgnoreCase)) return false;
+        if (!token.Equals("{PICKFIELD}", StringComparison.OrdinalIgnoreCase))
+            throw new AutoTypeSyntaxException("Placeholder PICKFIELD malformato.");
+        return true;
+    }
+
     private static string ResolvePickCharsField(PwEntry entry, string field)
     {
         if (field.Equals("TITLE", StringComparison.OrdinalIgnoreCase)) return entry.Title;
@@ -1169,6 +1199,35 @@ public static class AutoTypeService
         if (field.Equals("URL", StringComparison.OrdinalIgnoreCase)) return entry.Url;
         if (field.Equals("NOTES", StringComparison.OrdinalIgnoreCase)) return entry.Notes;
         return entry.CustomFields.FirstOrDefault(candidate => string.Equals(candidate.Key, field, StringComparison.OrdinalIgnoreCase))?.Value ?? string.Empty;
+    }
+
+    private static IReadOnlyList<AutoTypePickFieldOption> GetPickFieldOptions(PwEntry entry)
+    {
+        var options = new List<AutoTypePickFieldOption>
+        {
+            new("TITLE", "Title"), new("USERNAME", "UserName"), new("PASSWORD", "Password"),
+            new("URL", "URL"), new("NOTES", "Notes")
+        };
+        for (int index = 0; index < entry.CustomFields.Count; index++)
+        {
+            string name = entry.CustomFields[index].Key;
+            options.Add(new AutoTypePickFieldOption($"CUSTOM:{index}", string.IsNullOrWhiteSpace(name) ? "Custom field" : name));
+        }
+        return options;
+    }
+
+    private static string ResolvePickFieldValue(PwEntry entry, string fieldId)
+    {
+        if (fieldId.Equals("TITLE", StringComparison.Ordinal)) return entry.Title;
+        if (fieldId.Equals("USERNAME", StringComparison.Ordinal)) return entry.UserName;
+        if (fieldId.Equals("PASSWORD", StringComparison.Ordinal)) return entry.Password;
+        if (fieldId.Equals("URL", StringComparison.Ordinal)) return entry.Url;
+        if (fieldId.Equals("NOTES", StringComparison.Ordinal)) return entry.Notes;
+        if (fieldId.StartsWith("CUSTOM:", StringComparison.Ordinal) &&
+            int.TryParse(fieldId[7..], NumberStyles.None, CultureInfo.InvariantCulture, out int index) &&
+            index >= 0 && index < entry.CustomFields.Count)
+            return entry.CustomFields[index].Value;
+        throw new ArgumentException("Il campo selezionato per PICKFIELD non è disponibile.");
     }
 
     private static int PickCharsDownArrowCount(char character, string format, int offset)
@@ -1485,31 +1544,34 @@ public static class AutoTypeService
         CancellationToken cancellationToken = default, IAutoTypeInput? input = null, string? expectedTitle = null,
         uint? expectedProcessId = null, Func<CancellationToken, Task<string>>? generateHmacOtp = null,
         string? inheritedGroupSequence = null, string? groupNotes = null,
-        Func<AutoTypePickCharsRequest, CancellationToken, Task<AutoTypePickCharsResult?>>? pickChars = null) =>
+        Func<AutoTypePickCharsRequest, CancellationToken, Task<AutoTypePickCharsResult?>>? pickChars = null,
+        Func<AutoTypePickFieldRequest, CancellationToken, Task<string?>>? pickField = null) =>
         ExecuteAutoTypeCoreAsync(entry, targetWindow, initialDelayMs, cancellationToken, input, expectedTitle,
-            expectedProcessId, generateHmacOtp, inheritedGroupSequence, groupNotes, null, null, null, pickChars);
+            expectedProcessId, generateHmacOtp, inheritedGroupSequence, groupNotes, null, null, null, pickChars, pickField);
 
     public static Task ExecuteAutoTypeAsync(AutoTypeEntryContext context, IntPtr targetWindow, int initialDelayMs = 500,
         CancellationToken cancellationToken = default, IAutoTypeInput? input = null, string? expectedTitle = null,
         uint? expectedProcessId = null, Func<CancellationToken, Task<string>>? generateHmacOtp = null,
         string? inheritedGroupSequence = null,
-        Func<AutoTypePickCharsRequest, CancellationToken, Task<AutoTypePickCharsResult?>>? pickChars = null)
+        Func<AutoTypePickCharsRequest, CancellationToken, Task<AutoTypePickCharsResult?>>? pickChars = null,
+        Func<AutoTypePickFieldRequest, CancellationToken, Task<string?>>? pickField = null)
     {
         ArgumentNullException.ThrowIfNull(context);
         return ExecuteAutoTypeCoreAsync(context.Entry, targetWindow, initialDelayMs, cancellationToken, input,
             expectedTitle, expectedProcessId, generateHmacOtp, inheritedGroupSequence,
-            context.GroupNotes, context.GroupName, context.GroupPath, null, pickChars);
+            context.GroupNotes, context.GroupName, context.GroupPath, null, pickChars, pickField);
     }
 
     public static Task ExecuteAutoTypeAsync(AutoTypeExecutionPlan plan, IntPtr targetWindow, int initialDelayMs = 500,
         CancellationToken cancellationToken = default, IAutoTypeInput? input = null, string? expectedTitle = null,
         uint? expectedProcessId = null, Func<CancellationToken, Task<string>>? generateHmacOtp = null,
-        Func<AutoTypePickCharsRequest, CancellationToken, Task<AutoTypePickCharsResult?>>? pickChars = null)
+        Func<AutoTypePickCharsRequest, CancellationToken, Task<AutoTypePickCharsResult?>>? pickChars = null,
+        Func<AutoTypePickFieldRequest, CancellationToken, Task<string?>>? pickField = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
         return ExecuteAutoTypeCoreAsync(plan.Entry, targetWindow, initialDelayMs, cancellationToken, input,
             expectedTitle, expectedProcessId, generateHmacOtp, inheritedGroupSequence: null,
-            groupNotes: null, groupName: null, groupPath: null, plan.Steps, pickChars);
+            groupNotes: null, groupName: null, groupPath: null, plan.Steps, pickChars, pickField);
     }
 
     private static async Task ExecuteAutoTypeCoreAsync(PwEntry? entry, IntPtr targetWindow, int initialDelayMs,
@@ -1517,7 +1579,8 @@ public static class AutoTypeService
         uint? expectedProcessId, Func<CancellationToken, Task<string>>? generateHmacOtp,
         string? inheritedGroupSequence, string? groupNotes, string? groupName, string? groupPath,
         List<AutoTypeStep>? precompiledSteps,
-        Func<AutoTypePickCharsRequest, CancellationToken, Task<AutoTypePickCharsResult?>>? pickChars)
+        Func<AutoTypePickCharsRequest, CancellationToken, Task<AutoTypePickCharsResult?>>? pickChars,
+        Func<AutoTypePickFieldRequest, CancellationToken, Task<string?>>? pickField)
     {
         ArgumentNullException.ThrowIfNull(entry);
         if (targetWindow == IntPtr.Zero) throw new InvalidOperationException("Selezionare esplicitamente una finestra destinataria.");
@@ -1668,6 +1731,19 @@ public static class AutoTypeService
                         await Task.Delay(step.DelayMilliseconds, cancellationToken).ConfigureAwait(false);
                     VerifyTarget();
                     continue;
+                }
+                if (step.IsPickField)
+                {
+                    if (pickField == null)
+                        throw new InvalidOperationException("PICKFIELD richiede un adattatore UI.");
+                    var request = new AutoTypePickFieldRequest(entry.Title, GetPickFieldOptions(entry));
+                    VerifyTarget();
+                    string? fieldId = await pickField(request, cancellationToken).ConfigureAwait(false);
+                    if (fieldId == null) throw new OperationCanceledException("PICKFIELD annullato.");
+                    if (!request.Options.Any(option => string.Equals(option.Id, fieldId, StringComparison.Ordinal)))
+                        throw new ArgumentException("Il campo selezionato per PICKFIELD non è disponibile.");
+                    step.SetSensitiveText(ResolvePickFieldValue(entry, fieldId));
+                    VerifyTarget();
                 }
                 if (step.GenerateHmacOtpOnExecution)
                 {
