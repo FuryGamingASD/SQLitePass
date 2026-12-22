@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add KeePass `{BEEP X Y}` Auto-Type support on Windows with validated frequency/duration limits and a bounded total duration. Unsupported adapters reject the command without invoking external processes.
+
 - Add KeePass `{APPACTIVATE WindowTitle}` Auto-Type support on Windows. Match an exact window title case-insensitively, bound the title input and update focus/process checks after activation without launching commands or processes.
 
 - Add KeePass `{VKEY X [F]}` Auto-Type commands with bounded decimal virtual-key codes, extended/non-extended hints and balanced key down/up events. Reject conflicting flags, direct modifier keys, unbalanced holds and malformed input; release held keys on cancellation where the platform supports it.

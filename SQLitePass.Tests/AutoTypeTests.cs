@@ -24,6 +24,7 @@ public class AutoTypeTests
         public int ActivationCount { get; private set; }
         public int PasteCount { get; private set; }
         public List<string> ActivatedWindowTitles { get; } = [];
+        public List<(int Frequency, int Duration)> Beeps { get; } = [];
         public List<char> Characters { get; } = [];
         public List<ushort> Keys { get; } = [];
         public List<(ushort Key, AutoTypeVirtualKeyFlags Flags)> VirtualKeys { get; } = [];
@@ -57,6 +58,7 @@ public class AutoTypeTests
             CurrentProcessId = 7890;
             return ForegroundWindow;
         }
+        public void Beep(int frequency, int durationMilliseconds) => Beeps.Add((frequency, durationMilliseconds));
         public void Character(char character)
         {
             Characters.Add(character);
@@ -883,6 +885,34 @@ public class AutoTypeTests
             AutoTypeUseKeePassModifiers = true,
             AutoTypeSequence = "^{APPACTIVATE Login}"
         }));
+    }
+
+    [Fact]
+    public async Task KeePassBeepSendsValidatedFrequencyAndDuration()
+    {
+        var input = new FakeInput();
+
+        await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
+        {
+            AutoTypeSequence = "a{BEEP 440 250}b"
+        }, new(123), 0, input: input);
+
+        Assert.Equal("ab", new string(input.Characters.ToArray()));
+        Assert.Equal(new[] { (Frequency: 440, Duration: 250) }, input.Beeps);
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
+    public void KeePassBeepRejectsMalformedOrUnboundedParameters()
+    {
+        foreach (string invalid in new[]
+        {
+            "{BEEP}", "{BEEP 440}", "{BEEP 36 100}", "{BEEP 32768 100}",
+            "{BEEP 440 -1}", "{BEEP 440 30001}", "{BEEP 440 100 1}"
+        })
+            Assert.Throws<InvalidDataException>(() => AutoTypeService.ValidateSequence(new PwEntry { AutoTypeSequence = invalid }));
+
+        AutoTypeService.ValidateSequence(new PwEntry { AutoTypeSequence = "{BEEP 37 0}{BEEP 32767 30000}" });
     }
 
     [Fact]

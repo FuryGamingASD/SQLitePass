@@ -44,6 +44,12 @@ public sealed class WindowsAutoTypeInput(bool allowActivation = true, IntPtr cli
         return match != IntPtr.Zero && Activate(match) ? match : IntPtr.Zero;
     }
 
+    public void Beep(int frequency, int durationMilliseconds)
+    {
+        if (!Beep((uint)frequency, (uint)durationMilliseconds))
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Auto-Type beep could not be emitted.");
+    }
+
     public void Prepare(IReadOnlyList<AutoTypeStep> steps)
     {
         _modifiedCharacters = steps.Where(step => step.GroupModifiers != AutoTypeModifiers.None)
@@ -180,6 +186,7 @@ public sealed class WindowsAutoTypeInput(bool allowActivation = true, IntPtr cli
     private delegate bool EnumWindowsProc(IntPtr window, IntPtr parameter);
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr parameter);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("kernel32.dll", SetLastError = true)] private static extern bool Beep(uint frequency, uint duration);
     [DllImport("user32.dll", SetLastError = true)] private static extern uint SendInput(uint count, Input[] inputs, int size);
 
     [StructLayout(LayoutKind.Sequential)] private struct Input { public uint Type; public InputUnion Data; }

@@ -18,11 +18,13 @@ Il comando `{VKEY X [F]}` invia il codice virtuale decimale `X` (da 1 a 255). Il
 
 Il comando `{APPACTIVATE WindowTitle}` attiva una finestra Windows con titolo esatto, ignorando maiuscole e minuscole, e aggiorna i controlli di focus e processo per i tasti successivi. Il titolo è limitato a 512 unità UTF-16 e non può contenere caratteri di controllo. L’attivazione non esegue processi né comandi shell; gli adapter che non espongono un’attivazione sicura rifiutano il comando.
 
+Il comando `{BEEP X Y}` emette su Windows un segnale acustico di frequenza `X` (37–32.767 Hz) e durata `Y` (0–30.000 ms). La durata complessiva dei beep in una sequenza è limitata a 30 secondi. Parametri malformati o fuori limite vengono rifiutati; gli adapter che non dispongono di un’uscita beep sicura rifiutano il comando.
+
 L’opzione **Usa i modificatori KeePass** nell’editor voce abilita `+` per Shift, `^` per Ctrl e `%` per Alt. Per esempio `^a` invia Ctrl+A e `^+({F8}{F9})` applica Ctrl e Shift a entrambi i tasti. I modificatori consecutivi si combinano. Una parentesi dopo un modificatore apre un gruppo, con un limite di 12 livelli. Un modificatore singolo si applica al primo carattere di un campo espanso. Usare `{+}`, `{^}` e `{%}` per inserire i caratteri letterali. Le variabili d’ambiente definite mantengono la sintassi `%NOME%`.
 
 L’opzione **Usa ~ come Invio (KeePass)** interpreta `~` come `{ENTER}`. Per digitare una tilde letterale in questa modalità usare `{~}`. L’opzione è indipendente dai modificatori e vale anche per le associazioni finestra e le sequenze ereditate dai gruppi. Il testo dei campi espansi conserva le tilde letterali.
 
-Le voci esistenti conservano la sintassi letterale finché le rispettive opzioni non vengono attivate. Gli import KDBX e XML attivano entrambe le opzioni. In esportazione, i caratteri letterali delle sequenze di voce in modalità precedente vengono convertiti nelle escape KeePass. Le combinazioni richiedono tasti rappresentabili nel layout attivo. I percorsi modificati usano la tastiera anche con l’offuscamento a due canali. Il comando `{BEEP ...}` resta da implementare. I vault Format 2 non richiedono migrazione.
+Le voci esistenti conservano la sintassi letterale finché le rispettive opzioni non vengono attivate. Gli import KDBX e XML attivano entrambe le opzioni. In esportazione, i caratteri letterali delle sequenze di voce in modalità precedente vengono convertiti nelle escape KeePass. Le combinazioni richiedono tasti rappresentabili nel layout attivo. I vault Format 2 non richiedono migrazione.
 
 Le sequenze predefinite dei gruppi vengono esportate come configurate. Se contengono caratteri letterali `+`, `^`, `%` o `~`, usare le escape KeePass nella sequenza di gruppo prima dello scambio, verificando le opzioni delle voci che la ereditano.
 
