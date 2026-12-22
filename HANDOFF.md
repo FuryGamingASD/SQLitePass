@@ -656,3 +656,9 @@ Both locked restores passed. Both Release builds completed with zero warnings an
 2. Wait for all required CI/analysis checks, squash-merge, delete the branch, sync `main` and repeat the Release gates post-merge.
 3. Select the next cohesive catalog batch. The clearest remaining Fase 1 gap is custom icons, which needs a separate metadata/model, KDBX import/export, assignment UI and safe image rendering design. Group properties and Auto-Type associations remain open.
 4. Keep browser transport, temporary permissions and credential delivery blocked until the versioned protocol and threat review are specified.
+
+### Post-merge status
+
+- PR #126 was marked ready after CI started and all required checks reached terminal success (`Verify` Windows/Linux, `Semgrep` and `CodeQL`). It was squash-merged as `28c81bc7f79bc772024815eb128ee584f60d5665`. The remote and local feature branches were deleted and `main` is synchronized at that commit.
+- Post-merge gates on `main` passed again: both locked restores from the explicit NuGet.org source, legacy and shared Release builds with **0 warnings / 0 errors**, full Release suite **537/537**, UI verifier **1,380** in-memory cases and `git diff --check`.
+- The six-phase checkpoint remains honest: Fase 1 advanced batch properties are covered, while custom icons, group batch metadata, Auto-Type associations and external accessibility remain open. The UI verifier remains headless and is not evidence that a real SQLitePass desktop window is interactively usable.
