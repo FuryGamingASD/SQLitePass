@@ -14,6 +14,8 @@ SQLitePass is a local password manager for Windows x64 and Linux x64 built with 
 
 **22 December 2026 — External entry-field drag-and-drop.** Drag title, user name, URL or notes from the WPF or Avalonia entry grid into another application. Password drag requires an explicit temporary reveal, and masked passwords are never placed in the payload. Existing drag-to-group moves continue to work, no vault schema changes are required, and the receiving application may retain the plain-text payload. [External field drag limits](docs/EXTERNAL_FIELD_DRAG.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md)
 
+**22 December 2026 — Vault printing.** File → Print report now offers the entire database, the current group with subgroups or selected entries, with table or detailed layout and selectable fields. Passwords are omitted by default; selecting them requires a clear-text warning and confirmation. WPF uses the native print dialog, while Avalonia uses a read-only preview and the operating-system spooler through a private temporary text file. [Print report limits](docs/PRINT_REPORTS.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md)
+
 - **Windows x64.** Use `SQLitePass-win-Setup.exe` to install or upgrade SQLitePass. The installer is unsigned and Windows may display a publisher or reputation prompt. `SQLitePass-win-Portable.zip` is available for portable use.
 - **Linux x64.** Download `SQLitePass.AppImage`, make it executable with `chmod u+x SQLitePass.AppImage` and launch it with `./SQLitePass.AppImage`. Launch and in-place updates were verified with FUSE. Keep the AppImage in a user-writable directory to apply in-place updates.
 - **Upgrading or moving a vault.** Keep an independent backup, close the app before copying the vault and use the existing password and key file. Both platforms use the same Vault Format 2. Keep the vault on a local filesystem with SQLite locking support.
@@ -26,7 +28,7 @@ SQLitePass supports per-entry and global scheme URL overrides with KeePass-style
 
 KDBX and KeePass XML exports preserve inherited Auto-Type behavior for existing entries with different syntax settings. Legacy literal keys are escaped in an entry override when needed. [Group Auto-Type defaults](docs/GROUP_AUTOTYPE_DEFAULTS.md)
 
-The 22 December 2026 audit tracks 48 built-in KeePass 2.x capabilities. SQLitePass has 15 complete, 24 partial and 8 missing items, with one third-party plugin ecosystem item outside the measurable scope. These counts are checklist units and represent no weighted parity score. The current [feature catalog](docs/audit/KEEPASS_FEATURE_CATALOG.md) and [development roadmap](docs/audit/KEEPASS_PARITY.md) describe the evidence and gaps.
+The 22 December 2026 audit tracks 48 built-in KeePass 2.x capabilities. SQLitePass has 15 complete, 25 partial and 7 missing items, with one third-party plugin ecosystem item outside the measurable scope. These counts are checklist units and represent no weighted parity score. The current [feature catalog](docs/audit/KEEPASS_FEATURE_CATALOG.md) and [development roadmap](docs/audit/KEEPASS_PARITY.md) describe the evidence and gaps.
 
 ## Recent development progress
 

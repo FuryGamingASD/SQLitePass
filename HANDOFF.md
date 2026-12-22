@@ -8,11 +8,12 @@ For user-visible milestones update README, changelog, the feature guide and both
 
 ## Current Git & Environment State
 
-At the end of this continuation, `main` and `origin/main` are clean at `f26d16b6bfd2a120433de476f20fca1497ebaafa` after merging PRs #110 and #111 plus Dependabot #102 and #104. The external field drag feature is merged; this document is being refreshed on `codex/handoff-post-external-drag`. Check `git status`, `git diff`, `git diff --cached` and `git log -n 10` before the next feature.
+At the start of this continuation, `main` and `origin/main` were clean at `f181dcd` after merging PR #112, which refreshed the post-drag handoff. The current work is on `codex/printing-report` and adds the bounded print/report capability; it is not merged yet. Check `git status`, `git diff`, `git diff --cached` and `git log -n 10` before the next feature.
 
 Recent commits at inspection
 
 ```text
+f181dcd docs: refresh post-merge handoff (#112)
 f26d16b feat: add external entry field drag and drop (#111)
 864a708 docs: reconcile Auto-Type parity ledger (#110)
 9dafcf9 Bump Microsoft.Win32.SystemEvents from 11.0.0 to 11.0.1 (#104)
@@ -41,7 +42,7 @@ Windows host used .NET SDK 10.0.404 pinned in `global.json`, PowerShell 7.6.9, G
 - PR #100 added `SQLitePass.Core/Services/UrlSchemeOverrides.cs` to parse bounded, case-insensitive local scheme rules, including disabled rules. `EntryUrlService.cs` expands `{BASE}` components and gives entry overrides precedence. `SQLitePass.Core/Database/VaultBrowsing.cs` resolves references and group context in the authenticated snapshot.
 - `AppSettingsManager.cs` and `AppSettingsStore.cs` persist rules. `SQLitePass.Desktop/SettingsWindow.axaml` and its code-behind, `SQLitePass.UI/Dialogs/SettingsDialog.xaml` and its code-behind provide validation and editing. Both desktop launch paths pass the settings and confirm the HTTP/HTTPS destination.
 - `SQLitePass.Tests/EntryUrlServiceTests.cs`, `KdbxExportTests.cs` and `AvaloniaSettingsTests.cs` cover parsing, precedence, authenticated resolution, rejection and settings validation. `SQLitePass.UI.Verification/Program.cs` checks the WPF settings control.
-- PRs #97–#98 added encrypted per-entry URL overrides, KDBX/XML interchange, group context and field references. PR #96 preserves inherited Auto-Type syntax on export. Documentation is in `docs/ENTRY_URL_OVERRIDES.md`, `docs/GROUP_AUTOTYPE_DEFAULTS.md`, README, changelog and both audits. `scripts/Verify-ReleaseArtifacts.ps1` expects 503 tests after the external drag contract tests.
+- PRs #97–#98 added encrypted per-entry URL overrides, KDBX/XML interchange, group context and field references. PR #96 preserves inherited Auto-Type syntax on export. Documentation is in `docs/ENTRY_URL_OVERRIDES.md`, `docs/GROUP_AUTOTYPE_DEFAULTS.md`, README, changelog and both audits. `scripts/Verify-ReleaseArtifacts.ps1` expects 506 tests after the print-report contract tests.
 
 ## Architectural Decisions & Trade-offs
 
@@ -66,7 +67,7 @@ Both builds had zero warnings and errors, 492/492 tests passed, and the UI verif
 
 ## Known Issues, Risks & Open Questions
 
-- Full parity remains incomplete. The catalog records 15 complete, 24 partial, 8 missing and one excluded item. Consult the current ledger before changing counts.
+- Full parity remains incomplete. The catalog records 15 complete, 25 partial, 7 missing and one excluded item. Consult the current ledger before changing counts.
 - URL command execution and browser executable placeholders remain open. Local settings are plaintext and expanded URLs may be retained by receiving applications.
 - Remaining Auto-Type gaps are tracked in the parity catalog; native Wayland and additional desktop coverage remain open.
 - Other gaps include synchronization, multiple vaults, browser integration, printing, additional import formats, triggers and automation APIs. External field drag-and-drop is now partial; Wayland and broader receiving-toolkit verification remain open. Review the catalog for exact scope and exclusions.
@@ -271,3 +272,37 @@ The two solution builds must be run sequentially because both compile the shared
 1. Add native verification for further receiving toolkits and Wayland where available, without weakening the explicit password-reveal contract.
 2. Select printing as the next missing capability; define a cross-platform print/report contract, field selection and plaintext warning before implementation.
 3. Keep the four failing Dependabot PRs open for upstream/CI resolution and do not force-merge them.
+
+## Session update — 22 December 2026 (print reports)
+
+### Completed in this session
+
+- Created branch `codex/printing-report` from merged `main` commit `f181dcd` after checking the four open Dependabot PRs; none had terminal green checks suitable for merge.
+- Added `SQLitePass.Core/Models/VaultPrintReport.cs` with bounded table/detailed rendering, database/current-group/selected-entry scopes, field selection, Recycle Bin exclusion and an explicit plaintext-password consent flag. No SQLite schema, vault payload or existing export contract changed.
+- Added WPF options and read-only preview dialogs with the native `PrintDialog`, and an Avalonia options/preview flow with Linux `lp` spooler support and a fixed Windows print verb. Temporary report files use private creation options and are removed in `finally`; no user-controlled executable or command line is accepted.
+- Added `SQLitePass.Tests/VaultPrintReportTests.cs` for field selection, password consent, detailed output and group filtering. Updated `README.md`, `CHANGELOG.md`, `docs/PRINT_REPORTS.md`, both parity audits and `scripts/Verify-ReleaseArtifacts.ps1` to expect 506 tests. Printing remains partial until native printer and additional report-format evidence is collected.
+
+### Verification
+
+```powershell
+dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~VaultPrintReportTests --verbosity minimal
+# 3/3 passed
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+# 0 warnings, 0 errors
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+# 0 warnings, 0 errors
+dotnet test SQLitePass.slnx -c Release --no-build --no-restore --verbosity minimal
+# 506/506 passed
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/printing-20261222-run1
+# passed; 1,380 in-memory cases, no windows shown or desktop input sent
+git diff --check
+# passed
+```
+
+The machine-level NuGet source list remains empty, so the complete locked restore still requires the explicit NuGet.org source shown in the repository guidance. The UI verifier generated only ignored artifacts. A stale testhost from an earlier failed run was terminated by PID after the build retry reported the DLL lock; no repository files were removed.
+
+### Next steps
+
+1. Run explicit locked restore, commit the feature and open a draft PR; wait for all required CI/analysis checks.
+2. After merge, add native printer verification and consider HTML/TXT report formats as a separate bounded follow-up.
+3. Keep Dependabot #28, #105, #25 and #26 open until their failing checks resolve; do not force-merge them.
