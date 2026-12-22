@@ -579,3 +579,28 @@ The repository was clean and synchronized before this documentation branch. The 
 1. Review and merge this audit-only alignment PR after its documentation checks pass, then create a fresh feature branch from updated `main` for the browser-origin contract.
 2. Implement and test only the origin canonicalization/allowlist boundary first; do not add a local network listener or credential injection until the protocol and permission checks are explicit.
 3. Keep the native printer evidence environment-dependent because the computer-use runtime is missing. Fases 4–6 remain queued behind their protocol, native-verification and independent-review prerequisites.
+
+## Session update — 22 December 2026 (browser fill authorization contract)
+
+### In progress on branch `codex/browser-fill-authorization-contract`
+
+- Started from synchronized `main` commit `9452083` after the browser-origin contract merge.
+- Added `SQLitePass.Core/Services/BrowserFillAuthorization.cs`: a version-1, non-secret decision policy for a future browser fill. It requires an exact browser/extension identity allowlist, allowlisted canonical origin, positive and unchanged tab id, UTC request timestamp within a bounded TTL, revalidation of the current page origin and explicit user confirmation. It returns only an authorization decision and reason; it never opens a vault or returns credential data.
+- Strengthened default-struct input validation so an empty extension identity cannot enter a request or policy allowlist.
+- Extended `SQLitePass.Tests/BrowserFillAuthorizationTests.cs` with 10 focused cases covering the authorized path, denial reasons, expiry/future timestamps, invalid tab/protocol, current-origin changes, unknown extension/origin and malformed identities.
+- Updated `docs/BROWSER_ORIGIN_CONTRACT.md`, `docs/THREAT_MODEL.md` and `docs/audit/KEEPASS_PARITY.md` to record the new decision boundary. No extension, native-messaging transport, browser permission, listener, vault access or credential injection was added.
+
+### Verification so far
+
+```powershell
+dotnet test SQLitePass.Tests\SQLitePass.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~BrowserFillAuthorizationTests --verbosity minimal
+```
+
+Focused result: **10/10 passed**. Full restores, Release builds, the complete test suite, the headless UI verifier and `git diff --check` remain to be run on this branch before opening the PR.
+
+### Next steps
+
+1. Run the complete local release gates, using a unique ignored verifier output directory.
+2. Commit and open a draft PR; mark it ready only after the branch is pushed, then wait for all remote checks to reach terminal success.
+3. Squash-merge, delete the feature branch, sync `main` and record post-merge gates here.
+4. Keep the next browser work blocked at the design boundary: define versioned extension/native-messaging transport, temporary permissions and credential-delivery review before any connector or secret path.
