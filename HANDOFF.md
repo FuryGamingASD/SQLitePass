@@ -528,6 +528,36 @@ All branch commands passed: focused test **1/1**, both locked restores, both Rel
 - PR #123 was marked ready after its workflows were available; `Verify`, `Semgrep` and `CodeQL` all reached terminal success. It was squash-merged as `896289c6aae64f4fda2dd7e04f2df446c192f707`; the remote feature branch was deleted and `main` was fast-forwarded.
 - The next code branch must start from `896289c6aae64f4fda2dd7e04f2df446c192f707`. The phase checkpoint is now visible on `main`; the browser-origin contract remains planned work, not an implemented feature.
 
+## Session update — 22 December 2026 (browser origin contract)
+
+### Completed in this session
+
+- Created branch `codex/browser-origin-contract` from post-merge `main` (`78ed462` after the handoff-only follow-up commit).
+- Added `SQLitePass.Core.Services.BrowserOrigin` and `BrowserOriginAllowList`. The contract accepts only absolute HTTP(S) page URLs without embedded credentials, canonicalizes scheme/host/port, rejects ambiguous host forms, and performs exact origin matching. It does not read vault data or secrets.
+- Added 14 focused tests covering canonicalization, IDN hosts, exact ports/subdomains, malformed/non-web URLs, allowlist-only origin descriptors and input length limits.
+- Added `docs/BROWSER_ORIGIN_CONTRACT.md` and updated the threat model and parity checkpoint. Fase 3 is still partial: only the Core origin boundary is prototyped; no extension, permissions, native messaging, browser connection, credential injection or auto-submit exists.
+
+### Verification
+
+```powershell
+dotnet test SQLitePass.Tests\SQLitePass.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~BrowserOriginTests --verbosity minimal
+dotnet restore SQLitePass.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet restore SQLitePass.LegacyWpf.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/browser-origin-contract-f5c3df4
+git diff --check
+```
+
+Results: focused **14/14** tests passed; both locked restores passed; both Release builds passed with zero warnings/errors; full suite **526/526** passed; UI verifier rendered **1,380** in-memory cases; `git diff --check` passed. The verifier remains headless and does not provide browser or desktop interaction evidence.
+
+### Next steps
+
+1. Open and review the PR for this Core-only contract; no browser integration is included in it.
+2. Before any future fill operation, define a versioned extension/native-messaging protocol with an exact extension allowlist, temporary user-granted page access, explicit SQLitePass confirmation and same-tab/same-origin re-check.
+3. Keep the native printer and real KeePass multi-version evidence open; do not add a local HTTP/WebSocket listener, persist browser permissions or connect this contract to Auto-Type until the broader security design is reviewed.
+
 ### Verification
 
 ```powershell
