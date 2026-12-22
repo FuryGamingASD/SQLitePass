@@ -2,18 +2,25 @@
 
 ## Objective & Scope
 
-Continue toward full built-in KeePass 2.x parity using `docs/audit/KEEPASS_PARITY.md` and `docs/audit/KEEPASS_FEATURE_CATALOG.md` as the scope and evidence ledger. Done means each in-scope capability has behavioral, security and relevant interoperability evidence or a justified exclusion. Preserve existing Format 2 vaults. SQLite remains native storage, with KDBX/XML at interchange boundaries. The user requested a pause after the current intervention. Resume only when asked.
+Continue toward full built-in KeePass 2.x parity using `docs/audit/KEEPASS_PARITY.md` and `docs/audit/KEEPASS_FEATURE_CATALOG.md` as the scope and evidence ledger. Done means each in-scope capability has behavioral, security and relevant interoperability evidence or a justified exclusion. Preserve existing Format 2 vaults. SQLite remains native storage, with KDBX/XML at interchange boundaries. Continue autonomously feature by feature while the goal remains active.
 
 For user-visible milestones update README, changelog, the feature guide and both audits. Update the release test count when it changes. Run Release gates, open a draft PR, wait for required checks, mark ready and squash-merge into main. Keep generated artifacts out of commits.
 
 ## Current Git & Environment State
 
-At inspection `main` and `origin/main` were clean at `10f500f9b7d95f5da3c8a1f70eda24838ed655fb` after merging PR #100. Both staged and unstaged diffs were empty. This document is prepared on `codex/handoff-url-schemes`; its only intended change is the handoff itself. Check `git status`, `git diff`, `git diff --cached` and `git log -n 10` on the next machine.
+At the start of this continuation, `main` and `origin/main` were clean at `9dafcf9311b236756b68065105006d45f15de2a2` after merging Dependabot PRs #102 and #104. This document is currently being updated on `codex/autotype-alias-audit`; the runtime tree is unchanged. Check `git status`, `git diff`, `git diff --cached` and `git log -n 10` before the next feature.
 
 Recent commits at inspection
 
 ```text
-10f500f feat: add global URL scheme overrides (#100)
+9dafcf9 Bump Microsoft.Win32.SystemEvents from 11.0.0 to 11.0.1 (#104)
+20ff24e Bump Microsoft.Data.Sqlite from 11.0.0 to 11.0.1 (#102)
+2e32297 feat: support KeePass BEEP auto-type command (#109)
+e0b12f5 feat: support KeePass APPACTIVATE auto-type command (#108)
+f481d86 feat: support KeePass VKEY auto-type command (#107)
+8f65212 feat: support KeePass CLEARFIELD auto-type command (#106)
+3ee1abc Bump Microsoft.NET.Test.Sdk from 18.12.0 to 18.13.0 (#103)
+3598ec1 docs: refresh handoff after URL scheme overrides (#101)
 11b47d0 docs: refresh handoff after URL reference support (#99)
 ae19103 feat: resolve URL references in authenticated vault context (#98)
 15ea5ef feat: add KeePass-style entry URL overrides (#97)
@@ -32,7 +39,7 @@ Windows host used .NET SDK 10.0.404 pinned in `global.json`, PowerShell 7.6.9, G
 - PR #100 added `SQLitePass.Core/Services/UrlSchemeOverrides.cs` to parse bounded, case-insensitive local scheme rules, including disabled rules. `EntryUrlService.cs` expands `{BASE}` components and gives entry overrides precedence. `SQLitePass.Core/Database/VaultBrowsing.cs` resolves references and group context in the authenticated snapshot.
 - `AppSettingsManager.cs` and `AppSettingsStore.cs` persist rules. `SQLitePass.Desktop/SettingsWindow.axaml` and its code-behind, `SQLitePass.UI/Dialogs/SettingsDialog.xaml` and its code-behind provide validation and editing. Both desktop launch paths pass the settings and confirm the HTTP/HTTPS destination.
 - `SQLitePass.Tests/EntryUrlServiceTests.cs`, `KdbxExportTests.cs` and `AvaloniaSettingsTests.cs` cover parsing, precedence, authenticated resolution, rejection and settings validation. `SQLitePass.UI.Verification/Program.cs` checks the WPF settings control.
-- PRs #97–#98 added encrypted per-entry URL overrides, KDBX/XML interchange, group context and field references. PR #96 preserves inherited Auto-Type syntax on export. Documentation is in `docs/ENTRY_URL_OVERRIDES.md`, `docs/GROUP_AUTOTYPE_DEFAULTS.md`, README, changelog and both audits. `scripts/Verify-ReleaseArtifacts.ps1` expects 492 tests.
+- PRs #97–#98 added encrypted per-entry URL overrides, KDBX/XML interchange, group context and field references. PR #96 preserves inherited Auto-Type syntax on export. Documentation is in `docs/ENTRY_URL_OVERRIDES.md`, `docs/GROUP_AUTOTYPE_DEFAULTS.md`, README, changelog and both audits. `scripts/Verify-ReleaseArtifacts.ps1` expects 501 tests after the Auto-Type command increments.
 
 ## Architectural Decisions & Trade-offs
 
@@ -205,3 +212,32 @@ The explicit NuGet.org source workaround from earlier sessions was reused becaus
 
 1. Commit and open a draft PR for the BEEP implementation; wait for all required checks before marking it ready and squash-merging.
 2. After merge, delete the remote feature branch, fast-forward `main`, and use the parity catalog to select the next bounded gap.
+
+## Session update — 22 December 2026 (parity audit and dependency baseline)
+
+### Completed in this session
+
+- Resumed from merged `main` at `9dafcf9` and confirmed the local branch is `codex/autotype-alias-audit`; no runtime or database files changed.
+- Merged the green Dependabot updates for Microsoft.Data.Sqlite (#102) and Microsoft.Win32.SystemEvents (#104). Explicit NuGet.org restore, both Release builds, the full suite and the UI verifier were rerun successfully after the merges: **501/501**, zero build warnings/errors and 1,380 verification cases.
+- Reconciled stale audit wording: the KeePass `~` alias is already implemented, configurable, serialized and tested; `{CLEARFIELD}` is also already available. No feature count or schema change was made.
+- Rechecked the remaining open Dependabot PRs #105, #28, #26 and #25. They have terminal failing checks, so they remain unmerged and are not a basis for changing the dependency baseline.
+
+### Verification
+
+```powershell
+dotnet restore SQLitePass.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet restore SQLitePass.LegacyWpf.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/dependency-baseline-20261222-run1
+git diff --check
+```
+
+All commands passed. The machine-level NuGet source list is still empty, so the explicit NuGet.org source remains required. The four failing Dependabot PRs were observed but not merged.
+
+### Next steps
+
+1. Commit this audit correction as a focused documentation PR and pass it through the normal draft/checks/ready/squash workflow.
+2. Select the next actual bounded gap from the parity catalog after the audit is merged; likely candidates are external field drag-and-drop or printing, both requiring an explicit cross-platform/security contract before implementation.
+3. Keep the four failing Dependabot PRs open for upstream/CI resolution and do not force-merge them.
