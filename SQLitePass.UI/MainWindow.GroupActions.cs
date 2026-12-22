@@ -6,6 +6,39 @@ namespace SQLitePass.UI;
 
 public partial class MainWindow
 {
+    private async void MenuBatchEditGroups_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isLocked || _isLocking || _groupCommandBusy || _storage.IsReadOnly) return;
+        var choices = FlattenGroups(_rootGroups)
+            .Where(item => !item.Group.IsRoot && !item.Group.IsRecycleBin && !item.Group.IsEntryTemplatesGroup)
+            .Select(item => new Dialogs.GroupBatchChoice(item.Group, item.Path)).ToArray();
+        if (choices.Length == 0) return;
+        var dialog = new Dialogs.GroupBatchEditDialog(choices, _metadata.CustomIcons) { Owner = this };
+        if (dialog.ShowDialog() != true || dialog.Options is not { } options) return;
+        var selected = choices.Where(item => dialog.SelectedGroupIds.Contains(item.Group.Id)).Select(item => item.Group).ToArray();
+        if (selected.Length == 0) return;
+        int generation = _sessionGeneration;
+        _groupCommandBusy = true;
+        try
+        {
+            await _storage.SaveGroupsBatchAsync(selected.Select(options.ApplyTo), _crypto);
+            if (_isLocked || generation != _sessionGeneration) return;
+            await RefreshDataAsync();
+        }
+        catch (Exception ex) { ShowGroupError(ex, generation); }
+        finally { _groupCommandBusy = false; }
+    }
+
+    private static IEnumerable<(PwGroup Group, string Path)> FlattenGroups(IEnumerable<PwGroup> groups, string? parentPath = null)
+    {
+        foreach (var group in groups)
+        {
+            string path = parentPath == null ? group.Name : parentPath + " / " + group.Name;
+            yield return (group, path);
+            foreach (var child in FlattenGroups(group.Children, path)) yield return child;
+        }
+    }
+
     private bool _groupCommandBusy;
     private async Task MoveGroupInsideAsync(PwGroup group, PwGroup target)
     {

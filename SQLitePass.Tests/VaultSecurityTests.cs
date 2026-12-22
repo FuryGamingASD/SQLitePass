@@ -10,6 +10,36 @@ namespace SQLitePass.Tests;
 
 public partial class VaultSecurityTests
 {
+    [Fact]
+    public void GroupBatchEditAppliesOnlySelectedFieldsAndValidatesBounds()
+    {
+        var source = new PwGroup
+        {
+            Name = "Synthetic group",
+            IconIndex = 12,
+            CustomIconUuid = Guid.NewGuid(),
+            DefaultAutoTypeSequence = "{USERNAME}",
+            EnableAutoType = true,
+            EnableSearching = false,
+            Notes = "existing notes"
+        };
+        var replacementIcon = Guid.NewGuid();
+        var edit = new GroupBatchEdit(ApplyCustomIcon: true, CustomIconUuid: replacementIcon,
+            ApplyEnableSearching: true, EnableSearching: null);
+        PwGroup updated = edit.ApplyTo(source);
+
+        Assert.Equal(source.IconIndex, updated.IconIndex);
+        Assert.Equal(replacementIcon, updated.CustomIconUuid);
+        Assert.Equal(source.DefaultAutoTypeSequence, updated.DefaultAutoTypeSequence);
+        Assert.Equal(source.EnableAutoType, updated.EnableAutoType);
+        Assert.Null(updated.EnableSearching);
+        Assert.Equal(source.Notes, updated.Notes);
+        Assert.Equal(source.Revision, updated.Revision);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new GroupBatchEdit(ApplyIconIndex: true, IconIndex: 69,
+            ApplyNotes: true).Validate());
+        Assert.Throws<ArgumentException>(() => new GroupBatchEdit().Validate());
+    }
+
     private sealed class TestVault : IDisposable
     {
         public string DirectoryPath { get; } = Path.Combine(Path.GetTempPath(), "SQLitePass-tests-" + Guid.NewGuid().ToString("N"));

@@ -44,6 +44,7 @@ public sealed partial class VaultWindow
         CreateFolder.Header = Text("MenuAddGroup");
         RenameFolder.Header = Text("MenuRenameGroup");
         TemplatesFolder.Header = Text("TemplateSetGroup");
+        BatchEditGroupsCommand.Header = Text("GroupBatchEditTitle");
         MoveFolder.Header = Text("MoveFolderToFolder");
         MoveFolderUp.Header = Text("MenuMoveGroupUp");
         MoveFolderDown.Header = Text("MenuMoveGroupDown");
@@ -102,6 +103,7 @@ public sealed partial class VaultWindow
         CreateFolder.IsEnabled = NewFolderCommand.IsEnabled = SidebarAddFolder.IsEnabled = writable && !_query.OnlyRecycleBin;
         RenameFolder.IsEnabled = writable && folder is { IsRecycleBin: false };
         TemplatesFolder.IsEnabled = writable && folder is { IsRoot: false, IsRecycleBin: false };
+        BatchEditGroupsCommand.IsEnabled = writable && FolderChoices.Any(choice => choice.Folder is { IsRoot: false, IsRecycleBin: false, IsEntryTemplatesGroup: false });
         MoveFolder.IsEnabled = DeleteFolder.IsEnabled = editableFolder;
         MoveFolderUp.IsEnabled = MoveFolderDown.IsEnabled = editableFolder;
         MoveFolderToRoot.IsEnabled = editableFolder && folder?.ParentId != RootFolderId;

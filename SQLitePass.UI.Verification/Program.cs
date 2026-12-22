@@ -136,7 +136,9 @@ internal static class Program
                 var customIconMaintenance = new CustomIconMaintenanceDialog(new CustomIconMaintenanceReport([
                     new(Guid.NewGuid(), "Synthetic unused icon", null, 0),
                     new(Guid.NewGuid(), "Synthetic referenced icon", null, 1)]));
-                Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, historyEditor, invalid, invalidAutoType, fields, attachments, new SettingsDialog(), changeMaster, new PasswordGeneratorDialog(), new BatchEntryEditDialog(2), new GroupEditDialog("Synthetic group", groupNotes: "Synthetic group notes for layout verification"), vaultDefaults, new HistoryMaintenanceDialog(), customIconMaintenance, existingKdf, new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id), new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"), new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false), populated];
+                var groupBatchEdit = new GroupBatchEditDialog([
+                    new GroupBatchChoice(new PwGroup { Name = "Synthetic group" }, "Synthetic vault / Synthetic group")], []);
+                Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, historyEditor, invalid, invalidAutoType, fields, attachments, new SettingsDialog(), changeMaster, new PasswordGeneratorDialog(), new BatchEntryEditDialog(2), new GroupEditDialog("Synthetic group", groupNotes: "Synthetic group notes for layout verification"), vaultDefaults, new HistoryMaintenanceDialog(), customIconMaintenance, groupBatchEdit, existingKdf, new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id), new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"), new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false), populated];
                 GroupEditDialog groupEditor = windows.OfType<GroupEditDialog>().Single();
                 var settingsDialog = windows.OfType<SettingsDialog>().Single();
                 if (settingsDialog.FindName("TxtUrlOverrides") is not TextBox urlOverrides ||
@@ -169,6 +171,18 @@ internal static class Program
                 if (customIconDialog.FindName("TxtValidation") is not TextBlock iconValidation ||
                     iconValidation.Visibility != Visibility.Visible || string.IsNullOrWhiteSpace(iconValidation.Text))
                     throw new InvalidDataException("The custom-icon maintenance dialog accepted an age below its supported range.");
+                var groupBatchDialog = windows.OfType<GroupBatchEditDialog>().Single();
+                if (groupBatchDialog.FindName("GroupList") is not ListBox groupList || groupList.Items.Count != 1 ||
+                    groupBatchDialog.FindName("ChkIconIndex") is not CheckBox iconIndexApply ||
+                    groupBatchDialog.FindName("TxtIconIndex") is not TextBox iconIndex ||
+                    groupBatchDialog.FindName("BtnApply") is not Button groupApply)
+                    throw new InvalidDataException("The group batch editor is missing its selection or icon controls.");
+                ((CheckBox)groupList.Items[0]).IsChecked = true;
+                iconIndexApply.IsChecked = true;
+                iconIndex.Text = "68";
+                groupApply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if (groupBatchDialog.Options?.IconIndex != 68 || !groupBatchDialog.Options.ApplyIconIndex)
+                    throw new InvalidDataException("The group batch editor did not return the selected standard icon operation.");
                 var kdfSettings = windows.OfType<KdfSettingsDialog>().Single();
                 if (kdfSettings.Parameters != new SQLitePass.Core.Crypto.KdfParameters() ||
                     kdfSettings.FindName("TxtDescription") is not TextBlock kdfDescription ||

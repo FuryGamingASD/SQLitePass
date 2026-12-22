@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-22 | Group batch properties | WPF and Avalonia now apply explicit standard/custom icon, default Auto-Type, inherited Auto-Type/search rule and group-note fields to selected non-system groups through the existing atomic revision-checked batch storage API. The full suite passes 550/550 and the WPF verifier covers 1,500 synthetic layout cases. | Window-association editing/verification and remaining KeePass-real interoperability remain open. |
+
 | 2026-12-22 | Custom icon desktop maintenance | WPF and Avalonia now expose the authenticated inventory and explicit cleanup flow. Only unreferenced icons are selectable; age pruning retains referenced, recent and undated items. Each write creates a `pre-custom-icon-maintenance-*` recovery copy, and the WPF verifier covers 1,440 synthetic layout cases. The full suite passes 548/548. | KeePass-real interoperability and remaining group/property metadata are still open. |
 
 | Date | Step | Status and evidence |

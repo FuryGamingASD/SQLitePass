@@ -377,6 +377,8 @@ namespace SQLitePass.UI
             bool containsTrash = selectedEntries.Any(IsInTrash);
             MenuEditEntryCommand.IsEnabled = MenuDuplicateEntryCommand.IsEnabled = BtnEditToolbar.IsEnabled = singleSelection;
             MenuBatchEditEntries.IsEnabled = count > 1 && !_storage.IsReadOnly && !containsTrash;
+            MenuBatchEditGroups.IsEnabled = !_storage.IsReadOnly && FlattenGroups(_rootGroups)
+                .Any(item => !item.Group.IsRoot && !item.Group.IsRecycleBin && !item.Group.IsEntryTemplatesGroup);
             MenuDeleteEntryCommand.IsEnabled = hasSelection;
             MenuMoveSelectedEntries.IsEnabled = hasSelection && !inTrash;
             MenuRestoreSelectedEntries.IsEnabled = inTrash;
