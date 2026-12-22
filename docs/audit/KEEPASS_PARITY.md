@@ -14,6 +14,8 @@ Incremento del 22 dicembre 2026: la stima della qualità password KeePass 2.62 o
 
 Incremento del 22 dicembre 2026: WPF e Avalonia importano il formato XML KeePass 1.x non cifrato. Il parser UTF-8 con DTD disabilitato conserva campi standard, UUID, percorsi dei gruppi, date, scadenza e icone standard, con limiti di 32 MiB, 100.000 voci, 32 livelli e 1 MiB per campo. UUID, date, icone e nomi dei gruppi malformati vengono rifiutati; i segreti temporanei vengono cancellati negli errori. Il formato SQLite e l’import XML 2.x restano invariati. Campi personalizzati, allegati, Auto-Type e cronologia non sono rappresentati dal formato 1.x. La suite Release prevista è **509/509**. [Specifiche e formati KeePass](https://keepass.info/help/base/importexport.html) · [limiti di import/export](../DATA_PROTECTION.md#import-and-export-privacy).
 
+Incremento del 22 dicembre 2026: i dialoghi TOTP mostrano un avviso esplicito sulla dipendenza dall’orologio UTC del dispositivo e sulla sincronizzazione automatica. SQLitePass non contatta servizi orari esterni e non calcola un offset di rete, quindi il controllo resta informativo e rispettoso della privacy. HOTP e il contratto di generazione esistente non cambiano. La suite Release prevista resta a **509/509**.
+
 Gli override URL per voce sono disponibili in WPF e Avalonia. L’apertura conferma la destinazione HTTP/HTTPS e rifiuta schemi e template non supportati. KDBX/XML conservano il campo e la cronologia. Restano aperti i comandi e alcuni placeholder del browser. [Guida](../ENTRY_URL_OVERRIDES.md).
 
 I riferimenti tra voci e i placeholder di gruppo negli override URL vengono risolti nello stesso snapshot autenticato della voce. Le espansioni non valide sono errori di input e non rendono il vault di sola lettura.

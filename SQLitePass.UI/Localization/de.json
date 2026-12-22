@@ -161,6 +161,7 @@
   "TimeOtpAlgorithm": "Algorithmus",
   "TimeOtpPreview": "Vorschau des aktuellen Codes",
   "TimeOtpCountdown": "Neuer Code in {0} s",
+  "TimeOtpClockWarning": "Zeitbasierte Codes hängen von der UTC-Uhr dieses Geräts ab. Lassen Sie die automatische Zeitsynchronisierung aktiviert; eine Abweichung kann den Code ungültig machen.",
   "TimeOtpSecretRequired": "Geben Sie ein gemeinsames Geheimnis ein, um Codes zu erzeugen.",
   "TimeOtpInvalidSettings": "Das Geheimnis oder die OTP-Einstellungen sind ungültig.",
   "TimeOtpRevealSecret": "Geheimnis anzeigen",

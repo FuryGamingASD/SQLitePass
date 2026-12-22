@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add an explicit UTC clock-synchronization warning to the TOTP setup and live-code dialogs. SQLitePass does not contact an external time service or change the OTP generation contract.
+
 - Add KeePass 1.x XML import to the WPF and Avalonia interfaces. Map standard fields, group paths, UUIDs, dates, expiry and standard icons with bounded UTF-8/DTD-safe parsing; reject malformed identifiers and excessive structure. Custom fields, attachments, Auto-Type and history are not represented by this plaintext format. Keep the SQLite vault format and existing KeePass 2.x XML flow unchanged; release verification covers 509 tests.
 
 - Add TXT and HTML report export beside printing. Export reuses the authenticated scopes, field selection, detailed/table layouts, plaintext warning and private atomic temporary-file handling; existing CSV/XML/KDBX contracts are unchanged.

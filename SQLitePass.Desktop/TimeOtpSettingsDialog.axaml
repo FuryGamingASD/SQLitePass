@@ -38,6 +38,7 @@
                 <TextBlock x:Name="Validation" TextWrapping="Wrap" IsVisible="False" />
             </StackPanel>
         </Border>
+        <TextBlock x:Name="ClockWarning" TextWrapping="Wrap" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
             <Button x:Name="Save" Classes="accent" Click="Save_Click" />
             <Button x:Name="Cancel" IsCancel="True" Click="Cancel_Click" />

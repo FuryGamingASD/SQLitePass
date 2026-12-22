@@ -60,6 +60,7 @@ public sealed partial class AvaloniaVaultTests
                 "TimeOtpSecretRequired" => "A secret is required.",
                 "TimeOtpInvalidSettings" => "Invalid OTP settings.",
                 "TimeOtpCountdown" => $"New code in {args[0]} s",
+                "TimeOtpClockWarning" => "Check automatic time synchronization.",
                 _ => key
             };
 
@@ -73,6 +74,7 @@ public sealed partial class AvaloniaVaultTests
             dialog.FindControl<ComboBox>("Algorithm")!.SelectedItem = "HMAC-SHA-256";
             Assert.Matches("^\\d{8}$", dialog.FindControl<TextBlock>("PreviewCode")!.Text!);
             Assert.Contains("s", dialog.FindControl<TextBlock>("Countdown")!.Text!, StringComparison.Ordinal);
+            Assert.Equal("Check automatic time synchronization.", dialog.FindControl<TextBlock>("ClockWarning")!.Text);
 
             dialog.Save_Click(null, new RoutedEventArgs());
             Assert.True(await operation);
@@ -265,6 +267,7 @@ public sealed partial class AvaloniaVaultTests
             var code = dialog.FindControl<TextBlock>("Code")!;
             await WaitForOtpDialogAsync(() => System.Text.RegularExpressions.Regex.IsMatch(code.Text ?? "", "^\\d{6}$"), timeout.Token);
             Assert.Contains("s", dialog.FindControl<TextBlock>("Countdown")!.Text!, StringComparison.Ordinal);
+            Assert.Equal("TimeOtpClockWarning", dialog.FindControl<TextBlock>("ClockWarning")!.Text);
             dialog.FindControl<Button>("Copy")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitForOtpDialogAsync(() => copied.HasValue, timeout.Token);
             Assert.Equal(code.Text, copied!.Value.Value);

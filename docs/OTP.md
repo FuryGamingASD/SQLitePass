@@ -23,7 +23,7 @@ The dialog writes one of these secret fields and the three configuration fields 
 | `TimeOtp-Period` | `30` | Integer from 1 to 4294967295 seconds |
 | `TimeOtp-Algorithm` | `HMAC-SHA-1` | `HMAC-SHA-1`, `HMAC-SHA-256` or `HMAC-SHA-512` |
 
-Field names are case-insensitive. Configure one secret field only. SQLitePass rejects missing, duplicate, invalidly encoded or unprotected secrets. Check that the device clock is correct because a wrong UTC time can produce a code the service rejects.
+Field names are case-insensitive. Configure one secret field only. SQLitePass rejects missing, duplicate, invalidly encoded or unprotected secrets. The setup and live-code dialogs warn that TOTP depends on the device UTC clock. Keep automatic time synchronization enabled because a wrong UTC time can produce a code the service rejects. SQLitePass does not contact an external time service or calculate a network clock offset.
 
 ## Configure from an otpauth URI
 
@@ -57,7 +57,7 @@ For HOTP, use **Show HMAC-Based OTP** or **Copy HMAC-Based OTP** from the entry 
 ## Current limits
 
 - HOTP uses six digits and HMAC-SHA-1, matching KeePass's documented defaults. Other HOTP algorithms and digit counts are not configurable.
-- SQLitePass does not warn about device clock drift. Check that the device clock is correct because a wrong UTC time can produce a code the service rejects.
+- SQLitePass shows a clock-synchronization warning in TOTP setup and live-code dialogs, but it does not contact an external time service or calculate device clock drift. Check that the device clock is correct because a wrong UTC time can produce a code the service rejects.
 - Copying the password and keeping the TOTP seed in the same vault reduces the independence of the two authentication factors.
 
 The implementation is covered by RFC 4226 and RFC 6238 vectors, KeePass secret encoding tests, Auto-Type tests, SQLite projection, revision and atomic-counter tests, synthetic TOTP/HOTP QR decode tests, rejection of zero or multiple QR codes, and Avalonia headless tests for setup, preview, live display, copying and dialog cleanup. The status and remaining parity work are tracked in the [KeePass feature catalog](audit/KEEPASS_FEATURE_CATALOG.md) and [development roadmap](audit/KEEPASS_PARITY.md).

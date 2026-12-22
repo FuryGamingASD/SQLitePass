@@ -338,6 +338,24 @@ All commands passed: targeted tests **2/2**, full suite **509/509**, both Releas
 2. After merge, select the next bounded parity gap. The most concrete remaining items are the OTP clock-drift warning and native printer evidence; both require preserving the existing security/UX contracts.
 3. Keep future dependency PRs subject to terminal green/neutral/skipped checks before merge.
 
+## Session update — 22 December 2026 (TOTP clock warning)
+
+### Completed in this session
+
+- After squash-merging PR #117 (`93c7da6`), confirmed no open PRs, deleted the feature branch and reran the post-merge gates on synchronized `main`.
+- Created branch `codex/totp-clock-warning` for the next bounded parity gap. Added a visible warning to the Avalonia TOTP setup and live-code dialogs explaining that codes depend on the device UTC clock and automatic synchronization. No NTP call, external service, new secret, or vault/schema contract is introduced; HOTP is unchanged.
+- Added headless assertions for the warning, localized it in all five JSON language files, and updated `docs/OTP.md`, `README.md`, `CHANGELOG.md`, both parity audits and the release-artifact verifier. The existing suite count remains 509 because the change extends existing tests rather than adding a test case.
+
+### Verification
+
+Post-merge verification on `main` commit `93c7da6` passed locked restore for both solutions, both Release builds with zero warnings/errors, the full **509/509** suite, UI verification **1,380** cases and `git diff --check`. On `codex/totp-clock-warning`, localization JSON parsing, the 20-test OTP filter, both Release builds and the full **509/509** suite passed; UI verification and the PR/CI cycle remain.
+
+### Next steps
+
+1. Run UI verification and `git diff --check` on `codex/totp-clock-warning`, then commit, open a draft PR, wait for terminal checks, mark ready, squash-merge and delete the branch.
+2. Keep the warning explicitly informational: do not add an external time service without a separate privacy/availability decision.
+3. After merge, the remaining concrete environment-dependent item is native printer verification; then continue with additional interop/accessibility gaps.
+
 ## Session update — 22 December 2026 (long password quality estimates)
 
 ### Completed in this session

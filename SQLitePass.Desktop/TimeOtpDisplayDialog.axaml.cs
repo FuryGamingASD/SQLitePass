@@ -28,6 +28,7 @@ public sealed partial class TimeOtpDisplayDialog : Window
         InitializeComponent();
         Title = text("TimeOtpShowTitle", []);
         TitleText.Text = text("TimeOtpShowTitle", []);
+        ClockWarning.Text = text("TimeOtpClockWarning", []);
         Copy.Content = text("Copy", []);
         CloseButton.Content = text("Close", []);
         _timer.Tick += (_, _) => UpdateCode();
