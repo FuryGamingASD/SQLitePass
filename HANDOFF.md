@@ -558,6 +558,12 @@ Results: focused **14/14** tests passed; both locked restores passed; both Relea
 2. Before any future fill operation, define a versioned extension/native-messaging protocol with an exact extension allowlist, temporary user-granted page access, explicit SQLitePass confirmation and same-tab/same-origin re-check.
 3. Keep the native printer and real KeePass multi-version evidence open; do not add a local HTTP/WebSocket listener, persist browser permissions or connect this contract to Auto-Type until the broader security design is reviewed.
 
+### Post-merge status
+
+- PR #124 was marked ready after its workflows were available; `Verify`, `Semgrep` and `CodeQL` all reached terminal success. It was squash-merged as `a9fbfb890185ce8ae57dce6437d9aad2ccd6f89c`; the remote and local feature branches were deleted and `main` was fast-forwarded.
+- The six-phase checkpoint now records Fase 3 as partial with the Core origin boundary prototyped. Browser integration, temporary permissions, exact extension/native-messaging allowlisting, confirmation and same-tab/origin re-check remain unimplemented gates.
+- The UI verifier result remains intentionally limited: **1,380** in-memory layouts, no shown windows and no desktop input. It is not evidence that a real SQLitePass client window is interactively usable.
+
 ### Verification
 
 ```powershell
