@@ -4,7 +4,7 @@
 
 ### Current branch and batch
 
-- The current branch is `codex/custom-icon-maintenance-ui`, based on clean `main` at `f7c5b2b` after PR #130. This batch connects the existing authenticated custom-icon inventory/pruning APIs to both desktop UIs.
+- PR #131 from `codex/custom-icon-maintenance-ui` was marked ready after all required checks passed and squash-merged as `8cd018b`. The feature branch was deleted; local `main` is synchronized with `origin/main` at the merge commit before this handoff-only update. The batch connects the existing authenticated custom-icon inventory/pruning APIs to both desktop UIs.
 - WPF and Avalonia now expose a Tools-menu maintenance command. The dialog lists only unreferenced icons, supports explicit selection or UTC age pruning, requires a confirmation before deletion and refreshes the workspace after the atomic write.
 - `SqliteStorageProvider.RemoveCustomIconsAsync` now requests `pre-custom-icon-maintenance-*` before the write. The Core test verifies the recovery copy is an integral SQLite database and still contains an icon from before maintenance. Existing Format 2 vaults require no migration.
 - The stale XML import note and audit wording were corrected: KeePass XML 2.x custom icons are now documented as exchanged; XML 1.x remains unchanged.
@@ -32,11 +32,12 @@ git diff --check
 
 `scripts/Verify-ReleaseArtifacts.ps1` is now at `ExpectedTests = 548` because the Avalonia dialog has a focused headless UI test. The verifier is intentionally headless; it does not prove that the real client window is interactively usable.
 
+Post-merge verification on `8cd018b` passed: both locked restores from explicit NuGet.org, shared and Legacy WPF Release builds with **0 warnings / 0 errors**, the Release suite **548/548**, and `git diff --check`.
+
 ### Next task and open risks
 
-1. Run the Release builds/tests, locked restores and CI checks for this batch, then open the draft PR, wait for required checks, mark it ready and squash-merge only when green.
-2. After merge, continue with the next cohesive parity batch: remaining group batch properties and Auto-Type/window-association coverage. KeePass-real interoperability and native accessibility remain external/manual gates.
-3. Keep browser transport, permissions, packaging and credential delivery blocked pending protocol and threat-model review.
+1. Continue with the next cohesive parity batch: remaining group batch properties and Auto-Type/window-association coverage. KeePass-real interoperability and native accessibility remain external/manual gates.
+2. Keep browser transport, permissions, packaging and credential delivery blocked pending protocol and threat-model review.
 
 The three older open Dependabot PRs remain outside this feature batch. PR #105 fails because SkiaSharp 4.159 is paired with the runner’s native libSkiaSharp 119; PRs #25/#26 have stale CodeQL workflow failures. They were not merged or modified.
 
