@@ -127,6 +127,19 @@ public sealed class LocalizationTests
     }
 
     [Fact]
+    public void WpfEntryGridColumnHeadersExposeTheirLocalizedContentToAutomation()
+    {
+        var source = Sources(".xaml").Single(item => item.Name.EndsWith("MainWindow.xaml", StringComparison.Ordinal));
+        var document = XDocument.Parse(source.Text);
+        var style = document.Descendants().Single(element => element.Name.LocalName == "Style" &&
+            element.Attribute("TargetType")?.Value == "DataGridColumnHeader");
+        var setter = style.Elements().Single(element => element.Name.LocalName == "Setter" &&
+            element.Attribute("Property")?.Value == "AutomationProperties.Name");
+        Assert.Equal("AutomationProperties.Name", setter.Attribute("Property")?.Value);
+        Assert.Equal("{Binding Content, RelativeSource={RelativeSource Self}}", setter.Attribute("Value")?.Value);
+    }
+
+    [Fact]
     public void VectorIconButtonsHaveExplicitAccessibleNames()
     {
         foreach (var (name, text) in Sources(".xaml"))

@@ -484,3 +484,33 @@ All commands passed: restores completed, both Release builds reported zero warni
 1. PR #121 was marked ready, all remote checks reached terminal success (Verify Linux/Windows/assemble, CodeQL and Semgrep; install/attestation steps skipped by workflow), then squash-merged as `3f8acd2`; the remote feature branch was deleted and `main` was fast-forwarded.
 2. Post-merge gates passed on `main`: both locked restores, both sequential Release builds with 0 warnings/errors, full suite **511/511**, UI verifier **1,380** in-memory cases, and `git diff --check`.
 3. Keep native printer evidence blocked only by the missing computer-use runtime; retry when that runtime is available, without sending unattended print jobs. Then continue with the next bounded parity item after reviewing the updated catalog; remaining KeePass 1.x limitations and broader native interoperability remain partial by design.
+
+## Session update — 22 December 2026 (WPF workspace accessibility names)
+
+### Completed in this session
+
+- Resumed from clean `main` / `origin/main` after PR #121 and confirmed the remaining open PRs are unrelated Dependabot updates. Created branch `codex/wpf-workspace-accessibility`.
+- Added an `AutomationProperties.Name` binding to the existing WPF `DataGridColumnHeader` implicit style. Each entry-grid header now exposes its localized visible content to automation peers, matching the already implemented Avalonia workspace contract. No vault data, SQLite schema, search grammar or keyboard behavior changed.
+- Added a source-contract test in `SQLitePass.Tests/LocalizationTests.cs` and updated `docs/KEYBOARD_ACCESSIBILITY.md`, `README.md`, `CHANGELOG.md`, both parity audits and the release test-count guard from 511 to 512.
+- The first UI verifier run caught a real XAML resource collision because a second implicit `DataGridColumnHeader` style had been added. The change was corrected by extending the existing style; the verifier then passed.
+
+### Verification
+
+```powershell
+dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~WpfEntryGridColumnHeadersExposeTheirLocalizedContentToAutomation --verbosity minimal
+dotnet restore SQLitePass.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet restore SQLitePass.LegacyWpf.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/wpf-accessibility-fixed-b0490194d2404f8ab156b3401e06e84e
+git diff --check
+```
+
+All final commands passed: focused test **1/1**, both locked restores, both Release builds with zero warnings/errors, full suite **512/512**, UI verifier **1,380** in-memory cases without windows or desktop input, and `git diff --check`. The explicit NuGet.org source remains required because the machine-level source list is empty.
+
+### Next steps
+
+1. Commit and open a draft PR for the WPF accessibility-name increment; wait for all remote checks, mark ready, squash-merge, delete the remote branch and rerun post-merge gates.
+2. Keep the native printer evidence item environment-dependent because the computer-use runtime is missing; do not send unattended print jobs.
+3. Continue the accessibility matrix only where a bounded, testable code contract exists; otherwise review the next parity item, with browser integration and multi-vault synchronization still requiring broader product/security design.
