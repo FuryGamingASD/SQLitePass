@@ -5,7 +5,7 @@ using SQLitePass.Core.Models;
 
 namespace SQLitePass.Core.Services;
 
-public enum VaultImportFormat { KeePassCsv, KeePassXml, BitwardenJson, BrowserCsv, GenericCsv }
+public enum VaultImportFormat { KeePassCsv, KeePassXml, KeePassXml1, BitwardenJson, BrowserCsv, GenericCsv }
 
 public static partial class ImportExportService
 {
@@ -36,7 +36,7 @@ public static partial class ImportExportService
             if (stream.ReadByte() != -1) throw new InvalidDataException("The import file changed while reading it.");
             token.ThrowIfCancellationRequested();
             string content;
-            if (format == VaultImportFormat.KeePassXml)
+            if (format is VaultImportFormat.KeePassXml or VaultImportFormat.KeePassXml1)
             {
                 ReadOnlySpan<byte> prefix = bytes.AsSpan();
                 bool utf16Or32 = prefix.Length >= 2 &&
@@ -77,6 +77,8 @@ public static partial class ImportExportService
                 groups = xmlPlan.Groups.Select(group => new VaultImportGroup(group.Path.ToArray(),
                     group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes)).ToArray();
             }
+            else if (format == VaultImportFormat.KeePassXml1)
+                items = ImportFromKeePassXml1(content, destination, token);
             else
                 items = format switch
                 {
