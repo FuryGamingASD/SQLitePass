@@ -621,3 +621,38 @@ Focused result: **10/10 passed**. The first remote Verify run exposed that `Date
 ### Next concrete batch
 
 Review the remaining catalog gaps and select a cohesive 5–15-item subsystem batch. Do not reopen browser transport or secret delivery until its versioned protocol, exact extension permissions and credential-delivery threat review are specified. Native printer evidence remains environment-dependent because the computer-use runtime is unavailable.
+
+## Session update — 22 December 2026 (advanced batch entry properties)
+
+### In progress on branch `codex/batch-advanced-entry-properties`
+
+- Started from synchronized `main` commit `86b9072` after the browser authorization batch merge.
+- Extended `EntryBatchEditPatch` and `EntryBatchEdit` with URL overrides, standard KeePass icon indices 0–68, two-channel Auto-Type, KeePass modifier syntax and the `~` Enter alias. Validation runs before any selected entry is mutated; only changed entries receive history snapshots.
+- Added matching explicit controls to the shared Avalonia batch editor and the legacy WPF batch dialog, including localized labels in all five JSON languages and an explicit Automation name for the icon selector.
+- Added Core regression coverage for advanced values, invalid icon/URL bounds, history behavior and persistence after provider reopen. Extended the Avalonia dialog test to submit and inspect the new controls.
+- No SQLite schema or Format 2 payload migration is required: the new fields already exist in the authenticated entry payload and the batch save keeps revision checks and atomicity.
+
+### Verification
+
+```powershell
+dotnet restore SQLitePass.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet restore SQLitePass.LegacyWpf.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/batch-advanced-entry-properties-20261222
+git diff --check
+```
+
+Both locked restores passed. Both Release builds completed with zero warnings and errors. The full Release suite passed **537/537**. The UI verifier rendered **1,380** in-memory layout cases and reported no shown windows or desktop input. The first complete test run caught a missing Automation name on the new icon selector; the explicit name was added and the final suite passed. `git diff --check` passed.
+
+### Documentation updated in this batch
+
+`README.md`, `CHANGELOG.md`, `docs/BATCH_ENTRY_OPERATIONS.md`, `docs/audit/KEEPASS_PARITY.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_GAP_ROADMAP.md` and `scripts/Verify-ReleaseArtifacts.ps1` now describe the batch and expect 537 tests. The UI verifier remains headless and is not evidence that a real SQLitePass window is interactively usable.
+
+### Next steps
+
+1. Review the diff, commit the cohesive batch, push it and open a draft PR; mark it ready only after the branch checks are available and green.
+2. Wait for all required CI/analysis checks, squash-merge, delete the branch, sync `main` and repeat the Release gates post-merge.
+3. Select the next cohesive catalog batch. The clearest remaining Fase 1 gap is custom icons, which needs a separate metadata/model, KDBX import/export, assignment UI and safe image rendering design. Group properties and Auto-Type associations remain open.
+4. Keep browser transport, temporary permissions and credential delivery blocked until the versioned protocol and threat review are specified.
