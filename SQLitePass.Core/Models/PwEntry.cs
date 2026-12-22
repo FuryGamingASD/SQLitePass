@@ -42,6 +42,8 @@ namespace SQLitePass.Core.Models
         [System.Text.Json.Serialization.JsonIgnore]
         public string? SourceGroupPath { get; set; }
         [System.Text.Json.Serialization.JsonIgnore]
+        public string? SourceDatabasePath { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore]
         public IReadOnlyList<string>? SourceGroupSegments { get; set; }
         [System.Text.Json.Serialization.JsonIgnore]
         public IReadOnlyList<string?>? SourceGroupDefaultAutoTypeSequences { get; set; }
@@ -243,7 +245,7 @@ namespace SQLitePass.Core.Models
             foreach (var field in CustomFields) field.Value = string.Empty;
             foreach (var file in Attachments) System.Security.Cryptography.CryptographicOperations.ZeroMemory(file.Data);
             foreach (var history in History) history.ClearSensitiveValues();
-            CustomFields.Clear(); Attachments.Clear(); History.Clear();
+            CustomFields.Clear(); Attachments.Clear(); History.Clear(); SourceDatabasePath = null;
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;

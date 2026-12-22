@@ -26,11 +26,13 @@ public partial class VaultSecurityTests
         Assert.Equal("Accounts.Bank", context.GroupPath);
         Assert.Equal("bank instructions", context.GroupNotes);
         Assert.Equal(entry.Id, context.Entry.Id);
+        Assert.Equal(vault.Storage.FilePath, context.Entry.SourceDatabasePath);
         context.Dispose();
         Assert.Empty(context.GroupName);
         Assert.Empty(context.GroupPath);
         Assert.Empty(context.GroupNotes);
         Assert.Empty(context.Entry.Title);
+        Assert.Null(context.Entry.SourceDatabasePath);
     }
 
     [Fact]

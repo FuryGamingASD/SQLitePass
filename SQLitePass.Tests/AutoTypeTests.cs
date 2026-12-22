@@ -439,6 +439,27 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public void KeePassDatabasePlaceholdersUseTransientAuthenticatedContextOnly()
+    {
+        string databasePath = Path.Combine("C:\\Vaults", "Personal.vault.db");
+        var entry = new PwEntry
+        {
+            SourceDatabasePath = databasePath,
+            AutoTypeSequence = "{DB_PATH}|{DB_DIR}|{DB_NAME}|{DB_BASENAME}|{DB_EXT}"
+        };
+
+        IReadOnlyList<AutoTypeStep> steps = AutoTypeService.Parse(entry);
+
+        Assert.Equal(
+            string.Join('|', databasePath, Path.GetDirectoryName(databasePath), Path.GetFileName(databasePath),
+                Path.GetFileNameWithoutExtension(databasePath), Path.GetExtension(databasePath)),
+            string.Concat(steps.Select(step => step.Text)));
+        Assert.Equal(string.Empty, AutoTypeService.ExpandWindowPattern(
+            "{DB_NAME}", new PwEntry(), null, null, null,
+            DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch));
+    }
+
+    [Fact]
     public void TextTransformationValidationAndEnvironmentExpansionAreBounded()
     {
         var entry = new PwEntry { AutoTypeSequence = "{T-CONV:/{USERNAME}/Unknown/}" };
