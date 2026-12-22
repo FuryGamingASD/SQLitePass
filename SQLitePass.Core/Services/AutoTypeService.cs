@@ -15,6 +15,7 @@ public interface IAutoTypeInput
     int ClipboardPasteProcessingDelayMilliseconds => 100;
     IAutoTypeClipboardSession? BeginClipboardTransfer() => null;
     bool Activate(IntPtr window);
+    IntPtr ActivateWindowByTitle(string title) => throw new PlatformNotSupportedException("Window-title activation is unavailable.");
     void Character(char character);
     void Key(ushort key);
     void VirtualKey(ushort key, AutoTypeVirtualKeyFlags flags)
@@ -63,6 +64,7 @@ public sealed record AutoTypeStep
     internal int RepeatCount { get; init; } = 1;
     internal bool IsVirtualKey { get; init; }
     internal AutoTypeVirtualKeyFlags VirtualKeyFlags { get; init; }
+    internal bool IsAppActivate { get; init; }
     internal bool GenerateTimeOtpOnExecution { get; init; }
     internal bool GenerateHmacOtpOnExecution { get; init; }
 
@@ -86,6 +88,7 @@ public static class AutoTypeService
     private const int MaximumKeyRepeatCount = 1000;
     private const int MaximumRepeatedKeyPresses = 4096;
     private const int MaximumVirtualKeyEvents = 4096;
+    private const int MaximumAppActivateTitleLength = 512;
     private const int DefaultKeypressDelayMilliseconds = 10;
     private const int MaximumKeypressDelayMilliseconds = 10000;
     private const int MaximumAdditionalSequenceDelayMilliseconds = 30000;
@@ -711,6 +714,12 @@ public static class AutoTypeService
                         throw new InvalidDataException("La sequenza Auto-Type contiene troppi comandi VKEY.");
                     AddStep(new AutoTypeStep(Key: virtualKey) { IsVirtualKey = true, VirtualKeyFlags = virtualKeyFlags });
                 }
+                else if (TryParseAppActivate(token, out string appActivateTitle))
+                {
+                    if (pendingModifiers != AutoTypeModifiers.None || groupModifiers != AutoTypeModifiers.None)
+                        throw new AutoTypeSyntaxException("APPACTIVATE non può essere combinato con modificatori Auto-Type.");
+                    AddStep(new AutoTypeStep(Text: appActivateTitle) { IsAppActivate = true });
+                }
                 else if (token.StartsWith("{DELAY=", StringComparison.OrdinalIgnoreCase))
                 {
                     if (!int.TryParse(token[7..^1], NumberStyles.None, CultureInfo.InvariantCulture, out int keypressDelay) ||
@@ -876,6 +885,18 @@ public static class AutoTypeService
                 flags |= parsed;
             }
         }
+        return true;
+    }
+
+    private static bool TryParseAppActivate(ReadOnlySpan<char> token, out string title)
+    {
+        title = string.Empty;
+        if (!token.StartsWith("{APPACTIVATE", StringComparison.OrdinalIgnoreCase)) return false;
+        if (token.Length < 15 || token[^1] != '}' || token[12] != ' ')
+            throw new InvalidDataException("Comando APPACTIVATE malformato.");
+        title = token[13..^1].ToString();
+        if (title.Length is 0 or > MaximumAppActivateTitleLength || title.Any(char.IsControl) || string.IsNullOrWhiteSpace(title))
+            throw new InvalidDataException("Titolo APPACTIVATE non valido.");
         return true;
     }
 
@@ -1048,6 +1069,7 @@ public static class AutoTypeService
             sequenceOverride: ResolveSequence(entry, expectedTitle, inheritedGroupSequence, groupNotes, groupName, groupPath),
             groupNotes: groupNotes, groupName: groupName, groupPath: groupPath);
         var heldVirtualKeys = new Dictionary<ushort, AutoTypeVirtualKeyFlags>();
+        IntPtr activeWindow = targetWindow;
         try
         {
             input.Prepare(steps);
@@ -1059,8 +1081,8 @@ public static class AutoTypeService
             void VerifyTarget()
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (input.ForegroundWindow != targetWindow || input.WindowTitle(targetWindow) != expectedTitle ||
-                    input.ProcessId(targetWindow) != expectedProcessId)
+                if (input.ForegroundWindow != activeWindow || input.WindowTitle(activeWindow) != expectedTitle ||
+                    input.ProcessId(activeWindow) != expectedProcessId)
                     throw new OperationCanceledException("Auto-Type interrotto: il destinatario è cambiato.");
             }
             async Task SendCharacter(char character, int keypressDelayMilliseconds, AutoTypeModifiers modifiers = AutoTypeModifiers.None)
@@ -1093,9 +1115,32 @@ public static class AutoTypeService
                 if (keypressDelayMilliseconds > 0)
                     await Task.Delay(keypressDelayMilliseconds, cancellationToken).ConfigureAwait(false);
             }
+            void ActivateWindow(string title)
+            {
+                VerifyTarget();
+                IntPtr window = input.ActivateWindowByTitle(title);
+                if (window == IntPtr.Zero)
+                    throw new InvalidOperationException("Impossibile attivare la finestra APPACTIVATE richiesta.");
+                uint processId = input.ProcessId(window);
+                string windowTitle = input.WindowTitle(window);
+                if (processId == 0 || windowTitle.Length == 0)
+                    throw new InvalidOperationException("La finestra APPACTIVATE non è più disponibile.");
+                activeWindow = window;
+                expectedTitle = windowTitle;
+                expectedProcessId = processId;
+                VerifyTarget();
+            }
             foreach (var step in steps)
             {
                 VerifyTarget();
+                if (step.IsAppActivate)
+                {
+                    ActivateWindow(step.Text);
+                    if (step.DelayMilliseconds > 0)
+                        await Task.Delay(step.DelayMilliseconds, cancellationToken).ConfigureAwait(false);
+                    VerifyTarget();
+                    continue;
+                }
                 if (step.GenerateHmacOtpOnExecution)
                 {
                     if (generateHmacOtp == null)
