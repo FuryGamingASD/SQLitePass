@@ -1,5 +1,7 @@
 namespace SQLitePass.Core.Models;
 
+using SQLitePass.Core.Services;
+
 public enum EntryBatchCustomFieldAction
 {
     SetOrAdd,
@@ -31,21 +33,30 @@ public sealed record EntryBatchEditPatch
     public string? UserName { get; init; }
     public string? Password { get; init; }
     public string? Url { get; init; }
+    public string? OverrideUrl { get; init; }
     public string? Notes { get; init; }
     public string? Tags { get; init; }
+    public int? IconIndex { get; init; }
     public bool? AutoTypeEnabled { get; init; }
     public string? AutoTypeSequence { get; init; }
+    public bool? AutoTypeTwoChannel { get; init; }
+    public bool? AutoTypeUseKeePassModifiers { get; init; }
+    public bool? AutoTypeUseKeePassEnterAlias { get; init; }
     public EntryBatchCustomFieldChange? CustomFieldChange { get; init; }
     public EntryBatchExpiryChange? ExpiryChange { get; init; }
 
     public bool HasChanges => Title != null || UserName != null || Password != null || Url != null ||
-        Notes != null || Tags != null || AutoTypeEnabled.HasValue || AutoTypeSequence != null ||
+        OverrideUrl != null || Notes != null || Tags != null || IconIndex.HasValue || AutoTypeEnabled.HasValue ||
+        AutoTypeSequence != null || AutoTypeTwoChannel.HasValue || AutoTypeUseKeePassModifiers.HasValue ||
+        AutoTypeUseKeePassEnterAlias.HasValue ||
         CustomFieldChange != null || ExpiryChange != null;
 }
 
 /// <summary>Applies an explicit patch to complete, persisted entries while preserving per-entry history.</summary>
 public static class EntryBatchEdit
 {
+    private const int MaximumStandardIconIndex = 68;
+
     public static IReadOnlyList<PwEntry> Apply(IEnumerable<PwEntry> entries, EntryBatchEditPatch patch)
     {
         ArgumentNullException.ThrowIfNull(entries);
@@ -58,6 +69,11 @@ public static class EntryBatchEdit
         if (selected.Select(entry => entry.Id).Distinct().Count() != selected.Length)
             throw new InvalidDataException("A batch edit cannot include the same entry more than once.");
         if (!patch.HasChanges) return [];
+
+        if (patch.OverrideUrl != null && patch.OverrideUrl.Length > EntryUrlService.MaximumTemplateLength)
+            throw new ArgumentOutOfRangeException(nameof(patch), "The URL override exceeds the supported length.");
+        if (patch.IconIndex is < 0 or > MaximumStandardIconIndex)
+            throw new ArgumentOutOfRangeException(nameof(patch), "The standard icon index is outside the supported range.");
 
         var customFieldChange = patch.CustomFieldChange;
         DateTime? expiryDate = patch.ExpiryChange?.ExpiryDate?.Date;
@@ -94,10 +110,15 @@ public static class EntryBatchEdit
                     patch.UserName != null && !string.Equals(entry.UserName, patch.UserName, StringComparison.Ordinal) ||
                     patch.Password != null && !string.Equals(entry.Password, patch.Password, StringComparison.Ordinal) ||
                     patch.Url != null && !string.Equals(entry.Url, patch.Url, StringComparison.Ordinal) ||
+                    patch.OverrideUrl != null && !string.Equals(entry.OverrideUrl, patch.OverrideUrl, StringComparison.Ordinal) ||
                     patch.Notes != null && !string.Equals(entry.Notes, patch.Notes, StringComparison.Ordinal) ||
                     patch.Tags != null && !string.Equals(entry.Tags, patch.Tags, StringComparison.Ordinal) ||
+                    patch.IconIndex.HasValue && entry.IconIndex != patch.IconIndex.Value ||
                     patch.AutoTypeEnabled.HasValue && entry.AutoTypeEnabled != patch.AutoTypeEnabled.Value ||
                     patch.AutoTypeSequence != null && !string.Equals(entry.AutoTypeSequence, patch.AutoTypeSequence, StringComparison.Ordinal) ||
+                    patch.AutoTypeTwoChannel.HasValue && (entry.AutoTypeDataTransferObfuscation != 0) != patch.AutoTypeTwoChannel.Value ||
+                    patch.AutoTypeUseKeePassModifiers.HasValue && entry.AutoTypeUseKeePassModifiers != patch.AutoTypeUseKeePassModifiers.Value ||
+                    patch.AutoTypeUseKeePassEnterAlias.HasValue && entry.AutoTypeUseKeePassEnterAlias != patch.AutoTypeUseKeePassEnterAlias.Value ||
                     patch.ExpiryChange != null && entry.ExpiryDate?.Date != expiryDate ||
                     customFieldDiffers;
                 if (!differs) continue;
@@ -117,10 +138,15 @@ public static class EntryBatchEdit
             if (patch.UserName != null) entry.UserName = patch.UserName;
             if (patch.Password != null) entry.Password = patch.Password;
             if (patch.Url != null) entry.Url = patch.Url;
+            if (patch.OverrideUrl != null) entry.OverrideUrl = patch.OverrideUrl;
             if (patch.Notes != null) entry.Notes = patch.Notes;
             if (patch.Tags != null) entry.Tags = patch.Tags;
+            if (patch.IconIndex.HasValue) entry.IconIndex = patch.IconIndex.Value;
             if (patch.AutoTypeEnabled.HasValue) entry.AutoTypeEnabled = patch.AutoTypeEnabled.Value;
             if (patch.AutoTypeSequence != null) entry.AutoTypeSequence = patch.AutoTypeSequence;
+            if (patch.AutoTypeTwoChannel.HasValue) entry.AutoTypeDataTransferObfuscation = patch.AutoTypeTwoChannel.Value ? 1 : 0;
+            if (patch.AutoTypeUseKeePassModifiers.HasValue) entry.AutoTypeUseKeePassModifiers = patch.AutoTypeUseKeePassModifiers.Value;
+            if (patch.AutoTypeUseKeePassEnterAlias.HasValue) entry.AutoTypeUseKeePassEnterAlias = patch.AutoTypeUseKeePassEnterAlias.Value;
             if (patch.ExpiryChange != null) entry.ExpiryDate = expiryDate;
             if (customFieldChange?.Action == EntryBatchCustomFieldAction.Remove)
             {

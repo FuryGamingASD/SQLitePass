@@ -16,16 +16,26 @@
                 <TextBox x:Name="PasswordValue" PasswordChar="●" IsEnabled="False" IsUndoEnabled="False" />
                 <CheckBox x:Name="ApplyUrl" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
                 <TextBox x:Name="UrlValue" IsEnabled="False" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyOverrideUrl" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
+                <TextBox x:Name="OverrideUrlValue" IsEnabled="False" IsUndoEnabled="False" />
                 <CheckBox x:Name="ApplyNotes" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
                 <TextBox x:Name="NotesValue" IsEnabled="False" MinHeight="72" AcceptsReturn="True" TextWrapping="Wrap"
                          ScrollViewer.VerticalScrollBarVisibility="Auto" IsUndoEnabled="False" />
                 <CheckBox x:Name="ApplyTags" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
                 <TextBox x:Name="TagsValue" IsEnabled="False" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyIcon" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
+                <ComboBox x:Name="IconIndexValue" IsEnabled="False" AutomationProperties.Name="{DynamicResource BatchIconValue}" />
                 <CheckBox x:Name="ApplyAutoTypeEnabled" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
                 <CheckBox x:Name="AutoTypeEnabledValue" IsEnabled="False" Margin="22,0,0,4" />
                 <CheckBox x:Name="ApplyAutoTypeSequence" Margin="0,4,0,0" IsCheckedChanged="ApplyField_Changed" />
                 <TextBox x:Name="AutoTypeSequenceValue" IsEnabled="False" MinHeight="62" AcceptsReturn="True" TextWrapping="Wrap"
                          ScrollViewer.VerticalScrollBarVisibility="Auto" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyAutoTypeTwoChannel" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
+                <CheckBox x:Name="AutoTypeTwoChannelValue" IsEnabled="False" Margin="22,0,0,0" />
+                <CheckBox x:Name="ApplyAutoTypeModifiers" Margin="0,4,0,0" IsCheckedChanged="ApplyField_Changed" />
+                <CheckBox x:Name="AutoTypeModifiersValue" IsEnabled="False" Margin="22,0,0,0" />
+                <CheckBox x:Name="ApplyAutoTypeEnterAlias" Margin="0,4,0,0" IsCheckedChanged="ApplyField_Changed" />
+                <CheckBox x:Name="AutoTypeEnterAliasValue" IsEnabled="False" Margin="22,0,0,4" />
                 <CheckBox x:Name="ApplyExpiry" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
                 <StackPanel x:Name="ExpiryEditor" IsEnabled="False" Spacing="5" Margin="22,0,0,4">
                     <CheckBox x:Name="ExpiryEnabledValue" IsCheckedChanged="ExpiryEnabledValue_Changed" />

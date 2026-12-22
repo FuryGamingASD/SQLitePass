@@ -4,6 +4,8 @@
 
 - Add a Core-only browser-fill authorization boundary. Require exact extension and canonical-origin allowlists, protocol version, positive and unchanged tab id, bounded UTC request age, current-page origin recheck and explicit user confirmation. Return only a decision and reason; do not add browser transport, permissions, listeners, vault access or credential delivery. Release verification covers 536 tests. See [browser origin and authorization limits](docs/BROWSER_ORIGIN_CONTRACT.md).
 
+- Extend WPF and Avalonia batch entry editing with URL overrides, standard KeePass icon indices and the existing KeePass Auto-Type modifier, Enter-alias and two-channel options. Explicit apply controls preserve mixed values, changed-entry history and revision-checked atomic saves; icon indices are limited to 0–68 and URL overrides use the existing template length limit. Existing Format 2 vaults require no migration. Release verification covers 537 tests. See [batch editing usage and limits](docs/BATCH_ENTRY_OPERATIONS.md).
+
 - Add an explicit WPF `DataGridColumnHeader` automation-name binding so localized entry-grid headers are exposed to screen readers and automation peers, matching the Avalonia workspace contract. Leave vault data, search grammar and keyboard behavior unchanged.
 
 - Add KeePass 1.x XML export to the WPF and Avalonia interfaces. Preserve standard plaintext fields, group paths, UUIDs, dates, expiry and standard icons, omit Recycle Bin and KeePass 2.x-only data, validate XML-safe input and use a bounded private atomic temporary file. Release verification now covers 512 tests; the SQLite vault format and KeePass 2.x XML flow remain unchanged.

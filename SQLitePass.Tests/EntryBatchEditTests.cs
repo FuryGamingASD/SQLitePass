@@ -19,8 +19,13 @@ public sealed class EntryBatchEditTests
         {
             Title = "shared title",
             Password = "",
+            OverrideUrl = "https://alternate.example/{URL:HOST}",
             Tags = "",
+            IconIndex = 12,
             AutoTypeEnabled = false,
+            AutoTypeTwoChannel = true,
+            AutoTypeUseKeePassModifiers = true,
+            AutoTypeUseKeePassEnterAlias = true,
             CustomFieldChange = new EntryBatchCustomFieldChange
             {
                 Key = "token", Action = EntryBatchCustomFieldAction.SetOrAdd, Value = "updated protected", ProtectNewField = false
@@ -32,8 +37,13 @@ public sealed class EntryBatchEditTests
         {
             Assert.Equal("shared title", entry.Title);
             Assert.Equal("", entry.Password);
+            Assert.Equal("https://alternate.example/{URL:HOST}", entry.OverrideUrl);
             Assert.Equal("", entry.Tags);
+            Assert.Equal(12, entry.IconIndex);
             Assert.False(entry.AutoTypeEnabled);
+            Assert.Equal(1, entry.AutoTypeDataTransferObfuscation);
+            Assert.True(entry.AutoTypeUseKeePassModifiers);
+            Assert.True(entry.AutoTypeUseKeePassEnterAlias);
             var snapshot = EntrySerialization.Deserialize(entry.History.Last().SnapshotJson);
             try { Assert.Equal("old", snapshot.Tags); }
             finally { snapshot.ClearSecrets(); }
@@ -57,6 +67,29 @@ public sealed class EntryBatchEditTests
         Assert.Throws<InvalidOperationException>(() => EntryBatchEdit.Apply([first, new PwEntry { Title = "new" }], new EntryBatchEditPatch { Title = "changed" }));
         Assert.Equal("same", first.Title);
         Assert.Empty(first.History);
+    }
+
+    [Fact]
+    public void AdvancedBatchValuesAreValidatedBeforeAnyEntryChanges()
+    {
+        var first = new PwEntry { Revision = 1, IconIndex = 4, OverrideUrl = "old" };
+        var second = new PwEntry { Revision = 1, IconIndex = 5, OverrideUrl = "old" };
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => EntryBatchEdit.Apply([first, second], new EntryBatchEditPatch
+        {
+            IconIndex = 69
+        }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => EntryBatchEdit.Apply([first, second], new EntryBatchEditPatch
+        {
+            OverrideUrl = new string('x', EntryUrlService.MaximumTemplateLength + 1)
+        }));
+
+        Assert.Equal(4, first.IconIndex);
+        Assert.Equal(5, second.IconIndex);
+        Assert.Equal("old", first.OverrideUrl);
+        Assert.Empty(first.History);
+        Assert.Empty(second.History);
+        first.ClearSecrets(); second.ClearSecrets();
     }
 
     [Fact]
@@ -224,6 +257,11 @@ public partial class VaultSecurityTests
         {
             Title = "shared title",
             Password = "",
+            OverrideUrl = "https://alternate.example/{URL:HOST}",
+            IconIndex = 12,
+            AutoTypeTwoChannel = true,
+            AutoTypeUseKeePassModifiers = true,
+            AutoTypeUseKeePassEnterAlias = true,
             ExpiryChange = new EntryBatchExpiryChange { ExpiryDate = new DateTime(2027, 6, 15) },
             CustomFieldChange = new EntryBatchCustomFieldChange
             {
@@ -244,6 +282,11 @@ public partial class VaultSecurityTests
         {
             Assert.Equal("shared title", loadedFirst.Title);
             Assert.Equal("shared title", loadedSecond.Title);
+            Assert.Equal("https://alternate.example/{URL:HOST}", loadedFirst.OverrideUrl);
+            Assert.Equal(12, loadedFirst.IconIndex);
+            Assert.Equal(1, loadedFirst.AutoTypeDataTransferObfuscation);
+            Assert.True(loadedFirst.AutoTypeUseKeePassModifiers);
+            Assert.True(loadedFirst.AutoTypeUseKeePassEnterAlias);
             Assert.Equal(new DateTime(2027, 6, 15), loadedFirst.ExpiryDate);
             Assert.Equal(new DateTime(2027, 6, 15), loadedSecond.ExpiryDate);
             Assert.Equal("shared value", Assert.Single(loadedFirst.CustomFields).Value);

@@ -20,11 +20,19 @@ public partial class BatchEntryEditDialog : Window
         ApplyUserName.Content = FieldCaption("LblUserName");
         ApplyPassword.Content = FieldCaption("LblPassword");
         ApplyUrl.Content = FieldCaption("LblUrl");
+        ApplyOverrideUrl.Content = FieldCaption("LblOverrideUrl");
         ApplyNotes.Content = FieldCaption("LblNotes");
         ApplyTags.Content = FieldCaption("LblTags");
+        ApplyIcon.Content = LocalizationManager.GetString("BatchApplyIcon");
         ApplyAutoTypeEnabled.Content = LocalizationManager.GetString("BatchSetAutoTypeEnabled");
         AutoTypeEnabledValue.Content = LocalizationManager.GetString("AutoTypeEnabled");
         ApplyAutoTypeSequence.Content = FieldCaption("AutoTypeSequence");
+        ApplyAutoTypeTwoChannel.Content = LocalizationManager.GetString("BatchSetTwoChannelAutoType");
+        AutoTypeTwoChannelValue.Content = LocalizationManager.GetString("TwoChannelAutoType");
+        ApplyAutoTypeModifiers.Content = LocalizationManager.GetString("BatchSetKeePassModifiers");
+        AutoTypeModifiersValue.Content = LocalizationManager.GetString("UseKeePassModifiers");
+        ApplyAutoTypeEnterAlias.Content = LocalizationManager.GetString("BatchSetKeePassEnterAlias");
+        AutoTypeEnterAliasValue.Content = LocalizationManager.GetString("UseKeePassEnterAlias");
         ApplyExpiry.Content = LocalizationManager.GetString("BatchApplyExpiry");
         ExpiryEnabledValue.Content = LocalizationManager.GetString("ChkEnableExpiry");
         ExpiryDateValue.SelectedDate = DateTime.Today.AddMonths(3);
@@ -35,6 +43,8 @@ public partial class BatchEntryEditDialog : Window
         ProtectNewCustomField.Content = LocalizationManager.GetString("BatchCustomFieldProtectNew");
         CancelButton.Content = LocalizationManager.GetString("Cancel");
         BtnApply.Content = LocalizationManager.GetString("BatchApply");
+        IconIndexValue.ItemsSource = Enumerable.Range(0, 69).ToArray();
+        IconIndexValue.SelectedIndex = 0;
         Closed += (_, _) => ClearControls();
     }
 
@@ -49,10 +59,15 @@ public partial class BatchEntryEditDialog : Window
             nameof(ApplyUserName) => UserNameValue,
             nameof(ApplyPassword) => PasswordValue,
             nameof(ApplyUrl) => UrlValue,
+            nameof(ApplyOverrideUrl) => OverrideUrlValue,
             nameof(ApplyNotes) => NotesValue,
             nameof(ApplyTags) => TagsValue,
+            nameof(ApplyIcon) => IconIndexValue,
             nameof(ApplyAutoTypeEnabled) => AutoTypeEnabledValue,
             nameof(ApplyAutoTypeSequence) => AutoTypeSequenceValue,
+            nameof(ApplyAutoTypeTwoChannel) => AutoTypeTwoChannelValue,
+            nameof(ApplyAutoTypeModifiers) => AutoTypeModifiersValue,
+            nameof(ApplyAutoTypeEnterAlias) => AutoTypeEnterAliasValue,
             nameof(ApplyExpiry) => ExpiryEditor,
             nameof(ApplyCustomField) => CustomFieldEditor,
             _ => null
@@ -77,8 +92,9 @@ public partial class BatchEntryEditDialog : Window
         ExpiryEditor.IsEnabled = applyExpiry;
         ExpiryEnabledValue.IsEnabled = applyExpiry;
         ExpiryDateValue.IsEnabled = applyExpiry && ExpiryEnabledValue.IsChecked == true;
-        bool anyFieldSelected = new[] { ApplyTitle, ApplyUserName, ApplyPassword, ApplyUrl, ApplyNotes, ApplyTags,
-            ApplyAutoTypeEnabled, ApplyAutoTypeSequence, ApplyExpiry, ApplyCustomField }.Any(item => item.IsChecked == true);
+        bool anyFieldSelected = new[] { ApplyTitle, ApplyUserName, ApplyPassword, ApplyUrl, ApplyOverrideUrl, ApplyNotes, ApplyTags,
+            ApplyIcon, ApplyAutoTypeEnabled, ApplyAutoTypeSequence, ApplyAutoTypeTwoChannel, ApplyAutoTypeModifiers,
+            ApplyAutoTypeEnterAlias, ApplyExpiry, ApplyCustomField }.Any(item => item.IsChecked == true);
         bool expiryDateValid = !applyExpiry || ExpiryEnabledValue.IsChecked != true || ExpiryDateValue.SelectedDate.HasValue;
         BtnApply.IsEnabled = anyFieldSelected && expiryDateValid && (!applyCustomField || !string.IsNullOrWhiteSpace(CustomFieldKey.Text));
     }
@@ -91,10 +107,15 @@ public partial class BatchEntryEditDialog : Window
             UserName = ApplyUserName.IsChecked == true ? UserNameValue.Text : null,
             Password = ApplyPassword.IsChecked == true ? PasswordValue.Password : null,
             Url = ApplyUrl.IsChecked == true ? UrlValue.Text : null,
+            OverrideUrl = ApplyOverrideUrl.IsChecked == true ? OverrideUrlValue.Text : null,
             Notes = ApplyNotes.IsChecked == true ? NotesValue.Text : null,
             Tags = ApplyTags.IsChecked == true ? TagsValue.Text : null,
+            IconIndex = ApplyIcon.IsChecked == true && IconIndexValue.SelectedItem is int icon ? icon : null,
             AutoTypeEnabled = ApplyAutoTypeEnabled.IsChecked == true ? AutoTypeEnabledValue.IsChecked == true : null,
             AutoTypeSequence = ApplyAutoTypeSequence.IsChecked == true ? AutoTypeSequenceValue.Text : null,
+            AutoTypeTwoChannel = ApplyAutoTypeTwoChannel.IsChecked == true ? AutoTypeTwoChannelValue.IsChecked == true : null,
+            AutoTypeUseKeePassModifiers = ApplyAutoTypeModifiers.IsChecked == true ? AutoTypeModifiersValue.IsChecked == true : null,
+            AutoTypeUseKeePassEnterAlias = ApplyAutoTypeEnterAlias.IsChecked == true ? AutoTypeEnterAliasValue.IsChecked == true : null,
             ExpiryChange = ApplyExpiry.IsChecked == true ? new EntryBatchExpiryChange
             {
                 ExpiryDate = ExpiryEnabledValue.IsChecked == true ? ExpiryDateValue.SelectedDate?.Date : null
@@ -139,6 +160,7 @@ public partial class BatchEntryEditDialog : Window
         CustomFieldValue.Clear();
         ExpiryEnabledValue.IsChecked = false;
         ExpiryDateValue.SelectedDate = null;
-        TitleValue.Clear(); UserNameValue.Clear(); UrlValue.Clear(); NotesValue.Clear(); TagsValue.Clear(); AutoTypeSequenceValue.Clear();
+        TitleValue.Clear(); UserNameValue.Clear(); UrlValue.Clear(); OverrideUrlValue.Clear(); NotesValue.Clear(); TagsValue.Clear(); AutoTypeSequenceValue.Clear();
+        IconIndexValue.SelectedIndex = 0;
     }
 }

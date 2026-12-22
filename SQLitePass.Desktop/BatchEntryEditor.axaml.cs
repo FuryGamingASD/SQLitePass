@@ -22,11 +22,19 @@ internal sealed partial class BatchEntryEditor : Window
         ApplyUserName.Content = FieldCaption("LblUserName");
         ApplyPassword.Content = FieldCaption("LblPassword");
         ApplyUrl.Content = FieldCaption("LblUrl");
+        ApplyOverrideUrl.Content = FieldCaption("LblOverrideUrl");
         ApplyNotes.Content = FieldCaption("LblNotes");
         ApplyTags.Content = FieldCaption("LblTags");
+        ApplyIcon.Content = text("BatchApplyIcon", []);
         ApplyAutoTypeEnabled.Content = text("BatchSetAutoTypeEnabled", []);
         AutoTypeEnabledValue.Content = text("AutoTypeEnabled", []);
         ApplyAutoTypeSequence.Content = FieldCaption("AutoTypeSequence");
+        ApplyAutoTypeTwoChannel.Content = text("BatchSetTwoChannelAutoType", []);
+        AutoTypeTwoChannelValue.Content = text("TwoChannelAutoType", []);
+        ApplyAutoTypeModifiers.Content = text("BatchSetKeePassModifiers", []);
+        AutoTypeModifiersValue.Content = text("UseKeePassModifiers", []);
+        ApplyAutoTypeEnterAlias.Content = text("BatchSetKeePassEnterAlias", []);
+        AutoTypeEnterAliasValue.Content = text("UseKeePassEnterAlias", []);
         ApplyExpiry.Content = text("BatchApplyExpiry", []);
         ExpiryEnabledValue.Content = text("ChkEnableExpiry", []);
         ExpiryDateValue.SelectedDate = new DateTimeOffset(DateTime.Today.AddMonths(3));
@@ -38,10 +46,13 @@ internal sealed partial class BatchEntryEditor : Window
         ProtectNewCustomField.Content = text("BatchCustomFieldProtectNew", []);
         Cancel.Content = text("Cancel", []);
         Apply.Content = text("BatchApply", []);
+        IconIndexValue.ItemsSource = Enumerable.Range(0, 69).ToArray();
+        IconIndexValue.SelectedIndex = 0;
         foreach (var (field, key) in new (TextBox Field, string Key)[]
         {
             (TitleValue, "LblTitle"), (UserNameValue, "LblUserName"), (PasswordValue, "LblPassword"),
-            (UrlValue, "LblUrl"), (NotesValue, "LblNotes"), (TagsValue, "LblTags"), (AutoTypeSequenceValue, "AutoTypeSequence")
+            (UrlValue, "LblUrl"), (OverrideUrlValue, "LblOverrideUrl"), (NotesValue, "LblNotes"),
+            (TagsValue, "LblTags"), (AutoTypeSequenceValue, "AutoTypeSequence")
         })
             AutomationProperties.SetName(field, text(key, []).TrimEnd(':', ' ', '：'));
         PasswordValue.AddHandler(TextBox.CopyingToClipboardEvent, SuppressPasswordClipboard);
@@ -64,10 +75,15 @@ internal sealed partial class BatchEntryEditor : Window
             nameof(ApplyUserName) => UserNameValue,
             nameof(ApplyPassword) => PasswordValue,
             nameof(ApplyUrl) => UrlValue,
+            nameof(ApplyOverrideUrl) => OverrideUrlValue,
             nameof(ApplyNotes) => NotesValue,
             nameof(ApplyTags) => TagsValue,
+            nameof(ApplyIcon) => IconIndexValue,
             nameof(ApplyAutoTypeEnabled) => AutoTypeEnabledValue,
             nameof(ApplyAutoTypeSequence) => AutoTypeSequenceValue,
+            nameof(ApplyAutoTypeTwoChannel) => AutoTypeTwoChannelValue,
+            nameof(ApplyAutoTypeModifiers) => AutoTypeModifiersValue,
+            nameof(ApplyAutoTypeEnterAlias) => AutoTypeEnterAliasValue,
             nameof(ApplyCustomField) => CustomFieldEditor,
             _ => null
         };
@@ -92,7 +108,8 @@ internal sealed partial class BatchEntryEditor : Window
         ExpiryEnabledValue.IsEnabled = applyExpiry;
         ExpiryDateValue.IsEnabled = applyExpiry && ExpiryEnabledValue.IsChecked == true;
         bool anyFieldSelected = new[] { ApplyTitle, ApplyUserName, ApplyPassword, ApplyUrl, ApplyNotes, ApplyTags,
-            ApplyAutoTypeEnabled, ApplyAutoTypeSequence, ApplyExpiry, ApplyCustomField }.Any(item => item.IsChecked == true);
+            ApplyOverrideUrl, ApplyIcon, ApplyAutoTypeEnabled, ApplyAutoTypeSequence, ApplyAutoTypeTwoChannel,
+            ApplyAutoTypeModifiers, ApplyAutoTypeEnterAlias, ApplyExpiry, ApplyCustomField }.Any(item => item.IsChecked == true);
         bool expiryDateValid = !applyExpiry || ExpiryEnabledValue.IsChecked != true || ExpiryDateValue.SelectedDate.HasValue;
         Apply.IsEnabled = anyFieldSelected && expiryDateValid && (!applyCustomField || !string.IsNullOrWhiteSpace(CustomFieldKey.Text));
     }
@@ -105,10 +122,15 @@ internal sealed partial class BatchEntryEditor : Window
             UserName = ApplyUserName.IsChecked == true ? UserNameValue.Text : null,
             Password = ApplyPassword.IsChecked == true ? PasswordValue.Text : null,
             Url = ApplyUrl.IsChecked == true ? UrlValue.Text : null,
+            OverrideUrl = ApplyOverrideUrl.IsChecked == true ? OverrideUrlValue.Text : null,
             Notes = ApplyNotes.IsChecked == true ? NotesValue.Text : null,
             Tags = ApplyTags.IsChecked == true ? TagsValue.Text : null,
+            IconIndex = ApplyIcon.IsChecked == true && IconIndexValue.SelectedItem is int icon ? icon : null,
             AutoTypeEnabled = ApplyAutoTypeEnabled.IsChecked == true ? AutoTypeEnabledValue.IsChecked == true : null,
             AutoTypeSequence = ApplyAutoTypeSequence.IsChecked == true ? AutoTypeSequenceValue.Text : null,
+            AutoTypeTwoChannel = ApplyAutoTypeTwoChannel.IsChecked == true ? AutoTypeTwoChannelValue.IsChecked == true : null,
+            AutoTypeUseKeePassModifiers = ApplyAutoTypeModifiers.IsChecked == true ? AutoTypeModifiersValue.IsChecked == true : null,
+            AutoTypeUseKeePassEnterAlias = ApplyAutoTypeEnterAlias.IsChecked == true ? AutoTypeEnterAliasValue.IsChecked == true : null,
             ExpiryChange = ApplyExpiry.IsChecked == true ? new EntryBatchExpiryChange
             {
                 ExpiryDate = ExpiryEnabledValue.IsChecked == true ? ExpiryDateValue.SelectedDate?.Date : null
@@ -149,7 +171,8 @@ internal sealed partial class BatchEntryEditor : Window
 
     private void ClearControls()
     {
-        TitleValue.Text = UserNameValue.Text = PasswordValue.Text = UrlValue.Text = NotesValue.Text = TagsValue.Text = AutoTypeSequenceValue.Text = string.Empty;
+        TitleValue.Text = UserNameValue.Text = PasswordValue.Text = UrlValue.Text = OverrideUrlValue.Text = NotesValue.Text = TagsValue.Text = AutoTypeSequenceValue.Text = string.Empty;
+        IconIndexValue.SelectedIndex = 0;
         ExpiryEnabledValue.IsChecked = false; ExpiryDateValue.SelectedDate = null;
         CustomFieldKey.Clear(); CustomFieldValue.Clear();
     }
