@@ -1070,6 +1070,61 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public async Task ClipboardPlaceholdersReadAndWriteTransientTextWithoutTypingTheSetValue()
+    {
+        var input = new FakeInput();
+        var writes = new List<string>();
+        int reads = 0;
+        var entry = new PwEntry
+        {
+            Password = "synthetic-password",
+            AutoTypeSequence = "{CLIPBOARD-SET:/synthetic-{PASSWORD}/}A{CLIPBOARD}B"
+        };
+
+        await AutoTypeService.ExecuteAutoTypeAsync(entry, new(123), 0, input: input,
+            readClipboard: _ =>
+            {
+                reads++;
+                return Task.FromResult<string?>("clipboard-value");
+            },
+            writeClipboard: (text, _) =>
+            {
+                writes.Add(text);
+                return Task.FromResult(true);
+            });
+
+        Assert.Equal(["synthetic-synthetic-password"], writes);
+        Assert.Equal(1, reads);
+        Assert.Equal("Aclipboard-valueB", new string(input.Characters.ToArray()));
+        Assert.DoesNotContain("synthetic-synthetic-password", input.PreparedTexts);
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
+    public async Task ClipboardPlaceholdersValidateSyntaxAndFailClosedWhenAdapterIsMissing()
+    {
+        AutoTypeService.ValidateSequence(new PwEntry { AutoTypeSequence = "{CLIPBOARD}" });
+        AutoTypeService.ValidateSequence(new PwEntry { AutoTypeSequence = "{CLIPBOARD-SET:/text/}" });
+        Assert.Throws<AutoTypeSyntaxException>(() => AutoTypeService.ValidateSequence(
+            new PwEntry { AutoTypeSequence = "{CLIPBOARD-SET:/text/with/slash/}" }));
+        Exception? malformed = Record.Exception(() => AutoTypeService.ValidateSequence(
+            new PwEntry { AutoTypeSequence = "{CLIPBOARD-SET:/text}" }));
+        Assert.NotNull(malformed);
+        Assert.IsType<AutoTypeSyntaxException>(malformed);
+        Assert.Throws<AutoTypeSyntaxException>(() => AutoTypeService.ValidateSequence(new PwEntry
+        {
+            AutoTypeUseKeePassModifiers = true,
+            AutoTypeSequence = "^{CLIPBOARD}"
+        }));
+
+        var input = new FakeInput();
+        await Assert.ThrowsAsync<AutoTypeClipboardException>(() => AutoTypeService.ExecuteAutoTypeAsync(
+            new PwEntry { AutoTypeSequence = "prefix{CLIPBOARD}" }, new(123), 0, input: input));
+        Assert.Equal("prefix", new string(input.Characters.ToArray()));
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
     public void KeePassClearFieldRejectsMalformedCommandsAndModifierGroups()
     {
         Assert.Throws<InvalidDataException>(() => AutoTypeService.ValidateSequence(new PwEntry

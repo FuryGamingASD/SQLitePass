@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using SQLitePass.Core.Database;
@@ -148,6 +149,17 @@ public sealed partial class VaultWindow
                         if (!await ShowOwnedAsync(picker) || picker.Result is not { } result) return null;
                         await WaitForAutoTypeTargetAsync(input, target, pickerToken);
                         return result;
+                    }, readClipboard: async clipboardToken =>
+                    {
+                        clipboardToken.ThrowIfCancellationRequested();
+                        return Clipboard == null ? null : await Clipboard.TryGetTextAsync();
+                    }, writeClipboard: async (text, clipboardToken) =>
+                    {
+                        if (_clipboard is not { } clipboard || text.Length == 0) return false;
+                        int seconds = Math.Clamp(_settings.ClipboardClearSeconds, 3, 300);
+                        bool copied = await clipboard.CopyAsync(text, TimeSpan.FromSeconds(seconds), clipboardToken);
+                        clipboardToken.ThrowIfCancellationRequested();
+                        return copied;
                     });
                 StatusText.Text = "";
             }
@@ -158,7 +170,7 @@ public sealed partial class VaultWindow
             }
         }
         catch (Exception ex) when ((ex is OperationCanceledException && !token.IsCancellationRequested) ||
-            ex is Win32Exception or ArgumentException or TimeoutException or AutoTypeLayoutException)
+            ex is Win32Exception or ArgumentException or TimeoutException or AutoTypeLayoutException or AutoTypeClipboardException)
         {
             StatusText.Text = Text(ex is AutoTypeLayoutException ? "AutoTypeUnsupportedLayout" : "AutoTypeStopped");
         }

@@ -19,9 +19,12 @@ public sealed class ClipboardCoordinator : IDisposable
     public ClipboardCoordinator(Action<string> statusCallback) => _statusCallback = statusCallback;
     public void SetStatusCallback(Action<string> callback) => _statusCallback = callback;
 
-    public void CopyWithAutoClear(string text, string description, int customTimeoutSecs = 0)
+    public void CopyWithAutoClear(string text, string description, int customTimeoutSecs = 0) =>
+        TryCopyWithAutoClear(text, description, customTimeoutSecs);
+
+    public bool TryCopyWithAutoClear(string text, string description, int customTimeoutSecs = 0)
     {
-        if (string.IsNullOrEmpty(text)) return;
+        if (string.IsNullOrEmpty(text)) return false;
         int timeout = Math.Clamp(customTimeoutSecs > 0 ? customTimeoutSecs : AppSettingsManager.Load().ClipboardClearSeconds, 3, 300);
         try
         {
@@ -33,8 +36,9 @@ public sealed class ClipboardCoordinator : IDisposable
             _sequence = GetClipboardSequenceNumber(); _expires = System.Diagnostics.Stopwatch.GetTimestamp() + timeout * System.Diagnostics.Stopwatch.Frequency; _retries = 0;
             _timer ??= new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Normal, Tick, Dispatcher.CurrentDispatcher);
             _timer.Start(); _statusCallback(LocalizationManager.GetString("ClipboardCopiedFor", description, timeout));
+            return true;
         }
-        catch (ExternalException) { _statusCallback(LocalizationManager.GetString("ClipboardBusy")); }
+        catch (ExternalException) { _statusCallback(LocalizationManager.GetString("ClipboardBusy")); return false; }
     }
     private void Tick(object? sender, EventArgs e)
     {
