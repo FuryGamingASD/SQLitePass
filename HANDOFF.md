@@ -348,13 +348,13 @@ All commands passed: targeted tests **2/2**, full suite **509/509**, both Releas
 
 ### Verification
 
-Post-merge verification on `main` commit `93c7da6` passed locked restore for both solutions, both Release builds with zero warnings/errors, the full **509/509** suite, UI verification **1,380** cases and `git diff --check`. On `codex/totp-clock-warning`, localization JSON parsing, the 20-test OTP filter, both Release builds and the full **509/509** suite passed; UI verification and the PR/CI cycle remain.
+Post-merge verification on `main` commit `93c7da6` passed locked restore for both solutions, both Release builds with zero warnings/errors, the full **509/509** suite, UI verification **1,380** cases and `git diff --check`. On `codex/totp-clock-warning`, localization JSON parsing, the 20-test OTP filter, both Release builds and the full **509/509** suite passed. PR #118 completed all terminal checks (Windows/Linux green, Semgrep green, Analyze C# green, CodeQL neutral, attestation skipped, assemble green), was squash-merged as `b564171`, and its remote/local branches were deleted. Post-merge gates on `main` `b564171` again passed both locked restores, both Release builds with zero warnings/errors, **509/509** tests, UI verification **1,380** cases and `git diff --check`.
 
 ### Next steps
 
-1. Run UI verification and `git diff --check` on `codex/totp-clock-warning`, then commit, open a draft PR, wait for terminal checks, mark ready, squash-merge and delete the branch.
-2. Keep the warning explicitly informational: do not add an external time service without a separate privacy/availability decision.
-3. After merge, the remaining concrete environment-dependent item is native printer verification; then continue with additional interop/accessibility gaps.
+1. Keep the warning explicitly informational: do not add an external time service without a separate privacy/availability decision.
+2. Select native printer verification when a printer/session is available; otherwise record it as environment-dependent and continue with additional interop/accessibility gaps.
+3. Keep future dependency PRs subject to terminal green/neutral/skipped checks before merge.
 
 ## Session update — 22 December 2026 (long password quality estimates)
 
