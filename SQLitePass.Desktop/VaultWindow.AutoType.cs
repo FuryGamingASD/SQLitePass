@@ -117,7 +117,7 @@ public sealed partial class VaultWindow
             await WaitForAutoTypeTargetAsync(input, target, token);
 
             using var plan = await session.Storage.LoadAutoTypeExecutionPlanAsync(
-                entry.Id, entry.Revision, target.Title, session.Crypto, token);
+                entry.Id, entry.Revision, target.Title, session.Crypto, token, _loadPasswordGeneratorProfiles());
             var confirmed = plan.Entry;
             long currentRevision = confirmed.Revision;
             try

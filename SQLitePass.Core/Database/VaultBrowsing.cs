@@ -520,7 +520,8 @@ public sealed partial class SqliteStorageProvider
     }
 
     public Task<AutoTypeExecutionPlan> LoadAutoTypeExecutionPlanAsync(Guid entryId, long expectedRevision,
-        string windowTitle, CryptoEngine crypto, CancellationToken cancellationToken = default)
+        string windowTitle, CryptoEngine crypto, CancellationToken cancellationToken = default,
+        IReadOnlyList<PasswordGeneratorProfile>? passwordProfiles = null)
     {
         ArgumentNullException.ThrowIfNull(windowTitle);
         if (windowTitle.Length > 4096) throw new ArgumentOutOfRangeException(nameof(windowTitle));
@@ -547,7 +548,8 @@ public sealed partial class SqliteStorageProvider
                 using var referenceLookup = new AutoTypeReferenceLookup(connection, transaction, key, metadata,
                     groupsById, cancellationToken);
                 AutoTypeExecutionPlan plan = AutoTypeService.CreateExecutionPlan(entry, windowTitle, inheritedSequence,
-                    groupContext.Notes, groupContext.Name, groupContext.Path, referenceLookup.Resolve);
+                    groupContext.Notes, groupContext.Name, groupContext.Path, referenceLookup.Resolve,
+                    passwordProfiles);
                 ownershipTransferred = true;
                 return plan;
             }
