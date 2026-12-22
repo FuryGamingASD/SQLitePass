@@ -10,7 +10,7 @@ For user-visible milestones update README, changelog, the feature guide and both
 
 ### Current branch and batch
 
-- PR #129 from `codex/custom-icon-maintenance` was squash-merged as `17b66fe3d2dfed03f7d7fe23b525664e560de7fb`. The remote and local feature branches were deleted; `main` and `origin/main` are now clean and synchronized at `17b66fe`.
+- PR #129 from `codex/custom-icon-maintenance` was squash-merged as `17b66fe3d2dfed03f7d7fe23b525664e560de7fb`. The remote and local feature branches were deleted; the post-merge handoff commit `8640d73` is now synchronized on clean `main`/`origin/main`.
 - Added `CustomIconMaintenanceReport`, reference counts and safe cleanup APIs to `SqliteStorageProvider`. Inventory and removal scan the authenticated vault transaction and project only entry identity/group identity plus `CustomIconUuid`; entry secrets, custom fields, attachments and history are not materialized for this operation.
 - `RemoveUnusedCustomIconsAsync` accepts explicit UUIDs and removes only unreferenced catalog items. `PruneUnusedCustomIconsAsync` removes only unreferenced icons with a UTC `LastModificationTime` at or before the cutoff. Referenced icons, missing UUIDs, recent icons and icons without a timestamp are reported and retained.
 - Cleanup re-encrypts the catalog atomically and clears decrypted icon bytes, projected entries and group notes in `finally` paths. No SQLite Format 2 schema or payload migration is required. No destructive command has been connected to WPF/Avalonia; the future UI must show the inventory and require explicit confirmation.
@@ -43,7 +43,7 @@ Updated `README.md`, `CHANGELOG.md`, `docs/CUSTOM_ICONS.md`, `docs/audit/KEEPASS
 
 ## Current Git & Environment State
 
-At the end of this continuation, `main` and `origin/main` are clean at `17b66fe` after squash-merging PR #129. Custom-icon catalog maintenance is merged and tracked as Core-complete for inventory/reference-safe removal and UTC age pruning; XML exchange and confirmed destructive desktop controls remain open. Check `git status`, `git diff`, `git diff --cached` and `git log -n 10` before the next feature.
+At the end of this continuation, `main` and `origin/main` are clean at `8640d73` after squash-merging PR #129 and recording the post-merge evidence. Custom-icon catalog maintenance is merged and tracked as Core-complete for inventory/reference-safe removal and UTC age pruning; XML exchange and confirmed destructive desktop controls remain open. Check `git status`, `git diff`, `git diff --cached` and `git log -n 10` before the next feature.
 
 Recent commits at inspection
 
