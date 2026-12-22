@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add TXT and HTML report export beside printing. Export reuses the authenticated scopes, field selection, detailed/table layouts, plaintext warning and private atomic temporary-file handling; existing CSV/XML/KDBX contracts are unchanged.
+
 - Add vault printing in WPF and Avalonia with authenticated report rendering, database/group/selected-entry scopes, table or detailed layout, selectable fields and a read-only preview. Passwords require an explicit clear-text warning and confirmation. WPF uses the native print dialog; Avalonia uses the system spooler with a private temporary file and no user-controlled command execution. [Print report limits](docs/PRINT_REPORTS.md)
 
 - Add external entry-field drag-and-drop on Windows and Linux desktop builds for title, user name, URL and notes. Require an explicit temporary password reveal before exporting a password payload, preserve existing drag-to-group moves, and document that receiving applications may retain dragged plain text. No vault schema or process-launch behavior changes.

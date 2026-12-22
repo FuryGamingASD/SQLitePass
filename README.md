@@ -16,6 +16,8 @@ SQLitePass is a local password manager for Windows x64 and Linux x64 built with 
 
 **22 December 2026 — Vault printing.** File → Print report now offers the entire database, the current group with subgroups or selected entries, with table or detailed layout and selectable fields. Passwords are omitted by default; selecting them requires a clear-text warning and confirmation. WPF uses the native print dialog, while Avalonia uses a read-only preview and the operating-system spooler through a private temporary text file. [Print report limits](docs/PRINT_REPORTS.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md)
 
+**22 December 2026 — TXT/HTML report export.** File → Export report writes the same authenticated report as TXT or HTML, using the selected scope, fields and layout with atomic private temporary files. Passwords remain opt-in with the same clear-text warning. [Print and report limits](docs/PRINT_REPORTS.md)
+
 - **Windows x64.** Use `SQLitePass-win-Setup.exe` to install or upgrade SQLitePass. The installer is unsigned and Windows may display a publisher or reputation prompt. `SQLitePass-win-Portable.zip` is available for portable use.
 - **Linux x64.** Download `SQLitePass.AppImage`, make it executable with `chmod u+x SQLitePass.AppImage` and launch it with `./SQLitePass.AppImage`. Launch and in-place updates were verified with FUSE. Keep the AppImage in a user-writable directory to apply in-place updates.
 - **Upgrading or moving a vault.** Keep an independent backup, close the app before copying the vault and use the existing password and key file. Both platforms use the same Vault Format 2. Keep the vault on a local filesystem with SQLite locking support.

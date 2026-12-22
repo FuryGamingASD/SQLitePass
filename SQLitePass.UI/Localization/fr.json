@@ -675,6 +675,7 @@
   "HistoryMaintenanceProgress": "{0} entrées sur {1} examinées",
   "HistoryMaintenanceCompleted": "{0} révisions de l’historique supprimées de {1} entrées avec une limite de {2} jours.",
   "MenuPrintReport": "Imprimer le rapport...",
+  "MenuExportReport": "Exporter le rapport...",
   "PrintReportTitle": "Imprimer le rapport du coffre",
   "PrintReportSummary": "Choisissez la portée, la mise en page et les champs du rapport.",
   "PrintReportWarning": "Le rapport est envoyé à l’imprimante du système. Les pages peuvent exposer les données du coffre.",
@@ -693,5 +694,7 @@
   "PrintFieldGroup": "Groupe",
   "Continue": "Continuer",
   "PrintFieldTags": "Étiquettes",
-  "PrintReportCompleted": "Rapport envoyé à l’imprimante."
+  "PrintReportCompleted": "Rapport envoyé à l’imprimante.",
+  "PrintReportExportTitle": "Exporter le rapport",
+  "PrintReportExportCompleted": "Rapport exporté vers {0}."
 }

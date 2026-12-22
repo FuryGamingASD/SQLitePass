@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using SQLitePass.Core.Services;
 
 namespace SQLitePass.Core.Models;
 
@@ -35,14 +36,15 @@ public sealed record VaultPrintOptions(
         VaultPrintFields.Group | VaultPrintFields.Title | VaultPrintFields.UserName | VaultPrintFields.Url);
 }
 
-public sealed class VaultPrintDocument(string text, bool containsPlaintextPassword, int entryCount, int groupCount) : IDisposable
+public sealed class VaultPrintDocument(string text, string htmlText, bool containsPlaintextPassword, int entryCount, int groupCount) : IDisposable
 {
     public string Text { get; private set; } = text;
+    public string HtmlText { get; private set; } = htmlText;
     public bool ContainsPlaintextPassword { get; } = containsPlaintextPassword;
     public int EntryCount { get; } = entryCount;
     public int GroupCount { get; } = groupCount;
 
-    public void Dispose() => Text = string.Empty;
+    public void Dispose() { Text = string.Empty; HtmlText = string.Empty; }
 }
 
 public static class VaultPrintReportService
@@ -115,8 +117,29 @@ public static class VaultPrintReportService
         builder.AppendLine(new string('=', Math.Min(120, Math.Max(20, vaultName.Length))));
         if (options.Mode == VaultPrintMode.Table) RenderTable(builder, rows, options.Fields, fieldLabels);
         else RenderDetailed(builder, rows, options.Fields, fieldLabels);
-        return new VaultPrintDocument(builder.ToString(), options.Fields.HasFlag(VaultPrintFields.Password), rows.Length,
-            rows.Select(row => row.GroupPath).Distinct(StringComparer.Ordinal).Count());
+        return new VaultPrintDocument(builder.ToString(), RenderHtml(vaultName, generated, rows, options.Mode, options.Fields, fieldLabels),
+            options.Fields.HasFlag(VaultPrintFields.Password), rows.Length, rows.Select(row => row.GroupPath).Distinct(StringComparer.Ordinal).Count());
+    }
+
+    public static async Task WriteFileAsync(string destination, VaultPrintDocument document, bool html,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(destination);
+        ArgumentNullException.ThrowIfNull(document);
+        string fullPath = Path.GetFullPath(destination);
+        string? directory = Path.GetDirectoryName(fullPath);
+        if (directory == null) throw new ArgumentException("The report destination must have a directory.", nameof(destination));
+        Directory.CreateDirectory(directory);
+        string temporary = Path.Combine(directory, ".SQLitePass-report-" + Guid.NewGuid().ToString("N") + ".tmp");
+        try
+        {
+            await using (var stream = new FileStream(temporary, FileExportSafety.PrivateFileOptions(FileOptions.Asynchronous)))
+            await using (var writer = new StreamWriter(stream, new UTF8Encoding(false)))
+                await writer.WriteAsync((html ? document.HtmlText : document.Text).AsMemory(), cancellationToken).ConfigureAwait(false);
+            if (File.Exists(fullPath)) File.Replace(temporary, fullPath, null);
+            else File.Move(temporary, fullPath);
+        }
+        finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
 
     private static void RenderTable(StringBuilder builder, IReadOnlyList<PrintRow> rows, VaultPrintFields fields,
@@ -139,6 +162,51 @@ public static class VaultPrintReportService
                     .AppendLine(Sanitize(Value(row, column), MaximumFieldLength));
             }
             builder.AppendLine(new string('-', 40));
+        }
+    }
+
+    private static string RenderHtml(string vaultName, string generated, IReadOnlyList<PrintRow> rows, VaultPrintMode mode,
+        VaultPrintFields fields, IReadOnlyDictionary<VaultPrintFields, string> labels)
+    {
+        string E(string value) => System.Net.WebUtility.HtmlEncode(value);
+        var builder = new StringBuilder("<!doctype html><html><head><meta charset=\"utf-8\"><title>");
+        builder.Append(E(vaultName)).Append("</title><style>body{font-family:Segoe UI,Arial,sans-serif}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:5px;text-align:left;vertical-align:top}th{background:#eee}.entry{border-bottom:1px solid #999;padding:8px 0}.label{font-weight:600;display:inline-block;min-width:9em}</style></head><body><h1>");
+        builder.Append(E(vaultName)).Append("</h1><p>").Append(E(generated)).Append(" · ").Append(rows.Count).Append(" entries</p>");
+        var columns = Columns(fields).ToArray();
+        if (fields != VaultPrintFields.None)
+        {
+            builder.Append(optionsMode(columns, rows, mode, labels, E));
+        }
+        builder.Append("</body></html>");
+        return builder.ToString();
+
+        static string optionsMode(VaultPrintFields[] columns, IReadOnlyList<PrintRow> rows, VaultPrintMode mode,
+            IReadOnlyDictionary<VaultPrintFields, string> labels, Func<string, string> encode)
+        {
+            var html = new StringBuilder();
+            if (mode == VaultPrintMode.Detailed)
+            {
+                foreach (var row in rows)
+                {
+                    html.Append("<div class=\"entry\">");
+                    foreach (var column in columns) html.Append("<div><span class=\"label\">").Append(encode(labels.GetValueOrDefault(column, column.ToString())!)).Append("</span>").Append(encode(Value(row, column)).Replace("\n", "<br>")).Append("</div>");
+                    html.Append("</div>");
+                }
+            }
+            else if (rows.Count > 0)
+            {
+                html.Append("<table><thead><tr>");
+                foreach (var column in columns) html.Append("<th>").Append(encode(labels.GetValueOrDefault(column, column.ToString())!)).Append("</th>");
+                html.Append("</tr></thead><tbody>");
+                foreach (var row in rows)
+                {
+                    html.Append("<tr>");
+                    foreach (var column in columns) html.Append("<td>").Append(encode(Value(row, column)).Replace("\n", "<br>")).Append("</td>");
+                    html.Append("</tr>");
+                }
+                html.Append("</tbody></table>");
+            }
+            return html.ToString();
         }
     }
 

@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using SQLitePass.Core.Models;
 using SQLitePass.Desktop.Services;
 
@@ -34,6 +35,39 @@ public sealed partial class VaultWindow
             snapshot.Entries.Clear(); snapshot.Groups.Clear();
         }
     }, canCancel: true);
+
+    private async void ExportReport_Click(object? sender, RoutedEventArgs e) => await RunOperationAsync(async token =>
+    {
+        if (_machinePolicy.DisableExport || _session is not { } session) return;
+        var options = await ShowPrintOptionsAsync(SelectedFolder?.Id, _batchSelection.Select(item => item.Key).ToHashSet());
+        if (options is null) return;
+        string? destination = await PickReportPathAsync();
+        if (destination == null) return;
+        var snapshot = await session.Storage.LoadSnapshotAsync(session.Crypto, includeDetails: true, cancellationToken: token);
+        try
+        {
+            var labels = new Dictionary<VaultPrintFields, string>
+            {
+                [VaultPrintFields.Group] = Text("PrintFieldGroup"), [VaultPrintFields.Title] = Text("ColTitle"), [VaultPrintFields.UserName] = Text("ColUserName"),
+                [VaultPrintFields.Password] = Text("ColPassword"), [VaultPrintFields.Url] = Text("ColUrl"), [VaultPrintFields.Notes] = Text("ColNotes"),
+                [VaultPrintFields.Tags] = Text("PrintFieldTags"), [VaultPrintFields.UpdatedAt] = Text("ColUpdatedAt")
+            };
+            using var report = VaultPrintReportService.Render(snapshot, options, labels);
+            await VaultPrintReportService.WriteFileAsync(destination, report, Path.GetExtension(destination).Equals(".html", StringComparison.OrdinalIgnoreCase), token);
+            if (ReferenceEquals(_session, session)) StatusText.Text = Text("PrintReportExportCompleted", Path.GetFileName(destination));
+        }
+        finally { foreach (var entry in snapshot.Entries) entry.ClearSecrets(); snapshot.Entries.Clear(); snapshot.Groups.Clear(); }
+    }, canCancel: true);
+
+    private async Task<string?> PickReportPathAsync()
+    {
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = Text("PrintReportExportTitle"), SuggestedFileName = "SQLitePass_Report.txt", DefaultExtension = "txt",
+            FileTypeChoices = [new FilePickerFileType("Text") { Patterns = ["*.txt"] }, new FilePickerFileType("HTML") { Patterns = ["*.html"] }]
+        });
+        return file == null ? null : RequireLocalFile(file);
+    }
 
     private async Task<VaultPrintOptions?> ShowPrintOptionsAsync(Guid? groupId, IReadOnlySet<Guid> entryIds)
     {

@@ -675,6 +675,7 @@
   "HistoryMaintenanceProgress": "{0} von {1} Einträgen geprüft",
   "HistoryMaintenanceCompleted": "{0} Chronikrevisionen aus {1} Einträgen mit einer Altersgrenze von {2} Tagen entfernt.",
   "MenuPrintReport": "Bericht drucken...",
+  "MenuExportReport": "Bericht exportieren...",
   "PrintReportTitle": "Tresorbericht drucken",
   "PrintReportSummary": "Bereich, Layout und Felder für den gedruckten Bericht auswählen.",
   "PrintReportWarning": "Der Bericht wird an den Systemdrucker gesendet. Gedruckte Seiten können Tresordaten offenlegen.",
@@ -693,5 +694,7 @@
   "PrintFieldGroup": "Gruppe",
   "Continue": "Weiter",
   "PrintFieldTags": "Tags",
-  "PrintReportCompleted": "Bericht an den Drucker gesendet."
+  "PrintReportCompleted": "Bericht an den Drucker gesendet.",
+  "PrintReportExportTitle": "Bericht exportieren",
+  "PrintReportExportCompleted": "Bericht nach {0} exportiert."
 }

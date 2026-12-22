@@ -151,7 +151,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 25 parziali, 7 mancan
 - [x] **Completa** — Copia protetta di credenziali e apertura dell’URL della voce.
 - [~] **Parziale** — Clipboard multi-campo, limitazioni e pulizia temporizzata. Le protezioni sono estese, ma modalità e impostazioni non coprono tutte le azioni KeePass.
 - [~] **Parziale** — Trascinamento nativo di titolo, nome utente, URL e note verso applicazioni esterne su Windows e Linux desktop. La password richiede una rivelazione temporanea esplicita e non viene mai trascinata mascherata; il payload mantiene anche l’identificativo interno per non rompere lo spostamento esistente verso i gruppi. Il sistema operativo o l’applicazione ricevente può trattenere il testo in chiaro; Wayland nativo e la matrice completa dei toolkit riceventi restano da verificare. [Limiti e contratto](../EXTERNAL_FIELD_DRAG.md).
-- [~] **Parziale** — Stampa di voci, gruppi e database con anteprima, ambito database/gruppo/voci selezionate, modalità tabellare o dettagliata, scelta dei campi e avviso per password in chiaro. Restano la verifica nativa con stampanti reali e altri formati di report.
+- [~] **Parziale** — Stampa di voci, gruppi e database con anteprima, ambito database/gruppo/voci selezionate, modalità tabellare o dettagliata, scelta dei campi e avviso per password in chiaro. TXT e HTML sono esportabili con lo stesso contratto; resta la verifica nativa con stampanti reali.
 - [~] **Parziale** — Lingue e accessibilità. Sono presenti cinque lingue e supporto desktop Windows/Linux. La matrice di accessibilità, scorciatoie e localizzazioni non è completa.
 
 ## Password, codici e Auto-Type
