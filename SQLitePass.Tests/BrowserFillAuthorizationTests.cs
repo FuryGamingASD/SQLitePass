@@ -103,7 +103,7 @@ public sealed class BrowserFillAuthorizationTests
         Assert.Throws<ArgumentOutOfRangeException>(() => BrowserFillAuthorizationRequest.Create(1, Extension, 0,
             "https://example.com/", RequestedAt));
         Assert.Throws<ArgumentException>(() => BrowserFillAuthorizationRequest.Create(1, Extension, 42,
-            "https://example.com/", RequestedAt.ToLocalTime()));
+            "https://example.com/", RequestedAt.ToOffset(TimeSpan.FromHours(1))));
         Assert.Throws<ArgumentOutOfRangeException>(() => BrowserFillAuthorizationPolicy.Create(
             [Extension], BrowserOriginAllowList.Create(["https://example.com"]), TimeSpan.FromMilliseconds(500)));
         Assert.Throws<ArgumentException>(() => BrowserFillAuthorizationPolicy.Create(

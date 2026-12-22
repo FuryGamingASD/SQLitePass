@@ -596,7 +596,7 @@ The repository was clean and synchronized before this documentation branch. The 
 dotnet test SQLitePass.Tests\SQLitePass.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~BrowserFillAuthorizationTests --verbosity minimal
 ```
 
-Focused result: **10/10 passed**. Full restores, Release builds, the complete test suite, the headless UI verifier and `git diff --check` remain to be run on this branch before opening the PR.
+Focused result: **10/10 passed**. The first remote Verify run exposed that `DateTimeOffset.ToLocalTime()` is not a portable way to create a non-UTC test input on UTC Linux runners; the test now uses an explicit `+01:00` offset. The corrected commit needs a new remote Verify run. Full restores, Release builds, the complete test suite, the headless UI verifier and `git diff --check` were already green locally before opening the PR.
 
 ### Next steps
 
