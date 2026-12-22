@@ -1112,15 +1112,12 @@ namespace SQLitePass.UI
             if (_isLocked || _isLocking || _entryCommandBusy || _selectedEntry is not { } selected || IsInTrash(selected)) return;
             _entryCommandBusy = true;
             int generation = _sessionGeneration;
-            PwEntry? entry = null;
             try
             {
-                entry = await _storage.LoadEntryForUrlAsync(selected.Id, _crypto, selected.Revision);
+                var resolution = await _storage.ResolveEntryUrlAsync(selected.Id, selected.Revision, _crypto);
                 if (_isLocked || _isLocking || generation != _sessionGeneration) return;
-                bool overridden = !string.IsNullOrWhiteSpace(entry.OverrideUrl);
-                Uri uri = EntryUrlService.Resolve(entry);
-                entry.ClearSecrets(); entry = null;
-                if (overridden && MessageBox.Show(this, LocalizationManager.GetString("UrlOverrideConfirm", uri.GetLeftPart(UriPartial.Authority)),
+                Uri uri = resolution.Uri;
+                if (resolution.IsOverride && MessageBox.Show(this, LocalizationManager.GetString("UrlOverrideConfirm", uri.GetLeftPart(UriPartial.Authority)),
                     LocalizationManager.GetString("LblOverrideUrl"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
                 if (_isLocked || _isLocking || generation != _sessionGeneration) return;
                 Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
@@ -1130,7 +1127,7 @@ namespace SQLitePass.UI
                 if (!_isLocked && generation == _sessionGeneration)
                     MessageBox.Show(this, UiErrorMessages.GetText(ex), LocalizationManager.GetString("OperationFailed"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
-            finally { entry?.ClearSecrets(); _entryCommandBusy = false; }
+            finally { _entryCommandBusy = false; }
         }
 
         private void BtnAutoType_Click(object sender, RoutedEventArgs e)

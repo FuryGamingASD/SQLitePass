@@ -195,9 +195,11 @@ public static class AutoTypeService
             expandEntryFields: true, validateOnly: false, referenceResolver: referenceResolver, state: new SprCompilationState());
     }
 
-    internal static string ExpandUrlTemplate(string template, PwEntry entry, DateTimeOffset now) =>
-        CompileSprText(template, entry, null, null, null, now, now.ToUniversalTime(),
-            expandEntryFields: true, validateOnly: false, referenceResolver: null, state: new SprCompilationState());
+    internal static string ExpandUrlTemplate(string template, PwEntry entry, DateTimeOffset now,
+        string? groupName, string? groupPath, string? groupNotes,
+        Func<char, string, AutoTypeReferenceTarget?>? referenceResolver) =>
+        CompileSprText(template, entry, groupNotes, groupName, groupPath, now, now.ToUniversalTime(),
+            expandEntryFields: true, validateOnly: false, referenceResolver: referenceResolver, state: new SprCompilationState());
 
     private static string CompileSprText(string text, PwEntry entry, string? groupNotes, string? groupName,
         string? groupPath, DateTimeOffset localNow, DateTimeOffset utcNow, bool expandEntryFields,

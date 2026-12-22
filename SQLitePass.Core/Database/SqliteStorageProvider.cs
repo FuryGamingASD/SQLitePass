@@ -531,15 +531,6 @@ public sealed partial class SqliteStorageProvider : IDisposable
     public Task<PwEntry> LoadEntryOverviewAsync(Guid entryId, CryptoEngine crypto, long expectedRevision,
         CancellationToken cancellationToken = default) => LoadEntryAsync(entryId, crypto, expectedRevision, EntrySerialization.OverviewOptions, cancellationToken);
 
-    public async Task<PwEntry> LoadEntryForUrlAsync(Guid entryId, CryptoEngine crypto, long expectedRevision,
-        CancellationToken cancellationToken = default)
-    {
-        var entry = await LoadEntryAsync(entryId, crypto, expectedRevision, EntrySerialization.UrlOptions, cancellationToken).ConfigureAwait(false);
-        if (!EntryUrlService.RequiresSensitiveFields(entry.OverrideUrl)) return entry;
-        entry.ClearSecrets();
-        return await LoadEntryAsync(entryId, crypto, expectedRevision, EntrySerialization.UrlSensitiveOptions, cancellationToken).ConfigureAwait(false);
-    }
-
     public async Task<EntryEditDraft> OpenEntryDraftAsync(Guid entryId, CryptoEngine crypto, long expectedRevision,
         CancellationToken cancellationToken = default)
     {
