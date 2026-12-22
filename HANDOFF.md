@@ -610,3 +610,14 @@ Focused result: **10/10 passed**. The first remote Verify run exposed that `Date
 2. Commit and open a draft PR; mark it ready only after the branch is pushed, then wait for all remote checks to reach terminal success.
 3. Squash-merge, delete the feature branch, sync `main` and record post-merge gates here.
 4. Keep the next browser work blocked at the design boundary: define versioned extension/native-messaging transport, temporary permissions and credential-delivery review before any connector or secret path.
+
+### Post-merge status
+
+- PR #125 was expanded to the required browser security-boundary batch, marked ready after all corrected checks reached terminal success (`Verify`, `Semgrep`, `CodeQL`), and squash-merged as `66c897128a30ef068d16784cd2be347b334b4f7d`. The remote and local feature branches were deleted; `main` is synchronized at that commit.
+- The first Verify run failed only because a test used `DateTimeOffset.ToLocalTime()` to require a non-UTC offset; UTC Linux runners correctly returned offset zero. Commit `6c3353d` replaced that environment-dependent assertion with an explicit `+01:00` offset, and the corrected Verify run passed on Windows and Linux.
+- Post-merge gates passed: both locked restores from the explicit NuGet.org source, legacy and shared Release builds with **0 warnings / 0 errors**, full Release suite **536/536**, UI verifier **1,380** in-memory cases, and `git diff --check`.
+- The six-phase checkpoint remains honest: Fase 3 is partial. The Core decision boundary is implemented and tested; extension transport, temporary browser permissions, native messaging, credential resolution/delivery and real-browser interoperability remain unimplemented security gates. The verifier remains headless and is not evidence of an interactively usable desktop window.
+
+### Next concrete batch
+
+Review the remaining catalog gaps and select a cohesive 5–15-item subsystem batch. Do not reopen browser transport or secret delivery until its versioned protocol, exact extension permissions and credential-delivery threat review are specified. Native printer evidence remains environment-dependent because the computer-use runtime is unavailable.
