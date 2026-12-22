@@ -675,6 +675,7 @@
   "HistoryMaintenanceProgress": "Scanned {0} of {1} entries",
   "HistoryMaintenanceCompleted": "Removed {0} history revisions from {1} entries using the {2}-day cutoff.",
   "MenuPrintReport": "Print report...",
+  "MenuExportReport": "Export report...",
   "PrintReportTitle": "Print vault report",
   "PrintReportSummary": "Choose the scope, layout and fields for the printed report.",
   "PrintReportWarning": "The report is sent to the operating system printer. Printed pages may expose vault data.",
@@ -693,5 +694,7 @@
   "PrintFieldGroup": "Group",
   "Continue": "Continue",
   "PrintFieldTags": "Tags",
-  "PrintReportCompleted": "Report sent to the printer."
+  "PrintReportCompleted": "Report sent to the printer.",
+  "PrintReportExportTitle": "Export report",
+  "PrintReportExportCompleted": "Report exported to {0}."
 }

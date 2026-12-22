@@ -307,3 +307,32 @@ The machine-level NuGet source list remains empty, so the complete locked restor
 1. Add native printer verification and consider HTML/TXT report formats as a separate bounded follow-up.
 2. Select the next missing capability from the current catalog after reviewing open PRs and keeping the print contract stable.
 3. Keep Dependabot #28, #105, #25 and #26 open until their failing checks resolve; do not force-merge them.
+
+## Session update — 22 December 2026 (TXT/HTML report export)
+
+### Completed in this session
+
+- Resumed from clean `main` / `origin/main` commit `a744699` and created branch `codex/print-report-files` after confirming the open Dependabot PRs remain unsuitable for merge.
+- Extended the existing print-report contract with separate TXT and HTML file export. The export reuses database/current-group/selected-entry scopes, field selection, Recycle Bin filtering, detailed/table modes and the explicit plaintext-password consent. HTML values and labels are encoded before rendering.
+- Added atomic private temporary-file export with cleanup in `finally`; the printer flow remains unchanged. WPF and Avalonia expose `File -> Export report` and choose TXT/HTML from the destination extension/filter. No SQLite schema, vault payload or existing export contract changed.
+- Added an escaping/atomic-export test and updated `README.md`, `CHANGELOG.md`, `docs/PRINT_REPORTS.md`, both parity audits and `scripts/Verify-ReleaseArtifacts.ps1` (expected suite count 507).
+
+### Verification
+
+```powershell
+dotnet restore SQLitePass.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet restore SQLitePass.LegacyWpf.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/print-report-files-20261222-run1
+git diff --check
+```
+
+All commands passed: both builds reported zero warnings/errors, the full suite passed **507/507**, and the UI verifier rendered 1,380 in-memory layout cases without showing windows or sending desktop input. The machine-level NuGet source list remains empty, so the explicit NuGet.org source is still required. Generated verification output remains ignored.
+
+### Next steps
+
+1. Commit and open the draft PR for TXT/HTML report export; wait for all required checks, mark ready, squash-merge and delete the remote feature branch.
+2. After merge, add native printer verification where hardware/session support exists and then select the next bounded gap from the current parity catalog.
+3. Keep Dependabot #28, #105, #25 and #26 open until their failing checks resolve; do not force-merge them.

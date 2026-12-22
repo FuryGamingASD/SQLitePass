@@ -675,6 +675,7 @@
   "HistoryMaintenanceProgress": "Revisadas {0} de {1} entradas",
   "HistoryMaintenanceCompleted": "Se eliminaron {0} revisiones del historial de {1} entradas con un límite de {2} días.",
   "MenuPrintReport": "Imprimir informe...",
+  "MenuExportReport": "Exportar informe...",
   "PrintReportTitle": "Imprimir informe de la bóveda",
   "PrintReportSummary": "Elige el ámbito, el formato y los campos del informe.",
   "PrintReportWarning": "El informe se envía a la impresora del sistema. Las páginas pueden mostrar datos de la bóveda.",
@@ -693,5 +694,7 @@
   "PrintFieldGroup": "Grupo",
   "Continue": "Continuar",
   "PrintFieldTags": "Etiquetas",
-  "PrintReportCompleted": "Informe enviado a la impresora."
+  "PrintReportCompleted": "Informe enviado a la impresora.",
+  "PrintReportExportTitle": "Exportar informe",
+  "PrintReportExportCompleted": "Informe exportado a {0}."
 }

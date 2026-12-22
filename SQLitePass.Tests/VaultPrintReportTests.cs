@@ -50,4 +50,28 @@ public sealed class VaultPrintReportTests
         Assert.Contains("Included", report.Text, StringComparison.Ordinal);
         Assert.DoesNotContain("Excluded", report.Text, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task HtmlReportIsEscapedAndFileExportIsAtomicWithPrivateTemporaryCleanup()
+    {
+        using var scratch = new TemporaryDirectory();
+        var root = new PwGroup { Id = Guid.NewGuid(), Name = "Root", IsRoot = true };
+        var entry = new PwEntry { GroupId = root.Id, Title = "<Mail>", Notes = "a & b" };
+        using var report = VaultPrintReportService.Render(new VaultSnapshot(new VaultMetadata { VaultName = "<Vault>" }, [root], [entry]),
+            new VaultPrintOptions(VaultPrintMode.Table, VaultPrintFields.Title | VaultPrintFields.Notes));
+        string destination = Path.Combine(scratch.Path, "report.html");
+        await VaultPrintReportService.WriteFileAsync(destination, report, html: true);
+
+        string html = await File.ReadAllTextAsync(destination);
+        Assert.Contains("&lt;Mail&gt;", html, StringComparison.Ordinal);
+        Assert.Contains("a &amp; b", html, StringComparison.Ordinal);
+        Assert.Empty(Directory.GetFiles(scratch.Path, ".SQLitePass-report-*.tmp"));
+    }
+
+    private sealed class TemporaryDirectory : IDisposable
+    {
+        public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "SQLitePass-print-test-" + Guid.NewGuid().ToString("N"));
+        public TemporaryDirectory() => Directory.CreateDirectory(Path);
+        public void Dispose() { if (Directory.Exists(Path)) Directory.Delete(Path, true); }
+    }
 }
