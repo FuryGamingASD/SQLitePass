@@ -460,6 +460,59 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public void KeePassNewPasswordUsesConfiguredProfileOncePerSequence()
+    {
+        var entry = new PwEntry { AutoTypeSequence = "{NEWPASSWORD:/Named/}|{NEWPASSWORD:/Named/}" };
+        var profiles = new[]
+        {
+            new PasswordGeneratorProfile
+            {
+                Name = "Named",
+                Options = new PasswordGeneratorOptions { UsePattern = true, Pattern = @"\X\Y\Z" }
+            }
+        };
+
+        IReadOnlyList<AutoTypeStep> steps = AutoTypeService.Parse(entry, null, null, null, profiles);
+
+        Assert.Equal("XYZ|XYZ", string.Concat(steps.Select(step => step.Text)));
+    }
+
+    [Fact]
+    public void KeePassNewPasswordSupportsDefaultAndPatternProfiles()
+    {
+        var entry = new PwEntry { AutoTypeSequence = "{NEWPASSWORD}" };
+        var profiles = new[]
+        {
+            new PasswordGeneratorProfile
+            {
+                Name = "Default",
+                UseForNewEntries = true,
+                Options = new PasswordGeneratorOptions { UsePattern = true, Pattern = @"\D\E\F" }
+            }
+        };
+
+        IReadOnlyList<AutoTypeStep> steps = AutoTypeService.Parse(entry, null, null, null, profiles);
+
+        Assert.Equal("DEF", steps[0].Text);
+
+        entry.AutoTypeSequence = "{NEWPASSWORD:/#/\\A\\B/}";
+        steps = AutoTypeService.Parse(entry, null, null, null, profiles);
+        Assert.Equal("AB", steps[0].Text);
+
+        entry.AutoTypeSequence = "{NEWPASSWORD:/Missing/}";
+        steps = AutoTypeService.Parse(entry, null, null, null, profiles);
+        Assert.Equal("DEF", steps[0].Text);
+    }
+
+    [Fact]
+    public void MalformedKeePassNewPasswordIsRejectedAsInputValidation()
+    {
+        var entry = new PwEntry { AutoTypeSequence = "{NEWPASSWORD:/#/AB/unknown/}" };
+
+        Assert.Throws<AutoTypeSyntaxException>(() => AutoTypeService.Parse(entry));
+    }
+
+    [Fact]
     public void TextTransformationValidationAndEnvironmentExpansionAreBounded()
     {
         var entry = new PwEntry { AutoTypeSequence = "{T-CONV:/{USERNAME}/Unknown/}" };

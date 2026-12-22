@@ -125,6 +125,11 @@ public static class AutoTypeService
     public static IReadOnlyList<AutoTypeStep> Parse(PwEntry entry, string? groupNotes, string? groupName, string? groupPath) =>
         ParseSteps(entry, groupNotes: groupNotes, groupName: groupName, groupPath: groupPath);
 
+    public static IReadOnlyList<AutoTypeStep> Parse(PwEntry entry, string? groupNotes, string? groupName,
+        string? groupPath, IReadOnlyList<PasswordGeneratorProfile>? passwordProfiles) =>
+        ParseSteps(entry, groupNotes: groupNotes, groupName: groupName, groupPath: groupPath,
+            passwordProfiles: passwordProfiles);
+
     public static void ValidateSequence(PwEntry entry)
     {
         var steps = ParseSteps(entry, groupNotes: string.Empty, validateOnly: true);
@@ -184,7 +189,8 @@ public static class AutoTypeService
 
     internal static AutoTypeExecutionPlan CreateExecutionPlan(PwEntry entry, string windowTitle,
         string? inheritedGroupSequence, string? groupNotes, string? groupName, string? groupPath,
-        Func<char, string, AutoTypeReferenceTarget?> referenceResolver)
+        Func<char, string, AutoTypeReferenceTarget?> referenceResolver,
+        IReadOnlyList<PasswordGeneratorProfile>? passwordProfiles = null)
     {
         ArgumentNullException.ThrowIfNull(entry);
         ArgumentNullException.ThrowIfNull(referenceResolver);
@@ -192,7 +198,7 @@ public static class AutoTypeService
             groupNotes, groupName, groupPath, referenceResolver);
         List<AutoTypeStep> steps = ParseSteps(entry, deferTimeOtp: true, sequenceOverride: sequence,
             groupNotes: groupNotes, groupName: groupName, groupPath: groupPath,
-            validateOnly: false, referenceResolver: referenceResolver);
+            validateOnly: false, referenceResolver: referenceResolver, passwordProfiles: passwordProfiles);
         return new AutoTypeExecutionPlan(entry, steps);
     }
 
@@ -387,6 +393,105 @@ public static class AutoTypeService
         if (token.Length < 4 || token[^1] != '}')
             throw new InvalidDataException("Placeholder Auto-Type C malformato.");
         return true;
+    }
+
+    private static bool TryExpandNewPasswordPlaceholder(ReadOnlySpan<char> token, PwEntry entry,
+        IReadOnlyList<PasswordGeneratorProfile>? profiles, ref bool resolved, ref string? generated,
+        out string value)
+    {
+        value = string.Empty;
+        if (!token.StartsWith("{NEWPASSWORD", StringComparison.OrdinalIgnoreCase)) return false;
+        if (token.Equals("{NEWPASSWORD}", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!resolved) ResolveNewPassword(entry, profileName: null, pattern: null, randomlyPermute: false,
+                profiles, ref resolved, ref generated);
+            value = generated!;
+            return true;
+        }
+
+        if (!token.StartsWith("{NEWPASSWORD:", StringComparison.OrdinalIgnoreCase) || token[^1] != '}' ||
+            token.Length < 16)
+            throw new AutoTypeSyntaxException("Placeholder NEWPASSWORD malformato.");
+
+        char separator = token[13];
+        if (separator is '{' or '}' || char.IsControl(separator))
+            throw new AutoTypeSyntaxException("Separatore NEWPASSWORD non valido.");
+        ReadOnlySpan<char> body = token[14..^1];
+        if (body.Length == 0 || body[^1] != separator)
+            throw new AutoTypeSyntaxException("Placeholder NEWPASSWORD senza separatore finale.");
+
+        var parts = new List<string>();
+        int start = 0;
+        for (int index = 0; index < body.Length; index++)
+        {
+            if (body[index] != separator) continue;
+            parts.Add(body[start..index].ToString());
+            start = index + 1;
+        }
+        if (parts.Count == 0 || parts[0].Length is < 1 or > 64)
+            throw new AutoTypeSyntaxException("Profilo NEWPASSWORD non valido.");
+
+        string? profileName = parts[0];
+        string? pattern = null;
+        bool randomlyPermute = false;
+        if (string.Equals(profileName, "#", StringComparison.Ordinal))
+        {
+            if (parts.Count is < 2 or > 3 || parts[1].Length is < 1 or > 4096)
+                throw new AutoTypeSyntaxException("Pattern NEWPASSWORD non valido.");
+            pattern = parts[1];
+            if (parts.Count == 3)
+            {
+                if (!parts[2].Equals("R=1", StringComparison.OrdinalIgnoreCase) &&
+                    !parts[2].Equals("R=0", StringComparison.OrdinalIgnoreCase))
+                    throw new AutoTypeSyntaxException("Opzione NEWPASSWORD non valida.");
+                randomlyPermute = parts[2].EndsWith("1", StringComparison.Ordinal);
+            }
+        }
+        else if (parts.Count != 1)
+            throw new AutoTypeSyntaxException("Parametri NEWPASSWORD non validi.");
+
+        if (!resolved) ResolveNewPassword(entry, profileName, pattern, randomlyPermute,
+            profiles, ref resolved, ref generated);
+        value = generated!;
+        return true;
+    }
+
+    private static void ResolveNewPassword(PwEntry entry, string? profileName, string? pattern,
+        bool randomlyPermute, IReadOnlyList<PasswordGeneratorProfile>? profiles, ref bool resolved,
+        ref string? generated)
+    {
+        PasswordGeneratorOptions options;
+        if (pattern is not null)
+        {
+            options = new PasswordGeneratorOptions
+            {
+                UsePattern = true,
+                Pattern = pattern,
+                RandomlyPermutePattern = randomlyPermute
+            };
+        }
+        else if (string.Equals(profileName, "~", StringComparison.Ordinal))
+        {
+            if (!PasswordGenerator.TryDeriveOptionsFromPreviousPassword(entry.Password, out options))
+                throw new AutoTypeSyntaxException("Non è possibile derivare il profilo NEWPASSWORD dalla password corrente.");
+        }
+        else
+        {
+            PasswordGeneratorProfile? selected = profileName is null
+                ? profiles?.LastOrDefault(candidate => candidate.UseForNewEntries)
+                : profiles?.LastOrDefault(candidate => string.Equals(candidate.Name, profileName, StringComparison.OrdinalIgnoreCase)) ??
+                    profiles?.LastOrDefault(candidate => candidate.UseForNewEntries);
+            options = selected?.Options.Copy() ?? new PasswordGeneratorOptions();
+        }
+
+        try { generated = PasswordGenerator.Generate(options); }
+        catch (ArgumentException error)
+        {
+            throw new AutoTypeSyntaxException($"Profilo NEWPASSWORD non valido: {error.Message}");
+        }
+        if (generated.Length > 4096)
+            throw new AutoTypeSyntaxException("Password NEWPASSWORD troppo lunga.");
+        resolved = true;
     }
 
     private static bool TryExpandFieldReference(ReadOnlySpan<char> token, PwEntry currentEntry, string? groupNotes,
@@ -599,7 +704,8 @@ public static class AutoTypeService
 
     private static List<AutoTypeStep> ParseSteps(PwEntry entry, bool deferTimeOtp = false, string? sequenceOverride = null,
         string? groupNotes = null, string? groupName = null, string? groupPath = null, bool validateOnly = false,
-        Func<char, string, AutoTypeReferenceTarget?>? referenceResolver = null)
+        Func<char, string, AutoTypeReferenceTarget?>? referenceResolver = null,
+        IReadOnlyList<PasswordGeneratorProfile>? passwordProfiles = null)
     {
         if (!entry.AutoTypeEnabled) throw new InvalidOperationException("Auto-Type disabilitato per questa voce.");
         string configured = sequenceOverride ?? entry.AutoTypeSequence;
@@ -616,6 +722,8 @@ public static class AutoTypeService
         AutoTypeModifiers pendingModifiers = AutoTypeModifiers.None;
         AutoTypeModifiers groupModifiers = AutoTypeModifiers.None;
         var modifierGroups = new Stack<AutoTypeModifiers>();
+        bool newPasswordResolved = false;
+        string? generatedNewPassword = null;
         void AddStep(AutoTypeStep step)
         {
             step.KeypressDelayMilliseconds = keypressDelayMilliseconds;
@@ -735,6 +843,9 @@ public static class AutoTypeService
                 {
                     // KeePass comments are removed from the compiled sequence.
                 }
+                else if (TryExpandNewPasswordPlaceholder(token, entry, passwordProfiles,
+                    ref newPasswordResolved, ref generatedNewPassword, out string newPassword))
+                    AddStep(new(Text: newPassword));
                 else if (TryCompileTextTransformation(token, entry, groupNotes, groupName, groupPath, localNow, utcNow,
                     validateOnly, referenceResolver, state, depth: 0, out string transformed)) AddStep(new(Text: transformed));
                 else if (TryExpandFieldReference(token, entry, groupNotes, groupName, groupPath, localNow, utcNow,

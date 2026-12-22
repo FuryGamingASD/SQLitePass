@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add KeePass Auto-Type `{NEWPASSWORD}` for sequence-only generation. It resolves the configured new-entry profile, a named local profile, a password-derived profile (`~`) or a bounded `#` pattern with optional random permutation, and evaluates once per Auto-Type sequence so repeated placeholders agree. Generated values remain transient and do not mutate the vault. Release verification covers 559 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
+
 - Add KeePass Auto-Type database placeholders `{DB_PATH}`, `{DB_DIR}`, `{DB_NAME}`, `{DB_BASENAME}` and `{DB_EXT}`. Resolve them from the authenticated storage context without serializing the path, opening files or exposing vault content; missing context produces empty text. Release verification covers 556 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
 
 - Add deterministic KeePass Auto-Type environment placeholders `{APPDIR}`, `{ENV_DIRSEP}` and `{ENV_PROGRAMFILES_X86}`. Values come only from the local application/platform context, with a `ProgramFiles` fallback, and do not read vault data or launch processes. Release verification covers 555 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
