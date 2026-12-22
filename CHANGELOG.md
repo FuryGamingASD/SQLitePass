@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Complete custom-icon catalog maintenance in WPF and Avalonia. The authenticated inventory shows reference counts without projecting entry secrets; users can explicitly remove selected unreferenced icons or prune by UTC age, with confirmation and an automatic `pre-custom-icon-maintenance-*` recovery copy before each atomic write. Referenced, recent and undated icons remain protected. Release verification covers 548 tests and the WPF UI verifier rendered 1,440 synthetic cases. See [custom icon limits](docs/CUSTOM_ICONS.md).
+
 - Add bounded custom-icon catalog exchange to KeePass 2.x XML import/export. Preserve UUIDs, names, timestamps, image bytes, group/entry references and history references; merge the catalog atomically, accept exact collisions and reject conflicting UUID reuse, dangling references, duplicate UUIDs and oversized data. XML 1.x remains intentionally unchanged, and no SQLite Format 2 migration is required. Release verification covers 547 tests. See [custom icon limits](docs/CUSTOM_ICONS.md).
 
 - Add authenticated custom-icon catalog maintenance APIs. Inspect reference counts without projecting entry secrets, remove only explicitly selected unreferenced icons, and prune unreferenced icons by a UTC modification-time cutoff. Referenced icons and icons without a timestamp are retained; cleanup is atomic and clears temporary buffers. No SQLite Format 2 migration or destructive desktop command is added yet. Release verification covers 544 tests. See [custom icon limits](docs/CUSTOM_ICONS.md).

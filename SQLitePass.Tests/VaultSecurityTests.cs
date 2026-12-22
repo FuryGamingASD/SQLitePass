@@ -70,7 +70,7 @@ public partial class VaultSecurityTests
     [Fact]
     public async Task CustomIconMaintenanceReportsReferencesAndAppliesSafeAgeAndReferenceGuards()
     {
-        using var v = await TestVault.Create();
+        using var v = await TestVault.Create(backup: true);
         DateTime now = DateTime.UtcNow;
         var referenced = new PwCustomIcon { Name = "Referenced", Data = [1], LastModificationTime = now.AddDays(-30) };
         var oldUnused = new PwCustomIcon { Name = "Old unused", Data = [2], LastModificationTime = now.AddDays(-20) };
@@ -103,6 +103,20 @@ public partial class VaultSecurityTests
         var remaining = await v.Storage.LoadCustomIconsAsync();
         Assert.Equal(new[] { referenced.Uuid, undatedUnused.Uuid }.OrderBy(id => id), remaining.Select(icon => icon.Uuid).OrderBy(id => id));
         foreach (var icon in remaining) icon.Clear();
+
+        string preservedPath = Directory.EnumerateFiles(v.DirectoryPath, "vault.kpd.pre-custom-icon-maintenance-*.backup").First();
+        using var integrityProbe = new SqliteStorageProvider(preservedPath, enableBackup: false);
+        Assert.True(await integrityProbe.CheckDatabaseIntegrityAsync());
+        using var preserved = new SqliteStorageProvider(preservedPath, enableBackup: false);
+        var preservedMetadata = (await preserved.LoadVaultMetadataAsync())!;
+        using var preservedMaster = new MasterKey("test-only-password");
+        using var preservedCrypto = CryptoEngine.FromMasterKey(preservedMaster,
+            Convert.FromBase64String(preservedMetadata.SaltBase64), preservedMetadata.KdfIterations,
+            preservedMetadata.KdfMemoryKb, preservedMetadata.KdfParallelism);
+        await preserved.AuthenticateAsync(preservedCrypto);
+        var preservedIcons = await preserved.LoadCustomIconsAsync();
+        Assert.Contains(preservedIcons, icon => icon.Uuid == recentUnused.Uuid);
+        foreach (var icon in preservedIcons) icon.Clear();
     }
 
     [Fact]

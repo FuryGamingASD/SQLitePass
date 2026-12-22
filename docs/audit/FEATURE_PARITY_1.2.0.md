@@ -4,7 +4,7 @@ La **1.2.0 pubblicata ha perso diverse funzioni desktop della 1.1.3**. Il motore
 
 Il confronto usa le note di rilascio, il changelog e il codice dei tag. La colonna sul ramo di ripristino descrive il lavoro successivo alla 1.2.0 pubblicata. I risultati in CI e quelli interattivi sono indicati con il loro perimetro. [Note di rilascio](../../RELEASE_NOTES.md) · [Changelog](../../CHANGELOG.md) · [Esito 1.2.0](../releases/RELEASE_OUTCOME_1.2.0.md)
 
-Aggiornamento del 22 dicembre 2026: il catalogo delle icone personalizzate è cifrato nel metadata Format 2, viene preservato nell’import/export KDBX e XML 2.x, è assegnabile negli editor WPF/Avalonia e dispone di inventario/rimozione reference-safe nel Core. Albero e griglia renderizzano immagini bounded con fallback neutro; resta la conferma desktop della manutenzione. La suite di riferimento passa 547/547 test; la verifica con KeePass reale resta un gate esterno.
+Aggiornamento del 22 dicembre 2026: il catalogo delle icone personalizzate è cifrato nel metadata Format 2, viene preservato nell’import/export KDBX e XML 2.x, è assegnabile negli editor WPF/Avalonia, mostrato con preview bounded e gestito con inventario/manutenzione reference-safe autenticata. La manutenzione desktop richiede conferma e crea una copia di recupero prima della scrittura. La suite di riferimento passa 548/548 test e il verifier WPF 1.440 casi sintetici; la verifica con KeePass reale resta un gate esterno.
 
 | Versione | Commit | Funzioni introdotte o consolidate |
 | --- | --- | --- |

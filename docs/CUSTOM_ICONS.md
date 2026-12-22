@@ -1,6 +1,6 @@
 # Icone personalizzate
 
-I batch del 22 dicembre 2026 preservano e mostrano le icone personalizzate nel modello cifrato del vault e nello scambio KDBX.
+I batch del 22 dicembre 2026 preservano, mostrano e gestiscono in sicurezza le icone personalizzate nel modello cifrato del vault e negli scambi KDBX/XML 2.x.
 
 - `PwEntry.CustomIconUuid` e `PwGroup.CustomIconUuid` conservano il riferimento KeePass nel payload cifrato esistente. Non è richiesta una migrazione SQLite Format 2.
 - I dati delle icone non vengono lasciati nell’header leggibile: il catalogo è serializzato e cifrato nel metadata autenticato con un contesto separato.
@@ -10,7 +10,7 @@ I batch del 22 dicembre 2026 preservano e mostrano le icone personalizzate nel m
 - Il selector assegna soltanto UUID già presenti nel catalogo: non copia bytes nel payload della voce/gruppo e non crea una nuova superficie di segreti.
 - `InspectCustomIconMaintenanceAsync` produce un inventario autenticato con nome, timestamp e conteggio dei riferimenti da gruppi e voci. La proiezione delle voci contiene soltanto identità e UUID dell’icona, non password, note, campi personalizzati, allegati o storico.
 - `RemoveUnusedCustomIconsAsync` accetta UUID scelti dal chiamante e rimuove soltanto icone senza riferimenti; può applicare anche una soglia UTC come guardia d’età. `PruneUnusedCustomIconsAsync` seleziona automaticamente solo icone non referenziate con `LastModificationTime` presente e non successivo alla soglia. Riferimenti, UUID assenti, icone recenti e icone senza timestamp sono restituiti nel risultato e restano nel catalogo.
-- Le rimozioni avvengono in una singola transazione autenticata, ricifrano il catalogo e azzerano i bytes temporanei. Non sono ancora esposte come comandi distruttivi nelle UI: l’inventario e le guardie devono essere usati per costruire una futura conferma esplicita.
+- Le rimozioni avvengono in una singola transazione autenticata, ricifrano il catalogo e azzerano i bytes temporanei. I menu di manutenzione WPF/Avalonia mostrano prima l’inventario, consentono di selezionare solo icone non referenziate oppure di applicare il prune per età, richiedono una conferma esplicita e creano automaticamente una copia `pre-custom-icon-maintenance-*` prima della scrittura.
 - KeePass XML 2.x trasferisce il catalogo con UUID, nome, timestamp e bytes Base64, entro gli stessi limiti del vault. Import/export conservano i riferimenti di gruppi, voci e revisioni; l’import unisce il catalogo nella transazione autenticata, accetta una collisione esatta e rifiuta UUID riutilizzati con dati diversi o riferimenti assenti. XML 1.x resta intenzionalmente privo di questo catalogo.
 - L’XML KeePass è plaintext: il catalogo e le credenziali devono essere trattati come materiale di migrazione temporaneo, mantenuti in un percorso privato e cancellati dopo la verifica.
 

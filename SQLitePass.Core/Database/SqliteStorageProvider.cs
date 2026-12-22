@@ -261,7 +261,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
                 foreach (var icon in icons) icon.Clear();
                 icons.Clear();
             }
-        }, cancellationToken).ConfigureAwait(false);
+        }, cancellationToken, preservedBackupPurpose: "pre-custom-icon-maintenance").ConfigureAwait(false);
         return result;
     }
 
