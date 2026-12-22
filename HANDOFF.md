@@ -481,6 +481,6 @@ All commands passed: restores completed, both Release builds reported zero warni
 
 ### Next steps
 
-1. Commit and open the draft PR for KeePass 1.x XML export; wait for every required check to reach a terminal state, mark ready, squash-merge, delete the remote feature branch and rerun post-merge gates.
-2. Keep native printer evidence blocked only by the missing computer-use runtime; retry when that runtime is available, without sending unattended print jobs.
-3. Continue with the next bounded parity item after reviewing the updated catalog; remaining KeePass 1.x limitations and broader native interoperability remain partial by design.
+1. PR #121 was marked ready, all remote checks reached terminal success (Verify Linux/Windows/assemble, CodeQL and Semgrep; install/attestation steps skipped by workflow), then squash-merged as `3f8acd2`; the remote feature branch was deleted and `main` was fast-forwarded.
+2. Post-merge gates passed on `main`: both locked restores, both sequential Release builds with 0 warnings/errors, full suite **511/511**, UI verifier **1,380** in-memory cases, and `git diff --check`.
+3. Keep native printer evidence blocked only by the missing computer-use runtime; retry when that runtime is available, without sending unattended print jobs. Then continue with the next bounded parity item after reviewing the updated catalog; remaining KeePass 1.x limitations and broader native interoperability remain partial by design.
