@@ -155,7 +155,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 23 parziali, 9 mancan
 - [~] **Parziale** — Invocazione globale di Auto-Type. Il collegamento è disponibile nell’esperienza Windows. Il comportamento multipiattaforma e la ricerca fra più vault richiedono parità aggiuntiva.
 - [~] **Parziale** — TOTP RFC 6238 e HOTP RFC 4226 tramite campi KeePass protetti, configurazione guidata con anteprima, URI incollati o letti da immagine QR locale, display, copia e placeholder `{TIMEOTP}`/`{HMACOTP}`. Resta un avviso verificato per lo scostamento orologio.
 - [ ] **Mancante** — Integrazione browser con riempimento diretto e associazione verificabile all’origine.
-- [~] **Parziale** — Override URL per voce con placeholder KeePass supportati, conferma della destinazione HTTP/HTTPS e scambio KDBX/XML con cronologia. Restano override globali per schema, comandi, browser e riferimenti esterni o di gruppo. [Guida e limiti](../ENTRY_URL_OVERRIDES.md).
+- [~] **Parziale** — Override URL per voce con placeholder KeePass supportati, riferimenti tra voci e contesto di gruppo nello snapshot autenticato. Conferma della destinazione HTTP/HTTPS e scambio KDBX/XML con cronologia. Restano override globali per schema, comandi e browser. [Guida e limiti](../ENTRY_URL_OVERRIDES.md).
 
 ## Importazione, esportazione e portabilità
 

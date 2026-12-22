@@ -75,17 +75,9 @@ public sealed partial class VaultWindow
     private Task OpenEntryUrlAsync(EntryRow row) => RunOperationAsync(async token =>
     {
         if (_session is not { } session || _query.OnlyRecycleBin) return;
-        var entry = await session.Storage.LoadEntryForUrlAsync(row.Id, session.Crypto, row.Revision, token);
-        Uri uri;
-        bool overridden;
-        try
-        {
-            token.ThrowIfCancellationRequested();
-            overridden = !string.IsNullOrWhiteSpace(entry.OverrideUrl);
-            uri = EntryUrlService.Resolve(entry);
-        }
-        finally { entry.ClearSecrets(); }
-        if (overridden && !await ConfirmAsync(Text("LblOverrideUrl"), Text("UrlOverrideConfirm", uri.GetLeftPart(UriPartial.Authority)))) return;
+        var resolution = await session.Storage.ResolveEntryUrlAsync(row.Id, row.Revision, session.Crypto, token);
+        Uri uri = resolution.Uri;
+        if (resolution.IsOverride && !await ConfirmAsync(Text("LblOverrideUrl"), Text("UrlOverrideConfirm", uri.GetLeftPart(UriPartial.Authority)))) return;
         token.ThrowIfCancellationRequested();
         if (!ReferenceEquals(_session, session)) return;
         if (!await Launcher.LaunchUriAsync(uri)) StatusText.Text = Text("ErrorUnexpected");

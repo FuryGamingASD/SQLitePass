@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using SQLitePass.Core.Crypto;
+using SQLitePass.Core.Database;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
 using DgNet.Keepass;
@@ -11,7 +12,7 @@ namespace SQLitePass.Tests;
 public sealed class KdbxExportTests
 {
     [Fact]
-    public async Task UrlLaunchLoadsSensitiveFieldsOnlyWhenTheTemplateNeedsThem()
+    public async Task UrlLaunchResolvesReferencesAndGroupContextInTheAuthenticatedSnapshot()
     {
         using var scratch = new Scratch();
         using var master = new MasterKey("Synthetic URL projection test");
@@ -19,20 +20,35 @@ public sealed class KdbxExportTests
             new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
         var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
         var entry = new PwEntry { GroupId = groups.Single(group => group.Name == "General").Id,
-            Title = "Synthetic URL", Password = "synthetic-secret", OverrideUrl = "https://example.invalid/{USERNAME}" };
+            Title = "Synthetic URL", Password = "synthetic-secret", OverrideUrl = "https://example.invalid/?value={PASSWORD}" };
+        var target = new PwEntry { GroupId = entry.GroupId, Title = "Other", UserName = "target" };
         try
         {
+            var group = groups.Single(item => item.Id == entry.GroupId);
+            group.Notes = "groupnote";
+            await session.Storage.SaveGroupAsync(group, session.Crypto);
             await session.Storage.SaveEntryAsync(entry, session.Crypto);
-            var basic = await session.Storage.LoadEntryForUrlAsync(entry.Id, session.Crypto, entry.Revision);
-            try { Assert.Empty(basic.Password); Assert.Equal(entry.OverrideUrl, basic.OverrideUrl); }
-            finally { basic.ClearSecrets(); }
-            entry.OverrideUrl = "https://example.invalid/?value={PASSWORD}";
+            await session.Storage.SaveEntryAsync(target, session.Crypto);
+            var sensitive = await session.Storage.ResolveEntryUrlAsync(entry.Id, entry.Revision, session.Crypto);
+            Assert.True(sensitive.IsOverride);
+            Assert.Equal("https://example.invalid/?value=synthetic-secret", sensitive.Uri.AbsoluteUri);
+            long oldRevision = entry.Revision;
+            entry.OverrideUrl = "https://example.invalid/{GROUP}/{GROUP_NOTES}/{REF:U@T:Other}";
             await session.Storage.SaveEntryAsync(entry, session.Crypto);
-            var sensitive = await session.Storage.LoadEntryForUrlAsync(entry.Id, session.Crypto, entry.Revision);
-            try { Assert.Equal("synthetic-secret", sensitive.Password); }
-            finally { sensitive.ClearSecrets(); }
+            var resolved = await session.Storage.ResolveEntryUrlAsync(entry.Id, entry.Revision, session.Crypto);
+            Assert.Equal("https://example.invalid/General/groupnote/target", resolved.Uri.AbsoluteUri);
+            await Assert.ThrowsAsync<VaultConflictException>(() => session.Storage.ResolveEntryUrlAsync(entry.Id, oldRevision, session.Crypto));
+            entry.Notes = new string('x', 5000);
+            entry.OverrideUrl = "https://example.invalid/{NOTES}";
+            await session.Storage.SaveEntryAsync(entry, session.Crypto);
+            await Assert.ThrowsAsync<ArgumentException>(() => session.Storage.ResolveEntryUrlAsync(entry.Id, entry.Revision, session.Crypto));
+            Assert.False(session.Storage.IsReadOnly);
+            entry.OverrideUrl = "https://example.invalid/{REF:U@T:Missing}";
+            await session.Storage.SaveEntryAsync(entry, session.Crypto);
+            await Assert.ThrowsAsync<AutoTypeReferenceException>(() => session.Storage.ResolveEntryUrlAsync(entry.Id, entry.Revision, session.Crypto));
+            Assert.False(session.Storage.IsReadOnly);
         }
-        finally { entry.ClearSecrets(); }
+        finally { entry.ClearSecrets(); target.ClearSecrets(); }
     }
 
     [Fact]

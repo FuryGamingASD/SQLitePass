@@ -2,6 +2,8 @@
 
 Gli override URL per voce sono disponibili in WPF e Avalonia. L’apertura conferma la destinazione HTTP/HTTPS e rifiuta schemi e template non supportati. KDBX/XML conservano il campo e la cronologia. Restano aperti gli override globali per schema, i comandi e alcuni placeholder. [Guida](../ENTRY_URL_OVERRIDES.md).
 
+I riferimenti tra voci e i placeholder di gruppo negli override URL vengono risolti nello stesso snapshot autenticato della voce. Le espansioni non valide sono errori di input e non rendono il vault di sola lettura.
+
 L’esportazione KDBX/XML conserva il comportamento delle sequenze Auto-Type ereditate con sintassi diverse per voce. Se servono escape legacy, viene scritto un override per la voce e la sua cronologia. Le altre voci continuano a ereditare il default del gruppo. La suite copre gerarchie annidate e combinazioni delle due opzioni. [Guida dei gruppi](../GROUP_AUTOTYPE_DEFAULTS.md).
 
 Questo documento misura il divario tra KeePass 2.x e SQLitePass e propone un percorso incrementale. La checklist atomica è nel [catalogo KeePass](KEEPASS_FEATURE_CATALOG.md). La precedente [roadmap di hardening e migrazione](KEEPASS_GAP_ROADMAP.md) conserva la cronologia degli interventi di sicurezza e dell’import KDBX.

@@ -554,6 +554,67 @@ public sealed partial class SqliteStorageProvider
         }, cancellationToken);
     }
 
+    public Task<EntryUrlResolution> ResolveEntryUrlAsync(Guid entryId, long expectedRevision, CryptoEngine crypto,
+        CancellationToken cancellationToken = default)
+    {
+        CheckCrypto(crypto);
+        return ReadAsync((connection, transaction, key, metadata) =>
+        {
+            var groups = ReadGroups(connection, transaction, key, metadata);
+            ValidateTree(groups, []); ValidateSystemGroups(groups, metadata);
+            var groupsById = groups.ToDictionary(group => group.Id);
+            PwEntry? entry = null;
+            try
+            {
+                PwEntry ReadUrlEntry(System.Text.Json.JsonSerializerOptions projection) =>
+                    ReadEntries(connection, transaction, key, metadata, entryId: entryId,
+                        cancellationToken: cancellationToken, projection: projection).SingleOrDefault()
+                    ?? throw new VaultConflictException("The URL entry no longer exists.");
+
+                entry = ReadUrlEntry(EntrySerialization.UrlOptions);
+                if (entry.Revision != expectedRevision || !groupsById.ContainsKey(entry.GroupId))
+                    throw new VaultConflictException("The URL entry changed or is unavailable.");
+                Guid? groupId = entry.GroupId;
+                while (groupId.HasValue)
+                {
+                    var group = groupsById[groupId.Value];
+                    if (group.IsRecycleBin || group.Id == metadata.RecycleBinGroupId)
+                        throw new VaultConflictException("The URL entry is in the recycle bin.");
+                    groupId = group.ParentId;
+                }
+
+                if (EntryUrlService.RequiresSensitiveFields(entry.OverrideUrl))
+                {
+                    entry.ClearSecrets();
+                    entry = ReadUrlEntry(EntrySerialization.UrlSensitiveOptions);
+                }
+                var context = GetAutoTypeGroupContext(entry.GroupId, groupsById, metadata.RootGroupId ?? Guid.Empty);
+                using var lookup = new AutoTypeReferenceLookup(connection, transaction, key, metadata, groupsById, cancellationToken);
+                bool referenceReadFailed = false;
+                AutoTypeReferenceTarget? ResolveReference(char field, string text)
+                {
+                    try { return lookup.Resolve(field, text); }
+                    catch { referenceReadFailed = true; throw; }
+                }
+                try
+                {
+                    return new EntryUrlResolution(EntryUrlService.Resolve(entry, context.Name, context.Path, context.Notes,
+                        ResolveReference), !string.IsNullOrWhiteSpace(entry.OverrideUrl));
+                }
+                catch (Exception error) when (!referenceReadFailed && (error is InvalidDataException or FormatException))
+                {
+                    // Invalid templates are input errors and must never mark the vault read-only.
+                    throw new ArgumentException("The URL override could not be expanded.", error);
+                }
+            }
+            finally
+            {
+                entry?.ClearSecrets();
+                foreach (var group in groups) group.ClearNotes();
+            }
+        }, cancellationToken);
+    }
+
     public Task<PwEntry> LoadTimeOtpEntryAsync(Guid entryId, long expectedRevision, CryptoEngine crypto,
         CancellationToken cancellationToken = default)
     {

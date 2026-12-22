@@ -2,6 +2,8 @@ using SQLitePass.Core.Models;
 
 namespace SQLitePass.Core.Services;
 
+public readonly record struct EntryUrlResolution(Uri Uri, bool IsOverride);
+
 /// <summary>Resolves an entry URL without invoking a shell or executing placeholders.</summary>
 public static class EntryUrlService
 {
@@ -11,7 +13,10 @@ public static class EntryUrlService
         template.Contains("{NOTES}", StringComparison.OrdinalIgnoreCase) ||
         template.Contains("{S:", StringComparison.OrdinalIgnoreCase) || template.Contains('%');
 
-    public static Uri Resolve(PwEntry entry)
+    public static Uri Resolve(PwEntry entry) => Resolve(entry, null, null, null, null);
+
+    internal static Uri Resolve(PwEntry entry, string? groupName, string? groupPath, string? groupNotes,
+        Func<char, string, AutoTypeReferenceTarget?>? referenceResolver)
     {
         ArgumentNullException.ThrowIfNull(entry);
         bool overridden = !string.IsNullOrWhiteSpace(entry.OverrideUrl);
@@ -19,10 +24,11 @@ public static class EntryUrlService
         if (overridden)
         {
             if (entry.OverrideUrl.Length > MaximumTemplateLength ||
-                entry.OverrideUrl.Contains("{GROUP", StringComparison.OrdinalIgnoreCase))
+                groupName == null && entry.OverrideUrl.Contains("{GROUP", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("The URL override uses an unsupported template.");
             var now = DateTimeOffset.Now;
-            value = AutoTypeService.ExpandUrlTemplate(entry.OverrideUrl, entry, now).Trim();
+            value = AutoTypeService.ExpandUrlTemplate(entry.OverrideUrl, entry, now, groupName, groupPath,
+                groupNotes, referenceResolver).Trim();
         }
         else
         {
