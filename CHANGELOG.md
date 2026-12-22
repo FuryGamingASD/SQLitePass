@@ -2,7 +2,9 @@
 
 ## [Unreleased]
 
-- Add KeePass 1.x XML export to the WPF and Avalonia interfaces. Preserve standard plaintext fields, group paths, UUIDs, dates, expiry and standard icons, omit Recycle Bin and KeePass 2.x-only data, validate XML-safe input and use a bounded private atomic temporary file. Release verification now covers 511 tests; the SQLite vault format and KeePass 2.x XML flow remain unchanged.
+- Add an explicit WPF `DataGridColumnHeader` automation-name binding so localized entry-grid headers are exposed to screen readers and automation peers, matching the Avalonia workspace contract. Leave vault data, search grammar and keyboard behavior unchanged.
+
+- Add KeePass 1.x XML export to the WPF and Avalonia interfaces. Preserve standard plaintext fields, group paths, UUIDs, dates, expiry and standard icons, omit Recycle Bin and KeePass 2.x-only data, validate XML-safe input and use a bounded private atomic temporary file. Release verification now covers 512 tests; the SQLite vault format and KeePass 2.x XML flow remain unchanged.
 
 - Add the window-local `Ctrl+F` shortcut to focus and select the entry search box in unlocked WPF and Avalonia vaults. Keep query execution, protected values, storage and existing keyboard commands unchanged.
 

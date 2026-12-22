@@ -151,6 +151,7 @@
 
         <!-- DataGrid Column Header Style -->
         <Style TargetType="DataGridColumnHeader">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Content, RelativeSource={RelativeSource Self}}"/>
             <Setter Property="Background" Value="{DynamicResource HeaderBg}"/>
             <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
