@@ -934,6 +934,81 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public async Task PickCharsUsesStandardAndCustomFieldsAndReusesAnId()
+    {
+        var input = new FakeInput();
+        var entry = new PwEntry
+        {
+            Password = "secret",
+            AutoTypeSequence = "{PICKCHARS:Password:C=2,ID=one}{PICKCHARS:Password:C=2,ID=one}{TAB}{PICKCHARS:Token:C=1}"
+        };
+        entry.CustomFields.Add(new PwCustomField { Key = "Token", Value = "abc" });
+        int calls = 0;
+        var requests = new List<(string Field, string Source, int? Count, bool Hide)>();
+
+        await AutoTypeService.ExecuteAutoTypeAsync(entry, new(123), 0, input: input,
+            pickChars: (request, _) =>
+            {
+                requests.Add((request.FieldName, new string(request.Source), request.Count, request.Hide));
+                calls++;
+                return Task.FromResult<AutoTypePickCharsResult?>(AutoTypePickCharsResult.FromText(calls == 1 ? "ec" : "b"));
+            });
+
+        Assert.Equal("ececb", new string(input.Characters.ToArray()));
+        Assert.Equal(2, calls);
+        Assert.Equal(("Password", "secret", 2, true), requests[0]);
+        Assert.Equal(("Token", "abc", 1, true), requests[1]);
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
+    public async Task PickCharsConvDMapsCharactersToDownKeysAndHonorsOffsetAndFormat()
+    {
+        var input = new FakeInput();
+        var entry = new PwEntry
+        {
+            Password = "2c",
+            AutoTypeSequence = "{PICKCHARS:Password:C=2,Conv=D,Conv-Offset=1}"
+        };
+
+        await AutoTypeService.ExecuteAutoTypeAsync(entry, new(123), 0, input: input,
+            pickChars: (request, _) => Task.FromResult<AutoTypePickCharsResult?>(AutoTypePickCharsResult.FromText("2c")));
+
+        Assert.Equal(16, input.Keys.Count);
+        Assert.All(input.Keys, key => Assert.Equal((ushort)0x28, key));
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
+    public void PickCharsValidatesOptionsWithoutReadingTheSecret()
+    {
+        AutoTypeService.ValidateSequence(new PwEntry { AutoTypeSequence = "{PICKCHARS:Token:ID=x,C=1,Hide=False,Conv=D,Conv-Fmt=A0}" });
+        foreach (string invalid in new[]
+        {
+            "{PICKCHARS:Password:C=0}", "{PICKCHARS:Password:Hide=maybe}",
+            "{PICKCHARS:Password:Conv=X}", "{PICKCHARS:Password:Conv-Offset=1}",
+            "{PICKCHARS:Password:ID=bad-id}", "{PICKCHARS:Password:Unknown=1}"
+        })
+            Assert.Throws<AutoTypeSyntaxException>(() => AutoTypeService.ValidateSequence(new PwEntry { AutoTypeSequence = invalid }));
+    }
+
+    [Fact]
+    public async Task PickCharsStopsWhenTheDestinationChangesWhileTheDialogIsOpen()
+    {
+        var input = new FakeInput();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => AutoTypeService.ExecuteAutoTypeAsync(
+            new PwEntry { Password = "secret", AutoTypeSequence = "a{PICKCHARS:Password:C=1}b" }, new(123), 0,
+            input: input,
+            pickChars: (request, _) =>
+            {
+                input.ForegroundWindow = new(456);
+                return Task.FromResult<AutoTypePickCharsResult?>(AutoTypePickCharsResult.FromText("s"));
+            }));
+        Assert.Equal(new[] { 'a' }, input.Characters);
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
     public void KeePassClearFieldRejectsMalformedCommandsAndModifierGroups()
     {
         Assert.Throws<InvalidDataException>(() => AutoTypeService.ValidateSequence(new PwEntry

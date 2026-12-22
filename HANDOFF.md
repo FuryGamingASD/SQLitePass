@@ -1,34 +1,35 @@
 # SQLitePass — handoff for a fresh Codex session
 
-## Session update — 22 December 2026 (post-merge verification for Auto-Type NEWPASSWORD)
+## Session update — 23 December 2026 (Auto-Type PICKCHARS batch)
 
 ### Current branch and batch
 
-- PR #137 from `codex/autotype-newpassword` was marked ready after all required CI checks passed and squash-merged into `main` as `a4824db` (`feat: support KeePass Auto-Type new passwords`). The remote feature branch was deleted; local `main` is synchronized with `origin/main` and the working tree is clean.
-- The merged batch adds KeePass `{NEWPASSWORD}` to Auto-Type sequences, using the local new-entry profile, a named profile, the derived `~` profile or a bounded `#` pattern with optional `R` permutation. The value is generated once per sequence and repeated tokens reuse it.
-- Profile data is passed from the desktop's existing local-settings loader into the authenticated Auto-Type execution-plan compilation; it is not stored in SQLite and does not mutate the vault. Unknown named profiles fall back to the configured new-entry profile, then to generator defaults.
-- `{NEWPASSWORD}` is deliberately sequence-only: window filters do not generate passwords. Interactive pickers, clipboard placeholders, command execution and DPAPI encryption remain outside this batch.
-- Core tests cover named/default/fallback profiles, pattern generation, one-value-per-sequence reuse and malformed syntax. No SQLite Format 2 or schema change is required.
-- Updated `README.md`, `CHANGELOG.md`, `docs/AUTOTYPE_ASSOCIATIONS.md`, both parity catalogs, `docs/audit/KEEPASS_GAP_ROADMAP.md`, `docs/audit/FEATURE_PARITY_1.2.0.md`, `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests = 559`) and this handoff.
+- The current feature branch is `codex/autotype-pickchars`, based on clean `main` at `8eeaa39`. The preceding `{NEWPASSWORD}` batch is already merged as PR #137 / `a4824db`; no merge or remote branch deletion has been performed for this batch yet.
+- The batch adds KeePass `{PICKCHARS}` with standard/custom fields, bounded `C`/`Count`, `ID` reuse, `Hide`, `Conv=D`, `Conv-Offset` and `Conv-Fmt`. Parsing creates a deferred step descriptor so authenticated reads never open UI or wait on a dispatcher.
+- `AutoTypePickCharsRequest` owns a temporary source buffer and `AutoTypePickCharsResult` owns a clearable selected buffer. Both Avalonia and legacy WPF display a modal picker, return a disposable result, and wait until the original window handle, title and process are foreground again before execution continues.
+- The implementation does not add SQLite columns, change Format 2, persist picker data or launch processes. Core rejects malformed user syntax as `AutoTypeSyntaxException`; execution rejects missing adapters, invalid counts, unsupported conversion characters and excessive generated key presses.
+- Core tests cover standard/custom fields, `ID` reuse, `Conv=D` offset, option validation and target loss during the picker. The solution Debug test suite passes 563/563; both shared and legacy WPF Debug builds pass with zero warnings.
+- Updated `README.md`, `CHANGELOG.md`, `docs/AUTOTYPE_ASSOCIATIONS.md`, both parity catalogs, `docs/audit/FEATURE_PARITY_1.2.0.md`, all five localization catalogs, `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests = 563`) and this handoff.
 
 ### Post-merge verification
 
 ```powershell
-dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+dotnet build SQLitePass.slnx --no-restore --verbosity minimal
 # passed, 0 warnings / 0 errors
-dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+dotnet build SQLitePass.LegacyWpf.slnx --no-restore --verbosity minimal
 # passed, 0 warnings / 0 errors
-dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
-# 559/559 passed
+dotnet test SQLitePass.slnx --no-restore --verbosity minimal
+# 563/563 passed
+# Release gate and UI verifier: pending before PR
 git diff --check
-# passed
+# pending after final edits
 ```
 
 ### Next task and open risks
 
-1. Next implementable catalog item: `{PICKCHARS}`. Define one Core picker request/response contract and wire both Avalonia and legacy WPF to an explicit modal picker before adding the parser/execution step.
-2. The picker contract must cover standard/custom field selection, bounded positions/count, `Conv=D` options, cancellation, target focus/process re-check and clearing the selected value after execution; tests need a headless picker adapter plus UI validation cases.
-3. Keep `CLIPBOARD*`, `CMD` and `PASSWORD_ENC` as separate security-gated batches: they require clipboard retention policy, process/shell policy or a Windows DPAPI compatibility contract. KeePass-real interoperability, native screen-reader/DPI/accessibility, Wayland and browser credential delivery remain external/design-gated work.
+1. Complete Release builds/tests, `git diff --check`, and the appropriate UI verifier run; inspect the dialog behavior and test artifacts before opening the draft PR.
+2. Update the post-verification handoff, open a draft PR for the complete `{PICKCHARS}` batch, wait for required CI, mark ready, squash-merge, delete the branch, sync `main`, and rerun the post-merge Release gate.
+3. Next implementable catalog item is `{PICKFIELD}` only after a focused review. Keep `CLIPBOARD*`, `CMD` and `PASSWORD_ENC` as separate security-gated batches: they require clipboard retention policy, process/shell policy or a Windows DPAPI compatibility contract. KeePass-real interoperability, native screen-reader/DPI/accessibility, Wayland and browser credential delivery remain external/design-gated work.
 
 ## Session update — 22 December 2026 (post-merge verification for Auto-Type environment placeholders)
 

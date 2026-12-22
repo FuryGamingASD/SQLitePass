@@ -134,6 +134,13 @@ public sealed partial class VaultWindow
                             confirmed.Id, currentRevision, session.Crypto, generationToken);
                         currentRevision = generated.Revision;
                         return generated.Value;
+                    }, pickChars: async (request, pickerToken) =>
+                    {
+                        ShowFromTray();
+                        var picker = new AutoTypePickCharsDialog(request, key => Text(key));
+                        if (!await ShowOwnedAsync(picker) || picker.Result is not { } result) return null;
+                        await WaitForAutoTypeTargetAsync(input, target, pickerToken);
+                        return result;
                     });
                 StatusText.Text = "";
             }
