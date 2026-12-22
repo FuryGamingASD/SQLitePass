@@ -189,6 +189,119 @@ public sealed partial class SqliteStorageProvider : IDisposable
         }
     }
 
+    /// <summary>Inspects custom-icon references without exposing entry secrets or changing the vault.</summary>
+    public Task<CustomIconMaintenanceReport> InspectCustomIconMaintenanceAsync(CancellationToken cancellationToken = default)
+    {
+        return ReadAsync((c, tx, key, metadata) =>
+        {
+            var icons = DecryptCustomIcons(metadata, key);
+            try { return BuildCustomIconMaintenanceReport(c, tx, key, metadata, icons, cancellationToken); }
+            finally
+            {
+                foreach (var icon in icons) icon.Clear();
+                icons.Clear();
+            }
+        }, cancellationToken);
+    }
+
+    /// <summary>
+    /// Removes only explicitly selected custom icons that are not referenced by a group or entry.
+    /// An optional UTC cutoff acts as an additional age guard.
+    /// </summary>
+    public Task<CustomIconMaintenanceResult> RemoveUnusedCustomIconsAsync(IEnumerable<Guid> iconUuids,
+        DateTime? olderThanUtc = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(iconUuids);
+        var requested = NormalizeCustomIconIds(iconUuids);
+        ValidateCustomIconAgeCutoff(olderThanUtc);
+        return RemoveCustomIconsAsync(requested, olderThanUtc, cancellationToken);
+    }
+
+    /// <summary>
+    /// Removes unreferenced icons whose recorded modification time is at or before the UTC cutoff.
+    /// Icons without a timestamp are retained because their age cannot be established safely.
+    /// </summary>
+    public Task<CustomIconMaintenanceResult> PruneUnusedCustomIconsAsync(DateTime olderThanUtc,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateCustomIconAgeCutoff(olderThanUtc);
+        return RemoveCustomIconsAsync(requested: null, olderThanUtc: olderThanUtc, cancellationToken: cancellationToken);
+    }
+
+    private async Task<CustomIconMaintenanceResult> RemoveCustomIconsAsync(IReadOnlySet<Guid>? requested,
+        DateTime? olderThanUtc, CancellationToken cancellationToken)
+    {
+        CustomIconMaintenanceResult result = new([], [], [], []);
+        await WriteAsync((c, tx, key, metadata) =>
+        {
+            var icons = DecryptCustomIcons(metadata, key);
+            try
+            {
+                var report = BuildCustomIconMaintenanceReport(c, tx, key, metadata, icons, cancellationToken);
+                var candidates = report.Items.Where(item => requested == null || requested.Contains(item.Uuid)).ToArray();
+                var candidateIds = candidates.Select(item => item.Uuid).ToHashSet();
+                var skippedReferenced = candidates.Where(item => item.IsReferenced).Select(item => item.Uuid).ToList();
+                var skippedAgeGuard = candidates
+                    .Where(item => !item.IsReferenced && olderThanUtc.HasValue &&
+                        (!item.LastModificationTime.HasValue || item.LastModificationTime.Value.Kind != DateTimeKind.Utc ||
+                         item.LastModificationTime.Value > olderThanUtc.Value))
+                    .Select(item => item.Uuid).ToList();
+                var removed = candidates
+                    .Where(item => !item.IsReferenced && !skippedAgeGuard.Contains(item.Uuid))
+                    .Select(item => item.Uuid).ToHashSet();
+                var notFound = requested == null
+                    ? []
+                    : requested.Where(id => !candidateIds.Contains(id)).ToList();
+                var retained = icons.Where(icon => !removed.Contains(icon.Uuid)).ToArray();
+                metadata.CustomIconsProtected = EncryptCustomIcons(retained, key, metadata);
+                result = new(removed.ToArray(), skippedReferenced, skippedAgeGuard, notFound);
+            }
+            finally
+            {
+                foreach (var icon in icons) icon.Clear();
+                icons.Clear();
+            }
+        }, cancellationToken).ConfigureAwait(false);
+        return result;
+    }
+
+    private static CustomIconMaintenanceReport BuildCustomIconMaintenanceReport(SqliteConnection connection,
+        SqliteTransaction transaction, CryptoEngine crypto, VaultMetadata metadata, IReadOnlyList<PwCustomIcon> icons,
+        CancellationToken cancellationToken)
+    {
+        var references = icons.ToDictionary(icon => icon.Uuid, _ => 0);
+        var groups = ReadGroups(connection, transaction, crypto, metadata);
+        var entries = ReadEntries(connection, transaction, crypto, metadata, includeDetails: false,
+            cancellationToken: cancellationToken, projection: EntrySerialization.CustomIconReferenceOptions);
+        try
+        {
+            foreach (var group in groups)
+                if (group.CustomIconUuid != Guid.Empty && references.ContainsKey(group.CustomIconUuid)) references[group.CustomIconUuid]++;
+            foreach (var entry in entries)
+                if (entry.CustomIconUuid != Guid.Empty && references.ContainsKey(entry.CustomIconUuid)) references[entry.CustomIconUuid]++;
+            return new(icons.Select(icon => new CustomIconMaintenanceItem(icon.Uuid, icon.Name,
+                icon.LastModificationTime, references[icon.Uuid])).ToArray());
+        }
+        finally
+        {
+            foreach (var group in groups) group.ClearNotes();
+            foreach (var entry in entries) entry.ClearSecrets();
+        }
+    }
+
+    private static HashSet<Guid> NormalizeCustomIconIds(IEnumerable<Guid> ids)
+    {
+        var result = ids.ToHashSet();
+        if (result.Contains(Guid.Empty)) throw new ArgumentException("L’elenco contiene un UUID di icona non valido.", nameof(ids));
+        return result;
+    }
+
+    private static void ValidateCustomIconAgeCutoff(DateTime? olderThanUtc)
+    {
+        if (olderThanUtc.HasValue && olderThanUtc.Value.Kind != DateTimeKind.Utc)
+            throw new ArgumentException("La soglia di età deve essere espressa in UTC.", nameof(olderThanUtc));
+    }
+
     public Task<string> LoadDefaultUserNameAsync(CancellationToken cancellationToken = default) =>
         ReadAsync((_, _, crypto, metadata) => string.IsNullOrEmpty(metadata.DefaultUserNameProtected)
             ? string.Empty

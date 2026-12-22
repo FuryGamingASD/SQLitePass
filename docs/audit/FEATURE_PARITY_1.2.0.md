@@ -4,7 +4,7 @@ La **1.2.0 pubblicata ha perso diverse funzioni desktop della 1.1.3**. Il motore
 
 Il confronto usa le note di rilascio, il changelog e il codice dei tag. La colonna sul ramo di ripristino descrive il lavoro successivo alla 1.2.0 pubblicata. I risultati in CI e quelli interattivi sono indicati con il loro perimetro. [Note di rilascio](../../RELEASE_NOTES.md) · [Changelog](../../CHANGELOG.md) · [Esito 1.2.0](../releases/RELEASE_OUTCOME_1.2.0.md)
 
-Aggiornamento del 22 dicembre 2026: il catalogo delle icone personalizzate è cifrato nel metadata Format 2, viene preservato nell’import/export KDBX e ora è assegnabile negli editor WPF/Avalonia. Albero e griglia renderizzano immagini bounded con fallback neutro; restano scambio XML e manutenzione selettiva del catalogo. La suite Release di riferimento è 543/543.
+Aggiornamento del 22 dicembre 2026: il catalogo delle icone personalizzate è cifrato nel metadata Format 2, viene preservato nell’import/export KDBX, è assegnabile negli editor WPF/Avalonia e dispone di inventario/rimozione reference-safe nel Core. Albero e griglia renderizzano immagini bounded con fallback neutro; restano scambio XML e conferma desktop della manutenzione. La suite Release di riferimento è 544/544.
 
 | Versione | Commit | Funzioni introdotte o consolidate |
 | --- | --- | --- |

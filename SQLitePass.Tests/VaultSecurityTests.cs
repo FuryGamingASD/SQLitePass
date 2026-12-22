@@ -68,6 +68,44 @@ public partial class VaultSecurityTests
     }
 
     [Fact]
+    public async Task CustomIconMaintenanceReportsReferencesAndAppliesSafeAgeAndReferenceGuards()
+    {
+        using var v = await TestVault.Create();
+        DateTime now = DateTime.UtcNow;
+        var referenced = new PwCustomIcon { Name = "Referenced", Data = [1], LastModificationTime = now.AddDays(-30) };
+        var oldUnused = new PwCustomIcon { Name = "Old unused", Data = [2], LastModificationTime = now.AddDays(-20) };
+        var recentUnused = new PwCustomIcon { Name = "Recent unused", Data = [3], LastModificationTime = now.AddDays(-1) };
+        var undatedUnused = new PwCustomIcon { Name = "Undated unused", Data = [4] };
+        await v.Storage.SaveCustomIconsAsync([referenced, oldUnused, recentUnused, undatedUnused]);
+
+        v.Root.CustomIconUuid = referenced.Uuid;
+        await v.Storage.SaveGroupAsync(v.Root, v.Crypto);
+        var entry = new PwEntry { GroupId = v.Root.Id, Title = "Icon entry", CustomIconUuid = referenced.Uuid };
+        await v.Storage.SaveEntryAsync(entry, v.Crypto);
+
+        var report = await v.Storage.InspectCustomIconMaintenanceAsync();
+        Assert.Equal(4, report.Items.Count);
+        Assert.Equal(2, report.Items.Single(item => item.Uuid == referenced.Uuid).ReferenceCount);
+        Assert.Contains(report.Unreferenced, item => item.Uuid == oldUnused.Uuid);
+
+        var guarded = await v.Storage.RemoveUnusedCustomIconsAsync(
+            [referenced.Uuid, oldUnused.Uuid, recentUnused.Uuid, undatedUnused.Uuid, Guid.NewGuid()], now.AddDays(-2));
+        Assert.Equal([oldUnused.Uuid], guarded.Removed);
+        Assert.Equal([referenced.Uuid], guarded.SkippedReferenced);
+        Assert.Equal([recentUnused.Uuid, undatedUnused.Uuid], guarded.SkippedAgeGuard);
+        Assert.Single(guarded.NotFound);
+
+        var pruned = await v.Storage.PruneUnusedCustomIconsAsync(now);
+        Assert.Equal([recentUnused.Uuid], pruned.Removed);
+        Assert.Equal([referenced.Uuid], pruned.SkippedReferenced);
+        Assert.Equal([undatedUnused.Uuid], pruned.SkippedAgeGuard);
+
+        var remaining = await v.Storage.LoadCustomIconsAsync();
+        Assert.Equal(new[] { referenced.Uuid, undatedUnused.Uuid }.OrderBy(id => id), remaining.Select(icon => icon.Uuid).OrderBy(id => id));
+        foreach (var icon in remaining) icon.Clear();
+    }
+
+    [Fact]
     public async Task TamperedPayloadBlocksReadWriteAndLeavesBackupUnchanged()
     {
         using var v = await TestVault.Create(backup: true); var entry = await v.Add();

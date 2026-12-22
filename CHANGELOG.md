@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add authenticated custom-icon catalog maintenance APIs. Inspect reference counts without projecting entry secrets, remove only explicitly selected unreferenced icons, and prune unreferenced icons by a UTC modification-time cutoff. Referenced icons and icons without a timestamp are retained; cleanup is atomic and clears temporary buffers. No SQLite Format 2 migration or destructive desktop command is added yet. Release verification covers 544 tests. See [custom icon limits](docs/CUSTOM_ICONS.md).
+
 - Complete the custom-icon desktop UI gate in WPF and Avalonia. Entry and group editors can assign existing catalog UUIDs; the tree and entry grid render only bounded, dimension-checked images and fall back to neutral synthetic icons on invalid data. Existing Format 2 vaults require no migration. XML custom-icon exchange and selective catalog maintenance remain explicitly open. Release verification covers 543 tests. See [custom icon limits](docs/CUSTOM_ICONS.md).
 
 - Add a Core-only browser-fill authorization boundary. Require exact extension and canonical-origin allowlists, protocol version, positive and unchanged tab id, bounded UTC request age, current-page origin recheck and explicit user confirmation. Return only a decision and reason; do not add browser transport, permissions, listeners, vault access or credential delivery. Release verification covers 536 tests. See [browser origin and authorization limits](docs/BROWSER_ORIGIN_CONTRACT.md).
