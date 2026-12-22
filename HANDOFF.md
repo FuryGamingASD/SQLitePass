@@ -541,14 +541,20 @@ All branch commands passed: focused test **1/1**, both locked restores, both Rel
 
 ```powershell
 dotnet test SQLitePass.Tests\SQLitePass.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~BrowserOriginTests --verbosity minimal
+dotnet restore SQLitePass.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet restore SQLitePass.LegacyWpf.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/browser-origin-contract-f5c3df4
 git diff --check
 ```
 
-Focused result: **14/14** tests passed. The UI verifier was not used for this Core-only contract; it remains a separate headless layout check and does not provide browser or desktop interaction evidence.
+Results: focused **14/14** tests passed; both locked restores passed; both Release builds passed with zero warnings/errors; full suite **526/526** passed; UI verifier rendered **1,380** in-memory cases; `git diff --check` passed. The verifier remains headless and does not provide browser or desktop interaction evidence.
 
 ### Next steps
 
-1. Run the full restore/build/test and headless verifier gates, then open a PR for review.
+1. Open and review the PR for this Core-only contract; no browser integration is included in it.
 2. Before any future fill operation, define a versioned extension/native-messaging protocol with an exact extension allowlist, temporary user-granted page access, explicit SQLitePass confirmation and same-tab/same-origin re-check.
 3. Keep the native printer and real KeePass multi-version evidence open; do not add a local HTTP/WebSocket listener, persist browser permissions or connect this contract to Auto-Type until the broader security design is reviewed.
 
