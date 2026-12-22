@@ -1,23 +1,24 @@
 # SQLitePass — handoff for a fresh Codex session
 
-## Session update — 22 December 2026 (Auto-Type NEWPASSWORD batch)
+## Session update — 22 December 2026 (post-merge verification for Auto-Type NEWPASSWORD)
 
 ### Current branch and batch
 
-- Branch `codex/autotype-newpassword` is based on clean `main` at `0671bf8`. It adds KeePass `{NEWPASSWORD}` to Auto-Type sequences, using the local new-entry profile, a named profile, the derived `~` profile or a bounded `#` pattern with optional `R` permutation. The value is generated once per sequence and repeated tokens reuse it.
+- PR #137 from `codex/autotype-newpassword` was marked ready after all required CI checks passed and squash-merged into `main` as `a4824db` (`feat: support KeePass Auto-Type new passwords`). The remote feature branch was deleted; local `main` is synchronized with `origin/main` and the working tree is clean.
+- The merged batch adds KeePass `{NEWPASSWORD}` to Auto-Type sequences, using the local new-entry profile, a named profile, the derived `~` profile or a bounded `#` pattern with optional `R` permutation. The value is generated once per sequence and repeated tokens reuse it.
 - Profile data is passed from the desktop's existing local-settings loader into the authenticated Auto-Type execution-plan compilation; it is not stored in SQLite and does not mutate the vault. Unknown named profiles fall back to the configured new-entry profile, then to generator defaults.
 - `{NEWPASSWORD}` is deliberately sequence-only: window filters do not generate passwords. Interactive pickers, clipboard placeholders, command execution and DPAPI encryption remain outside this batch.
 - Core tests cover named/default/fallback profiles, pattern generation, one-value-per-sequence reuse and malformed syntax. No SQLite Format 2 or schema change is required.
 - Updated `README.md`, `CHANGELOG.md`, `docs/AUTOTYPE_ASSOCIATIONS.md`, both parity catalogs, `docs/audit/KEEPASS_GAP_ROADMAP.md`, `docs/audit/FEATURE_PARITY_1.2.0.md`, `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests = 559`) and this handoff.
 
-### Verification so far
+### Post-merge verification
 
 ```powershell
-dotnet build SQLitePass.slnx --no-restore --verbosity minimal
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
 # passed, 0 warnings / 0 errors
-dotnet build SQLitePass.LegacyWpf.slnx --no-restore --verbosity minimal
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
 # passed, 0 warnings / 0 errors
-dotnet test SQLitePass.slnx --no-restore --verbosity minimal
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
 # 559/559 passed
 git diff --check
 # passed
