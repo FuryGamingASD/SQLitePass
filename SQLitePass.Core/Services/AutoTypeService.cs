@@ -70,6 +70,8 @@ public static class AutoTypeService
 {
     internal const ushort LeftKey = 0x25;
     internal const ushort RightKey = 0x27;
+    private const ushort BackspaceKey = 0x08;
+    private const ushort SelectAllKey = 0x41;
     private const int MaximumKeyRepeatCount = 1000;
     private const int MaximumRepeatedKeyPresses = 4096;
     private const int DefaultKeypressDelayMilliseconds = 10;
@@ -667,6 +669,17 @@ public static class AutoTypeService
                     if (repeatedKeyPresses > MaximumRepeatedKeyPresses)
                         throw new InvalidDataException("La sequenza Auto-Type contiene troppe pressioni di tasto ripetute.");
                     AddStep(new AutoTypeStep(Key: specialKey) { RepeatCount = repeatCount });
+                }
+                else if (token.Equals("{CLEARFIELD}", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (pendingModifiers != AutoTypeModifiers.None || groupModifiers != AutoTypeModifiers.None)
+                        throw new AutoTypeSyntaxException("Il comando CLEARFIELD non può essere combinato con modificatori Auto-Type.");
+
+                    // KeePass clears a single-line edit control by selecting all text and
+                    // pressing Backspace. Reuse the existing key/modifier execution path.
+                    pendingModifiers = AutoTypeModifiers.Control;
+                    AddStep(new AutoTypeStep(Key: SelectAllKey));
+                    AddStep(new AutoTypeStep(Key: BackspaceKey));
                 }
                 else if (token.StartsWith("{DELAY=", StringComparison.OrdinalIgnoreCase))
                 {
