@@ -155,6 +155,7 @@ public sealed partial class VaultWindow
 
         try
         {
+            _activeWorkspaceDrag = fieldDrag.Workspace;
             var transfer = new DataTransfer();
             transfer.Add(DataTransferItem.Create(WorkspaceDragFormat, fieldDrag.Workspace));
             transfer.Add(DataTransferItem.CreateText(value));
@@ -164,6 +165,11 @@ public sealed partial class VaultWindow
         {
             AppLogger.LogError("Could not start an entry field drag", error);
             if (_session != null) StatusText.Text = Text("ErrorUnexpected");
+        }
+        finally
+        {
+            _activeWorkspaceDrag = null;
+            SetDropIndicator(null, null);
         }
     }
 

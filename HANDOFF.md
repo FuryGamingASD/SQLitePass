@@ -251,6 +251,7 @@ All commands passed. The machine-level NuGet source list is still empty, so the 
 - Password payloads require an explicit temporary reveal: WPF uses the revealed password-column state; Avalonia uses the selected entry preview reveal. Masked passwords are never exported as text. The receiving application may retain the plain-text payload, so the limitation is documented in `docs/EXTERNAL_FIELD_DRAG.md`.
 - Added two contract tests in `SQLitePass.Tests/EntryFieldDragTests.cs`. No SQLite schema, vault payload or process-launch behavior changed. The audit now records the capability as partial pending native Wayland and broader receiving-toolkit verification.
 - Updated `README.md`, `CHANGELOG.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_PARITY.md` and `scripts/Verify-ReleaseArtifacts.ps1` (expected suite count 503).
+- The first PR CI run exposed a real interaction regression: the field-cell handler did not mark `_activeWorkspaceDrag`, so the existing entry-to-group probe could not show its inside-drop outline. The fix now preserves the internal drag state while also carrying the external text payload; local tests/builds/UI verification were rerun successfully.
 
 ### Verification
 
