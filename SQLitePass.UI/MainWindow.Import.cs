@@ -56,6 +56,7 @@ public partial class MainWindow
         OperationProgressDialog? progressWindow = null; List<PwEntry>? imported = null;
         IReadOnlyList<string>? templatesGroupSegments = null;
         IReadOnlyList<VaultImportGroup>? sourceGroups = null;
+        IReadOnlyList<PwCustomIcon>? sourceCustomIcons = null;
         string rootGroupNotes = string.Empty;
         bool templatesGroupReferenceUnsupported = false;
         bool rootGroupBehaviorNotApplied = false;
@@ -70,7 +71,9 @@ public partial class MainWindow
                 imported = plan.TakeEntries();
                 templatesGroupSegments = plan.TemplatesGroupPath;
                 sourceGroups = plan.Groups.Select(group => new VaultImportGroup(group.Path.ToArray(),
-                    group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes)).ToArray();
+                    group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes,
+                    group.CustomIconUuid)).ToArray();
+                sourceCustomIcons = plan.TakeCustomIcons();
                 rootGroupNotes = plan.RootGroupNotes;
                 templatesGroupReferenceUnsupported = plan.TemplatesGroupReferenceUnsupported;
                 rootGroupBehaviorNotApplied = plan.RootEnableAutoType.HasValue || plan.RootEnableSearching.HasValue;
@@ -102,7 +105,7 @@ public partial class MainWindow
             if (_isLocked || generation != _sessionGeneration) return;
             var progress = new Progress<VaultImportProgress>(value => progressWindow.Report(value));
             var result = await storage.ImportEntriesAsync(imported, target, crypto, cancellation.Token, progress,
-                templatesGroupSegments, sourceGroups);
+                templatesGroupSegments, sourceGroups, sourceCustomIcons: sourceCustomIcons);
             // After commit, cancellation must not describe a completed import as rolled back.
             if (_isLocked || generation != _sessionGeneration) return;
             await RefreshDataAsync();
@@ -123,6 +126,7 @@ public partial class MainWindow
         {
             if (imported != null) foreach (var entry in imported) entry.ClearSecrets();
             if (sourceGroups != null) foreach (VaultImportGroup group in sourceGroups) group.ClearNotes();
+            if (sourceCustomIcons != null) foreach (PwCustomIcon icon in sourceCustomIcons) icon.Clear();
             rootGroupNotes = string.Empty;
             progressWindow?.Complete();
             if (ReferenceEquals(_importCancellation, cancellation)) _importCancellation = null;

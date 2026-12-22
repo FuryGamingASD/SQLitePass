@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add bounded custom-icon catalog exchange to KeePass 2.x XML import/export. Preserve UUIDs, names, timestamps, image bytes, group/entry references and history references; merge the catalog atomically, accept exact collisions and reject conflicting UUID reuse, dangling references, duplicate UUIDs and oversized data. XML 1.x remains intentionally unchanged, and no SQLite Format 2 migration is required. Release verification covers 547 tests. See [custom icon limits](docs/CUSTOM_ICONS.md).
+
 - Add authenticated custom-icon catalog maintenance APIs. Inspect reference counts without projecting entry secrets, remove only explicitly selected unreferenced icons, and prune unreferenced icons by a UTC modification-time cutoff. Referenced icons and icons without a timestamp are retained; cleanup is atomic and clears temporary buffers. No SQLite Format 2 migration or destructive desktop command is added yet. Release verification covers 544 tests. See [custom icon limits](docs/CUSTOM_ICONS.md).
 
 - Complete the custom-icon desktop UI gate in WPF and Avalonia. Entry and group editors can assign existing catalog UUIDs; the tree and entry grid render only bounded, dimension-checked images and fall back to neutral synthetic icons on invalid data. Existing Format 2 vaults require no migration. XML custom-icon exchange and selective catalog maintenance remain explicitly open. Release verification covers 543 tests. See [custom icon limits](docs/CUSTOM_ICONS.md).

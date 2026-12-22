@@ -43,6 +43,7 @@ public sealed partial class VaultWindow
         List<PwEntry> imported;
         IReadOnlyList<string>? templatesGroupSegments = null;
         IReadOnlyList<VaultImportGroup>? sourceGroups = null;
+        IReadOnlyList<PwCustomIcon>? sourceCustomIcons = null;
         string rootGroupNotes = string.Empty;
         bool templatesGroupReferenceUnsupported = false;
         bool rootGroupBehaviorNotApplied = false;
@@ -61,7 +62,9 @@ public sealed partial class VaultWindow
             imported = plan.TakeEntries();
             templatesGroupSegments = plan.TemplatesGroupPath;
             sourceGroups = plan.Groups.Select(group => new VaultImportGroup(group.Path.ToArray(),
-                group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes)).ToArray();
+                group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes,
+                group.CustomIconUuid)).ToArray();
+            sourceCustomIcons = plan.TakeCustomIcons();
             rootGroupNotes = plan.RootGroupNotes;
             templatesGroupReferenceUnsupported = plan.TemplatesGroupReferenceUnsupported;
             rootGroupBehaviorNotApplied = plan.RootEnableAutoType.HasValue || plan.RootEnableSearching.HasValue;
@@ -98,7 +101,7 @@ public sealed partial class VaultWindow
             var progress = new Progress<VaultImportProgress>(value =>
                 ReportTransferProgress(token, Text("ImportProgress", value.Completed, value.Total)));
             var result = await session.Storage.ImportEntriesAsync(imported, target, session.Crypto, token, progress,
-                templatesGroupSegments, sourceGroups);
+                templatesGroupSegments, sourceGroups, sourceCustomIcons: sourceCustomIcons);
             if (!ReferenceEquals(_session, session)) return;
             // The write may already be committed when the UI receives a cancellation.
             if (!token.IsCancellationRequested) await ReloadFolderAsync(session, target, token);
@@ -108,6 +111,7 @@ public sealed partial class VaultWindow
         {
             foreach (var entry in imported) entry.ClearSecrets();
             if (sourceGroups != null) foreach (VaultImportGroup group in sourceGroups) group.ClearNotes();
+            if (sourceCustomIcons != null) foreach (PwCustomIcon icon in sourceCustomIcons) icon.Clear();
             rootGroupNotes = string.Empty;
         }
     }, canCancel: true);

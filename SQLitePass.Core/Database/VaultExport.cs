@@ -28,6 +28,8 @@ public sealed partial class SqliteStorageProvider
             foreach (var entry in snapshot.Entries) entry.ClearSecrets();
             snapshot.Entries.Clear();
             snapshot.Groups.Clear();
+            foreach (var icon in snapshot.Metadata.CustomIcons) icon.Clear();
+            snapshot.Metadata.CustomIcons.Clear();
         }
     }
 
@@ -56,6 +58,8 @@ public sealed partial class SqliteStorageProvider
             foreach (var entry in snapshot.Entries) entry.ClearSecrets();
             snapshot.Entries.Clear();
             snapshot.Groups.Clear();
+            foreach (var icon in snapshot.Metadata.CustomIcons) icon.Clear();
+            snapshot.Metadata.CustomIcons.Clear();
         }
     }
 
@@ -84,6 +88,8 @@ public sealed partial class SqliteStorageProvider
             foreach (var entry in snapshot.Entries) entry.ClearSecrets();
             snapshot.Entries.Clear();
             snapshot.Groups.Clear();
+            foreach (var icon in snapshot.Metadata.CustomIcons) icon.Clear();
+            snapshot.Metadata.CustomIcons.Clear();
         }
     }
 

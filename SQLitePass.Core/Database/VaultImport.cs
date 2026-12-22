@@ -8,212 +8,281 @@ public sealed partial class SqliteStorageProvider
     public async Task<VaultImportResult> ImportEntriesAsync(IEnumerable<PwEntry> entries, Guid targetGroupId,
         CryptoEngine crypto, CancellationToken cancellationToken = default, IProgress<VaultImportProgress>? progress = null,
         IReadOnlyList<string>? templatesGroupSegments = null, IReadOnlyList<VaultImportGroup>? sourceGroups = null,
-        bool applyExistingGroupNotes = false)
+        bool applyExistingGroupNotes = false, IReadOnlyList<PwCustomIcon>? sourceCustomIcons = null)
     {
         CheckCrypto(crypto); var source = entries.ToList();
-        if (source.Count > 100000 || sourceGroups is { Count: > 10000 })
-            throw new InvalidDataException("L’importazione supera il limite di 100.000 voci o 10.000 gruppi.");
-        if (source.Count == 0 && templatesGroupSegments == null && sourceGroups is not { Count: > 0 })
-            throw new InvalidDataException("L’importazione non contiene voci o gruppi da creare.");
-        if (sourceGroups != null)
+        var sourceIconCopies = sourceCustomIcons?.Select(icon => icon.DeepClone()).ToList() ?? [];
+        try
         {
-            foreach (VaultImportGroup? importedGroup in sourceGroups)
-            {
-                if (importedGroup?.Path is not { Count: > 0 and <= 63 } ||
-                    importedGroup.Path.Any(segment => string.IsNullOrWhiteSpace(segment) || segment.Length > 256) ||
-                    importedGroup.DefaultAutoTypeSequence?.Length > 4096 ||
-                    importedGroup.Notes.Length > PwGroup.MaximumNotesLength)
-                    throw new InvalidDataException("Un percorso o una proprietà di gruppo importata non è valida.");
-            }
-        }
-        int createdCount = 0;
-        await WriteAsync((c, tx, key, metadata) =>
-        {
-            var groups = ReadGroups(c, tx, key, metadata);
-            ValidateTree(groups, []); ValidateSystemGroups(groups, metadata);
-            var target = groups.FirstOrDefault(g => g.Id == targetGroupId)
-                ?? throw new InvalidDataException("Il gruppo di destinazione non esiste più. Aggiornare il vault e riprovare.");
-            if (target.Id == metadata.RecycleBinGroupId) throw new InvalidDataException("Non è possibile importare nel cestino.");
-            var groupsById = groups.ToDictionary(group => group.Id);
-            var children = new Dictionary<Guid, Dictionary<string, List<PwGroup>>>();
-            void Index(PwGroup group)
-            {
-                if (!group.ParentId.HasValue) return;
-                if (!children.TryGetValue(group.ParentId.Value, out var names))
-                    children[group.ParentId.Value] = names = new(StringComparer.OrdinalIgnoreCase);
-                if (!names.TryGetValue(group.Name, out var matches)) names[group.Name] = matches = [];
-                matches.Add(group);
-            }
-            foreach (var group in groups) Index(group);
-            progress?.Report(new(0, source.Count));
-
-            (Guid ParentId, string? InheritedSequence) EnsureGroupPath(IReadOnlyList<string> names,
-                IReadOnlyList<string?>? sourceSequences, IReadOnlyList<bool?>? sourceAutoTypeRules,
-                IReadOnlyList<bool?>? sourceSearchRules, IReadOnlyList<string?>? sourceNotes,
-                IReadOnlyList<Guid>? sourceIconUuids, int sourceSequenceOffset, bool applyExistingGroupNotes = false)
-            {
-                if (names.Count > 63) throw new InvalidDataException("Percorso delle cartelle troppo profondo.");
-                Guid parent = target.Id;
-                string? inheritedSequence = null;
-                for (int nameIndex = 0; nameIndex < names.Count; nameIndex++)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    string name = names[nameIndex];
-                    int sourceIndex = nameIndex + sourceSequenceOffset;
-                    bool? sourceAutoTypeRule = sourceAutoTypeRules != null && sourceIndex < sourceAutoTypeRules.Count
-                        ? sourceAutoTypeRules[sourceIndex] : null;
-                    bool? sourceSearchRule = sourceSearchRules != null && sourceIndex < sourceSearchRules.Count
-                        ? sourceSearchRules[sourceIndex] : null;
-                    if (sourceSequences != null && sourceIndex < sourceSequences.Count &&
-                        !string.IsNullOrWhiteSpace(sourceSequences[sourceIndex]))
-                        inheritedSequence = sourceSequences[sourceIndex];
-                    string? sourceNote = sourceNotes != null && sourceIndex < sourceNotes.Count ? sourceNotes[sourceIndex] : null;
-                    Guid sourceIconUuid = sourceIconUuids != null && sourceIndex < sourceIconUuids.Count
-                        ? sourceIconUuids[sourceIndex] : Guid.Empty;
-                    if (string.IsNullOrWhiteSpace(name) || name.Length > 256)
-                        throw new InvalidDataException("Nome cartella non valido o superiore a 256 caratteri.");
-                    if (children.TryGetValue(parent, out var siblings) && siblings.TryGetValue(name, out var matches))
-                    {
-                        if (matches.Count != 1)
-                            throw new InvalidDataException("Il percorso importato corrisponde a più cartelle. Rinominare le cartelle duplicate prima di riprovare.");
-                        if (matches[0].Id == metadata.RecycleBinGroupId)
-                            throw new InvalidDataException("Un percorso importato corrisponde al cestino. Scegliere un'altra destinazione.");
-                        var matchedGroup = matches[0];
-                        bool rulesUpdated = false;
-                        if (sourceAutoTypeRule.HasValue && !matchedGroup.EnableAutoType.HasValue)
-                        { matchedGroup.EnableAutoType = sourceAutoTypeRule; rulesUpdated = true; }
-                        if (sourceSearchRule.HasValue && !matchedGroup.EnableSearching.HasValue)
-                        { matchedGroup.EnableSearching = sourceSearchRule; rulesUpdated = true; }
-                        if (applyExistingGroupNotes && sourceNote != null && !string.Equals(matchedGroup.Notes, sourceNote, StringComparison.Ordinal))
-                        { matchedGroup.Notes = sourceNote; rulesUpdated = true; }
-                        if (sourceIconUuid != Guid.Empty && matchedGroup.CustomIconUuid == Guid.Empty)
-                        { matchedGroup.CustomIconUuid = sourceIconUuid; rulesUpdated = true; }
-                        if (rulesUpdated) { WriteGroup(c, tx, matchedGroup, key, metadata); matchedGroup.Revision++; }
-                        parent = matchedGroup.Id;
-                    }
-                    else
-                    {
-                        if (++createdCount > 10000)
-                            throw new InvalidDataException("L'importazione crea più di 10.000 cartelle.");
-                        string? groupSequence = sourceSequences != null && sourceIndex < sourceSequences.Count
-                            ? sourceSequences[sourceIndex] : null;
-                        if (groupSequence?.Length > 4096)
-                            throw new InvalidDataException("La sequenza Auto-Type predefinita del gruppo supera 4096 caratteri.");
-                        var group = new PwGroup
-                        {
-                            Name = name, ParentId = parent, DefaultAutoTypeSequence = groupSequence,
-                            EnableAutoType = sourceAutoTypeRule, EnableSearching = sourceSearchRule,
-                            Notes = sourceNote ?? string.Empty, CustomIconUuid = sourceIconUuid
-                        };
-                        WriteGroup(c, tx, group, key, metadata);
-                        group.Revision++;
-                        groups.Add(group);
-                        groupsById.Add(group.Id, group);
-                        Index(group);
-                        parent = group.Id;
-                    }
-                }
-                return (parent, inheritedSequence);
-            }
-
+            PwCustomIcon.ValidateCollection(sourceIconCopies);
+            if (source.Count > 100000 || sourceGroups is { Count: > 10000 })
+                throw new InvalidDataException("L’importazione supera il limite di 100.000 voci o 10.000 gruppi.");
+            if (source.Count == 0 && templatesGroupSegments == null && sourceGroups is not { Count: > 0 })
+                throw new InvalidDataException("L’importazione non contiene voci o gruppi da creare.");
             if (sourceGroups != null)
             {
-                foreach (VaultImportGroup importedGroup in sourceGroups.OrderBy(group => group.Path.Count))
+                foreach (VaultImportGroup? importedGroup in sourceGroups)
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (importedGroup.Path is not { Count: > 0 and <= 63 })
-                        throw new InvalidDataException("Un percorso di gruppo importato non è valido.");
-                    if (importedGroup.DefaultAutoTypeSequence?.Length > 4096)
-                        throw new InvalidDataException("La sequenza Auto-Type predefinita del gruppo supera 4096 caratteri.");
-                    string?[] sequences = new string?[importedGroup.Path.Count];
-                    bool?[] autoTypeRules = new bool?[importedGroup.Path.Count];
-                    bool?[] searchRules = new bool?[importedGroup.Path.Count];
-                    string?[] notes = new string?[importedGroup.Path.Count];
-                    Guid[] iconUuids = new Guid[importedGroup.Path.Count];
-                    sequences[^1] = importedGroup.DefaultAutoTypeSequence;
-                    autoTypeRules[^1] = importedGroup.EnableAutoType;
-                    searchRules[^1] = importedGroup.EnableSearching;
-                    notes[^1] = importedGroup.Notes;
-                    iconUuids[^1] = importedGroup.CustomIconUuid;
-                    EnsureGroupPath(importedGroup.Path, sequences, autoTypeRules, searchRules, notes,
-                        iconUuids, sourceSequenceOffset: 0, applyExistingGroupNotes: applyExistingGroupNotes);
+                    if (importedGroup?.Path is not { Count: > 0 and <= 63 } ||
+                        importedGroup.Path.Any(segment => string.IsNullOrWhiteSpace(segment) || segment.Length > 256) ||
+                        importedGroup.DefaultAutoTypeSequence?.Length > 4096 ||
+                        importedGroup.Notes.Length > PwGroup.MaximumNotesLength)
+                        throw new InvalidDataException("Un percorso o una proprietà di gruppo importata non è valida.");
                 }
             }
-
-            foreach (var (entry, index) in source.Select((entry, index) => (entry, index)))
+            int createdCount = 0;
+            await WriteAsync((c, tx, key, metadata) =>
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (entry.Revision != 0) throw new InvalidDataException("L'importazione accetta solo nuove voci.");
-                var explicitSegments = entry.SourceGroupSegments;
-                var names = explicitSegments?.ToArray() ?? (entry.SourceGroupPath ?? "").Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
-                if (explicitSegments == null && target.Id == metadata.RootGroupId && names.Length > 0 && names[0].Equals(target.Name, StringComparison.OrdinalIgnoreCase))
-                    names = names[1..];
-                int sourceSequenceOffset = explicitSegments != null && names.Length < explicitSegments.Count
-                    ? explicitSegments.Count - names.Length : 0;
-                IReadOnlyList<string?>? sourceSequences = entry.SourceGroupDefaultAutoTypeSequences;
-                IReadOnlyList<bool?>? sourceAutoTypeRules = entry.SourceGroupAutoTypeRules;
-                IReadOnlyList<bool?>? sourceSearchRules = entry.SourceGroupSearchRules;
-                var (parent, sourceInheritedSequence) = EnsureGroupPath(names, sourceSequences,
-                    sourceAutoTypeRules, sourceSearchRules, sourceNotes: null, sourceIconUuids: null, sourceSequenceOffset);
-                var copy = entry.DeepClone();
+                var existingIcons = DecryptCustomIcons(metadata, key);
+                var mergedIcons = new List<PwCustomIcon>();
                 try
                 {
-                    copy.GroupId = parent;
-                    if (string.IsNullOrWhiteSpace(copy.AutoTypeSequence) && !string.IsNullOrWhiteSpace(sourceInheritedSequence))
+                    mergedIcons.AddRange(existingIcons.Select(icon => icon.DeepClone()));
+                    foreach (PwCustomIcon sourceIcon in sourceIconCopies)
                     {
-                        string? destinationInheritedSequence = null;
-                        Guid? currentGroupId = parent;
-                        while (currentGroupId.HasValue && groupsById.TryGetValue(currentGroupId.Value, out var currentGroup))
+                        PwCustomIcon? existing = mergedIcons.SingleOrDefault(icon => icon.Uuid == sourceIcon.Uuid);
+                        if (existing != null)
                         {
-                            if (!string.IsNullOrWhiteSpace(currentGroup.DefaultAutoTypeSequence))
-                            {
-                                destinationInheritedSequence = currentGroup.DefaultAutoTypeSequence;
-                                break;
-                            }
-                            currentGroupId = currentGroup.ParentId;
+                            if (!CustomIconsEqual(existing, sourceIcon))
+                                throw new InvalidDataException("L’importazione contiene un UUID di icona personalizzata già usato con dati diversi.");
                         }
-                        if (destinationInheritedSequence == null) copy.AutoTypeSequence = sourceInheritedSequence;
+                        else mergedIcons.Add(sourceIcon.DeepClone());
                     }
-                    WriteEntry(c, tx, copy, key, metadata);
+                    PwCustomIcon.ValidateCollection(mergedIcons);
+                    var knownCustomIconIds = mergedIcons.Select(icon => icon.Uuid).ToHashSet();
+                    foreach (PwEntry entry in source)
+                        ValidateImportedCustomIconReferences(entry, knownCustomIconIds);
+                    if (sourceGroups != null)
+                        foreach (VaultImportGroup group in sourceGroups)
+                            ValidateImportedCustomIconReference(group.CustomIconUuid, knownCustomIconIds);
+                    if (sourceIconCopies.Count > 0)
+                        metadata.CustomIconsProtected = EncryptCustomIcons(mergedIcons, key, metadata);
+
+                    var groups = ReadGroups(c, tx, key, metadata);
+                    ValidateTree(groups, []); ValidateSystemGroups(groups, metadata);
+                    var target = groups.FirstOrDefault(g => g.Id == targetGroupId)
+                    ?? throw new InvalidDataException("Il gruppo di destinazione non esiste più. Aggiornare il vault e riprovare.");
+                    if (target.Id == metadata.RecycleBinGroupId) throw new InvalidDataException("Non è possibile importare nel cestino.");
+                    var groupsById = groups.ToDictionary(group => group.Id);
+                    var children = new Dictionary<Guid, Dictionary<string, List<PwGroup>>>();
+                    void Index(PwGroup group)
+                    {
+                        if (!group.ParentId.HasValue) return;
+                        if (!children.TryGetValue(group.ParentId.Value, out var names))
+                            children[group.ParentId.Value] = names = new(StringComparer.OrdinalIgnoreCase);
+                        if (!names.TryGetValue(group.Name, out var matches)) names[group.Name] = matches = [];
+                        matches.Add(group);
+                    }
+                    foreach (var group in groups) Index(group);
+                    progress?.Report(new(0, source.Count));
+
+                    (Guid ParentId, string? InheritedSequence) EnsureGroupPath(IReadOnlyList<string> names,
+                    IReadOnlyList<string?>? sourceSequences, IReadOnlyList<bool?>? sourceAutoTypeRules,
+                    IReadOnlyList<bool?>? sourceSearchRules, IReadOnlyList<string?>? sourceNotes,
+                    IReadOnlyList<Guid>? sourceIconUuids, int sourceSequenceOffset, bool applyExistingGroupNotes = false)
+                    {
+                        if (names.Count > 63) throw new InvalidDataException("Percorso delle cartelle troppo profondo.");
+                        Guid parent = target.Id;
+                        string? inheritedSequence = null;
+                        for (int nameIndex = 0; nameIndex < names.Count; nameIndex++)
+                        {
+                            cancellationToken.ThrowIfCancellationRequested();
+                            string name = names[nameIndex];
+                            int sourceIndex = nameIndex + sourceSequenceOffset;
+                            bool? sourceAutoTypeRule = sourceAutoTypeRules != null && sourceIndex < sourceAutoTypeRules.Count
+                            ? sourceAutoTypeRules[sourceIndex] : null;
+                            bool? sourceSearchRule = sourceSearchRules != null && sourceIndex < sourceSearchRules.Count
+                            ? sourceSearchRules[sourceIndex] : null;
+                            if (sourceSequences != null && sourceIndex < sourceSequences.Count &&
+                            !string.IsNullOrWhiteSpace(sourceSequences[sourceIndex]))
+                                inheritedSequence = sourceSequences[sourceIndex];
+                            string? sourceNote = sourceNotes != null && sourceIndex < sourceNotes.Count ? sourceNotes[sourceIndex] : null;
+                            Guid sourceIconUuid = sourceIconUuids != null && sourceIndex < sourceIconUuids.Count
+                            ? sourceIconUuids[sourceIndex] : Guid.Empty;
+                            if (string.IsNullOrWhiteSpace(name) || name.Length > 256)
+                                throw new InvalidDataException("Nome cartella non valido o superiore a 256 caratteri.");
+                            if (children.TryGetValue(parent, out var siblings) && siblings.TryGetValue(name, out var matches))
+                            {
+                                if (matches.Count != 1)
+                                    throw new InvalidDataException("Il percorso importato corrisponde a più cartelle. Rinominare le cartelle duplicate prima di riprovare.");
+                                if (matches[0].Id == metadata.RecycleBinGroupId)
+                                    throw new InvalidDataException("Un percorso importato corrisponde al cestino. Scegliere un'altra destinazione.");
+                                var matchedGroup = matches[0];
+                                bool rulesUpdated = false;
+                                if (sourceAutoTypeRule.HasValue && !matchedGroup.EnableAutoType.HasValue)
+                                { matchedGroup.EnableAutoType = sourceAutoTypeRule; rulesUpdated = true; }
+                                if (sourceSearchRule.HasValue && !matchedGroup.EnableSearching.HasValue)
+                                { matchedGroup.EnableSearching = sourceSearchRule; rulesUpdated = true; }
+                                if (applyExistingGroupNotes && sourceNote != null && !string.Equals(matchedGroup.Notes, sourceNote, StringComparison.Ordinal))
+                                { matchedGroup.Notes = sourceNote; rulesUpdated = true; }
+                                if (sourceIconUuid != Guid.Empty && matchedGroup.CustomIconUuid == Guid.Empty)
+                                { matchedGroup.CustomIconUuid = sourceIconUuid; rulesUpdated = true; }
+                                if (rulesUpdated) { WriteGroup(c, tx, matchedGroup, key, metadata); matchedGroup.Revision++; }
+                                parent = matchedGroup.Id;
+                            }
+                            else
+                            {
+                                if (++createdCount > 10000)
+                                    throw new InvalidDataException("L'importazione crea più di 10.000 cartelle.");
+                                string? groupSequence = sourceSequences != null && sourceIndex < sourceSequences.Count
+                                ? sourceSequences[sourceIndex] : null;
+                                if (groupSequence?.Length > 4096)
+                                    throw new InvalidDataException("La sequenza Auto-Type predefinita del gruppo supera 4096 caratteri.");
+                                var group = new PwGroup
+                                {
+                                    Name = name,
+                                    ParentId = parent,
+                                    DefaultAutoTypeSequence = groupSequence,
+                                    EnableAutoType = sourceAutoTypeRule,
+                                    EnableSearching = sourceSearchRule,
+                                    Notes = sourceNote ?? string.Empty,
+                                    CustomIconUuid = sourceIconUuid
+                                };
+                                WriteGroup(c, tx, group, key, metadata);
+                                group.Revision++;
+                                groups.Add(group);
+                                groupsById.Add(group.Id, group);
+                                Index(group);
+                                parent = group.Id;
+                            }
+                        }
+                        return (parent, inheritedSequence);
+                    }
+
+                    if (sourceGroups != null)
+                    {
+                        foreach (VaultImportGroup importedGroup in sourceGroups.OrderBy(group => group.Path.Count))
+                        {
+                            cancellationToken.ThrowIfCancellationRequested();
+                            if (importedGroup.Path is not { Count: > 0 and <= 63 })
+                                throw new InvalidDataException("Un percorso di gruppo importato non è valido.");
+                            if (importedGroup.DefaultAutoTypeSequence?.Length > 4096)
+                                throw new InvalidDataException("La sequenza Auto-Type predefinita del gruppo supera 4096 caratteri.");
+                            string?[] sequences = new string?[importedGroup.Path.Count];
+                            bool?[] autoTypeRules = new bool?[importedGroup.Path.Count];
+                            bool?[] searchRules = new bool?[importedGroup.Path.Count];
+                            string?[] notes = new string?[importedGroup.Path.Count];
+                            Guid[] iconUuids = new Guid[importedGroup.Path.Count];
+                            sequences[^1] = importedGroup.DefaultAutoTypeSequence;
+                            autoTypeRules[^1] = importedGroup.EnableAutoType;
+                            searchRules[^1] = importedGroup.EnableSearching;
+                            notes[^1] = importedGroup.Notes;
+                            iconUuids[^1] = importedGroup.CustomIconUuid;
+                            EnsureGroupPath(importedGroup.Path, sequences, autoTypeRules, searchRules, notes,
+                            iconUuids, sourceSequenceOffset: 0, applyExistingGroupNotes: applyExistingGroupNotes);
+                        }
+                    }
+
+                    foreach (var (entry, index) in source.Select((entry, index) => (entry, index)))
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        if (entry.Revision != 0) throw new InvalidDataException("L'importazione accetta solo nuove voci.");
+                        var explicitSegments = entry.SourceGroupSegments;
+                        var names = explicitSegments?.ToArray() ?? (entry.SourceGroupPath ?? "").Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+                        if (explicitSegments == null && target.Id == metadata.RootGroupId && names.Length > 0 && names[0].Equals(target.Name, StringComparison.OrdinalIgnoreCase))
+                            names = names[1..];
+                        int sourceSequenceOffset = explicitSegments != null && names.Length < explicitSegments.Count
+                        ? explicitSegments.Count - names.Length : 0;
+                        IReadOnlyList<string?>? sourceSequences = entry.SourceGroupDefaultAutoTypeSequences;
+                        IReadOnlyList<bool?>? sourceAutoTypeRules = entry.SourceGroupAutoTypeRules;
+                        IReadOnlyList<bool?>? sourceSearchRules = entry.SourceGroupSearchRules;
+                        var (parent, sourceInheritedSequence) = EnsureGroupPath(names, sourceSequences,
+                        sourceAutoTypeRules, sourceSearchRules, sourceNotes: null, sourceIconUuids: null, sourceSequenceOffset);
+                        var copy = entry.DeepClone();
+                        try
+                        {
+                            copy.GroupId = parent;
+                            if (string.IsNullOrWhiteSpace(copy.AutoTypeSequence) && !string.IsNullOrWhiteSpace(sourceInheritedSequence))
+                            {
+                                string? destinationInheritedSequence = null;
+                                Guid? currentGroupId = parent;
+                                while (currentGroupId.HasValue && groupsById.TryGetValue(currentGroupId.Value, out var currentGroup))
+                                {
+                                    if (!string.IsNullOrWhiteSpace(currentGroup.DefaultAutoTypeSequence))
+                                    {
+                                        destinationInheritedSequence = currentGroup.DefaultAutoTypeSequence;
+                                        break;
+                                    }
+                                    currentGroupId = currentGroup.ParentId;
+                                }
+                                if (destinationInheritedSequence == null) copy.AutoTypeSequence = sourceInheritedSequence;
+                            }
+                            WriteEntry(c, tx, copy, key, metadata);
+                        }
+                        finally { copy.ClearSecrets(); }
+                        if ((index + 1) % 50 == 0 || index + 1 == source.Count) progress?.Report(new(index + 1, source.Count));
+                    }
+                    if (templatesGroupSegments != null)
+                    {
+                        if (templatesGroupSegments.Count is < 1 or > 63)
+                            throw new InvalidDataException("Il percorso del gruppo modelli XML non è valido.");
+                        Guid templateParent = target.Id;
+                        foreach (string segment in templatesGroupSegments)
+                        {
+                            cancellationToken.ThrowIfCancellationRequested();
+                            if (string.IsNullOrWhiteSpace(segment) || segment.Length > 256)
+                                throw new InvalidDataException("Nome di una cartella modelli non valido.");
+                            List<PwGroup>? matches = children.TryGetValue(templateParent, out var siblings) && siblings.TryGetValue(segment, out var found)
+                            ? found : null;
+                            if (matches is { Count: > 1 })
+                                throw new InvalidDataException("Il gruppo modelli corrisponde a più cartelle. Rinominare le cartelle duplicate.");
+                            if (matches is { Count: 1 })
+                            {
+                                if (matches[0].Id == metadata.RecycleBinGroupId)
+                                    throw new InvalidDataException("Il gruppo modelli non può essere il cestino.");
+                                templateParent = matches[0].Id;
+                            }
+                            else
+                            {
+                                if (++createdCount > 10000) throw new InvalidDataException("L’importazione crea più di 10.000 cartelle.");
+                                var group = new PwGroup { Name = segment, ParentId = templateParent };
+                                WriteGroup(c, tx, group, key, metadata); group.Revision++; groups.Add(group); Index(group); templateParent = group.Id;
+                            }
+                        }
+                        var previous = groups.SingleOrDefault(group => group.IsEntryTemplatesGroup);
+                        if (previous != null) { previous.IsEntryTemplatesGroup = false; WriteGroup(c, tx, previous, key, metadata); previous.Revision++; }
+                        var templates = groups.Single(group => group.Id == templateParent);
+                        templates.IsEntryTemplatesGroup = true;
+                        WriteGroup(c, tx, templates, key, metadata); templates.Revision++;
+                    }
+                    ValidateTree(groups, []); ValidateSystemGroups(groups, metadata);
                 }
-                finally { copy.ClearSecrets(); }
-                if ((index + 1) % 50 == 0 || index + 1 == source.Count) progress?.Report(new(index + 1, source.Count));
-            }
-            if (templatesGroupSegments != null)
-            {
-                if (templatesGroupSegments.Count is < 1 or > 63)
-                    throw new InvalidDataException("Il percorso del gruppo modelli XML non è valido.");
-                Guid templateParent = target.Id;
-                foreach (string segment in templatesGroupSegments)
+                finally
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (string.IsNullOrWhiteSpace(segment) || segment.Length > 256)
-                        throw new InvalidDataException("Nome di una cartella modelli non valido.");
-                    List<PwGroup>? matches = children.TryGetValue(templateParent, out var siblings) && siblings.TryGetValue(segment, out var found)
-                        ? found : null;
-                    if (matches is { Count: > 1 })
-                        throw new InvalidDataException("Il gruppo modelli corrisponde a più cartelle. Rinominare le cartelle duplicate.");
-                    if (matches is { Count: 1 })
-                    {
-                        if (matches[0].Id == metadata.RecycleBinGroupId)
-                            throw new InvalidDataException("Il gruppo modelli non può essere il cestino.");
-                        templateParent = matches[0].Id;
-                    }
-                    else
-                    {
-                        if (++createdCount > 10000) throw new InvalidDataException("L’importazione crea più di 10.000 cartelle.");
-                        var group = new PwGroup { Name = segment, ParentId = templateParent };
-                        WriteGroup(c, tx, group, key, metadata); group.Revision++; groups.Add(group); Index(group); templateParent = group.Id;
-                    }
+                    foreach (PwCustomIcon icon in existingIcons) icon.Clear();
+                    foreach (PwCustomIcon icon in mergedIcons) icon.Clear();
+                    existingIcons.Clear(); mergedIcons.Clear();
                 }
-                var previous = groups.SingleOrDefault(group => group.IsEntryTemplatesGroup);
-                if (previous != null) { previous.IsEntryTemplatesGroup = false; WriteGroup(c, tx, previous, key, metadata); previous.Revision++; }
-                var templates = groups.Single(group => group.Id == templateParent);
-                templates.IsEntryTemplatesGroup = true;
-                WriteGroup(c, tx, templates, key, metadata); templates.Revision++;
-            }
-            ValidateTree(groups, []); ValidateSystemGroups(groups, metadata);
-        }, cancellationToken).ConfigureAwait(false);
-        return new(source.Count, createdCount);
+            }, cancellationToken).ConfigureAwait(false);
+            return new(source.Count, createdCount);
+        }
+        finally
+        {
+            foreach (PwCustomIcon icon in sourceIconCopies) icon.Clear();
+            sourceIconCopies.Clear();
+        }
     }
+
+    private static void ValidateImportedCustomIconReferences(PwEntry entry, IReadOnlySet<Guid> knownIconIds)
+    {
+        ValidateImportedCustomIconReference(entry.CustomIconUuid, knownIconIds);
+        foreach (PwEntryHistory history in entry.History)
+        {
+            if (string.IsNullOrWhiteSpace(history.SnapshotJson))
+                continue;
+            PwEntry snapshot = EntrySerialization.Deserialize(history.SnapshotJson);
+            try { ValidateImportedCustomIconReference(snapshot.CustomIconUuid, knownIconIds); }
+            finally { snapshot.ClearSecrets(); }
+        }
+    }
+
+    private static void ValidateImportedCustomIconReference(Guid uuid, IReadOnlySet<Guid> knownIconIds)
+    {
+        if (uuid != Guid.Empty && !knownIconIds.Contains(uuid))
+            throw new InvalidDataException("L’importazione contiene un riferimento a un’icona personalizzata assente dal catalogo.");
+    }
+
+    private static bool CustomIconsEqual(PwCustomIcon left, PwCustomIcon right) =>
+        left.Name == right.Name && left.LastModificationTime == right.LastModificationTime &&
+        left.Data.AsSpan().SequenceEqual(right.Data);
 }

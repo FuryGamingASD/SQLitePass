@@ -116,6 +116,90 @@ public partial class VaultSecurityTests
     }
 
     [Fact]
+    public async Task KeePassXmlImportPreservesCustomIconCatalogAndReferencesAtomically()
+    {
+        using var vault = await TestVault.Create();
+        Guid iconUuid = Guid.Parse("c5e0bbd8-15b3-4f4d-8be8-2d12dd8fe4cc");
+        byte[] iconData = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+        string xml = KeePassXml($$"""
+            <Group><UUID>{{Uuid(Guid.NewGuid())}}</UUID><Name>Root</Name>
+              <Group><UUID>{{Uuid(Guid.NewGuid())}}</UUID><Name>Accounts</Name><CustomIconUUID>{{Uuid(iconUuid)}}</CustomIconUUID>
+                <Entry><UUID>{{Uuid(Guid.NewGuid())}}</UUID><CustomIconUUID>{{Uuid(iconUuid)}}</CustomIconUUID>
+                  <String><Key>Title</Key><Value>XML custom icon entry</Value></String>
+                </Entry>
+              </Group>
+            </Group>
+            """, $$"""
+            <CustomIcons><Icon><UUID>{{Uuid(iconUuid)}}</UUID><Name>Imported XML icon</Name><Data>{{Convert.ToBase64String(iconData)}}</Data><LastModificationTime>2025-01-02T03:04:05Z</LastModificationTime></Icon></CustomIcons>
+            """);
+
+        using var plan = ImportExportService.ImportKeePassXmlWithMetadata(xml, vault.Root.Id);
+        await vault.Storage.ImportEntriesAsync(plan.Entries, vault.Root.Id, vault.Crypto,
+            sourceGroups: plan.Groups, sourceCustomIcons: plan.CustomIcons);
+
+        var snapshot = await vault.Storage.LoadSnapshotAsync(vault.Crypto);
+        var storedIcon = Assert.Single(snapshot.Metadata.CustomIcons);
+        Assert.Equal(iconUuid, storedIcon.Uuid);
+        Assert.Equal(iconData, storedIcon.Data);
+        Assert.Equal(new DateTime(2025, 1, 2, 3, 4, 5, DateTimeKind.Utc), storedIcon.LastModificationTime);
+        var importedGroup = Assert.Single(snapshot.Groups, group => group.Name == "Accounts");
+        Assert.Equal(iconUuid, importedGroup.CustomIconUuid);
+        Assert.Equal(iconUuid, Assert.Single(snapshot.Entries).CustomIconUuid);
+        foreach (var icon in snapshot.Metadata.CustomIcons) icon.Clear();
+        foreach (var entry in snapshot.Entries) entry.ClearSecrets();
+        CryptographicOperations.ZeroMemory(iconData);
+    }
+
+    [Fact]
+    public async Task KeePassXmlImportRejectsConflictingCustomIconUuidWithoutPartialImport()
+    {
+        using var vault = await TestVault.Create();
+        Guid iconUuid = Guid.Parse("d8bc2e8b-bc41-4f4f-9f62-9c2a64e3f2a1");
+        var existing = new PwCustomIcon { Uuid = iconUuid, Name = "Existing icon", Data = [1, 2, 3] };
+        await vault.Storage.SaveCustomIconsAsync([existing]);
+        string xml = KeePassXml($$"""
+            <Group><UUID>{{Uuid(Guid.NewGuid())}}</UUID><Name>Root</Name>
+              <Group><UUID>{{Uuid(Guid.NewGuid())}}</UUID><Name>Accounts</Name><CustomIconUUID>{{Uuid(iconUuid)}}</CustomIconUUID>
+                <Entry><CustomIconUUID>{{Uuid(iconUuid)}}</CustomIconUUID><String><Key>Title</Key><Value>Should not import</Value></String></Entry>
+              </Group>
+            </Group>
+            """, $$"""
+            <CustomIcons><Icon><UUID>{{Uuid(iconUuid)}}</UUID><Name>Conflicting icon</Name><Data>{{Convert.ToBase64String([4, 5, 6])}}</Data></Icon></CustomIcons>
+            """);
+
+        using var plan = ImportExportService.ImportKeePassXmlWithMetadata(xml, vault.Root.Id);
+        await Assert.ThrowsAsync<InvalidDataException>(() => vault.Storage.ImportEntriesAsync(plan.Entries, vault.Root.Id,
+            vault.Crypto, sourceGroups: plan.Groups, sourceCustomIcons: plan.CustomIcons));
+
+        var snapshot = await vault.Storage.LoadSnapshotAsync(vault.Crypto);
+        var storedIcon = Assert.Single(snapshot.Metadata.CustomIcons);
+        Assert.Equal(iconUuid, storedIcon.Uuid);
+        Assert.Equal("Existing icon", storedIcon.Name);
+        Assert.Equal(new byte[] { 1, 2, 3 }, storedIcon.Data);
+        Assert.Empty(snapshot.Entries);
+        Assert.DoesNotContain(snapshot.Groups, group => group.Name == "Accounts");
+        storedIcon.Clear();
+        snapshot.Entries.ForEach(entry => entry.ClearSecrets());
+    }
+
+    [Fact]
+    public void KeePassXmlImportRejectsCustomIconDataBeyondTheBound()
+    {
+        string encoded = Convert.ToBase64String(new byte[PwCustomIcon.MaximumDataBytes + 100]);
+        try
+        {
+            string xml = KeePassXml($$"""
+                <CustomIcons><Icon><UUID>{{Uuid(Guid.NewGuid())}}</UUID><Name>Oversized icon</Name><Data>{{encoded}}</Data></Icon></CustomIcons>
+                """, "<Group><Name>Root</Name></Group>");
+            Assert.Throws<InvalidDataException>(() => ImportExportService.ImportKeePassXmlWithMetadata(xml, Guid.NewGuid()));
+        }
+        finally
+        {
+            encoded = string.Empty;
+        }
+    }
+
+    [Fact]
     public async Task KeePassXmlImportPreservesSupportedEntryDataAndGroupPaths()
     {
         using var vault = await TestVault.Create();
