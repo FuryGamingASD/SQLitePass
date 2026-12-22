@@ -1,5 +1,40 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 22 December 2026 (deterministic Auto-Type comment placeholder)
+
+### Current branch and batch
+
+- The next cohesive Auto-Type batch is implemented on `codex/autotype-comment-placeholder`, based on clean `main` at `56acf05`. It adds KeePass `{C:Comment}` removal in Auto-Type sequences, window filters and supported string templates; it does not add clipboard access, process execution, interactive prompts, a schema change or a Format 2 migration.
+- `AutoTypeService` removes the comment before producing output and rejects an unterminated `{C:` form as input validation. The comment text is never added to an `AutoTypeStep` or a window-match result.
+- Core tests cover sequence/filter removal and malformed-input rejection. The WPF verifier and desktop UI do not need changes because this is a deterministic Core compilation rule.
+- Updated `README.md`, `CHANGELOG.md`, `docs/AUTOTYPE_ASSOCIATIONS.md`, both parity catalogs, `docs/audit/KEEPASS_GAP_ROADMAP.md`, `docs/audit/FEATURE_PARITY_1.2.0.md`, `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests = 554`) and this handoff.
+
+### Verification so far
+
+```powershell
+dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj --no-restore --filter "FullyQualifiedName~AutoTypeTests" --verbosity minimal
+# 59/59 passed
+dotnet build SQLitePass.slnx --no-restore --verbosity minimal
+# passed, 0 warnings / 0 errors
+dotnet build SQLitePass.LegacyWpf.slnx --no-restore --verbosity minimal
+# passed, 0 warnings / 0 errors
+dotnet test SQLitePass.slnx --no-restore --verbosity minimal
+# 554/554 passed
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+# passed, 0 warnings / 0 errors
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+# passed, 0 warnings / 0 errors
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
+# 554/554 passed
+git diff --check
+# passed
+```
+
+### Next task and open risks
+
+1. Review the remaining Auto-Type placeholders/commands and select the next safe cohesive batch; interactive or side-effecting KeePass placeholders require an explicit UI/privilege design before implementation.
+2. Keep KeePass-real interoperability, native screen-reader/DPI/accessibility, Wayland and browser protocol/credential delivery as explicit external or blocked gates.
+
 ## Session update — 22 December 2026 (post-merge verification for Auto-Type associations)
 
 ### Current branch and batch

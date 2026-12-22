@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-22 | KeePass Auto-Type comment placeholder | Il Core rimuove `{C:Commento}` dalle sequenze, dai filtri finestra e dai template già compilati; una forma non terminata viene rifiutata prima dell’input. Test Core coprono rimozione e validazione, la suite prevista è 554/554 e non cambia SQLite Format 2. | Restano placeholder KeePass con interazione/effetti collaterali, altri token, interoperabilità reale e verifiche native. |
+
 | 2026-12-22 | Auto-Type window-association editing | WPF and Avalonia validate bounded filters and each draft Auto-Type sequence before accepting associations. Core validates a candidate list without replacing the stored list; Core/Avalonia tests cover rejection and order, and the WPF verifier includes the dialog across 5 languages, 3 themes and 4 scales. The full suite passes 552/552 and the verifier covers 1,560 synthetic layout cases. | KeePass-real interoperability, native accessibility/input verification and remaining Auto-Type tokens/commands remain open. |
 
 | 2026-12-22 | Group batch properties | WPF and Avalonia now apply explicit standard/custom icon, default Auto-Type, inherited Auto-Type/search rule and group-note fields to selected non-system groups through the existing atomic revision-checked batch storage API. The full suite passes 550/550 and the WPF verifier covers 1,500 synthetic layout cases. | Window-association editing/verification and remaining KeePass-real interoperability remain open. |
