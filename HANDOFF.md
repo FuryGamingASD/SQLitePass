@@ -514,3 +514,27 @@ All branch commands passed: focused test **1/1**, both locked restores, both Rel
 1. PR #122 was committed as `11b6fc4`, marked ready after all remote checks reached terminal success (Verify Linux/Windows/assemble, CodeQL and Semgrep; optional install/upgrade/SBOM/attestation steps skipped by workflow), then squash-merged as `6f5d4011c90cb2515c4e8cb7447918a16ec4d2e2`. The remote and local feature branches were deleted and `main` was fast-forwarded.
 2. Post-merge gates passed on `main`: both locked restores, both sequential Release builds with zero warnings/errors, full suite **512/512**, UI verifier **1,380** in-memory cases at `artifacts/verification/post-merge-wpf-accessibility-6f5d4011c90cb2515c4e8cb7447918a16ec4d2e2`, and `git diff --check`.
 3. Keep the native printer evidence item environment-dependent because the computer-use runtime is missing; do not send unattended print jobs. Continue the accessibility matrix only where a bounded, testable code contract exists; otherwise review the next parity item, with browser integration and multi-vault synchronization still requiring broader product/security design.
+
+## Session update — 22 December 2026 (parity phase alignment)
+
+### Completed in this session
+
+- Rechecked `main` / `origin/main` at `0486e253f04019b5da4612c4bb118925442205ec`; no feature PR or draft PR is waiting for CI. The only open PRs are unrelated Dependabot updates (#105, #25 and #26).
+- Added an explicit six-phase checkpoint to `docs/audit/KEEPASS_PARITY.md`. It records the evidence already present on `main`, separates completed, partial and not-started phases, and names one concrete next gate per phase. It does not mark the broad parity objective complete: Fases 0–3 remain partial, Fasi 4–5 are not started and Fase 6 is an open verification gate.
+- Selected the next implementation block from Fase 3: a browser-origin verification prototype kept separate from desktop Auto-Type. The threat model requires canonical-origin matching, temporary user-granted access, SQLitePass confirmation, a tab/origin re-check immediately before filling, exact native-messaging allowlisting, no local HTTP/WebSocket listener and no automatic form submission. No browser code has been implemented yet in this alignment block.
+
+### Verification
+
+```powershell
+git status --short --branch
+git log -8 --oneline --decorate
+git diff --check
+```
+
+The repository was clean and synchronized before this documentation branch. The current integrated application evidence remains: both locked restores, both Release builds with zero warnings/errors, **512/512** tests and **1,380** headless layout cases on `main`. The UI verifier does not show a real window or send desktop input.
+
+### Next steps
+
+1. Review and merge this audit-only alignment PR after its documentation checks pass, then create a fresh feature branch from updated `main` for the browser-origin contract.
+2. Implement and test only the origin canonicalization/allowlist boundary first; do not add a local network listener or credential injection until the protocol and permission checks are explicit.
+3. Keep the native printer evidence environment-dependent because the computer-use runtime is missing. Fases 4–6 remain queued behind their protocol, native-verification and independent-review prerequisites.

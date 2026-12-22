@@ -200,6 +200,22 @@ Conteggio delle voci atomiche del catalogo, senza pesi per complessità o impatt
 
 Le fasi sono incrementali. L’ordine può essere riordinato in base alla priorità prodotto, mantenendo la Fase 0 come prerequisito per cambi di formato e interoperabilità.
 
+### Checkpoint operativo delle sei fasi — 22 dicembre 2026
+
+Questo checkpoint riallinea la scaletta al repository integrato, invece di usare i soli incrementi storici riportati sopra. Il riferimento verificato è `main` commit `0486e253f04019b5da4612c4bb118925442205ec`: restore vincolati, build Release condivisa e legacy WPF senza avvisi/errori, suite **512/512**, UI verifier **1.380** casi in-memory e `git diff --check` superati. Il verifier UI è headless: non dimostra l’interazione con una finestra desktop reale.
+
+| Fase | Stato reale | Già verificato | Prossimo gate concreto |
+| --- | --- | --- | --- |
+| 0 — Inventario e contratti dati | **Parziale** | Inventario delle 48 capacità, fixture KeePass 2.62 KDBX 3.1/4.0 e limiti di perdita controllata già documentati. | Formalizzare la matrice `PwEntry`/`PwGroup`/metadata e aggiungere fixture ricche e round-trip con KeePass reale. |
+| 1 — Modello di dominio e produttività | **Parziale** | Gruppi, cronologia, ricerca/filtri, batch, template/default, note di gruppo, generatore e incrementi di accessibilità sono implementati nei limiti descritti dal catalogo. | Chiudere le differenze residue misurabili: icone personalizzate, proprietà batch, limiti di cronologia e matrice esterna di accessibilità. |
+| 2 — Interoperabilità bidirezionale | **Parziale** | Import/export KDBX 3/4, XML 1.x/2.x, CSV/JSON, TXT/HTML e report di stampa con staging/limiti sono presenti e testati localmente. | Verificare file con KeePass reale su più versioni, coprire algoritmi/proprietà residue e scegliere adapter aggiuntivi con fixture. La stampa nativa resta dipendente dall’ambiente. |
+| 3 — Generatore e automazioni di accesso | **Parziale** | Generatore KeePass 2.62, Auto-Type con token/modificatori/associazioni/TCATO Windows-X11 e TOTP/HOTP sono coperti nei limiti documentati. | Prototipare l’integrazione browser separata dall’Auto-Type desktop: origine canonica, permesso temporaneo, conferma e re-check prima del riempimento. |
+| 4 — Database multipli e sincronizzazione SQLite | **Non avviata** | Il trasferimento a applicazione chiusa e il recupero SQLite sono verificati; non esiste ancora una sessione multi-vault o merge di copie attive. | Definire prima protocolli, lock, backup/checkpoint e modello di conflitto UUID/revisione; poi implementare un primo flusso multi-vault senza sovrascrittura silenziosa. |
+| 5 — Estensioni, trigger e CLI | **Non avviata** | Non sono presenti plugin caricabili, trigger configurabili o API/CLI pubbliche; il threat model mantiene queste superfici fuori dal percorso attuale. | Definire API versionata, permessi, isolamento, audit e policy dei segreti prima di aggiungere esecuzione esterna. |
+| 6 — Parità di release e verifica | **In corso** | Build/test/CI e verifier desktop sono verdi sul commit di riferimento; alcune verifiche native e l’interoperabilità reale restano aperte. | Eseguire la matrice Windows/Linux, prove native DB/clipboard/Auto-Type/accessibilità, verifica KeePass reale e revisione indipendente di sicurezza. |
+
+Il prossimo blocco di codice è quindi il **prototipo di verifica dell’origine browser**. Non autorizza ancora il riempimento automatico: l’implementazione deve prima stabilire un contratto di origine canonica e un confine di comunicazione nativo allowlistato, senza listener HTTP/WebSocket locale e senza auto-submit.
+
 ### Fase 0 — Inventario e contratti dati
 
 - [x] Fotografare il baseline 1.3.1 e verificare build e test locali.
