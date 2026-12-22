@@ -41,6 +41,17 @@ public sealed partial class VaultWindow
         UrlColumn.Text = Text("ColUrl");
         NotesColumn.Text = Text("ColNotes");
         UpdatedColumn.Text = Text("ColUpdatedAt");
+        LabelAction(SearchBox, "SearchPlaceholder");
+        LabelAction(Search, "SearchPlaceholder");
+        LabelAction(AdvancedSearch, "AdvancedSearchTitle");
+        LabelAction(SortDescending, "SortEntriesDescending");
+        LabelAction(ResetFilters, "ResetEntryFilters");
+        LabelAction(TitleColumnHeader, "ColTitle");
+        LabelAction(UserColumnHeader, "ColUserName");
+        LabelAction(PasswordColumnHeader, "ColPassword");
+        LabelAction(UrlColumnHeader, "ColUrl");
+        LabelAction(NotesColumnHeader, "ColNotes");
+        LabelAction(UpdatedColumnHeader, "ColUpdatedAt");
         InitializeEntryColumnResizing();
         EmptyEntries.Text = Text("NoEntriesInView");
         EmptyNewEntry.Content = Text("TbNewEntry");

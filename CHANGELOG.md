@@ -4,6 +4,8 @@
 
 - Add the window-local `Ctrl+F` shortcut to focus and select the entry search box in unlocked WPF and Avalonia vaults. Keep query execution, protected values, storage and existing keyboard commands unchanged.
 
+- Add localized accessibility names to the Avalonia workspace search box, search/filter actions and sortable entry-column headers. Keep the search action scope-aware and leave vault data, search grammar and keyboard behavior unchanged.
+
 - Add an explicit UTC clock-synchronization warning to the TOTP setup and live-code dialogs. SQLitePass does not contact an external time service or change the OTP generation contract.
 
 - Add KeePass 1.x XML import to the WPF and Avalonia interfaces. Map standard fields, group paths, UUIDs, dates, expiry and standard icons with bounded UTF-8/DTD-safe parsing; reject malformed identifiers and excessive structure. Custom fields, attachments, Auto-Type and history are not represented by this plaintext format. Keep the SQLite vault format and existing KeePass 2.x XML flow unchanged; release verification covers 509 tests.
