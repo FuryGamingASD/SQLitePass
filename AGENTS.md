@@ -1,7 +1,6 @@
 # Repository guidance
 
 ## Architecture and compatibility
-
 - Keep `SQLitePass.Core` as the domain and storage core, SQLite as the native vault format, and KDBX/XML handling at import/export boundaries.
 - Preserve existing Format 2 vaults. Prefer additive, backward-compatible payload changes. If a format or schema change is necessary, include a tested migration and rollback strategy.
 - Keep authenticated reads and writes inside the storage transaction APIs. Use revision checks for edits and batch operations.
@@ -13,28 +12,29 @@
 - Windows two-channel Auto-Type uses a temporary clipboard lease tied to the application window handle. Pass that owner handle from each desktop UI to `WindowsAutoTypeInput`. Preserve and restore supported plain-text clipboard formats, refuse unsupported formats, and retain the standard keyboard fallback when the lease cannot be used.
 - Linux X11 two-channel Auto-Type may start only when the `CLIPBOARD` selection is empty and no clipboard manager is detected. The isolated synthetic verification may use the existing `SQLitePass.AllowLinuxClipboardManagerProbe` override. Keep the KDE sensitive-data hint, verify both X11 selection ownership and the in-process transfer identity, and clear the temporary selection only while both still match. X11 cannot atomically compare-and-set selection ownership, so document the narrow race between the initial empty check and assigning the selection. The session interface is synchronous, so do not block Avalonia's UI dispatcher on the asynchronous D-Bus manager probe. Retain the standard keyboard fallback when the clipboard session cannot be used. Native XWayland verification must confirm that a session was acquired, the target text arrived and the final selection is empty.
 
-## Documentation and parity tracking
+## Parity Completion & Batching Strategy
+- **Complete all agreed catalog and parity items:** Work systematically through all remaining open items explicitly listed in `docs/audit/KEEPASS_FEATURE_CATALOG.md` and `docs/audit/KEEPASS_PARITY.md` until every implementable requirement is completed and verified.
+- **Group changes into cohesive feature batches:** Do not open a PR for single micro-fixes or isolated catalog entries. Group an entire logical subsystem or related set of items from `docs/audit/KEEPASS_FEATURE_CATALOG.md` (typically 5–15 related items) into a single branch and PR.
+- **Update documentation once per batch:** For each completed batch, update `README.md`, `CHANGELOG.md`, the relevant feature guide, `docs/audit/KEEPASS_PARITY.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests`), and milestone reports in a single final commit before marking the PR ready.
+- Mark a catalog item complete only after its behavior, security properties, and relevant interoperability checks have automated evidence.
 
-- For a user-visible capability, update `README.md`, `CHANGELOG.md`, the relevant feature guide, and both `docs/audit/KEEPASS_PARITY.md` and `docs/audit/KEEPASS_FEATURE_CATALOG.md`.
-- Preserve the full KeePass parity scope. Mark an item complete only after its behavior, security properties and relevant interoperability checks have evidence.
-- When the test suite count changes, update `scripts/Verify-ReleaseArtifacts.ps1` `ExpectedTests` and the current milestone reports.
+## Verification Strategy
+The repository pins `.NET SDK 10.0.404` in `global.json`.
 
-## Verification
+- **During Development & Feature PRs (Fast Feedback):**
+  Run targeted unit/integration tests and standard build checks (`dotnet test SQLitePass.slnx --no-restore --verbosity minimal` and `git diff --check`). Run full `Release` multi-solution builds and `SQLitePass.UI.Verification` only when closing a major batch that modifies desktop UI layouts, Avalonia/WPF rendering, or platform clipboard/Auto-Type hooks.
+- **Final Release Gate (Mandatory before declaring parity complete):**
+  Run the full Release verification suite when completing the final catalog batch:
+  - `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror`
+  - `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror`
+  - `dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal`
+  - `dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/<unique-run-name>`
+  - `git diff --check`
+- Use a unique output directory under `artifacts/verification` for each UI verifier run. Generated verification artifacts are not source files.
 
-The repository pins .NET SDK 10.0.404 in `global.json`. Run relevant project tests during development, then use these Release gates for a complete desktop change.
-
-```powershell
-dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
-dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
-dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
-dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/<unique-run-name>
-git diff --check
-```
-
-Use a unique output directory under `artifacts/verification` for each UI verifier run. Generated verification artifacts are not source files.
-
-## Pull requests
-
+## Pull Requests & Exit Condition
 - Use a `codex/` prefix for feature branches unless the task specifies another convention.
-- Open a draft PR by default, wait for required CI and analysis checks, then mark it ready and merge after checks pass.
-- Prefer a squash merge for incremental parity milestones and keep generated release artifacts out of feature commits.
+- Open a draft PR only once a feature batch is complete, wait for required CI and analysis checks, then mark it ready and squash merge after checks pass.
+- Keep generated release artifacts out of feature commits.
+- **Exit Condition (When to Stop):** Once every implementable item in `docs/audit/KEEPASS_FEATURE_CATALOG.md` and `docs/audit/KEEPASS_PARITY.md` is marked complete and verified by automated tests (excluding only physical/external manual audits like live screen-reader hardware tests that cannot run in CI), run the Final Release Gate, update `CHANGELOG.md` and `docs/audit/KEEPASS_PARITY.md` with the final completion summary, and **stop opening new PRs**.
+
