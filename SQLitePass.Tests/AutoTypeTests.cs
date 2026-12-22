@@ -441,16 +441,18 @@ public class AutoTypeTests
     [Fact]
     public void KeePassDatabasePlaceholdersUseTransientAuthenticatedContextOnly()
     {
+        string databasePath = Path.Combine("C:\\Vaults", "Personal.vault.db");
         var entry = new PwEntry
         {
-            SourceDatabasePath = Path.Combine("C:\\Vaults", "Personal.vault.db"),
+            SourceDatabasePath = databasePath,
             AutoTypeSequence = "{DB_PATH}|{DB_DIR}|{DB_NAME}|{DB_BASENAME}|{DB_EXT}"
         };
 
         IReadOnlyList<AutoTypeStep> steps = AutoTypeService.Parse(entry);
 
         Assert.Equal(
-            "C:\\Vaults\\Personal.vault.db|C:\\Vaults|Personal.vault.db|Personal.vault|.db",
+            string.Join('|', databasePath, Path.GetDirectoryName(databasePath), Path.GetFileName(databasePath),
+                Path.GetFileNameWithoutExtension(databasePath), Path.GetExtension(databasePath)),
             string.Concat(steps.Select(step => step.Text)));
         Assert.Equal(string.Empty, AutoTypeService.ExpandWindowPattern(
             "{DB_NAME}", new PwEntry(), null, null, null,
