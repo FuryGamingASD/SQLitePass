@@ -519,9 +519,14 @@ All branch commands passed: focused test **1/1**, both locked restores, both Rel
 
 ### Completed in this session
 
-- Rechecked `main` / `origin/main` at `0486e253f04019b5da4612c4bb118925442205ec`; no feature PR or draft PR is waiting for CI. The only open PRs are unrelated Dependabot updates (#105, #25 and #26).
+- Rechecked `main` / `origin/main` at `0486e253f04019b5da4612c4bb118925442205ec`; no feature PR or draft PR was waiting for CI. The only open PRs were unrelated Dependabot updates (#105, #25 and #26).
 - Added an explicit six-phase checkpoint to `docs/audit/KEEPASS_PARITY.md`. It records the evidence already present on `main`, separates completed, partial and not-started phases, and names one concrete next gate per phase. It does not mark the broad parity objective complete: Fases 0–3 remain partial, Fasi 4–5 are not started and Fase 6 is an open verification gate.
 - Selected the next implementation block from Fase 3: a browser-origin verification prototype kept separate from desktop Auto-Type. The threat model requires canonical-origin matching, temporary user-granted access, SQLitePass confirmation, a tab/origin re-check immediately before filling, exact native-messaging allowlisting, no local HTTP/WebSocket listener and no automatic form submission. No browser code has been implemented yet in this alignment block.
+
+### Post-merge status
+
+- PR #123 was marked ready after its workflows were available; `Verify`, `Semgrep` and `CodeQL` all reached terminal success. It was squash-merged as `896289c6aae64f4fda2dd7e04f2df446c192f707`; the remote feature branch was deleted and `main` was fast-forwarded.
+- The next code branch must start from `896289c6aae64f4fda2dd7e04f2df446c192f707`. The phase checkpoint is now visible on `main`; the browser-origin contract remains planned work, not an implemented feature.
 
 ### Verification
 
