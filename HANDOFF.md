@@ -1,5 +1,39 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 22 December 2026 (group batch properties)
+
+### Current branch and batch
+
+- Branch: `codex/group-batch-properties`, based on clean `main` at `fea35a2` after the custom-icon maintenance merge. The batch adds a cohesive group-property editor in both desktop clients.
+- WPF and Avalonia now list non-system groups with checkboxes and apply only explicitly selected fields: standard icon index 0–68, custom-icon UUID, default Auto-Type sequence, Auto-Type rule, search rule and group notes. Existing group names, hierarchy, unselected fields and unknown values are preserved.
+- Selected groups are cloned and passed through `SaveGroupsBatchAsync`, preserving authenticated transaction/revision checks. `GroupBatchEdit` validates all field bounds before producing a draft; no schema or Format 2 migration is needed.
+- The WPF verifier includes the new dialog and now covers 1,500 in-memory cases; Avalonia and Core tests cover selection, explicit-field behavior, clearing inherited rules and bounds.
+
+### Verification so far
+
+```powershell
+dotnet build SQLitePass.slnx --no-restore --verbosity minimal
+# passed, 0 warnings / 0 errors
+dotnet build SQLitePass.LegacyWpf.slnx --no-restore --verbosity minimal
+# passed, 0 warnings / 0 errors
+dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj --no-restore --filter "FullyQualifiedName~GroupBatchEdit" --verbosity minimal
+# 2/2 passed
+dotnet test SQLitePass.slnx --no-restore --verbosity minimal
+# 550/550 passed
+dotnet run --project SQLitePass.UI.Verification -c Debug --no-build --no-restore -- artifacts/verification/group-batch-properties-ui-20261222-02
+# 1,500 in-memory layout cases; no windows shown or input sent
+git diff --check
+# passed
+```
+
+`scripts/Verify-ReleaseArtifacts.ps1` is now `ExpectedTests = 550`. The verifier remains headless and does not prove that the real client window is interactively usable.
+
+### Next task and open risks
+
+1. Complete Release gates, open the draft PR, wait for required CI, mark ready and squash-merge only when green; then update this handoff with the merge SHA and post-merge gates.
+2. Continue with the next cohesive parity item: dedicated Auto-Type window-association editing/verification, without adding browser transport or credential delivery.
+3. Keep KeePass-real interoperability, native screen-reader/DPI/accessibility and browser protocol work as explicit external or blocked gates.
+
 ## Session update — 22 December 2026 (custom-icon desktop maintenance)
 
 ### Current branch and batch

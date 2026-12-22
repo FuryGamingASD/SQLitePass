@@ -11,6 +11,33 @@ namespace SQLitePass.Tests;
 public sealed partial class AvaloniaVaultTests
 {
     [Fact]
+    public async Task GroupBatchEditDialogReturnsOnlyExplicitlySelectedProperties()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            var owner = new Window();
+            owner.Show();
+            var group = new PwGroup { Name = "Synthetic group" };
+            var dialog = new GroupBatchEditWindow([new GroupBatchChoice(group, "Synthetic / Group")], (key, _) => key, []);
+            Task<bool> operation = dialog.ShowDialog<bool>(owner);
+            var list = dialog.FindControl<ListBox>("GroupList")!;
+            Assert.Equal(1, list.ItemCount);
+            Assert.Equal("GroupBatchEditTitle", AutomationProperties.GetName(dialog));
+            Assert.IsType<CheckBox>(list.Items[0]).IsChecked = true;
+            dialog.FindControl<CheckBox>("IconIndexApply")!.IsChecked = true;
+            dialog.FindControl<TextBox>("IconIndex")!.Text = "68";
+            dialog.FindControl<Button>("Apply")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.True(await operation.WaitAsync(timeout.Token));
+            Assert.True(dialog.Options?.ApplyIconIndex == true);
+            Assert.Equal(68, dialog.Options?.IconIndex);
+            Assert.False(dialog.Options?.ApplyNotes == true);
+            owner.Close();
+        }, timeout.Token);
+    }
+
+    [Fact]
     public async Task CustomIconMaintenanceDialogListsOnlyUnusedIconsAndReturnsSelection()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));

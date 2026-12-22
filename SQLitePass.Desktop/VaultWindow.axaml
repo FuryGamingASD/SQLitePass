@@ -291,6 +291,7 @@
                                 <MenuItem x:Name="CreateFolder" Click="CreateFolder_Click" />
                                 <MenuItem x:Name="RenameFolder" Click="RenameFolder_Click" />
                                 <MenuItem x:Name="TemplatesFolder" Click="TemplatesFolder_Click" />
+                                <MenuItem x:Name="BatchEditGroupsCommand" Click="BatchEditGroups_Click" />
                                 <MenuItem x:Name="MoveFolder" Click="MoveFolder_Click" />
                                 <MenuItem x:Name="MoveFolderUp" Click="MoveFolderUp_Click" />
                                 <MenuItem x:Name="MoveFolderDown" Click="MoveFolderDown_Click" InputGesture="Ctrl+Down" />

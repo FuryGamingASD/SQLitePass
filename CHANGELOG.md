@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add group batch editing to WPF and Avalonia. Users select non-system groups and explicitly apply standard icon indices, custom icons, default Auto-Type sequences, inherited Auto-Type/search rules and group notes; unchecked properties remain unchanged. Core validation covers icon, sequence and note bounds, and `SaveGroupsBatchAsync` keeps the revision-checked atomic write. Release verification covers 550 tests and the WPF verifier rendered 1,500 synthetic cases.
+
 - Complete custom-icon catalog maintenance in WPF and Avalonia. The authenticated inventory shows reference counts without projecting entry secrets; users can explicitly remove selected unreferenced icons or prune by UTC age, with confirmation and an automatic `pre-custom-icon-maintenance-*` recovery copy before each atomic write. Referenced, recent and undated icons remain protected. Release verification covers 548 tests and the WPF UI verifier rendered 1,440 synthetic cases. See [custom icon limits](docs/CUSTOM_ICONS.md).
 
 - Add bounded custom-icon catalog exchange to KeePass 2.x XML import/export. Preserve UUIDs, names, timestamps, image bytes, group/entry references and history references; merge the catalog atomically, accept exact collisions and reject conflicting UUID reuse, dangling references, duplicate UUIDs and oversized data. XML 1.x remains intentionally unchanged, and no SQLite Format 2 migration is required. Release verification covers 547 tests. See [custom icon limits](docs/CUSTOM_ICONS.md).

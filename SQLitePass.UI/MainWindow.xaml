@@ -309,6 +309,7 @@
                 <MenuItem x:Name="MenuEditEntryCommand" Header="{DynamicResource MenuEditEntry}" InputGestureText="Enter" Click="BtnEditEntry_Click"
                           IsEnabled="{Binding SelectedItem, ElementName=DgEntries, Converter={StaticResource NotNullToBoolConverter}}"/>
                 <MenuItem x:Name="MenuBatchEditEntries" Header="{DynamicResource BatchEditEntries}" Click="BtnBatchEditEntries_Click" IsEnabled="False"/>
+                <MenuItem x:Name="MenuBatchEditGroups" Header="{DynamicResource GroupBatchEditTitle}" Click="MenuBatchEditGroups_Click" IsEnabled="False"/>
                 <MenuItem x:Name="MenuDuplicateEntryCommand" Header="{DynamicResource MenuDuplicateEntry}" Click="BtnDuplicateEntry_Click"
                           IsEnabled="{Binding SelectedItem, ElementName=DgEntries, Converter={StaticResource NotNullToBoolConverter}}"/>
                 <MenuItem x:Name="MenuMoveSelectedEntries" Header="{DynamicResource MoveSelectedEntries}" Click="BtnMoveSelectedEntries_Click"/>
