@@ -8,11 +8,12 @@ For user-visible milestones update README, changelog, the feature guide and both
 
 ## Current Git & Environment State
 
-At the start of this continuation, `main` and `origin/main` were clean at `f181dcd` after merging PR #112, which refreshed the post-drag handoff. The current work is on `codex/printing-report` and adds the bounded print/report capability; it is not merged yet. Check `git status`, `git diff`, `git diff --cached` and `git log -n 10` before the next feature.
+At the end of this continuation, `main` and `origin/main` are clean at `f355e68` after squash-merging PR #113. The print-report capability is merged and tracked as partial parity pending native printer evidence and additional report formats. Check `git status`, `git diff`, `git diff --cached` and `git log -n 10` before the next feature.
 
 Recent commits at inspection
 
 ```text
+f355e68 feat: add vault print reports (#113)
 f181dcd docs: refresh post-merge handoff (#112)
 f26d16b feat: add external entry field drag and drop (#111)
 864a708 docs: reconcile Auto-Type parity ledger (#110)
@@ -277,7 +278,7 @@ The two solution builds must be run sequentially because both compile the shared
 
 ### Completed in this session
 
-- Created branch `codex/printing-report` from merged `main` commit `f181dcd` after checking the four open Dependabot PRs; none had terminal green checks suitable for merge.
+- Created branch `codex/printing-report` from merged `main` commit `f181dcd` after checking the four open Dependabot PRs; none had terminal green checks suitable for merge. PR #113 was then squash-merged as `f355e68` and its remote branch was deleted.
 - Added `SQLitePass.Core/Models/VaultPrintReport.cs` with bounded table/detailed rendering, database/current-group/selected-entry scopes, field selection, Recycle Bin exclusion and an explicit plaintext-password consent flag. No SQLite schema, vault payload or existing export contract changed.
 - Added WPF options and read-only preview dialogs with the native `PrintDialog`, and an Avalonia options/preview flow with Linux `lp` spooler support and a fixed Windows print verb. Temporary report files use private creation options and are removed in `finally`; no user-controlled executable or command line is accepted.
 - Added `SQLitePass.Tests/VaultPrintReportTests.cs` for field selection, password consent, detailed output and group filtering. Updated `README.md`, `CHANGELOG.md`, `docs/PRINT_REPORTS.md`, both parity audits and `scripts/Verify-ReleaseArtifacts.ps1` to expect 506 tests. Printing remains partial until native printer and additional report-format evidence is collected.
@@ -303,6 +304,6 @@ The machine-level NuGet source list remains empty, so the complete locked restor
 
 ### Next steps
 
-1. Run explicit locked restore, commit the feature and open a draft PR; wait for all required CI/analysis checks.
-2. After merge, add native printer verification and consider HTML/TXT report formats as a separate bounded follow-up.
+1. Add native printer verification and consider HTML/TXT report formats as a separate bounded follow-up.
+2. Select the next missing capability from the current catalog after reviewing open PRs and keeping the print contract stable.
 3. Keep Dependabot #28, #105, #25 and #26 open until their failing checks resolve; do not force-merge them.
