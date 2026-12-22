@@ -255,12 +255,18 @@ public static class AutoTypeService
             int close = FindPlaceholderClose(environmentExpanded, open);
             if (close < 0)
             {
+                if (environmentExpanded.AsSpan(open).StartsWith("{C:", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("Placeholder Auto-Type C malformato.");
                 AppendBounded(result, environmentExpanded.AsSpan(open), 4096);
                 break;
             }
 
             ReadOnlySpan<char> token = environmentExpanded.AsSpan(open, close - open + 1);
-            if (TryCompileTextTransformation(token, entry, groupNotes, groupName, groupPath, localNow, utcNow,
+            if (TryExpandCommentPlaceholder(token, out _))
+            {
+                // KeePass comments are removed from the compiled value.
+            }
+            else if (TryCompileTextTransformation(token, entry, groupNotes, groupName, groupPath, localNow, utcNow,
                 validateOnly, referenceResolver, state, depth, out string transformed))
                 AppendBounded(result, transformed.AsSpan(), 4096);
             else if (TryExpandFieldReference(token, entry, groupNotes, groupName, groupPath, localNow, utcNow,
@@ -372,6 +378,15 @@ public static class AutoTypeService
         }
         value = string.Empty;
         return false;
+    }
+
+    private static bool TryExpandCommentPlaceholder(ReadOnlySpan<char> token, out string value)
+    {
+        value = string.Empty;
+        if (!token.StartsWith("{C:", StringComparison.OrdinalIgnoreCase)) return false;
+        if (token.Length < 4 || token[^1] != '}')
+            throw new InvalidDataException("Placeholder Auto-Type C malformato.");
+        return true;
     }
 
     private static bool TryExpandFieldReference(ReadOnlySpan<char> token, PwEntry currentEntry, string? groupNotes,
@@ -652,7 +667,12 @@ public static class AutoTypeService
                 int close = sequence.AsSpan(open).StartsWith("{}}", StringComparison.Ordinal) ||
                     sequence.AsSpan(open).StartsWith("{{}", StringComparison.Ordinal)
                     ? open + 2 : FindPlaceholderClose(sequence, open);
-                if (close < 0) break;
+                if (close < 0)
+                {
+                    if (sequence.AsSpan(open).StartsWith("{C:", StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException("Placeholder Auto-Type C malformato.");
+                    break;
+                }
                 if (close == open + 1)
                 {
                     scan = open + 1;
@@ -663,7 +683,11 @@ public static class AutoTypeService
                 ReadOnlySpan<char> token = sequence.AsSpan(open, close - open + 1);
                 if (pendingModifiers != AutoTypeModifiers.None && token.StartsWith("{DELAY", StringComparison.OrdinalIgnoreCase))
                     throw new AutoTypeSyntaxException("Un modificatore Auto-Type richiede un tasto o un campo.");
-                if (TryCompileTextTransformation(token, entry, groupNotes, groupName, groupPath, localNow, utcNow,
+                if (TryExpandCommentPlaceholder(token, out _))
+                {
+                    // KeePass comments are removed from the compiled sequence.
+                }
+                else if (TryCompileTextTransformation(token, entry, groupNotes, groupName, groupPath, localNow, utcNow,
                     validateOnly, referenceResolver, state, depth: 0, out string transformed)) AddStep(new(Text: transformed));
                 else if (TryExpandFieldReference(token, entry, groupNotes, groupName, groupPath, localNow, utcNow,
                     validateOnly, referenceResolver, state, depth: 0, out string referenced)) AddStep(new(Text: referenced));

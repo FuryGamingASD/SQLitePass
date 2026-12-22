@@ -385,7 +385,35 @@ public class AutoTypeTests
                 string.Concat(steps.Select(step => step.Text)));
             Assert.Equal("{TAB}{USERNAME}", AutoTypeService.ResolveSequence(entry, "Alice_Smith+ - Browser"));
         }
+
         finally { foreach (var step in steps) step.ClearSensitiveText(); }
+    }
+
+    [Fact]
+    public void KeePassCommentPlaceholderIsRemovedFromSequencesAndWindowFilters()
+    {
+        var entry = new PwEntry
+        {
+            Title = "Portal",
+            UserName = "alice",
+            AutoTypeSequence = "{C:documented by KeePass}{USERNAME}{C:}{ENTER}"
+        };
+
+        IReadOnlyList<AutoTypeStep> steps = AutoTypeService.Parse(entry);
+
+        Assert.Equal(["alice", ""], steps.Select(step => step.Text).ToArray());
+        Assert.Equal((ushort)0x0D, steps[1].Key);
+        Assert.Equal("Portal", AutoTypeService.ExpandWindowPattern(
+            "{C:ignore this}{TITLE}", entry, null, null, null,
+            DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch));
+    }
+
+    [Fact]
+    public void MalformedKeePassCommentPlaceholderFailsValidation()
+    {
+        var entry = new PwEntry { AutoTypeSequence = "{C:unterminated" };
+
+        Assert.Throws<InvalidDataException>(() => AutoTypeService.ValidateSequence(entry));
     }
 
     [Fact]

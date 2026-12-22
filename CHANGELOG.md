@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Support the deterministic KeePass `{C:Comment}` Auto-Type placeholder in sequences, window filters and supported templates. Comments are removed during compilation and unterminated forms fail input validation before execution; no clipboard, process or SQLite Format 2 change is involved. Release verification covers 554 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
+
 - Harden Auto-Type window-association editing in WPF and Avalonia. Both dialogs now validate bounded filters and each draft sequence before accepting changes, while Core validation leaves the stored association list untouched. Invalid user syntax remains an input-validation failure; no SQLite Format 2 migration is required. Release verification covers 552 tests and the WPF verifier rendered 1,560 synthetic cases. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
 
 - Add group batch editing to WPF and Avalonia. Users select non-system groups and explicitly apply standard icon indices, custom icons, default Auto-Type sequences, inherited Auto-Type/search rules and group notes; unchecked properties remain unchanged. Core validation covers icon, sequence and note bounds, and `SaveGroupsBatchAsync` keeps the revision-checked atomic write. Release verification covers 550 tests and the WPF verifier rendered 1,500 synthetic cases.
