@@ -55,6 +55,21 @@ public sealed class WindowsAutoTypeInput(bool allowActivation = true, IntPtr cli
         Flags = IsExtendedVirtualKey(key) ? 1u : 0u
     });
 
+    public void VirtualKey(ushort key, AutoTypeVirtualKeyFlags flags)
+    {
+        bool down = (flags & AutoTypeVirtualKeyFlags.KeyDown) != 0;
+        bool up = (flags & AutoTypeVirtualKeyFlags.KeyUp) != 0;
+        if (down && up) throw new ArgumentException("VKEY cannot press and release the same key at once.", nameof(flags));
+        bool extended = (flags & AutoTypeVirtualKeyFlags.Extended) != 0;
+        bool nonExtended = (flags & AutoTypeVirtualKeyFlags.NonExtended) != 0;
+        if (extended && nonExtended) throw new ArgumentException("VKEY cannot be both extended and non-extended.", nameof(flags));
+        uint keyFlags = extended || (!nonExtended && IsExtendedVirtualKey(key)) ? 1u : 0u;
+        var keyboard = new KeyboardInput { VirtualKey = key, Flags = keyFlags };
+        if (!down && !up) { Send(keyboard); return; }
+        if (up) keyboard.Flags |= 2;
+        SendSingle(keyboard);
+    }
+
     public void ModifiedCharacter(char character, AutoTypeModifiers modifiers)
     {
         if (GetKeyboardLayout(GetWindowThreadProcessId(_target, out _)) != _keyboardLayout)
@@ -131,6 +146,15 @@ public sealed class WindowsAutoTypeInput(bool allowActivation = true, IntPtr cli
         ];
         if (SendInput(2, events, Marshal.SizeOf<Input>()) != 2)
             throw new Win32Exception(Marshal.GetLastWin32Error(), "Auto-Type keyboard input could not be sent.");
+    }
+
+    private void SendSingle(KeyboardInput keyboard)
+    {
+        if (ModifierKeys.Any(key => (GetAsyncKeyState(key) & 0x8000) != 0) || _target == IntPtr.Zero || GetForegroundWindow() != _target)
+            throw new OperationCanceledException("Auto-Type keyboard modifiers or focus changed.");
+        Input[] events = [new() { Type = 1, Data = new InputUnion { Keyboard = keyboard } }];
+        if (SendInput(1, events, Marshal.SizeOf<Input>()) != 1)
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Auto-Type virtual-key input could not be sent.");
     }
 
     [DllImport("user32.dll")] internal static extern IntPtr GetForegroundWindow();

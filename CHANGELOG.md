@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add KeePass `{VKEY X [F]}` Auto-Type commands with bounded decimal virtual-key codes, extended/non-extended hints and balanced key down/up events. Reject conflicting flags, direct modifier keys, unbalanced holds and malformed input; release held keys on cancellation where the platform supports it.
+
 - Add KeePass `{CLEARFIELD}` Auto-Type support. The command selects all text in the focused edit control with Ctrl+A and clears it with Backspace, reusing the existing input and focus checks. Reject malformed forms and external modifier combinations; existing Format 2 vaults require no migration.
 
 - Add configurable local URL scheme overrides in both desktop settings dialogs. Support `{BASE}` components, entry-override precedence and confirmed HTTP/HTTPS destinations. Disabled rules remain editable. Do not store credentials in the settings.

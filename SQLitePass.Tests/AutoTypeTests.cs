@@ -16,6 +16,7 @@ public class AutoTypeTests
         public bool ActivationSucceeds { get; set; } = true;
         public bool LoseFocusAfterCharacter { get; set; }
         public bool LoseFocusAfterKey { get; set; }
+        public bool LoseFocusAfterVirtualKeyDown { get; set; }
         public bool ChangeProcessAfterCharacter { get; set; }
         public bool ReplaceClipboardAfterPaste { get; set; }
         public bool ChangeTitleOnActivate { get; set; }
@@ -23,6 +24,7 @@ public class AutoTypeTests
         public int PasteCount { get; private set; }
         public List<char> Characters { get; } = [];
         public List<ushort> Keys { get; } = [];
+        public List<(ushort Key, AutoTypeVirtualKeyFlags Flags)> VirtualKeys { get; } = [];
         public List<(string Value, AutoTypeModifiers Modifiers)> ModifiedEvents { get; } = [];
         public FakeClipboard? Clipboard { get; set; }
         public StringBuilder SimulatedText { get; } = new();
@@ -57,6 +59,12 @@ public class AutoTypeTests
             if (key == AutoTypeService.LeftKey) SimulatedCaret = Math.Max(0, SimulatedCaret - 1);
             else if (key == AutoTypeService.RightKey) SimulatedCaret = Math.Min(SimulatedText.Length, SimulatedCaret + 1);
             if (LoseFocusAfterKey) ForegroundWindow = new(456);
+        }
+        public void VirtualKey(ushort key, AutoTypeVirtualKeyFlags flags)
+        {
+            VirtualKeys.Add((key, flags));
+            if ((flags & AutoTypeVirtualKeyFlags.KeyDown) != 0 && LoseFocusAfterVirtualKeyDown)
+                ForegroundWindow = new(456);
         }
         public void ModifiedCharacter(char character, AutoTypeModifiers modifiers)
         {
@@ -787,6 +795,55 @@ public class AutoTypeTests
                 AutoTypeUseKeePassModifiers = true,
                 AutoTypeSequence = sequence
             }));
+    }
+
+    [Fact]
+    public async Task KeePassVKeySendsDecimalCodesAndPreservesHeldKeyOrder()
+    {
+        var input = new FakeInput();
+        await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
+        {
+            AutoTypeSequence = "a{VKEY 13}{VKEY 91 D}e{VKEY 91 U}"
+        }, new(123), 0, input: input);
+
+        Assert.Equal("ae", new string(input.Characters.ToArray()));
+        Assert.Equal(new[]
+        {
+            (Key: (ushort)13, Flags: AutoTypeVirtualKeyFlags.None),
+            (Key: (ushort)91, Flags: AutoTypeVirtualKeyFlags.KeyDown),
+            (Key: (ushort)91, Flags: AutoTypeVirtualKeyFlags.KeyUp)
+        }, input.VirtualKeys);
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
+    public void KeePassVKeyValidatesFlagsRangesAndBalancedHolds()
+    {
+        AutoTypeService.ValidateSequence(new PwEntry { AutoTypeSequence = "{VKEY 13 E}{VKEY 13 N}" });
+        AutoTypeService.ValidateSequence(new PwEntry { AutoTypeSequence = "{VKEY 91 D}{VKEY 91 U}" });
+        foreach (string invalid in new[]
+        {
+            "{VKEY}", "{VKEY 0}", "{VKEY 256}", "{VKEY 13 EN}", "{VKEY 13 DD}",
+            "{VKEY 91 U}", "{VKEY 91 D}{VKEY 91 D}", "{VKEY 91 D}"
+        })
+            Assert.Throws<InvalidDataException>(() => AutoTypeService.ValidateSequence(new PwEntry { AutoTypeSequence = invalid }));
+        Assert.Throws<InvalidDataException>(() => AutoTypeService.ValidateSequence(new PwEntry { AutoTypeSequence = "{VKEY 16}" }));
+    }
+
+    [Fact]
+    public async Task KeePassVKeyReleasesHeldKeyWhenTargetChanges()
+    {
+        var input = new FakeInput { LoseFocusAfterVirtualKeyDown = true };
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => AutoTypeService.ExecuteAutoTypeAsync(
+            new PwEntry { AutoTypeSequence = "{VKEY 91 D}{VKEY 91 U}" }, new(123), 0, input: input));
+
+        Assert.Equal(new[]
+        {
+            (Key: (ushort)91, Flags: AutoTypeVirtualKeyFlags.KeyDown),
+            (Key: (ushort)91, Flags: AutoTypeVirtualKeyFlags.KeyUp)
+        }, input.VirtualKeys);
+        AssertAutoTypeStepsCleared(input);
     }
 
     [Fact]

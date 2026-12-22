@@ -151,6 +151,22 @@ internal sealed class X11AutoTypeInput : IAutoTypeInput, IDisposable
             _plan = BuildPlan(_plan.Characters.Keys.ToHashSet(), _plan.Keys.Keys.ToHashSet());
         }
     }
+
+    public void VirtualKey(ushort key, AutoTypeVirtualKeyFlags flags)
+    {
+        bool down = (flags & AutoTypeVirtualKeyFlags.KeyDown) != 0;
+        bool up = (flags & AutoTypeVirtualKeyFlags.KeyUp) != 0;
+        if (down && up) throw new ArgumentException("VKEY cannot press and release the same key at once.", nameof(flags));
+        if (!down && !up)
+        {
+            Key(key);
+            return;
+        }
+
+        // X11 resolves the Windows virtual key through the active keymap. E/N are
+        // accepted as KeePass compatibility hints; the keymap remains authoritative.
+        SendKeyState(key, pressed: down);
+    }
     public IAutoTypeClipboardSession? BeginClipboardTransfer()
     {
         IAutoTypeClipboardSession? session = _clipboard == null ? null : X11SensitiveClipboard.TryCreateAutoTypeSession(_clipboard);
@@ -265,6 +281,37 @@ internal sealed class X11AutoTypeInput : IAutoTypeInput, IDisposable
                 Emit(stroke.Keycode, pressed: false);
                 foreach (uint code in held.Reverse()) Emit(code, pressed: false);
             }
+        }
+        finally
+        {
+            XUngrabServer(_display);
+            XFlush(_display);
+        }
+    }
+
+    private void SendKeyState(ushort key, bool pressed)
+    {
+        if (_target is not { } target || !_plan.Keys.TryGetValue(key, out var stroke))
+            throw new AutoTypeLayoutException("The active X11 keymap cannot produce the requested VKEY.");
+        XGrabServer(_display);
+        try
+        {
+            if (!_windows.IsFocused(target.Window, target.Process) || _windows.GetTitle(target.Window) != target.Title)
+                throw new OperationCanceledException();
+            if (ReadKeyboardState() != _keyboardState)
+                throw new AutoTypeLayoutException("The active X11 keyboard group or modifier locks changed during Auto-Type.");
+            if (RefreshKeyboardMap())
+            {
+                var refreshed = BuildPlan(_plan.Characters.Keys.ToHashSet(), _plan.Keys.Keys.ToHashSet());
+                if (_plan.Characters.Any(pair => refreshed.Characters[pair.Key] != pair.Value) ||
+                    _plan.Keys.Any(pair => refreshed.Keys[pair.Key] != pair.Value))
+                    throw new AutoTypeLayoutException("The X11 keymap changed during Auto-Type.");
+                stroke = refreshed.Keys[key];
+                _plan = refreshed;
+            }
+            if (XGrabKeyboard(_display, target.Window, 0, 1, 1, 0) != 0) throw new OperationCanceledException();
+            XUngrabKeyboard(_display, 0);
+            Emit(stroke.Keycode, pressed);
         }
         finally
         {
