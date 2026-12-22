@@ -26,8 +26,9 @@ git diff --check
 
 ### Next task and open risks
 
-1. Complete local Release verification, open PR #137, wait for every required check, merge only when green, then select the next implementable catalog item.
-2. Keep interactive/side-effecting placeholders, KeePass-real interoperability, native screen-reader/DPI/accessibility, Wayland and browser protocol/credential delivery as explicit external or design-gated work.
+1. Next implementable catalog item: `{PICKCHARS}`. Define one Core picker request/response contract and wire both Avalonia and legacy WPF to an explicit modal picker before adding the parser/execution step.
+2. The picker contract must cover standard/custom field selection, bounded positions/count, `Conv=D` options, cancellation, target focus/process re-check and clearing the selected value after execution; tests need a headless picker adapter plus UI validation cases.
+3. Keep `CLIPBOARD*`, `CMD` and `PASSWORD_ENC` as separate security-gated batches: they require clipboard retention policy, process/shell policy or a Windows DPAPI compatibility contract. KeePass-real interoperability, native screen-reader/DPI/accessibility, Wayland and browser credential delivery remain external/design-gated work.
 
 ## Session update — 22 December 2026 (post-merge verification for Auto-Type environment placeholders)
 
