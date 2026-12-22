@@ -659,6 +659,16 @@ Both locked restores passed. Both Release builds completed with zero warnings an
 
 ### Post-merge status
 
+- PR #127 was marked ready after the feature batch was complete and all required checks reached terminal success (`Verify #700`, `Semgrep #281` and `CodeQL #291`). It was squash-merged as `fa4f87845ee74d86b64928cfae254a09e8e8645d`; the remote and local feature branches were deleted and `main` is synchronized at that commit.
+- Post-merge gates passed: both locked restores from the explicit NuGet.org source, legacy and shared Release builds with **0 warnings / 0 errors**, full Release suite **538/538**, UI verifier **1,380** in-memory cases without showing windows or sending desktop input, and `git diff --check`.
+- The six-phase checkpoint remains honest: the custom-icon preservation boundary is complete for encrypted SQLite metadata and KDBX import/export, while assignment controls, safe preview/rendering, visible workspace references and XML custom-icon exchange remain open. The UI verifier remains headless and is not evidence that a real SQLitePass desktop window is interactively usable.
+
+### Next concrete batch
+
+Implement the follow-up custom-icon UI gate as a cohesive batch: assignment controls in both WPF and Avalonia, safe bounded decoding/preview with a neutral fallback, visible references in the workspace, and regression coverage. Keep XML custom-icon exchange separate until its plaintext limits are specified. Group properties and Auto-Type associations remain open; browser transport, temporary permissions and credential delivery remain blocked pending the versioned protocol and threat review.
+
+### Post-merge status
+
 - PR #126 was marked ready after CI started and all required checks reached terminal success (`Verify` Windows/Linux, `Semgrep` and `CodeQL`). It was squash-merged as `28c81bc7f79bc772024815eb128ee584f60d5665`. The remote and local feature branches were deleted and `main` is synchronized at that commit.
 - Post-merge gates on `main` passed again: both locked restores from the explicit NuGet.org source, legacy and shared Release builds with **0 warnings / 0 errors**, full Release suite **537/537**, UI verifier **1,380** in-memory cases and `git diff --check`.
 - The six-phase checkpoint remains honest: Fase 1 advanced batch properties are covered, while custom icons, group batch metadata, Auto-Type associations and external accessibility remain open. The UI verifier remains headless and is not evidence that a real SQLitePass desktop window is interactively usable.
