@@ -17,6 +17,7 @@ public static partial class ImportExportService
     private const int MaximumKeePassXmlCustomFields = 256;
     private const int MaximumKeePassXmlHistoryItems = 100_000;
     private const long MaximumKeePassXmlAttachmentBytes = 64L * 1024 * 1024;
+    private const int MaximumKeePassXmlCustomIconBase64Characters = ((PwCustomIcon.MaximumDataBytes + 2) / 3) * 4;
 
     /// <summary>Imports an unencrypted KeePass 2.x XML export into new entries.</summary>
     public static List<PwEntry> ImportFromKeePassXml(string xml, Guid defaultGroupId, CancellationToken cancellationToken = default)
@@ -68,6 +69,7 @@ public static partial class ImportExportService
         bool? sourceRootEnableAutoType = null;
         bool? sourceRootEnableSearching = null;
         string sourceRootNotes = string.Empty;
+        List<PwCustomIcon> customIcons = [];
         Dictionary<string, byte[]> binaryPool = new(StringComparer.Ordinal);
         var entries = new List<PwEntry>();
         var groups = new List<VaultImportGroup>();
@@ -79,16 +81,19 @@ public static partial class ImportExportService
         try
         {
             binaryPool = ReadBinaryPool(meta, cancellationToken);
+            customIcons = ReadCustomIcons(meta, cancellationToken);
             WalkGroup(sourceRootGroup, [], [], [], [], depth: 0, root: true, isRecycleBin: false);
             if (templatesGroupId.HasValue && templatesGroupPath == null) templatesGroupReferenceUnsupported = true;
             return new VaultFileImportPlan(entries, templatesGroupPath, templatesGroupReferenceUnsupported,
-                sourceRootEnableAutoType, sourceRootEnableSearching, groups, sourceRootNotes);
+                sourceRootEnableAutoType, sourceRootEnableSearching, groups, sourceRootNotes, customIcons);
         }
         catch
         {
             foreach (PwEntry entry in entries) entry.ClearSecrets();
             entries.Clear();
             foreach (VaultImportGroup importedGroup in groups) importedGroup.ClearNotes();
+            foreach (PwCustomIcon icon in customIcons) icon.Clear();
+            customIcons.Clear();
             sourceRootNotes = string.Empty;
             throw;
         }
@@ -111,6 +116,7 @@ public static partial class ImportExportService
             IReadOnlyList<string> currentPath = root ? parentPath : parentPath.Append(ValidateGroupName(name)).ToArray();
             string? groupSequence = ReadText(group, "DefaultAutoTypeSequence", required: false);
             string groupNotes = ReadText(group, "Notes", required: false) ?? string.Empty;
+            Guid groupIconUuid = ReadUuid(SingleChild(group, "CustomIconUUID", required: false)) ?? Guid.Empty;
             bool? groupAutoType = ReadNullableBoolean(group, "EnableAutoType");
             bool? groupSearching = ReadNullableBoolean(group, "EnableSearching");
             if (groupSequence?.Length > 4096)
@@ -139,7 +145,8 @@ public static partial class ImportExportService
                 throw new InvalidDataException("Il file XML KeePass supera il limite di 10.000 gruppi.");
             if (!root && !trash)
                 groups.Add(new VaultImportGroup(currentPath.ToArray(),
-                    string.IsNullOrWhiteSpace(groupSequence) ? null : groupSequence, groupAutoType, groupSearching, groupNotes));
+                    string.IsNullOrWhiteSpace(groupSequence) ? null : groupSequence, groupAutoType, groupSearching, groupNotes,
+                    groupIconUuid));
 
             var childNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (XElement entryElement in Children(group, "Entry"))
@@ -233,7 +240,8 @@ public static partial class ImportExportService
                 AutoTypeSequence = sequence,
                 AutoTypeUseKeePassModifiers = true,
                 AutoTypeUseKeePassEnterAlias = true,
-                AutoTypeDataTransferObfuscation = ReadInteger(autoType, "DataTransferObfuscation", 0)
+                AutoTypeDataTransferObfuscation = ReadInteger(autoType, "DataTransferObfuscation", 0),
+                CustomIconUuid = ReadUuid(SingleChild(element, "CustomIconUUID", required: false)) ?? Guid.Empty
             };
 
             try
@@ -341,6 +349,59 @@ public static partial class ImportExportService
         catch
         {
             foreach (byte[] bytes in pool.Values) CryptographicOperations.ZeroMemory(bytes);
+            throw;
+        }
+    }
+
+    private static List<PwCustomIcon> ReadCustomIcons(XElement? meta, CancellationToken token)
+    {
+        XElement? customIconsElement = meta is null ? null : SingleChild(meta, "CustomIcons", required: false);
+        var icons = new List<PwCustomIcon>();
+        try
+        {
+            if (customIconsElement is null) return icons;
+            foreach (XElement iconElement in Children(customIconsElement, "Icon"))
+            {
+                token.ThrowIfCancellationRequested();
+                if (icons.Count >= PwCustomIcon.MaximumCount)
+                    throw new InvalidDataException($"L’XML KeePass contiene più di {PwCustomIcon.MaximumCount} icone personalizzate.");
+                Guid uuid = ReadUuid(SingleChild(iconElement, "UUID", required: true))
+                    ?? throw new InvalidDataException("L’XML KeePass contiene un UUID di icona personalizzata mancante.");
+                string name = ReadText(iconElement, "Name", required: true) ?? string.Empty;
+                string encoded = ReadText(iconElement, "Data", required: true) ?? string.Empty;
+                if (encoded.Length > MaximumKeePassXmlCustomIconBase64Characters)
+                    throw new InvalidDataException("I dati Base64 di un’icona personalizzata XML superano il limite di 512 KiB.");
+                byte[] data;
+                try { data = Convert.FromBase64String(encoded); }
+                catch (FormatException exception)
+                { throw new InvalidDataException("L’XML KeePass contiene dati Base64 non validi per un’icona personalizzata.", exception); }
+                var icon = new PwCustomIcon
+                {
+                    Uuid = uuid,
+                    Name = name,
+                    Data = data,
+                    LastModificationTime = ReadDate(iconElement, "LastModificationTime")
+                };
+                try { PwCustomIcon.Validate(icon); }
+                catch
+                {
+                    icon.Clear();
+                    throw;
+                }
+                if (icons.Any(item => item.Uuid == icon.Uuid))
+                {
+                    icon.Clear();
+                    throw new InvalidDataException("L’XML KeePass contiene UUID duplicati per le icone personalizzate.");
+                }
+                icons.Add(icon);
+            }
+            PwCustomIcon.ValidateCollection(icons);
+            return icons;
+        }
+        catch
+        {
+            foreach (PwCustomIcon icon in icons) icon.Clear();
+            icons.Clear();
             throw;
         }
     }

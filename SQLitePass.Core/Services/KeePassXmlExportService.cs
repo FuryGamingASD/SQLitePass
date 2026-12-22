@@ -40,6 +40,8 @@ public static class KeePassXmlExportService
             throw new InvalidDataException("La gerarchia del vault non contiene una radice valida.");
         if (snapshot.Entries.Count > MaximumEntries || groups.Count is < 1 or > MaximumGroups + 1)
             throw new InvalidDataException("Il file XML KeePass supporta al massimo 100.000 voci e 10.000 gruppi più la radice.");
+        PwCustomIcon.ValidateCollection(snapshot.Metadata.CustomIcons);
+        var customIconIds = snapshot.Metadata.CustomIcons.Select(icon => icon.Uuid).ToHashSet();
 
         Dictionary<Guid, PwGroup[]> children = snapshot.Groups.Where(group => group.ParentId.HasValue)
             .GroupBy(group => group.ParentId!.Value)
@@ -62,6 +64,7 @@ public static class KeePassXmlExportService
                 ValidateGroupName(group.Name, allowEmpty: group.IsRoot);
                 if ((group.Notes ?? string.Empty).Length > PwGroup.MaximumNotesLength)
                     throw new InvalidDataException($"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
+                ValidateCustomIconReference(group.CustomIconUuid, customIconIds);
                 activeIds.Add(group.Id);
             }
             if (!children.TryGetValue(group.Id, out PwGroup[]? descendants)) return;
@@ -126,6 +129,23 @@ public static class KeePassXmlExportService
             writer.WriteElementString("DatabaseName", snapshot.Metadata.VaultName);
             writer.WriteElementString("DatabaseDescription", snapshot.Metadata.Description);
             writer.WriteElementString("DefaultUserName", snapshot.Metadata.DefaultUserName);
+            if (snapshot.Metadata.CustomIcons.Count > 0)
+            {
+                writer.WriteStartElement("CustomIcons");
+                foreach (PwCustomIcon icon in snapshot.Metadata.CustomIcons)
+                {
+                    writer.WriteStartElement("Icon");
+                    writer.WriteElementString("UUID", Uuid(icon.Uuid));
+                    writer.WriteStartElement("Data");
+                    writer.WriteBase64(icon.Data, 0, icon.Data.Length);
+                    writer.WriteEndElement();
+                    writer.WriteElementString("Name", icon.Name);
+                    if (icon.LastModificationTime.HasValue)
+                        WriteDate(writer, "LastModificationTime", icon.LastModificationTime.Value);
+                    writer.WriteEndElement();
+                }
+                writer.WriteEndElement();
+            }
             writer.WriteStartElement("MemoryProtection");
             writer.WriteElementString("ProtectTitle", "False");
             writer.WriteElementString("ProtectUserName", "False");
@@ -154,6 +174,8 @@ public static class KeePassXmlExportService
             writer.WriteElementString("Notes", group.Notes ?? string.Empty);
             writer.WriteElementString("IconID", StandardGroupIcon(group.IconIndex).ToString(CultureInfo.InvariantCulture));
             WriteGroupTimes(writer, group);
+            if (group.CustomIconUuid != Guid.Empty)
+                writer.WriteElementString("CustomIconUUID", Uuid(group.CustomIconUuid));
             writer.WriteElementString("IsExpanded", XmlConvert.ToString(group.IsExpanded));
             writer.WriteElementString("DefaultAutoTypeSequence", group.DefaultAutoTypeSequence ?? string.Empty);
             string? effectiveSequence = group.DefaultAutoTypeSequence ?? inheritedGroupSequence;
@@ -186,6 +208,11 @@ public static class KeePassXmlExportService
             writer.WriteElementString("IconID", StandardEntryIcon(entry.IconIndex).ToString(CultureInfo.InvariantCulture));
             writer.WriteElementString("Tags", entry.Tags ?? string.Empty);
             WriteEntryTimes(writer, entry);
+            if (entry.CustomIconUuid != Guid.Empty)
+            {
+                ValidateCustomIconReference(entry.CustomIconUuid, customIconIds);
+                writer.WriteElementString("CustomIconUUID", Uuid(entry.CustomIconUuid));
+            }
             WriteString(writer, "Title", entry.Title, protectInMemory: false);
             WriteString(writer, "UserName", entry.UserName, protectInMemory: false);
             WriteString(writer, "Password", entry.Password, protectInMemory: true);
@@ -228,6 +255,12 @@ public static class KeePassXmlExportService
         foreach (PwCustomField field in entry.CustomFields)
             if (string.IsNullOrWhiteSpace(field.Key) || field.Key.Length > 256 || !keys.Add(field.Key))
                 throw new InvalidDataException("Una voce contiene un nome di campo vuoto, troppo lungo o duplicato.");
+    }
+
+    private static void ValidateCustomIconReference(Guid uuid, IReadOnlySet<Guid> knownIcons)
+    {
+        if (uuid != Guid.Empty && !knownIcons.Contains(uuid))
+            throw new InvalidDataException("Una voce o un gruppo riferisce un’icona personalizzata assente dal catalogo.");
     }
 
     private static void ValidateGroupName(string name, bool allowEmpty)

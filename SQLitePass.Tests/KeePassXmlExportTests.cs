@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using DgNet.Keepass;
 using SQLitePass.Core.Crypto;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
@@ -8,6 +9,8 @@ namespace SQLitePass.Tests;
 
 public sealed class KeePassXmlExportTests
 {
+    private static string Uuid(Guid value) => Convert.ToBase64String(GuidRfc4122.ToBytes(value));
+
     private sealed class Scratch : IDisposable
     {
         public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "SQLitePass-keepass-xml-export-" + Guid.NewGuid().ToString("N"));
@@ -43,9 +46,19 @@ public sealed class KeePassXmlExportTests
         await session.Storage.SaveGroupAsync(root, session.Crypto);
         PwGroup general = groups.Single(group => group.Name == "General");
         PwGroup trash = groups.Single(group => group.IsRecycleBin);
+        var customIcon = new PwCustomIcon
+        {
+            Name = "Synthetic XML icon",
+            Data = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A],
+            LastModificationTime = new DateTime(2025, 2, 2, 3, 4, 5, DateTimeKind.Utc)
+        };
+        Guid customIconUuid = customIcon.Uuid;
+        await session.Storage.SaveCustomIconsAsync([customIcon]);
+        session.Metadata.CustomIcons.Add(customIcon.DeepClone());
+        customIcon.Clear();
         var nested = new PwGroup { ParentId = general.Id, Name = "Accounts Ω", IconIndex = 42, SortOrder = 3,
             DefaultAutoTypeSequence = "{USERNAME}{ENTER}", EnableAutoType = false, EnableSearching = true,
-            Notes = "synthetic XML group notes" };
+            Notes = "synthetic XML group notes", CustomIconUuid = customIconUuid };
         await session.Storage.SaveGroupAsync(nested, session.Crypto);
 
         byte[] attachment = Encoding.UTF8.GetBytes("synthetic XML attachment");
@@ -60,6 +73,7 @@ public sealed class KeePassXmlExportTests
             Notes = "KeePass XML exchange fixture",
             Tags = "synthetic;roundtrip",
             IconIndex = 4,
+            CustomIconUuid = customIconUuid,
             CreatedAt = new DateTime(2025, 1, 2, 3, 4, 5, DateTimeKind.Utc),
             UpdatedAt = new DateTime(2025, 2, 3, 4, 5, 6, DateTimeKind.Utc),
             LastAccessAt = new DateTime(2025, 2, 4, 5, 6, 7, DateTimeKind.Utc),
@@ -99,12 +113,19 @@ public sealed class KeePassXmlExportTests
         Assert.Contains("<HistoryMaxSize>8388731</HistoryMaxSize>", xml, StringComparison.Ordinal);
         Assert.Contains("<DatabaseName>Synthetic XML database name Ω</DatabaseName>", xml, StringComparison.Ordinal);
         Assert.Contains("<DatabaseDescription>Synthetic plaintext XML database description Ω</DatabaseDescription>", xml, StringComparison.Ordinal);
+        Assert.Contains("<CustomIcons>", xml, StringComparison.Ordinal);
+        Assert.Contains("<Name>Synthetic XML icon</Name>", xml, StringComparison.Ordinal);
+        Assert.Contains($"<CustomIconUUID>{Uuid(customIconUuid)}</CustomIconUUID>", xml, StringComparison.Ordinal);
+        Assert.Contains(Convert.ToBase64String([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), xml, StringComparison.Ordinal);
         Assert.Equal(55, System.Xml.Linq.XDocument.Parse(xml).Descendants("History").Single().Elements("Entry").Count());
         Assert.DoesNotContain("synthetic-trash-secret", xml, StringComparison.Ordinal);
         using (var importPlan = ImportExportService.ImportKeePassXmlWithMetadata(xml, Guid.NewGuid()))
         {
+            Assert.Equal(customIconUuid, Assert.Single(importPlan.CustomIcons).Uuid);
+            Assert.Equal(customIconUuid, Assert.Single(importPlan.Entries).CustomIconUuid);
             Assert.Equal("synthetic XML root group notes", importPlan.RootGroupNotes);
             Assert.Equal("synthetic XML group notes", importPlan.Groups.Single(group => group.Path[^1] == "Accounts Ω").Notes);
+            Assert.Equal(customIconUuid, importPlan.Groups.Single(group => group.Path[^1] == "Accounts Ω").CustomIconUuid);
         }
 
         List<PwEntry> imported = await ImportExportService.ImportFromFileAsync(destination, VaultImportFormat.KeePassXml, Guid.NewGuid());

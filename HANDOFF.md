@@ -1,5 +1,35 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 22 December 2026 (KeePass XML custom-icon exchange)
+
+### Current branch and batch
+
+- The feature branch is `codex/keepass-xml-custom-icons`, based on clean `main` commit `a827f77`. No PR has been opened yet; the implementation and documentation for this cohesive batch are still uncommitted.
+- KeePass 2.x XML import/export now transfers the bounded custom-icon catalog (`UUID`, name, timestamp and Base64 image bytes) and preserves group, entry and history references. XML 1.x is intentionally unchanged.
+- `VaultFileImportPlan`, both desktop XML import flows and `SqliteStorageProvider.ImportEntriesAsync` now carry custom icons through the authenticated transaction. Existing catalog items are cloned, exact UUID/data collisions are accepted, conflicting UUID reuse is rejected, references are validated against the merged catalog and temporary icon bytes are cleared.
+- XML parsing enforces the existing custom-icon limits (256 items, 512 KiB per image and 8 MiB aggregate through collection validation), rejects duplicate UUIDs and malformed/oversized data, and keeps plaintext XML warnings unchanged. Export validates catalog references and clears custom-icon bytes in all export cleanup paths.
+- Automated coverage includes XML round-trip catalog/reference preservation, atomic conflicting-UUID rejection, oversized image rejection and history-reference validation. No SQLite Format 2 schema or payload migration is required.
+
+### Verification so far
+
+```powershell
+dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj --no-restore --filter "FullyQualifiedName~KeePassXml" --verbosity minimal
+# 24/24 passed
+dotnet test SQLitePass.slnx --no-restore --verbosity minimal
+# 547/547 passed
+git diff --check
+# passed
+```
+
+The Release build/test gate and PR CI are still pending. The UI verifier is not required for this batch because no desktop layout, rendering contract or platform hook changed; only the existing XML import data path was wired to preserve the new fields.
+
+### Next steps
+
+1. Run the Release shared/legacy builds and Release suite, then inspect the final diff.
+2. Commit the implementation, tests and batch documentation, open a draft PR, wait for Verify/CodeQL/Semgrep, mark ready and squash-merge only after all required checks are green.
+3. Delete the feature branch, sync `main`, run post-merge gates and update this handoff with the merge SHA and final CI evidence.
+4. Continue with the next open parity item: an explicitly confirmed desktop workflow for custom-icon catalog maintenance. Keep browser transport/credential delivery blocked pending protocol and threat review.
+
 ## Objective & Scope
 
 Continue toward full built-in KeePass 2.x parity using `docs/audit/KEEPASS_PARITY.md` and `docs/audit/KEEPASS_FEATURE_CATALOG.md` as the scope and evidence ledger. Done means each in-scope capability has behavioral, security and relevant interoperability evidence or a justified exclusion. Preserve existing Format 2 vaults. SQLite remains native storage, with KDBX/XML at interchange boundaries. Continue autonomously feature by feature while the goal remains active.
@@ -27,23 +57,23 @@ dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
 git diff --check
 ```
 
-Focused tests passed **2/2**; Debug and Release suites passed **544/544**; shared and legacy Release builds passed with **0 warnings / 0 errors**. `git diff --check` passed. The UI verifier was not rerun because this Core-only batch does not change desktop layouts or platform hooks; the previous custom-icon UI verification remains valid for that batch.
+That previous batch's focused tests passed **2/2**; Debug and Release suites passed **544/544**; shared and legacy Release builds passed with **0 warnings / 0 errors**. `git diff --check` passed. The UI verifier was not rerun because that Core-only batch did not change desktop layouts or platform hooks.
 
 PR checks were all green before merge: `Verify #708`, `Semgrep #287` and `CodeQL #297`. Post-merge gates on `17b66fe` also passed: locked restores from explicit NuGet.org for both solutions, shared and legacy Release builds with **0 warnings / 0 errors**, and the full Release suite **544/544**. No generated release artifacts were committed.
 
 ### Documentation updated
 
-Updated `README.md`, `CHANGELOG.md`, `docs/CUSTOM_ICONS.md`, `docs/audit/KEEPASS_PARITY.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_GAP_ROADMAP.md`, `docs/audit/FEATURE_PARITY_1.2.0.md`, `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests = 544`) and this handoff. The six-phase checkpoint now records Core inventory/reference-safe pruning in Fase 1; XML custom-icon exchange and a confirmed destructive desktop command remain open. Browser transport/permissions/credential delivery remain blocked pending protocol and threat review.
+The current XML batch updates `README.md`, `CHANGELOG.md`, `docs/CUSTOM_ICONS.md`, `docs/DATA_PROTECTION.md`, `docs/audit/KEEPASS_PARITY.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_GAP_ROADMAP.md`, `docs/audit/FEATURE_PARITY_1.2.0.md`, `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests = 547`) and this handoff. The six-phase checkpoint now records XML 2.x custom-icon exchange as verified; only confirmed destructive desktop maintenance remains open in this custom-icon slice. Browser transport/permissions/credential delivery remain blocked pending protocol and threat review.
 
 ### Next steps
 
-1. Next parity candidates are XML custom-icon exchange with explicit plaintext limits, or group batch metadata/Auto-Type associations.
+1. The next parity candidate is a confirmed desktop workflow for custom-icon catalog maintenance, or the related group batch metadata/Auto-Type association batch.
 2. Do not expose destructive custom-icon UI controls until confirmation and recovery-copy behavior are specified.
 3. Keep browser transport, temporary permissions and credential delivery blocked pending a versioned protocol and threat review.
 
 ## Current Git & Environment State
 
-At the end of this continuation, `main` and `origin/main` are clean at `8640d73` after squash-merging PR #129 and recording the post-merge evidence. Custom-icon catalog maintenance is merged and tracked as Core-complete for inventory/reference-safe removal and UTC age pruning; XML exchange and confirmed destructive desktop controls remain open. Check `git status`, `git diff`, `git diff --cached` and `git log -n 10` before the next feature.
+At the start of this batch, `main` and `origin/main` were clean at `a827f77` after squash-merging PR #129 and recording the post-merge evidence. The current branch is `codex/keepass-xml-custom-icons` with the XML exchange implementation, tests and documentation intentionally uncommitted until the Release gate is complete. After merge, replace this section with the merge SHA and CI/post-merge evidence. Check `git status`, `git diff`, `git diff --cached` and `git log -n 10` before the next feature.
 
 Recent commits at inspection
 
