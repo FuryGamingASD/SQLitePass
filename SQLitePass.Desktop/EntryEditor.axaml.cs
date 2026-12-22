@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
+using SQLitePass.UI.Services;
 
 namespace SQLitePass.Desktop;
 
@@ -25,7 +26,8 @@ public sealed partial class EntryEditor : Window
     public EntryEditor() : this(EntryEditDraft.Create(new PwEntry()), (key, _) => key) { }
 
     internal EntryEditor(EntryEditDraft draft, Func<string, object[], string> text, string? vaultPath = null,
-        Func<string?, PasswordGeneratorDialog>? createGenerator = null, bool readOnly = false, MachinePolicyState? machinePolicy = null)
+        Func<string?, PasswordGeneratorDialog>? createGenerator = null, bool readOnly = false, MachinePolicyState? machinePolicy = null,
+        IReadOnlyList<PwCustomIcon>? customIcons = null)
     {
         _editDraft = draft;
         _machinePolicy = machinePolicy ?? MachinePolicyState.Unmanaged;
@@ -42,6 +44,8 @@ public sealed partial class EntryEditor : Window
         UrlLabel.Text = text("LblUrl", []);
         OverrideUrlLabel.Text = text("LblOverrideUrl", []);
         TagsLabel.Text = text("LblTags", []);
+        CustomIconLabel.Text = text("LblCustomIcon", []);
+        CustomIcon.ItemsSource = CustomIconChoice.CreateChoices(customIcons ?? [], text("CustomIconNone", []));
         NotesLabel.Text = text("LblNotes", []);
         ValidationMessage.Text = text("TitleRequired", []);
         CredentialsTab.Header = text("TabCredentials", []);
@@ -73,7 +77,7 @@ public sealed partial class EntryEditor : Window
             foreach (var command in new[] { Save, GeneratePassword, AddField, SaveField, RemoveField, AddAttachment,
                 RemoveAttachment, RestoreHistory, DeleteHistory, ClearHistory, ConfigureTimeOtp, ConfigureHmacOtp, ConfigureAssociations })
                 command.IsVisible = false;
-            EnableExpiry.IsEnabled = Expiry.IsEnabled = FieldProtected.IsEnabled = AutoTypeEnabled.IsEnabled = TwoChannelAutoType.IsEnabled = UseKeePassModifiers.IsEnabled = UseKeePassEnterAlias.IsEnabled = false;
+            EnableExpiry.IsEnabled = Expiry.IsEnabled = FieldProtected.IsEnabled = AutoTypeEnabled.IsEnabled = TwoChannelAutoType.IsEnabled = UseKeePassModifiers.IsEnabled = UseKeePassEnterAlias.IsEnabled = CustomIcon.IsEnabled = false;
             Cancel.Content = text("Close", []);
         }
         else TwoChannelAutoType.IsEnabled = OperatingSystem.IsWindows() || OperatingSystem.IsLinux();
@@ -86,6 +90,7 @@ public sealed partial class EntryEditor : Window
         TwoChannelAutoType.IsCheckedChanged += (_, _) => MarkCredentialChanges();
         UseKeePassModifiers.IsCheckedChanged += (_, _) => MarkCredentialChanges();
         UseKeePassEnterAlias.IsCheckedChanged += (_, _) => MarkCredentialChanges();
+        CustomIcon.SelectionChanged += (_, _) => MarkCredentialChanges();
         Opened += (_, _) => EntryTitle.Focus();
         Closed += (_, _) =>
         {
@@ -108,6 +113,8 @@ public sealed partial class EntryEditor : Window
         Url.Text = entry.Url;
         OverrideUrl.Text = entry.OverrideUrl;
         Tags.Text = entry.Tags;
+        CustomIcon.SelectedItem = CustomIcon.Items.OfType<CustomIconChoice>().FirstOrDefault(choice => choice.Uuid ==
+            (entry.CustomIconUuid == Guid.Empty ? null : entry.CustomIconUuid)) ?? CustomIcon.Items[0];
         Notes.Text = entry.Notes;
         EnableExpiry.IsChecked = entry.ExpiryDate.HasValue;
         Expiry.SelectedDate = entry.ExpiryDate is { } expires ? new DateTimeOffset(expires.Date.Ticks, TimeSpan.Zero) : null;
@@ -139,6 +146,7 @@ public sealed partial class EntryEditor : Window
             (Password.Text ?? "") != _draft.Password || (Url.Text ?? "") != _draft.Url ||
             (OverrideUrl.Text ?? "") != _draft.OverrideUrl ||
             (Tags.Text ?? "") != _draft.Tags || (Notes.Text ?? "") != _draft.Notes ||
+            ((CustomIcon.SelectedItem as CustomIconChoice)?.Uuid ?? Guid.Empty) != _draft.CustomIconUuid ||
             (Sequence.Text ?? "") != _draft.AutoTypeSequence || expiry != _draft.ExpiryDate?.Date ||
             (AutoTypeEnabled.IsChecked == true) != _draft.AutoTypeEnabled ||
             (TwoChannelAutoType.IsChecked == true) != (_draft.AutoTypeDataTransferObfuscation != 0) ||
@@ -235,6 +243,7 @@ public sealed partial class EntryEditor : Window
         _draft.OverrideUrl = OverrideUrl.Text ?? "";
         _draft.Tags = Tags.Text ?? "";
         _draft.Notes = Notes.Text ?? "";
+        _draft.CustomIconUuid = (CustomIcon.SelectedItem as CustomIconChoice)?.Uuid ?? Guid.Empty;
         _draft.ExpiryDate = EnableExpiry.IsChecked == true ? Expiry.SelectedDate?.Date : null;
         _draft.AutoTypeEnabled = AutoTypeEnabled.IsChecked == true;
         _draft.AutoTypeSequence = Sequence.Text ?? "";

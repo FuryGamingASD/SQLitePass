@@ -54,6 +54,8 @@ namespace SQLitePass.UI
         private bool _isLocked = false;
         private bool _isLocking = false;
         private bool _isPerformingAutoType = false;
+        private readonly Converters.CustomIconImageConverter _customIconImageConverter;
+        private readonly Converters.CustomIconVisibilityConverter _customIconVisibilityConverter;
         private System.Threading.CancellationTokenSource _autoTypeCancellation = new();
         private PwEntry? _pendingAutoTypeEntry;
         private int _sessionGeneration;
@@ -69,11 +71,15 @@ namespace SQLitePass.UI
         {
             _ownsSession = enableDesktopIntegration;
             InitializeComponent();
+            _customIconImageConverter = (Converters.CustomIconImageConverter)Resources["CustomIconImageConverter"];
+            _customIconVisibilityConverter = (Converters.CustomIconVisibilityConverter)Resources["CustomIconVisibilityConverter"];
             InitializeSensitiveReveals();
             _storage = storage ?? throw new ArgumentNullException(nameof(storage));
             _crypto = crypto ?? throw new ArgumentNullException(nameof(crypto));
             _metadata = metadata ?? throw new ArgumentNullException(nameof(metadata));
             UpdateVaultTitle();
+            _customIconImageConverter.SetCatalog(_metadata.CustomIcons);
+            _customIconVisibilityConverter.SetCatalog(_metadata.CustomIcons);
             InitializeViewPreferences();
 
             _clipboardCoordinator = ClipboardCoordinator.Shared;
@@ -1009,7 +1015,7 @@ namespace SQLitePass.UI
             }
 
             Guid? parentId = _selectedGroup?.Id ?? _metadata.RootGroupId;
-            var dlg = new GroupEditDialog() { Owner = this };
+            var dlg = new GroupEditDialog(customIcons: _metadata.CustomIcons) { Owner = this };
             if (dlg.ShowDialog() == true)
             {
                 string groupNotes = dlg.TakeGroupNotes();
@@ -1018,7 +1024,8 @@ namespace SQLitePass.UI
                 {
                     Name = dlg.GroupName,
                     ParentId = parentId,
-                    Notes = groupNotes
+                    Notes = groupNotes,
+                    CustomIconUuid = dlg.CustomIconUuid ?? Guid.Empty
                 };
 
                 try
@@ -1047,7 +1054,8 @@ namespace SQLitePass.UI
 
             var selected = _selectedGroup;
             var dlg = new GroupEditDialog(selected.Name, selected.DefaultAutoTypeSequence,
-                selected.EnableAutoType, selected.EnableSearching, selected.Notes) { Owner = this };
+                selected.EnableAutoType, selected.EnableSearching, selected.Notes, _metadata.CustomIcons,
+                selected.CustomIconUuid == Guid.Empty ? null : selected.CustomIconUuid) { Owner = this };
             if (dlg.ShowDialog() == true)
             {
                 string groupNotes = dlg.TakeGroupNotes();
@@ -1055,6 +1063,7 @@ namespace SQLitePass.UI
                 var draft = selected.DeepClone(); draft.Name = dlg.GroupName; draft.DefaultAutoTypeSequence = dlg.DefaultAutoTypeSequence;
                 draft.Notes = groupNotes;
                 draft.EnableAutoType = dlg.EnableAutoType; draft.EnableSearching = dlg.EnableSearching;
+                draft.CustomIconUuid = dlg.CustomIconUuid ?? Guid.Empty;
                 try
                 {
                     await _storage.SaveGroupAsync(draft, _crypto);

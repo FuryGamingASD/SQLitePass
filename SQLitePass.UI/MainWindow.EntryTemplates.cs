@@ -46,7 +46,7 @@ public partial class MainWindow
             if (picker.ShowDialog() != true || picker.Result is not { } choice) return;
             using var draft = await storage.OpenTemplateDraftAsync(choice.Id, choice.Revision, destination, crypto, cancellation.Token);
             if (_isLocked || generation != _sessionGeneration) return;
-            var editor = new EntryEditDialog(draft) { Owner = this };
+            var editor = new EntryEditDialog(draft, _metadata.CustomIcons) { Owner = this };
             if (editor.ShowDialog() != true || _isLocked || generation != _sessionGeneration || draft.IsSaveRequired != true) return;
             await storage.SaveEntryAsync(draft.Current, crypto);
             if (_isLocked || generation != _sessionGeneration) return;

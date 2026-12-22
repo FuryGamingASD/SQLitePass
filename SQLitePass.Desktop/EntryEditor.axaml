@@ -71,15 +71,19 @@
                 </ScrollViewer>
             </TabItem>
             <TabItem x:Name="CustomFieldsTab" Grid.Column="1" Classes="editor-tab">
-                <Grid RowDefinitions="*,Auto" RowSpacing="8" Margin="0,10,0,0">
-                    <ListBox x:Name="CustomFields" SelectionChanged="CustomFields_SelectionChanged">
+                <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8" Margin="0,10,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock x:Name="CustomIconLabel" VerticalAlignment="Center" />
+                        <ComboBox x:Name="CustomIcon" AutomationProperties.LabeledBy="{Binding #CustomIconLabel}" Width="260" />
+                    </StackPanel>
+                    <ListBox x:Name="CustomFields" Grid.Row="1" SelectionChanged="CustomFields_SelectionChanged">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="core:PwCustomField">
                                 <TextBlock Text="{CompiledBinding Key}" />
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
-                    <StackPanel Grid.Row="1" Spacing="7">
+                    <StackPanel Grid.Row="2" Spacing="7">
                         <TextBlock x:Name="FieldNameLabel" />
                         <TextBox x:Name="FieldName" IsUndoEnabled="False" AutomationProperties.LabeledBy="{Binding #FieldNameLabel}" />
                         <TextBlock x:Name="FieldValueLabel" />

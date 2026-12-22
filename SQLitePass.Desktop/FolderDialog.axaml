@@ -5,6 +5,9 @@
     <StackPanel Margin="20" Spacing="10">
         <TextBlock x:Name="Prompt" TextWrapping="Wrap" />
         <TextBox x:Name="FolderName" IsUndoEnabled="False" AutomationProperties.LabeledBy="{Binding #Prompt}" />
+        <TextBlock x:Name="CustomIconPrompt" TextWrapping="Wrap" />
+        <ComboBox x:Name="CustomIcon" HorizontalAlignment="Stretch"
+                  AutomationProperties.LabeledBy="{Binding #CustomIconPrompt}" />
         <TextBlock x:Name="AutoTypePrompt" TextWrapping="Wrap" />
         <TextBox x:Name="DefaultAutoTypeSequence" MaxLength="4096" AcceptsReturn="True" TextWrapping="Wrap"
                  MinHeight="64" AutomationProperties.LabeledBy="{Binding #AutoTypePrompt}" />

@@ -34,6 +34,7 @@
     <AvaloniaResource Include="../SQLitePass.UI/Resources/app_icon.png" Link="Resources/app_icon.png" />
     <Compile Include="../SQLitePass.UI/Controls/AppIconPaths.cs" Link="Controls/AppIconPaths.cs" />
     <Compile Include="../SQLitePass.UI/Controls/AppIconLabels.cs" Link="Controls/AppIconLabels.cs" />
+    <Compile Include="../SQLitePass.UI/Services/CustomIconPresentation.cs" Link="Services/CustomIconPresentation.cs" />
     <Content Include="../LICENSE" Link="LICENSE" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../SECURITY.md" Link="SECURITY.md" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

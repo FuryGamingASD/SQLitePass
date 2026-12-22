@@ -60,6 +60,7 @@ public sealed partial class AvaloniaVaultTests
                     var row = Assert.IsType<EntryRow>(Assert.Single(window.FindControl<ListBox>("Entries")!.Items));
                     var editing = window.OpenEditorAsync(row);
                     var editor = await FindDialogAsync<EntryEditor>(window, editing, timeout.Token);
+                    Assert.Single(editor.FindControl<ComboBox>("CustomIcon")!.Items);
                     var passwordField = editor.FindControl<TextBox>("Password")!;
                     editor.FindControl<Button>("GeneratePassword")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     var generator = await FindDialogAsync<PasswordGeneratorDialog>(editor, editing, timeout.Token);

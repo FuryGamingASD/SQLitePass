@@ -12,6 +12,7 @@ namespace SQLitePass.UI.Dialogs
             ? null : TxtDefaultAutoTypeSequence.Text;
         public bool? EnableAutoType => RuleValue(CmbEnableAutoType.SelectedIndex);
         public bool? EnableSearching => RuleValue(CmbEnableSearching.SelectedIndex);
+        public Guid? CustomIconUuid => (CmbCustomIcon.SelectedItem as CustomIconChoice)?.Uuid;
         public string GroupNotes { get; private set; } = string.Empty;
         public string TakeGroupNotes()
         {
@@ -21,7 +22,8 @@ namespace SQLitePass.UI.Dialogs
         }
 
         public GroupEditDialog(string? initialName = null, string? defaultAutoTypeSequence = null,
-            bool? enableAutoType = null, bool? enableSearching = null, string? groupNotes = null)
+            bool? enableAutoType = null, bool? enableSearching = null, string? groupNotes = null,
+            IReadOnlyList<PwCustomIcon>? customIcons = null, Guid? customIconUuid = null)
         {
             InitializeComponent();
             var settings = AppSettingsManager.Load();
@@ -36,6 +38,8 @@ namespace SQLitePass.UI.Dialogs
             CmbEnableSearching.ItemsSource = choices;
             CmbEnableAutoType.SelectedIndex = RuleIndex(enableAutoType);
             CmbEnableSearching.SelectedIndex = RuleIndex(enableSearching);
+            CmbCustomIcon.ItemsSource = CustomIconChoice.CreateChoices(customIcons ?? [], LocalizationManager.GetString("CustomIconNone"));
+            CmbCustomIcon.SelectedItem = CmbCustomIcon.Items.OfType<CustomIconChoice>().FirstOrDefault(choice => choice.Uuid == customIconUuid) ?? CmbCustomIcon.Items[0];
             TxtGroupName.SelectAll();
             TxtGroupName.Focus();
         }

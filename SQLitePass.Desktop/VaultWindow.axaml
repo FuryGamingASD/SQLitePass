@@ -396,7 +396,9 @@
                                                 Background="{DynamicResource WorkspaceLink}" IsHitTestVisible="False" />
                                         <Border Grid.ColumnSpan="2" Height="2" VerticalAlignment="Bottom" Classes="drop-indicator drop-bottom"
                                                 Background="{DynamicResource WorkspaceLink}" IsHitTestVisible="False" />
-                                        <desktop:DesktopIcon Kind="{CompiledBinding Icon}" Width="15" Height="15"
+                                        <Image Source="{CompiledBinding CustomIconImage}" Width="15" Height="15" IsVisible="{CompiledBinding HasCustomIcon}"
+                                               VerticalAlignment="Center" Stretch="Uniform" />
+                                        <desktop:DesktopIcon Kind="{CompiledBinding Icon}" Width="15" Height="15" IsVisible="{CompiledBinding ShowFallbackIcon}"
                                                              VerticalAlignment="Center" Foreground="{DynamicResource WorkspaceLink}" />
                                         <TextBlock Grid.Column="1" Text="{CompiledBinding Caption}" VerticalAlignment="Center"
                                                    TextTrimming="CharacterEllipsis" />
@@ -483,7 +485,9 @@
                                               PointerPressed="EntryRow_PointerPressed" Loaded="EntryRowGrid_Loaded">
                                             <Border Name="EntryTitleCell" Classes="entry-cell" PointerPressed="EntryField_PointerPressed" DoubleTapped="EntryTitle_DoubleTapped">
                                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-                                                    <desktop:DesktopIcon Kind="{CompiledBinding Icon}" Width="14" Height="14" VerticalAlignment="Center"
+                                                    <Image Source="{CompiledBinding CustomIconImage}" Width="14" Height="14" IsVisible="{CompiledBinding HasCustomIcon}"
+                                                           VerticalAlignment="Center" Stretch="Uniform" />
+                                                    <desktop:DesktopIcon Kind="{CompiledBinding Icon}" Width="14" Height="14" IsVisible="{CompiledBinding ShowFallbackIcon}" VerticalAlignment="Center"
                                                                          Foreground="{DynamicResource WorkspaceLink}" />
                                                     <TextBlock Grid.Column="1" Text="{CompiledBinding Title}" FontWeight="SemiBold" />
                                                 </Grid>

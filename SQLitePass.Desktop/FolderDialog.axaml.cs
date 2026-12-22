@@ -1,5 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using SQLitePass.Core.Models;
+using SQLitePass.UI.Services;
 
 namespace SQLitePass.Desktop;
 
@@ -8,11 +10,15 @@ public sealed partial class FolderDialog : Window
     public FolderDialog() : this((key, _) => key, null) { }
 
     internal FolderDialog(Func<string, object[], string> text, string? currentName, string? defaultAutoTypeSequence = null,
-        bool? enableAutoType = null, bool? enableSearching = null, string? groupNotes = null)
+        bool? enableAutoType = null, bool? enableSearching = null, string? groupNotes = null,
+        IReadOnlyList<PwCustomIcon>? customIcons = null, Guid? customIconUuid = null)
     {
         InitializeComponent();
         Title = text(currentName == null ? "GroupNewTitle" : "GroupEditTitle", []);
         Prompt.Text = text("LblGroupName", []);
+        CustomIconPrompt.Text = text("LblCustomIcon", []);
+        CustomIcon.ItemsSource = CustomIconChoice.CreateChoices(customIcons ?? [], text("CustomIconNone", []));
+        CustomIcon.SelectedItem = CustomIcon.Items.OfType<CustomIconChoice>().FirstOrDefault(choice => choice.Uuid == customIconUuid) ?? CustomIcon.Items[0];
         AutoTypePrompt.Text = text("LblGroupAutoTypeSequence", []);
         GroupNotesPrompt.Text = text("LblGroupNotes", []);
         GroupAutoTypeRulePrompt.Text = text("GroupAutoTypeRule", []);
@@ -43,6 +49,7 @@ public sealed partial class FolderDialog : Window
             GroupNotes.Clear();
             GroupAutoTypeRule.ItemsSource = null;
             GroupSearchRule.ItemsSource = null;
+            CustomIcon.ItemsSource = null;
             FolderDestination.ItemsSource = null;
         };
     }
@@ -54,6 +61,8 @@ public sealed partial class FolderDialog : Window
         Prompt.Text = text(label, []);
         AcceptAction.Content = text("Ok", []);
         FolderName.IsVisible = false;
+        CustomIconPrompt.IsVisible = false;
+        CustomIcon.IsVisible = false;
         AutoTypePrompt.IsVisible = false;
         DefaultAutoTypeSequence.IsVisible = false;
         GroupNotesPrompt.IsVisible = false;
@@ -68,6 +77,7 @@ public sealed partial class FolderDialog : Window
     }
 
     internal string ResultName { get; private set; } = "";
+    internal Guid? ResultCustomIconUuid => (CustomIcon.SelectedItem as CustomIconChoice)?.Uuid;
     internal string? ResultDefaultAutoTypeSequence { get; private set; }
     internal string ResultGroupNotes { get; private set; } = string.Empty;
     internal string TakeGroupNotes()

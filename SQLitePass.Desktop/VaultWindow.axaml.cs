@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.Media.Imaging;
 using Microsoft.Data.Sqlite;
 using SQLitePass.Core.Crypto;
 using SQLitePass.Core.Models;
@@ -19,7 +20,7 @@ using SQLitePass.UI.Services;
 namespace SQLitePass.Desktop;
 
 internal sealed class EntryRow(Guid id, long revision, string title, string userName, bool hasPassword,
-    string url, string notes, string updated) : INotifyPropertyChanged
+    string url, string notes, string updated, Bitmap? customIconImage = null) : INotifyPropertyChanged
 {
     private string _title = title;
     private string _userName = userName;
@@ -35,6 +36,14 @@ internal sealed class EntryRow(Guid id, long revision, string title, string user
     public string Url => _url;
     public string Notes => _notes;
     public string Updated { get; } = updated;
+    public Bitmap? CustomIconImage { get; private set; } = customIconImage;
+    public bool HasCustomIcon => CustomIconImage != null;
+    public bool ShowFallbackIcon => !HasCustomIcon;
+    internal void ClearCustomIconImage()
+    {
+        CustomIconImage?.Dispose();
+        CustomIconImage = null;
+    }
 
     public event PropertyChangedEventHandler? PropertyChanged;
     public AppIconKind Icon => AppIconLabels.Entry(Title);
@@ -58,6 +67,8 @@ internal sealed class EntryRow(Guid id, long revision, string title, string user
 
     internal void ClearSensitiveValues()
     {
+        CustomIconImage?.Dispose();
+        CustomIconImage = null;
         _title = _userName = _url = _notes = string.Empty;
         _revealedPassword = null;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Title)));
@@ -76,6 +87,14 @@ internal sealed class GroupChoice(PwGroup? folder, string name)
     public string Caption => Folder?.IsEntryTemplatesGroup == true ? "★ " + Folder.Name : Folder?.Name ?? Name;
     public AppIconKind Icon => IsRecycleBin ? AppIconKind.Trash :
         Folder?.IsRoot == true ? AppIconKind.Shield : AppIconLabels.Group(Caption);
+    public Bitmap? CustomIconImage { get; internal set; }
+    public bool HasCustomIcon => CustomIconImage != null;
+    public bool ShowFallbackIcon => !HasCustomIcon;
+    internal void ClearCustomIconImage()
+    {
+        CustomIconImage?.Dispose();
+        CustomIconImage = null;
+    }
     public IReadOnlyList<GroupChoice> Children { get; set; } = [];
     public Action<Guid, bool>? ExpansionChanged { get; set; }
     private bool _expanded;
@@ -425,7 +444,8 @@ public sealed partial class VaultWindow : Window
             HideColumnPasswords();
             var rows = page.Entries.Select(entry => new EntryRow(entry.Id, entry.Revision, entry.Title, entry.UserName,
                 entry.HasPassword, entry.Url, NotePreview(entry.Notes),
-                entry.UpdatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))).ToArray();
+                entry.UpdatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture),
+                CustomIconPreview.TryDecode(session.Metadata.CustomIcons.FirstOrDefault(icon => icon.Uuid == entry.CustomIconUuid)?.Data))).ToArray();
             var oldRows = Entries.Items.OfType<EntryRow>().ToArray();
             _restoringEntrySelection = true;
             try
@@ -560,7 +580,8 @@ public sealed partial class VaultWindow : Window
         {
             token.ThrowIfCancellationRequested();
             var editor = new EntryEditor(draft, Text, session.Storage.FilePath,
-                previousPassword => CreatePasswordGenerator(token, allowUse: true, previousPassword), machinePolicy: _machinePolicy);
+                previousPassword => CreatePasswordGenerator(token, allowUse: true, previousPassword), machinePolicy: _machinePolicy,
+                customIcons: session.Metadata.CustomIcons);
             var saved = await ShowOwnedAsync(editor);
             await editor.WaitForOperationsAsync();
             token.ThrowIfCancellationRequested();
@@ -610,7 +631,11 @@ public sealed partial class VaultWindow : Window
         Entries.SelectedItem = null;
         foreach (var oldRow in oldRows) oldRow.ClearSensitiveValues();
         Groups.ItemsSource = null;
-        foreach (GroupChoice choice in FolderChoices) choice.Folder?.ClearNotes();
+        foreach (GroupChoice choice in FolderChoices)
+        {
+            choice.Folder?.ClearNotes();
+            choice.ClearCustomIconImage();
+        }
         FolderChoices = [];
         UpdateEntryPreview();
         ResetBrowseOptions();
