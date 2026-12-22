@@ -185,7 +185,8 @@ public sealed partial class EntryEditor : Window
     private async void ConfigureAssociations_Click(object? sender, RoutedEventArgs e)
     {
         if (_readOnly || _closed || _busy || _confirmation != null) return;
-        var dialog = new AutoTypeAssociationsDialog(_draft.AutoTypeAssociations, key => _text(key, []));
+        var dialog = new AutoTypeAssociationsDialog(_draft.AutoTypeAssociations, key => _text(key, []),
+            values => AutoTypeService.ValidateWindowAssociations(_draft, values));
         _confirmation = dialog;
         try
         {

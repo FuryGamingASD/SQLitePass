@@ -1115,6 +1115,38 @@ public sealed partial class AvaloniaVaultTests
     }
 
     [Fact]
+    public async Task AutoTypeAssociationDialogRejectsInvalidDraftSequenceBeforeAccepting()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            var owner = new Window(); owner.Show();
+            var entry = new PwEntry { AutoTypeSequence = "{USERNAME}" };
+            var dialog = new AutoTypeAssociationsDialog([], key => key,
+                values => AutoTypeService.ValidateWindowAssociations(entry, values));
+            try
+            {
+                var operation = dialog.ShowDialog<bool>(owner);
+                var buttons = dialog.GetLogicalDescendants().OfType<Button>().ToArray();
+                buttons.Single(b => Equals(b.Content, "AutoTypeAddAssociation")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var filter = dialog.GetLogicalDescendants().OfType<TextBox>().Single(box => box.Name == "WindowPattern");
+                var sequence = dialog.GetLogicalDescendants().OfType<TextBox>().Single(box => box.Name == "WindowSequence");
+                filter.Text = "Portal"; sequence.Text = "{UNKNOWN}";
+                var apply = buttons.Single(b => Equals(b.Content, "Ok"));
+                apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.False(operation.IsCompleted);
+                sequence.Text = "{PASSWORD}";
+                apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.True(await operation.WaitAsync(timeout.Token));
+                Assert.Equal("Portal", Assert.Single(dialog.Result!).Window);
+            }
+            finally { dialog.Close(); owner.Close(); }
+            return true;
+        }, timeout.Token);
+    }
+
+    [Fact]
     public async Task GenericCsvDialogSuggestsSettingsMasksSamplesAndReturnsMapping()
     {
         string path = Path.Combine(Path.GetTempPath(), $"sqlitepass-generic-ui-{Guid.NewGuid():N}.csv");

@@ -326,7 +326,8 @@ namespace SQLitePass.UI.Dialogs
         private void AutoTypeAssociations_Click(object sender, RoutedEventArgs e)
         {
             if (_closed || _fileOperationBusy) return;
-            var dialog = new AutoTypeAssociationsDialog(_entry.AutoTypeAssociations) { Owner = this };
+            var dialog = new AutoTypeAssociationsDialog(_entry.AutoTypeAssociations,
+                values => AutoTypeService.ValidateWindowAssociations(_entry, values)) { Owner = this };
             if (dialog.ShowDialog() != true || dialog.Result == null || _closed) return;
             foreach (var old in _entry.AutoTypeAssociations) old.Window = old.Sequence = "";
             _entry.AutoTypeAssociations = dialog.Result;

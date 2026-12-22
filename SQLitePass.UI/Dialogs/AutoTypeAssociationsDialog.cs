@@ -12,10 +12,13 @@ internal sealed class AutoTypeAssociationsDialog : Window
     private sealed record Row(TextBox Window, TextBox Sequence, StackPanel Panel);
     private readonly List<Row> _rows = [];
     private readonly StackPanel _list = new();
+    private readonly Action<IReadOnlyList<AutoTypeWindowAssociation>>? _validateSequences;
     public List<AutoTypeWindowAssociation>? Result { get; private set; }
 
-    public AutoTypeAssociationsDialog(IReadOnlyList<AutoTypeWindowAssociation> source)
+    public AutoTypeAssociationsDialog(IReadOnlyList<AutoTypeWindowAssociation> source,
+        Action<IReadOnlyList<AutoTypeWindowAssociation>>? validateSequences = null)
     {
+        _validateSequences = validateSequences;
         string T(string key) => LocalizationManager.GetString(key);
         Title = T("AutoTypeAssociations"); Width = 560; Height = 620; MinHeight = 400;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -59,6 +62,9 @@ internal sealed class AutoTypeAssociationsDialog : Window
             var values = _rows.Select(row => new AutoTypeWindowAssociation { Window = row.Window.Text ?? "", Sequence = row.Sequence.Text ?? "" }).ToList();
             try { new AutoTypeWindowMatcher().Validate(values); }
             catch (Exception ex) when (ex is InvalidDataException or ArgumentException or InvalidOperationException)
+            { error.Visibility = Visibility.Visible; return; }
+            try { _validateSequences?.Invoke(values); }
+            catch (Exception ex) when (ex is InvalidDataException or ArgumentException or InvalidOperationException or OverflowException)
             { error.Visibility = Visibility.Visible; return; }
             Result = values;
             DialogResult = true;

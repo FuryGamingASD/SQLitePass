@@ -532,6 +532,20 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public void WindowAssociationEditorValidationChecksDraftSequencesWithoutReplacingStoredAssociations()
+    {
+        var entry = new PwEntry { AutoTypeSequence = "{USERNAME}" };
+        entry.AutoTypeAssociations.Add(new() { Window = "Login", Sequence = "{PASSWORD}" });
+        var draft = new List<AutoTypeWindowAssociation> { new() { Window = "Portal", Sequence = "{UNKNOWN}" } };
+
+        Assert.Throws<InvalidDataException>(() => AutoTypeService.ValidateWindowAssociations(entry, draft));
+        Assert.Equal("Login", Assert.Single(entry.AutoTypeAssociations).Window);
+        Assert.Equal("{PASSWORD}", entry.AutoTypeAssociations[0].Sequence);
+        AutoTypeService.ValidateWindowAssociations(entry,
+            [new AutoTypeWindowAssociation { Window = "Portal", Sequence = "{PASSWORD}" }]);
+    }
+
+    [Fact]
     public async Task PasswordBracesAreLiteralCharacters()
     {
         var input = new FakeInput();

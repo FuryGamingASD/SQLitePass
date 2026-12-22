@@ -1,5 +1,44 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 22 December 2026 (Auto-Type window-association editing)
+
+### Current branch and batch
+
+- Created `codex/autotype-window-associations` from clean `main`/`origin/main` at `b2e4de3`. The batch hardens the existing dedicated window-association editor in both desktop clients; it does not add browser transport, credential delivery, a schema change or a Format 2 migration.
+- Added `AutoTypeService.ValidateWindowAssociations`, which validates bounded filters and every per-window sequence from a candidate list without replacing the entry’s stored association list. WPF and Avalonia pass this validator from their entry editors before accepting the dialog result; invalid syntax remains input validation.
+- Added Core regression coverage for draft-list isolation, an Avalonia headless dialog test for rejection/acceptance, and the WPF verifier dialog case across 5 languages, 3 themes and 4 scales. The verifier remains headless and does not prove real-window interaction.
+- Updated `README.md`, `CHANGELOG.md`, `docs/AUTOTYPE_ASSOCIATIONS.md`, both parity catalogs, `docs/audit/KEEPASS_GAP_ROADMAP.md`, `docs/audit/FEATURE_PARITY_1.2.0.md`, `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests = 552`) and this handoff.
+
+### Verification so far
+
+```powershell
+dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj --no-restore --filter "FullyQualifiedName~AutoTypeTests|FullyQualifiedName~AvaloniaVaultTests.AutoTypeAssociationDialog" --verbosity minimal
+# 59/59 passed
+dotnet build SQLitePass.slnx --no-restore --verbosity minimal
+# passed, 0 warnings / 0 errors
+dotnet build SQLitePass.LegacyWpf.slnx --no-restore --verbosity minimal
+# passed, 0 warnings / 0 errors
+dotnet test SQLitePass.slnx --no-restore --verbosity minimal
+# 552/552 passed
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+# passed, 0 warnings / 0 errors
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+# passed, 0 warnings / 0 errors
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
+# 552/552 passed
+dotnet run --project SQLitePass.UI.Verification -c Debug --no-build --no-restore -- artifacts/verification/autotype-window-associations-ui-20261222-01
+# 1,560 in-memory layout cases; no windows shown or input sent
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/autotype-window-associations-ui-20261222-02
+# 1,560 in-memory layout cases; no windows shown or input sent
+git diff --check
+# passed
+```
+
+### Next task and open risks
+
+1. Review the remaining Auto-Type catalog items and select the next cohesive bounded batch, likely an additional token/command or platform verification item with available automated evidence.
+2. Keep KeePass-real interoperability, native screen-reader/DPI/accessibility, Wayland and browser protocol/credential delivery as explicit external or blocked gates.
+
 ## Session update — 22 December 2026 (group batch properties)
 
 ### Current branch and batch

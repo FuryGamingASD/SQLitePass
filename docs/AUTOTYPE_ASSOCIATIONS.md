@@ -1,6 +1,6 @@
 # Associazioni Auto-Type per finestra
 
-Nell’editor della voce, aprire **Auto-Type → Associazioni finestra**. Aggiungere i filtri nell’ordine desiderato. Il primo filtro corrispondente sceglie la sequenza. Una sequenza vuota usa quella predefinita della voce. È possibile spostare o eliminare le associazioni prima di confermare il dialogo e salvare la voce.
+Nell’editor della voce, aprire **Auto-Type → Associazioni finestra**. Aggiungere i filtri nell’ordine desiderato. Il primo filtro corrispondente sceglie la sequenza. Una sequenza vuota usa quella predefinita della voce. È possibile spostare o eliminare le associazioni prima di confermare il dialogo e salvare la voce. Il dialogo valida subito sia i filtri sia le sequenze della bozza; l’elenco già salvato resta invariato se la validazione fallisce.
 
 Un filtro normale corrisponde al titolo completo e accetta `*` in qualsiasi posizione. Il confronto ignora le maiuscole. La forma `//espressione//` usa le espressioni regolari .NET senza backtracking, con timeout di 100 ms. Lookaround e riferimenti all’indietro vengono rifiutati. Titolo della voce, URL e filtri finestra espandono i segnaposto KeePass supportati. Sono ammessi 64 filtri per voce, 1.024 unità UTF-16 per filtro e 4.096 per sequenza o filtro dopo l’espansione.
 
