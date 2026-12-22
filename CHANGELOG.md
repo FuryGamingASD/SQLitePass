@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add KeePass Auto-Type clipboard placeholders `{CLIPBOARD}` and `{CLIPBOARD-SET:/Text/}` for sequences. Reads are deferred and fail closed when no adapter is available; writes use the existing WPF/Avalonia timed-clear clipboard policy, never enter the typed output and are cleared from transient Core steps. Release verification covers 568 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
+
 - Add KeePass Auto-Type `{PICKFIELD}`. Avalonia and legacy WPF present standard and custom field labels without exposing their values to the picker; Core validates the returned field ID, clears the transient value and re-checks the original target window/process before typing resumes. Release verification covers 566 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
 
 - Add KeePass Auto-Type `{PICKCHARS}` with standard/custom field selection, bounded count, `ID` reuse, `Hide`, `Conv=D`, `Conv-Offset` and `Conv-Fmt`. Avalonia and legacy WPF use an explicit modal picker; the selected value is held in clearable temporary buffers and the original target window/process must be re-confirmed before typing resumes. Release verification covers 563 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).

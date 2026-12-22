@@ -270,6 +270,18 @@ namespace SQLitePass.UI
                             await Task.Delay(100, pickerToken);
                         }
                         throw new TimeoutException();
+                    },
+                    readClipboard: clipboardToken =>
+                    {
+                        clipboardToken.ThrowIfCancellationRequested();
+                        try { return Task.FromResult<string?>(Clipboard.GetText()); }
+                        catch (ExternalException) { return Task.FromResult<string?>(null); }
+                    },
+                    writeClipboard: (text, clipboardToken) =>
+                    {
+                        clipboardToken.ThrowIfCancellationRequested();
+                        return Task.FromResult(ClipboardCoordinator.Shared.TryCopyWithAutoClear(
+                            text, LocalizationManager.GetString("ClipboardText")));
                     });
             }
             catch (OperationCanceledException)
