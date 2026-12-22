@@ -835,6 +835,7 @@ public sealed partial class AvaloniaVaultTests
         string path = Path.Combine(directory.FullName, "transfer.kpd");
         string export = Path.Combine(directory.FullName, "export.csv");
         string xmlExport = Path.Combine(directory.FullName, "export.xml");
+        string xml1Export = Path.Combine(directory.FullName, "export-keepass1.xml");
         string kdbxExport = Path.Combine(directory.FullName, "export.kdbx");
         const string kdbxPassword = "Synthetic-KDBX-export-password!";
         var settings = new AppSettings { Language = "en", LastOpenedVaultPath = path, EnableDualFileBackup = false };
@@ -906,6 +907,20 @@ public sealed partial class AvaloniaVaultTests
                         Assert.DoesNotContain(decodedXml, item => item.Title == "Trashed fixture");
                     }
                     finally { foreach (var item in decodedXml) item.ClearSecrets(); }
+
+                    var rejectedXml1Export = window.ExportKeePassXml1VaultAsync(() => Task.FromResult<string?>(xml1Export));
+                    await ConfirmAsync(window, rejectedXml1Export, false, timeout.Token);
+                    Assert.False(File.Exists(xml1Export));
+                    var acceptedXml1Export = window.ExportKeePassXml1VaultAsync(() => Task.FromResult<string?>(xml1Export));
+                    await ConfirmAsync(window, acceptedXml1Export, true, timeout.Token);
+                    Assert.Contains("export-keepass1.xml", window.FindControl<TextBlock>("StatusText")!.Text, StringComparison.Ordinal);
+                    var decodedXml1 = await ImportExportService.ImportFromFileAsync(xml1Export, VaultImportFormat.KeePassXml1, Guid.NewGuid(), timeout.Token);
+                    try
+                    {
+                        Assert.Equal(3, decodedXml1.Count);
+                        Assert.DoesNotContain(decodedXml1, item => item.Title == "Trashed fixture");
+                    }
+                    finally { foreach (var item in decodedXml1) item.ClearSecrets(); }
 
                     var rejectedKdbxExport = window.ExportKdbxVaultAsync(
                         () => Task.FromResult<string?>(kdbxExport),

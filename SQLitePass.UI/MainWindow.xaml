@@ -293,6 +293,7 @@
                 <MenuItem Header="{DynamicResource MenuImportBrowserCsv}" Click="MenuImportBrowserCsv_Click"/>
                 <MenuItem Header="{DynamicResource MenuExportCsv}" Click="MenuExportCsv_Click"/>
                 <MenuItem Header="{DynamicResource MenuExportKeePassXml}" Click="MenuExportKeePassXml_Click"/>
+                <MenuItem Header="{DynamicResource MenuExportKeePassXml1}" Click="MenuExportKeePassXml1_Click"/>
                 <MenuItem Header="{DynamicResource MenuPrintReport}" Click="MenuPrintReport_Click"/>
                 <MenuItem Header="{DynamicResource MenuExportReport}" Click="MenuExportReport_Click"/>
                 <Separator Background="{DynamicResource BorderColor}"/>

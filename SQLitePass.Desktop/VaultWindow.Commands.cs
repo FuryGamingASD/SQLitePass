@@ -29,6 +29,7 @@ public sealed partial class VaultWindow
         ImportBrowser.Header = Text("MenuImportBrowserCsv");
         ExportCsv.Header = Text("MenuExportCsv");
         ExportKeePassXml.Header = Text("MenuExportKeePassXml");
+        ExportKeePassXml1.Header = Text("MenuExportKeePassXml1");
         PrintReportCommand.Header = Text("MenuPrintReport");
         ExportReportCommand.Header = Text("MenuExportReport");
         ExportKdbx.Header = Text("MenuExportKdbx");
@@ -94,7 +95,7 @@ public sealed partial class VaultWindow
         OpenUrlCommand.IsEnabled = ToolbarOpenUrl.IsEnabled = oneEntry && !string.IsNullOrWhiteSpace(selected?.Url) && !_query.OnlyRecycleBin;
         PreviewEstimateQuality.IsEnabled = PreviewReveal.IsEnabled = oneEntry && selected?.HasPassword == true && !_query.OnlyRecycleBin;
         ImportKeePass.IsEnabled = ImportGenericCsv.IsEnabled = ImportKeePassXml.IsEnabled = ImportKeePassXml1.IsEnabled = ImportBitwarden.IsEnabled = ImportBrowser.IsEnabled = writable;
-        ExportCsv.IsEnabled = ExportKeePassXml.IsEnabled = ExportKdbx.IsEnabled = PrintReportCommand.IsEnabled = ExportReportCommand.IsEnabled = _session != null && !_machinePolicy.DisableExport;
+        ExportCsv.IsEnabled = ExportKeePassXml.IsEnabled = ExportKeePassXml1.IsEnabled = ExportKdbx.IsEnabled = PrintReportCommand.IsEnabled = ExportReportCommand.IsEnabled = _session != null && !_machinePolicy.DisableExport;
         bool editableFolder = writable && folder is { IsRoot: false, IsRecycleBin: false };
         CreateFolder.IsEnabled = NewFolderCommand.IsEnabled = SidebarAddFolder.IsEnabled = writable && !_query.OnlyRecycleBin;
         RenameFolder.IsEnabled = writable && folder is { IsRecycleBin: false };
