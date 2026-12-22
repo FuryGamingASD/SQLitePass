@@ -8,11 +8,13 @@ For user-visible milestones update README, changelog, the feature guide and both
 
 ## Current Git & Environment State
 
-At the start of this continuation, `main` and `origin/main` were clean at `9dafcf9311b236756b68065105006d45f15de2a2` after merging Dependabot PRs #102 and #104. This document is currently being updated on `codex/autotype-alias-audit`; the runtime tree is unchanged. Check `git status`, `git diff`, `git diff --cached` and `git log -n 10` before the next feature.
+At the end of this continuation, `main` and `origin/main` are clean at `f26d16b6bfd2a120433de476f20fca1497ebaafa` after merging PRs #110 and #111 plus Dependabot #102 and #104. The external field drag feature is merged; this document is being refreshed on `codex/handoff-post-external-drag`. Check `git status`, `git diff`, `git diff --cached` and `git log -n 10` before the next feature.
 
 Recent commits at inspection
 
 ```text
+f26d16b feat: add external entry field drag and drop (#111)
+864a708 docs: reconcile Auto-Type parity ledger (#110)
 9dafcf9 Bump Microsoft.Win32.SystemEvents from 11.0.0 to 11.0.1 (#104)
 20ff24e Bump Microsoft.Data.Sqlite from 11.0.0 to 11.0.1 (#102)
 2e32297 feat: support KeePass BEEP auto-type command (#109)
@@ -67,7 +69,7 @@ Both builds had zero warnings and errors, 492/492 tests passed, and the UI verif
 - Full parity remains incomplete. The catalog records 15 complete, 24 partial, 8 missing and one excluded item. Consult the current ledger before changing counts.
 - URL command execution and browser executable placeholders remain open. Local settings are plaintext and expanded URLs may be retained by receiving applications.
 - Remaining Auto-Type gaps are tracked in the parity catalog; native Wayland and additional desktop coverage remain open.
-- Other gaps include synchronization, multiple vaults, browser integration, printing, drag-and-drop, additional import formats, triggers and automation APIs. Review the catalog for exact scope and exclusions.
+- Other gaps include synchronization, multiple vaults, browser integration, printing, additional import formats, triggers and automation APIs. External field drag-and-drop is now partial; Wayland and broader receiving-toolkit verification remain open. Review the catalog for exact scope and exclusions.
 
 ## Immediate Next Steps (Ordered)
 
@@ -238,9 +240,7 @@ All commands passed. The machine-level NuGet source list is still empty, so the 
 
 ### Next steps
 
-1. Commit this audit correction as a focused documentation PR and pass it through the normal draft/checks/ready/squash workflow.
-2. Continue the external field drag-and-drop block: add native verification for additional receiving toolkits/Wayland and decide whether the remaining printing gap should be implemented next.
-3. Keep the four failing Dependabot PRs open for upstream/CI resolution and do not force-merge them.
+1. This historical dependency-baseline block is superseded by the merged external field drag-and-drop update below.
 
 ## Session update — 22 December 2026 (external field drag-and-drop)
 
@@ -268,6 +268,6 @@ The two solution builds must be run sequentially because both compile the shared
 
 ### Next steps
 
-1. Run the full 503-test suite, UI verification with a unique output directory and `git diff --check`.
-2. Open a draft PR for external field drag-and-drop, wait for terminal checks, mark ready and squash-merge only if all required checks are green/allowed.
-3. Add native verification for further receiving toolkits and Wayland where available; then select printing as the next missing capability.
+1. Add native verification for further receiving toolkits and Wayland where available, without weakening the explicit password-reveal contract.
+2. Select printing as the next missing capability; define a cross-platform print/report contract, field selection and plaintext warning before implementation.
+3. Keep the four failing Dependabot PRs open for upstream/CI resolution and do not force-merge them.
