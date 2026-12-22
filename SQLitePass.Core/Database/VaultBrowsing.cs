@@ -555,9 +555,10 @@ public sealed partial class SqliteStorageProvider
     }
 
     public Task<EntryUrlResolution> ResolveEntryUrlAsync(Guid entryId, long expectedRevision, CryptoEngine crypto,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, string? schemeOverrides = null)
     {
         CheckCrypto(crypto);
+        var rules = UrlSchemeOverrides.Parse(schemeOverrides);
         return ReadAsync((connection, transaction, key, metadata) =>
         {
             var groups = ReadGroups(connection, transaction, key, metadata);
@@ -583,7 +584,9 @@ public sealed partial class SqliteStorageProvider
                     groupId = group.ParentId;
                 }
 
-                if (EntryUrlService.RequiresSensitiveFields(entry.OverrideUrl))
+                string? schemeTemplate = string.IsNullOrWhiteSpace(entry.OverrideUrl) ? UrlSchemeOverrides.Match(entry.Url, rules) : null;
+                string? template = string.IsNullOrWhiteSpace(entry.OverrideUrl) ? schemeTemplate : entry.OverrideUrl;
+                if (template != null && EntryUrlService.RequiresSensitiveFields(template))
                 {
                     entry.ClearSecrets();
                     entry = ReadUrlEntry(EntrySerialization.UrlSensitiveOptions);
@@ -599,7 +602,7 @@ public sealed partial class SqliteStorageProvider
                 try
                 {
                     return new EntryUrlResolution(EntryUrlService.Resolve(entry, context.Name, context.Path, context.Notes,
-                        ResolveReference), !string.IsNullOrWhiteSpace(entry.OverrideUrl));
+                        ResolveReference, schemeTemplate), template != null);
                 }
                 catch (Exception error) when (!referenceReadFailed && (error is InvalidDataException or FormatException))
                 {

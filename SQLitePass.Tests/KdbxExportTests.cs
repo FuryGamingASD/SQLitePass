@@ -12,6 +12,36 @@ namespace SQLitePass.Tests;
 public sealed class KdbxExportTests
 {
     [Fact]
+    public async Task SchemeOverridesUseBaseComponentsAndRespectEntryPrecedence()
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic scheme override test");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
+        var entry = new PwEntry { GroupId = groups.Single(group => group.Name == "General").Id,
+            Title = "Synthetic", Url = "custom://example.invalid/path", Password = "synthetic" };
+        const string rules = "custom = https://proxy.invalid/{BASE:HOST}?path={BASE:PATH}&value={PASSWORD}";
+        try
+        {
+            await session.Storage.SaveEntryAsync(entry, session.Crypto);
+            var global = await session.Storage.ResolveEntryUrlAsync(entry.Id, entry.Revision, session.Crypto, schemeOverrides: rules);
+            Assert.True(global.IsOverride);
+            Assert.Equal("https://proxy.invalid/example.invalid?path=/path&value=synthetic", global.Uri.AbsoluteUri);
+            entry.OverrideUrl = "https://entry.invalid/{URL:HOST}";
+            await session.Storage.SaveEntryAsync(entry, session.Crypto);
+            var specific = await session.Storage.ResolveEntryUrlAsync(entry.Id, entry.Revision, session.Crypto, schemeOverrides: rules);
+            Assert.Equal("https://entry.invalid/example.invalid", specific.Uri.AbsoluteUri);
+            entry.OverrideUrl = "";
+            await session.Storage.SaveEntryAsync(entry, session.Crypto);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => session.Storage.ResolveEntryUrlAsync(entry.Id, entry.Revision,
+                session.Crypto, schemeOverrides: "custom = cmd://program"));
+            Assert.False(session.Storage.IsReadOnly);
+        }
+        finally { entry.ClearSecrets(); }
+    }
+
+    [Fact]
     public async Task UrlLaunchResolvesReferencesAndGroupContextInTheAuthenticatedSnapshot()
     {
         using var scratch = new Scratch();

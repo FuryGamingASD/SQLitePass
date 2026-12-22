@@ -1114,7 +1114,8 @@ namespace SQLitePass.UI
             int generation = _sessionGeneration;
             try
             {
-                var resolution = await _storage.ResolveEntryUrlAsync(selected.Id, selected.Revision, _crypto);
+                var resolution = await _storage.ResolveEntryUrlAsync(selected.Id, selected.Revision, _crypto,
+                    schemeOverrides: AppSettingsManager.Load().UrlSchemeOverrides);
                 if (_isLocked || _isLocking || generation != _sessionGeneration) return;
                 Uri uri = resolution.Uri;
                 if (resolution.IsOverride && MessageBox.Show(this, LocalizationManager.GetString("UrlOverrideConfirm", uri.GetLeftPart(UriPartial.Authority)),

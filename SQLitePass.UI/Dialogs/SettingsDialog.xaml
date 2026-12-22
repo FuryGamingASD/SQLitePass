@@ -95,6 +95,15 @@
                     </StackPanel>
                 </Border>
 
+                <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource SettingsUrlOverrides}" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                        <TextBlock Text="{DynamicResource SettingsUrlOverridesHint}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <TextBox x:Name="TxtUrlOverrides" AutomationProperties.Name="{DynamicResource SettingsUrlOverrides}"
+                                 MaxLength="65536" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90"
+                                 VerticalScrollBarVisibility="Auto" IsUndoEnabled="False"/>
+                    </StackPanel>
+                </Border>
                 <!-- 4. Protezione & Backup Duplicato -->
                 <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,12">
                     <StackPanel>

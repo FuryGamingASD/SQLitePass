@@ -1,4 +1,5 @@
 using SQLitePass.Core.Models;
+using System.Text.RegularExpressions;
 
 namespace SQLitePass.Core.Services;
 
@@ -16,18 +17,23 @@ public static class EntryUrlService
     public static Uri Resolve(PwEntry entry) => Resolve(entry, null, null, null, null);
 
     internal static Uri Resolve(PwEntry entry, string? groupName, string? groupPath, string? groupNotes,
-        Func<char, string, AutoTypeReferenceTarget?>? referenceResolver)
+        Func<char, string, AutoTypeReferenceTarget?>? referenceResolver, string? schemeTemplate = null)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        bool overridden = !string.IsNullOrWhiteSpace(entry.OverrideUrl);
+        bool entryOverride = !string.IsNullOrWhiteSpace(entry.OverrideUrl);
+        string? template = entryOverride ? entry.OverrideUrl : schemeTemplate;
         string value;
-        if (overridden)
+        if (template != null)
         {
-            if (entry.OverrideUrl.Length > MaximumTemplateLength ||
-                groupName == null && entry.OverrideUrl.Contains("{GROUP", StringComparison.OrdinalIgnoreCase))
+            if (template.Length > MaximumTemplateLength ||
+                groupName == null && template.Contains("{GROUP", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("The URL override uses an unsupported template.");
+            // BASE refers to the original URL in a scheme override, including its components.
+            if (!entryOverride)
+                template = Regex.Replace(template, @"\{BASE([:}])", "{URL$1",
+                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
             var now = DateTimeOffset.Now;
-            value = AutoTypeService.ExpandUrlTemplate(entry.OverrideUrl, entry, now, groupName, groupPath,
+            value = AutoTypeService.ExpandUrlTemplate(template, entry, now, groupName, groupPath,
                 groupNotes, referenceResolver).Trim();
         }
         else

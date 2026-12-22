@@ -75,7 +75,7 @@ public sealed partial class VaultWindow
     private Task OpenEntryUrlAsync(EntryRow row) => RunOperationAsync(async token =>
     {
         if (_session is not { } session || _query.OnlyRecycleBin) return;
-        var resolution = await session.Storage.ResolveEntryUrlAsync(row.Id, row.Revision, session.Crypto, token);
+        var resolution = await session.Storage.ResolveEntryUrlAsync(row.Id, row.Revision, session.Crypto, token, _settings.UrlSchemeOverrides);
         Uri uri = resolution.Uri;
         if (resolution.IsOverride && !await ConfirmAsync(Text("LblOverrideUrl"), Text("UrlOverrideConfirm", uri.GetLeftPart(UriPartial.Authority)))) return;
         token.ThrowIfCancellationRequested();

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add configurable local URL scheme overrides in both desktop settings dialogs. Support `{BASE}` components, entry-override precedence and confirmed HTTP/HTTPS destinations. Disabled rules remain editable. Do not store credentials in the settings.
+
 - Resolve URL override field references and group placeholders in the same authenticated snapshot as the entry. Invalid templates leave vault integrity state unchanged.
 
 - Add per-entry URL overrides in WPF and Avalonia, preserve them through KDBX/XML and history, and resolve supported KeePass placeholders for confirmed HTTP/HTTPS destinations. Reject unsupported schemes and templates. Existing Format 2 vaults need no migration.

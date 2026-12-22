@@ -6,6 +6,26 @@ namespace SQLitePass.Tests;
 public sealed class EntryUrlServiceTests
 {
     [Fact]
+    public void ParsesSchemeRulesAndMatchesExplicitAndImplicitSchemes()
+    {
+        var rules = UrlSchemeOverrides.Parse("HTTPS = https://proxy.invalid/{BASE:HOST}\n# ftp = https://proxy.invalid/{BASE:RMVSCM}\ncustom+app = https://proxy.invalid/{BASE}");
+        Assert.Equal(3, rules.Count);
+        Assert.False(rules[1].Enabled);
+        Assert.Equal("https://proxy.invalid/{BASE:HOST}", UrlSchemeOverrides.Match("example.invalid:8443/path", rules));
+        Assert.Equal("https://proxy.invalid/{BASE:HOST}", UrlSchemeOverrides.Match("HTTPS://example.invalid", rules));
+        Assert.Null(UrlSchemeOverrides.Match("ftp://example.invalid", rules));
+        Assert.Equal("https://proxy.invalid/{BASE}", UrlSchemeOverrides.Match("custom+app://example.invalid", rules));
+    }
+
+    [Fact]
+    public void RejectsMalformedAndDuplicateSchemeRules()
+    {
+        foreach (string text in new[] { "https", "= value", "1bad = value", "https = ",
+            "https = first\n#HTTPS = second", "https = " + new string('x', 4097), new string('x', 65537) })
+            Assert.Throws<ArgumentException>(() => UrlSchemeOverrides.Parse(text));
+    }
+
+    [Fact]
     public void ResolvesEntryOverridesAndKeepsTheOriginalUrl()
     {
         var entry = new PwEntry

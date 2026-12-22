@@ -12,7 +12,7 @@ SQLitePass is a local password manager for Windows x64 and Linux x64 built with 
 
 ## KeePass compatibility
 
-SQLitePass supports per-entry URL overrides with KeePass-style placeholders, group context and field references for HTTP and HTTPS destinations. The destination is confirmed before opening. KDBX and XML preserve overrides. Command execution and global scheme overrides remain open. [URL override guide](docs/ENTRY_URL_OVERRIDES.md)
+SQLitePass supports per-entry and global scheme URL overrides with KeePass-style placeholders, group context and field references for HTTP and HTTPS destinations. The destination is confirmed before opening. KDBX and XML preserve entry overrides. Command execution and browser executable placeholders remain open. [URL override guide](docs/ENTRY_URL_OVERRIDES.md)
 
 KDBX and KeePass XML exports preserve inherited Auto-Type behavior for existing entries with different syntax settings. Legacy literal keys are escaped in an entry override when needed. [Group Auto-Type defaults](docs/GROUP_AUTOTYPE_DEFAULTS.md)
 
