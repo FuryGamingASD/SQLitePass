@@ -1,5 +1,19 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (additional Auto-Type environment placeholders merged)
+
+### Current branch and batch
+
+- PR #145 from `codex/autotype-environment-placeholders` passed Verify on Windows/Linux and Semgrep, was marked ready and squash-merged into `main` as `2682e294c6fe3db093201ebc34625a01ac54a851` (`feat: add KeePass environment Auto-Type placeholders`). The remote feature branch was deleted; local `main` is synchronized with `origin/main` before this handoff-only update. CodeQL again completed with `neutral` because GitHub reported the missing pre-existing C# configuration (`language:csharp`) and no alert in the changed files.
+- Auto-Type now expands `{ENV_APPDATA}`, `{ENV_LOCALAPPDATA}`, `{ENV_PROGRAMFILES}`, `{ENV_PROGRAMFILES_X86}`, `{ENV_USERPROFILE}` and `{ENV_WINDIR}` from bounded local folder/environment context. Missing values become empty text, the existing x86 fallback remains, and no vault read or process launch is introduced.
+- Added one regression test and updated `docs/AUTOTYPE_ASSOCIATIONS.md`, README, CHANGELOG, catalog/parity/milestone reports and `scripts/Verify-ReleaseArtifacts.ps1` to **576** expected tests. Existing Format 2 vaults and API/DB contracts are unchanged.
+
+### Verification and next step
+
+1. Pre-merge and post-merge gates passed: Debug/Release suites **576/576**, shared and Legacy WPF Release builds with 0 warnings/errors, and `git diff --check`.
+2. The Phase 3 Auto-Type umbrella remains `[~]` by design: more advanced tokens, native TCATO coverage on additional desktops/Wayland and KeePass-real interoperability remain open. The next implementable batch should target another explicit token/contract or a Phase 1–2 item, with a checkbox change tied to automated evidence.
+3. The UI verifier is intentionally headless/in-memory and does not provide an interactive client window. Native KeePass, screen-reader/DPI, Wayland and browser-delivery checks remain external/design-gated.
+
 ## Session update — 23 December 2026 (Phase 0 data contract matrix and KDBX 3.1 fixture)
 
 ### Current branch and batch
