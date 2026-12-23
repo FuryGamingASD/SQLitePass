@@ -1,5 +1,7 @@
 # Parità funzionale di SQLitePass dalla 1.0.0 alla 1.2.0
 
+Aggiornamento del 23 dicembre 2026: il payload SQLitePass e il boundary KDBX conservano `ForegroundColor` e `BackgroundColor` delle voci, con accettazione limitata a valori vuoti o `#RRGGBB`; test di import/export coprono il round-trip e non viene introdotta una migrazione.
+
 Aggiornamento del 23 dicembre 2026: Auto-Type amplia i placeholder locali con `{ENV_APPDATA}`, `{ENV_LOCALAPPDATA}`, `{ENV_PROGRAMFILES}`, `{ENV_USERPROFILE}` e `{ENV_WINDIR}`. I valori sono letti dal solo contesto locale bounded, diventano testo vuoto quando assenti e non leggono il vault né avviano processi; la suite di riferimento passa 576/576 test.
 
 La **1.2.0 pubblicata ha perso diverse funzioni desktop della 1.1.3**. Il motore del vault e i principali flussi di gestione dei dati sono rimasti disponibili. I pacchetti 1.2.0 usano la nuova interfaccia Avalonia.

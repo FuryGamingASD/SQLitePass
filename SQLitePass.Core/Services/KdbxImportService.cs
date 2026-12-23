@@ -315,8 +315,6 @@ public static class KdbxImportService
                     }
                     entries.Add(converted);
                     ValidateCustomIconReference(entry.CustomIconUuid, customIconIds);
-                    AddUnsupported("KdbxUnsupportedAlternateColorsAndUrls", string.IsNullOrEmpty(entry.ForegroundColor) &&
-                        string.IsNullOrEmpty(entry.BackgroundColor) ? 0 : 1);
                     AddUnsupported("KdbxUnsupportedAutoTypeAssociations", Math.Max(0, entry.AutoType.Associations.Count - AutoTypeWindowMatcher.MaximumAssociations));
                     AddUnsupported("KdbxUnsupportedAttachmentProtectionFlags", entry.Binaries.Count(binary => binary.IsProtected));
                     AddUnsupported("KdbxUnsupportedAttachmentDates", entry.Binaries.Count);
@@ -417,6 +415,8 @@ public static class KdbxImportService
     {
         if (source.OverrideUrl.Length > EntryUrlService.MaximumTemplateLength)
             throw new InvalidDataException("L’URL alternativo KeePass supera il limite consentito.");
+        PwEntry.ValidateColor(source.ForegroundColor, "Il colore di primo piano KeePass");
+        PwEntry.ValidateColor(source.BackgroundColor, "Il colore di sfondo KeePass");
         var entry = new PwEntry
         {
             Id = Guid.NewGuid(),
@@ -432,6 +432,8 @@ public static class KdbxImportService
             OverrideUrl = source.OverrideUrl,
             Notes = source.Notes,
             Tags = source.Tags,
+            ForegroundColor = source.ForegroundColor,
+            BackgroundColor = source.BackgroundColor,
             CustomIconUuid = source.CustomIconUuid,
             IconIndex = Math.Max(0, source.IconId),
             AutoTypeEnabled = source.AutoType.Enabled && source.AutoType.Associations.Count <= AutoTypeWindowMatcher.MaximumAssociations,

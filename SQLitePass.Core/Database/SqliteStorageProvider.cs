@@ -866,6 +866,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
         if (!entry.HasLoadedDetails) throw new InvalidOperationException("Una vista parziale non può essere salvata. Caricare prima i dettagli completi.");
         if (entry.OverrideUrl.Length > EntryUrlService.MaximumTemplateLength)
             throw new ArgumentOutOfRangeException(nameof(entry), "L’URL alternativo supera il limite consentito.");
+        PwEntry.ValidateColor(entry.ForegroundColor, nameof(entry.ForegroundColor));
+        PwEntry.ValidateColor(entry.BackgroundColor, nameof(entry.BackgroundColor));
         var copy = entry.CreateStorageCopy(); copy.Revision = entry.Revision + 1; copy.UpdatedAt = DateTime.UtcNow;
         byte[]? plain = null;
         try

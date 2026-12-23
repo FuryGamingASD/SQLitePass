@@ -128,6 +128,8 @@ public sealed class KdbxImportTests
         Assert.Equal("https://example.invalid/kdbx", imported.Url);
         Assert.Equal("αβγ notes", imported.Notes);
         Assert.Equal("one;two", imported.Tags);
+        Assert.Equal("#123456", imported.ForegroundColor);
+        Assert.Equal("#ABCDEF", imported.BackgroundColor);
         Assert.NotEqual(Guid.Empty, imported.CustomIconUuid);
         Assert.Equal(imported.CustomIconUuid, snapshot.Metadata.CustomIcons.Single().Uuid);
         Assert.Equal(imported.CustomIconUuid, snapshot.Groups.Single(group => group.Name == "Accounts/Personal").CustomIconUuid);
@@ -515,6 +517,8 @@ public sealed class KdbxImportTests
                 Url = "https://example.invalid/kdbx",
                 Notes = "αβγ notes",
                 Tags = "one;two",
+                ForegroundColor = "#123456",
+                BackgroundColor = "#ABCDEF",
                 IconId = 10,
                 CustomIconUuid = customIcon,
                 AutoType = new AutoType { Enabled = true, DefaultSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}",

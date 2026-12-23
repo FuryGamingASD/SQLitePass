@@ -82,6 +82,8 @@ The 22 December 2026 audit tracks 48 built-in KeePass 2.x capabilities. SQLitePa
 
 ## Recent development progress
 
+**23 December 2026 — KeePass entry colors.** `ForegroundColor` and `BackgroundColor` now survive the encrypted SQLite payload and KDBX import/export. Values are bounded to empty or `#RRGGBB`; malformed source data is rejected before storage, with no schema migration or UI change. The full suite remains **577/577 tests**. [Data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale).
+
 **23 December 2026 — KeePass Auto-Type environment placeholders.** Added `{ENV_APPDATA}`, `{ENV_LOCALAPPDATA}`, `{ENV_PROGRAMFILES}`, `{ENV_USERPROFILE}` and `{ENV_WINDIR}`. Values come from bounded local context only; missing values become empty text, no vault data is read and no process is launched. The full suite passes **576/576 tests**. [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-3--generatore-e-automazioni-di-accesso).
 
 **23 December 2026 — KeePass data contract matrix.** The `PwEntry`/`PwGroup`/metadata-to-KDBX mapping is now explicit, including supported fields, bounded behavior, unknown KeePass properties and controlled-loss report codes. The generated KDBX 3.1 fixture now exercises metadata, custom icons, group rules, tags, Auto-Type, an attachment and history; the independent KeePass 2.62 KDBX 4.0 fixture remains conservative until it can be regenerated with KeePass. The full suite remains **575/575 tests**. [Data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-0--inventario-e-contratti-dati).

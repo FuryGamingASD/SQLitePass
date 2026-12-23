@@ -1,5 +1,19 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (KDBX entry colors in progress)
+
+### Current branch and batch
+
+- `main` is synchronized at `24cae07` before this batch; no SQLitePass draft PRs are open. Dependabot PRs #25, #26 and #105 are unrelated open dependency updates and were left untouched.
+- Added optional `ForegroundColor` and `BackgroundColor` fields to `PwEntry`, with bounded `#RRGGBB` validation in authenticated writes and KDBX import/export. Existing Format 2 payloads deserialize with empty defaults; no schema migration or UI change is required.
+- Updated KDBX import/export tests and the data-contract/parity/catalog/README/CHANGELOG/milestone documentation. The focused KDBX tests pass **23/23**; full Debug/Release gates are still required before opening the PR.
+
+### Next gates
+
+1. Run the full Debug suite, Release shared/Legacy builds and Release suite, then open a focused PR if all pass.
+2. Keep the KDBX residual-properties row partial: this batch covers entry colors only; other KeePass properties and real KeePass multi-version interoperability remain open.
+3. The UI verifier remains intentionally headless/in-memory and does not provide an interactive client window.
+
 ## Session update — 23 December 2026 (additional Auto-Type environment placeholders merged)
 
 ### Current branch and batch
