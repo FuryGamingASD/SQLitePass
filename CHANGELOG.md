@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Preserve KeePass KDBX group creation and modification dates during staged import, applying them only to newly created destination groups. Existing destination groups are not overwritten; no schema migration or UI change is required. Release verification remains 577 tests.
+
 - Preserve KeePass KDBX entry `UsageCount` and `LocationChanged` in the optional SQLite Format 2 payload and import/export boundary. Negative usage counts are rejected and SQLitePass does not increment the imported values implicitly. No schema migration or UI change is required; release verification remains 577 tests.
 
 - Preserve KeePass KDBX attachment `IsProtected` flags in the optional SQLite Format 2 payload and KDBX 4 binary pool, including distinct handling for identical bytes with different protection flags. Binary-specific dates remain unsupported; no SQLite schema migration or UI change is required. Release verification remains 577 tests. See [the data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md).

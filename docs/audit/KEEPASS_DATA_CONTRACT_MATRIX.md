@@ -23,7 +23,7 @@ Le prove automatiche principali sono `KdbxImportTests` e `KdbxExportTests`. Le f
 
 | Campo SQLitePass | Campo KDBX | Stato | Perdita/limite | Evidenza |
 | --- | --- | --- | --- | --- |
-| `Id`, `ParentId`, `Name`, `SortOrder` | UUID, parent, nome, ordine gerarchico | Conservato con limiti | I gruppi vuoti sono conservati; il riordino è rappresentato dal percorso/ordine disponibile. | `ImportsKdbxWithOnlyEmptyGroupsIntoNewVault` |
+| `Id`, `ParentId`, `Name`, `SortOrder`, `CreatedAt`, `UpdatedAt` | UUID, parent, nome, ordine gerarchico, `Times` | Conservato con limiti | I gruppi vuoti e le date di creazione/modifica sono conservati quando il gruppo viene creato durante l’import; le date di un gruppo già esistente nella destinazione non vengono sovrascritte. | `ImportsKdbxWithOnlyEmptyGroupsIntoNewVault`, `KdbxImportTests`, `KdbxExportTests` |
 | `Notes` | note gruppo | Conservato | Le note sono cifrate nel vault SQLitePass e passano nei formati supportati. | `KdbxImportTests`, `KeePassXmlImportTests` |
 | `IconIndex`, `CustomIconUuid` | `IconId`, UUID icona | Conservato con limiti | Indici o bytes fuori policy producono report/fallback; l’icona custom è validata prima del rendering. | `CustomIconPresentationTests` |
 | `DefaultAutoTypeSequence`, `EnableAutoType`, `EnableSearching` | default e regole gruppo | Conservato | L’ereditarietà viene risolta nello snapshot autenticato e verificata anche in export. | `AutoTypeAssociationStorageTests`, `KdbxExportTests` |
