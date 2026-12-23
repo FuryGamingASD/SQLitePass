@@ -151,6 +151,10 @@ namespace SQLitePass.Core.Models
             set { if (_locationChangedAt != value) { _locationChangedAt = value; OnPropertyChanged(); } }
         }
 
+        /// <summary>Optional KeePass protection markers for the five standard string fields.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public PwStandardFieldProtection? StandardFieldProtection { get; set; }
+
         public bool AutoTypeEnabled
         {
             get => _autoTypeEnabled;
@@ -248,6 +252,7 @@ namespace SQLitePass.Core.Models
                 Url = Url, OverrideUrl = OverrideUrl, Notes = Notes, Tags = Tags, ForegroundColor = ForegroundColor,
                 BackgroundColor = BackgroundColor, IconIndex = IconIndex, ExpiryDate = ExpiryDate,
                 UsageCount = UsageCount, LocationChangedAt = LocationChangedAt,
+                StandardFieldProtection = StandardFieldProtection,
                 AutoTypeEnabled = AutoTypeEnabled, AutoTypeSequence = AutoTypeSequence,
                 AutoTypeDataTransferObfuscation = AutoTypeDataTransferObfuscation,
                 AutoTypeUseKeePassModifiers = AutoTypeUseKeePassModifiers,

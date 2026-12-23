@@ -107,6 +107,7 @@ public sealed class KdbxImportTests
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedAttachmentProtectionFlags");
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedUsageAndMoveDates");
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedGroupDates");
+        Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedStandardFieldProtectionFlags");
         Assert.Contains("KdbxPreservedCustomIcons", plan.Report.PreservedData);
 
         using var destinationMaster = new MasterKey("new synthetic SQLitePass password");
@@ -135,6 +136,8 @@ public sealed class KdbxImportTests
         Assert.Equal("#ABCDEF", imported.BackgroundColor);
         Assert.Equal(7, imported.UsageCount);
         Assert.Equal(new DateTime(2026, 12, 20, 10, 30, 0, DateTimeKind.Utc), imported.LocationChangedAt);
+        Assert.Equal(PwStandardFieldProtection.Title | PwStandardFieldProtection.UserName | PwStandardFieldProtection.Url,
+            imported.StandardFieldProtection);
         Assert.NotEqual(Guid.Empty, imported.CustomIconUuid);
         Assert.Equal(imported.CustomIconUuid, snapshot.Metadata.CustomIcons.Single().Uuid);
         Assert.Equal(imported.CustomIconUuid, snapshot.Groups.Single(group => group.Name == "Accounts/Personal").CustomIconUuid);
@@ -541,6 +544,11 @@ public sealed class KdbxImportTests
             };
             entry.Times.UsageCount = 7;
             entry.Times.LocationChanged = new DateTime(2026, 12, 20, 10, 30, 0, DateTimeKind.Utc);
+            entry.Strings["Title"].Protected = true;
+            entry.Strings["UserName"].Protected = true;
+            entry.Strings["Password"].Protected = false;
+            entry.Strings["URL"].Protected = true;
+            entry.Strings["Notes"].Protected = false;
             entry.Strings["recovery-key"] = new EntryString { Value = "protected synthetic field", Protected = true };
             entry.Binaries.Add(new EntryBinary { Name = "fixture.bin", Data = [0x11, 0x22, 0x33], IsProtected = true });
             if (i == 0)
