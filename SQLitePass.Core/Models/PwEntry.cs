@@ -19,6 +19,8 @@ namespace SQLitePass.Core.Models
         private string _backgroundColor = string.Empty;
         private int _iconIndex = 0;
         private DateTime? _expiryDate;
+        private DateTime? _locationChangedAt;
+        private int _usageCount;
         private bool _autoTypeEnabled = true;
         private string _autoTypeSequence = string.Empty;
         private int _autoTypeDataTransferObfuscation;
@@ -134,6 +136,21 @@ namespace SQLitePass.Core.Models
             set { if (_expiryDate != value) { _expiryDate = value; OnPropertyChanged(); } }
         }
 
+        /// <summary>KeePass usage count retained for KDBX interchange; SQLitePass does not increment it implicitly.</summary>
+        public int UsageCount
+        {
+            get => _usageCount;
+            set { if (_usageCount != value) { _usageCount = value; OnPropertyChanged(); } }
+        }
+
+        /// <summary>KeePass entry move/location timestamp, when supplied by the source format.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public DateTime? LocationChangedAt
+        {
+            get => _locationChangedAt;
+            set { if (_locationChangedAt != value) { _locationChangedAt = value; OnPropertyChanged(); } }
+        }
+
         public bool AutoTypeEnabled
         {
             get => _autoTypeEnabled;
@@ -230,6 +247,7 @@ namespace SQLitePass.Core.Models
                 Id = Id, GroupId = GroupId, CustomIconUuid = CustomIconUuid, Revision = Revision, Title = Title, UserName = UserName, Password = Password,
                 Url = Url, OverrideUrl = OverrideUrl, Notes = Notes, Tags = Tags, ForegroundColor = ForegroundColor,
                 BackgroundColor = BackgroundColor, IconIndex = IconIndex, ExpiryDate = ExpiryDate,
+                UsageCount = UsageCount, LocationChangedAt = LocationChangedAt,
                 AutoTypeEnabled = AutoTypeEnabled, AutoTypeSequence = AutoTypeSequence,
                 AutoTypeDataTransferObfuscation = AutoTypeDataTransferObfuscation,
                 AutoTypeUseKeePassModifiers = AutoTypeUseKeePassModifiers,

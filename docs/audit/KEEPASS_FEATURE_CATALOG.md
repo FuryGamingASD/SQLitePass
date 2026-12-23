@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Batch contatore d’uso e data di spostamento KDBX del 23 dicembre 2026.** `PwEntry.UsageCount` e `PwEntry.LocationChangedAt` sono ora campi opzionali del payload Format 2 e vengono importati/esportati dal blocco KeePass `Times`. Il Core rifiuta contatori negativi, non incrementa implicitamente questi valori e i test coprono il round-trip senza migrazione SQLite o modifica UI.
+
 **Batch flag di protezione degli allegati KDBX del 23 dicembre 2026.** Il payload Format 2 conserva opzionalmente `PwAttachment.IsProtected` e l’import/export KDBX 4 riproduce il flag del binary pool. Il deduplicatore separa allegati con bytes uguali ma protezione diversa; le date proprie dei binary restano fuori dal modello e il vault SQLitePass resta cifrato indipendentemente dal flag KDBX. Test sintetici coprono import, export e distinzione dei due casi.
 
 **Batch proprietà cromatiche KDBX del 23 dicembre 2026.** `ForegroundColor` e `BackgroundColor` delle voci vengono conservati nel payload Format 2 e importati/esportati in KDBX. Il Core accetta solo colori vuoti o `#RRGGBB`, applica il limite bounded prima della scrittura autenticata e rifiuta input KDBX malformati. Test di import/export e di rifiuto fail-closed coprono il comportamento; la suite passa **577/577**. Nessuna UI o migrazione SQLite è necessaria.

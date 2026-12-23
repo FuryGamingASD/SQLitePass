@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Preserve KeePass KDBX entry `UsageCount` and `LocationChanged` in the optional SQLite Format 2 payload and import/export boundary. Negative usage counts are rejected and SQLitePass does not increment the imported values implicitly. No schema migration or UI change is required; release verification remains 577 tests.
+
 - Preserve KeePass KDBX attachment `IsProtected` flags in the optional SQLite Format 2 payload and KDBX 4 binary pool, including distinct handling for identical bytes with different protection flags. Binary-specific dates remain unsupported; no SQLite schema migration or UI change is required. Release verification remains 577 tests. See [the data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md).
 
 - Preserve KeePass entry foreground and background colors in the encrypted SQLite payload and KDBX import/export. Only empty values or bounded `#RRGGBB` colors are accepted; malformed KDBX input is rejected before it becomes stored data. Existing Format 2 vaults require no migration. Release verification remains 577 tests. See [the data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md).
