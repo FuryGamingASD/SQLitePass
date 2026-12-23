@@ -1,15 +1,16 @@
 # SQLitePass — handoff for a fresh Codex session
 
-## Session update — 23 December 2026 (browser path Auto-Type placeholders in progress)
+## Session update — 23 December 2026 (browser path Auto-Type placeholders merged)
 
 ### Current branch and batch
 
-- Branch `codex/batch-autotype-browser-paths` adds KeePass `{EDGE}`, `{FIREFOX}`, `{GOOGLECHROME}`, `{INTERNETEXPLORER}`, `{OPERA}` and `{SAFARI}` to Auto-Type sequences and window filters. Resolution is local and bounded across known Windows/macOS/Linux executable paths and PATH entries; missing browsers become empty text. No shell, process launch, browser extension, URL open, credential delivery or SQLite Format 2 change is introduced.
-- The targeted Auto-Type tests pass **82/82** and the full Debug and Release suites pass **590/590**. Both Release solution builds pass with 0 warnings/errors; the first parallel build attempt was intentionally rerun sequentially after the two solutions contended for the shared Core output. The atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, without complexity/impact weights.
+- PR #163 from `codex/batch-autotype-browser-paths` passed all required checks and was squash-merged into `main` as `e0720bd` (`Add KeePass browser path Auto-Type placeholders`). The feature branch is no longer needed; `main` is synchronized with `origin/main`.
+- The merged batch adds KeePass `{EDGE}`, `{FIREFOX}`, `{GOOGLECHROME}`, `{INTERNETEXPLORER}`, `{OPERA}` and `{SAFARI}` to Auto-Type sequences and window filters. Resolution is local and bounded across known Windows/macOS/Linux executable paths and PATH entries; missing browsers become empty text. No shell, process launch, browser extension, URL open, credential delivery or SQLite Format 2 change is introduced.
+- The targeted Auto-Type tests pass **82/82** and the full Debug and Release suites pass **590/590**. Both Release solution builds pass with 0 warnings/errors; PR CI passed both duplicate Verify workflows plus Analyze C#, Semgrep and Assemble. The atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, without complexity/impact weights.
 
 ### Next steps
 
-Run `git diff --check`, commit and push the cohesive documentation/code batch, open the normal draft PR, wait for required CI, then ready/squash-merge and record the result here. KeePass-real interoperability, native/accessibility matrices, browser fill transport and unsafe/non-direct CMD variants remain external or deliberately open gates.
+Select the next implementable Phase 0–3 gap and keep the normal cohesive batch → draft PR → CI → ready → squash-merge flow. KeePass-real interoperability, native/accessibility matrices, browser fill transport and unsafe/non-direct CMD variants remain external or deliberately open gates.
 
 ## Session update — 23 December 2026 (selected-group Auto-Type placeholders merged)
 
