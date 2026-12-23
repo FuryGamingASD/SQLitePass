@@ -2,6 +2,8 @@
 
 SQLitePass is a local password manager for Windows x64 and Linux x64 built with .NET 10, Avalonia and SQLite.
 
+**23 December 2026 — KeePass Auto-Type selected-group placeholders.** Auto-Type sequences and window filters now support `{GROUP_SEL}`, `{GROUP_SEL_PATH}` and `{GROUP_SEL_NOTES}` using the already authenticated direct-group context of the selected entry. No extra vault scan, process launch or Format 2 change is introduced; the full Debug suite passes **589/589 tests**. [Auto-Type limits](docs/AUTOTYPE_ASSOCIATIONS.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-3--generatore-e-automazioni-di-accesso)
+
 **23 December 2026 — KDBX export profiles.** The Core export contract now supports an additive KDBX 3.1 profile with AES-KDF/Salsa20 and explicit KDBX 4.1 cipher/KDF settings, while the existing 4.1 ChaCha20/Argon2id export remains the default. Unsafe KDF ranges and incompatible KDBX 3/Argon2 combinations are rejected before output. The full Debug suite passes **588/588 tests**. [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)
 
 **23 December 2026 — Batch Auto-Type window associations.** WPF and Avalonia can now replace the complete Auto-Type window-association list for all selected entries. The existing bounded filter/sequence validation runs before any mutation, and the Core deep-copies associations while preserving per-entry history and revision-checked atomic saves. The SQLite Format 2 vault format is unchanged; the full Debug suite passes **584/584 tests**. [Batch editing usage and limits](docs/BATCH_ENTRY_OPERATIONS.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-1--modello-di-dominio-e-produttività)

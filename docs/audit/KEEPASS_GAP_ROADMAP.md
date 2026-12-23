@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-23 | KeePass selected-group Auto-Type placeholders | Auto-Type sequences and window filters now expand `{GROUP_SEL}`, `{GROUP_SEL_PATH}` and `{GROUP_SEL_NOTES}` from the authenticated direct-group context of the selected entry. The feature adds no vault scan, process access or Format 2 field; the Debug suite passes 589/589. | Other KeePass tokens, unsafe/non-direct CMD variants, native gates and KeePass-real interoperability remain open. |
+
 | 2026-12-23 | KDBX export profiles | The Core KDBX export contract now supports additive KDBX 3.1 AES-KDF/Salsa20 profiles and explicit KDBX 4.1 cipher/KDF settings while retaining the historical ChaCha20/Argon2id default. Unsafe ranges and incompatible format/KDF combinations are rejected before output; KDBX 3.1 export/import round-trip tests pass and the Debug suite reaches 588/588. | KeePass-real multi-version verification and other unmodeled properties remain open. |
 
 | 2026-12-23 | Batch standard-field protection | WPF e Avalonia impostano i marker KeePass `ProtectInMemory` per i cinque campi standard nelle voci selezionate. Il Core valida la bitmask prima della mutazione, conserva storico/revisioni solo per le voci cambiate e mantiene indipendente la cifratura SQLitePass; la suite Debug passa 586/586 e Format 2 resta invariato. | Restano protezione di altri oggetti, interoperabilità KeePass reale e verifiche native/accessibilità. |

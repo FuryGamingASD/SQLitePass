@@ -791,6 +791,9 @@ public static class AutoTypeService
         token.Equals("{GROUP}", StringComparison.OrdinalIgnoreCase) ||
         token.Equals("{GROUP_PATH}", StringComparison.OrdinalIgnoreCase) ||
         token.Equals("{GROUP_NOTES}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{GROUP_SEL}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{GROUP_SEL_PATH}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{GROUP_SEL_NOTES}", StringComparison.OrdinalIgnoreCase) ||
         token.Equals("{APPDIR}", StringComparison.OrdinalIgnoreCase) ||
         token.Equals("{ENV_DIRSEP}", StringComparison.OrdinalIgnoreCase) ||
         token.Equals("{ENV_APPDATA}", StringComparison.OrdinalIgnoreCase) ||
@@ -846,6 +849,9 @@ public static class AutoTypeService
         else if (token.Equals("{GROUP}", StringComparison.OrdinalIgnoreCase)) value = groupName ?? string.Empty;
         else if (token.Equals("{GROUP_PATH}", StringComparison.OrdinalIgnoreCase)) value = groupPath ?? string.Empty;
         else if (token.Equals("{GROUP_NOTES}", StringComparison.OrdinalIgnoreCase)) value = groupNotes ?? string.Empty;
+        else if (token.Equals("{GROUP_SEL}", StringComparison.OrdinalIgnoreCase)) value = groupName ?? string.Empty;
+        else if (token.Equals("{GROUP_SEL_PATH}", StringComparison.OrdinalIgnoreCase)) value = groupPath ?? string.Empty;
+        else if (token.Equals("{GROUP_SEL_NOTES}", StringComparison.OrdinalIgnoreCase)) value = groupNotes ?? string.Empty;
         else if (TryExpandSystemPlaceholder(token, entry, out value)) return true;
         else if (token.StartsWith("{S:", StringComparison.OrdinalIgnoreCase))
         {
@@ -1089,6 +1095,9 @@ public static class AutoTypeService
                 else if (token.Equals("{GROUP}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: groupName ?? string.Empty));
                 else if (token.Equals("{GROUP_PATH}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: groupPath ?? string.Empty));
                 else if (token.Equals("{GROUP_NOTES}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: groupNotes ?? string.Empty));
+                else if (token.Equals("{GROUP_SEL}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: groupName ?? string.Empty));
+                else if (token.Equals("{GROUP_SEL_PATH}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: groupPath ?? string.Empty));
+                else if (token.Equals("{GROUP_SEL_NOTES}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: groupNotes ?? string.Empty));
                 else if (TryExpandSystemPlaceholder(token, entry, out string systemValue)) AddStep(new(Text: systemValue));
                 else if (TryExpandDateTime(token, localNow, utcNow, out string dateTime)) AddStep(new(Text: dateTime));
                 else if (TryExpandUrlComponent(token, entry.Url, out string urlComponent)) AddStep(new(Text: urlComponent));
