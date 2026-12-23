@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Xml.XPath;
 using SQLitePass.Core.Models;
 
 namespace SQLitePass.Core.Services;
@@ -15,18 +16,22 @@ public static class EntrySearchValidation
     }
 }
 
-// Compiled once per page request. Passwords and protected custom values require explicit field selection.
+// Compiled once per page request. Passwords and protected custom values require explicit field selection;
+// XPath searches intentionally project the complete bounded KeePass-shaped entry document.
 internal sealed class EntrySearchMatcher
 {
     internal const int MaximumAttachmentSearchBytes = 4 * 1024 * 1024;
     private readonly EntrySearchOptions _options;
     private readonly List<(string Text, bool Excluded)> _terms = [];
     private readonly Regex? _regex;
-    public bool NeedsCustomFields => (_options.Fields & (EntrySearchFields.CustomNames |
+    private readonly EntryXPathMatcher? _xpath;
+    public bool NeedsCustomFields => _options.Mode == EntrySearchMode.XPath || (_options.Fields & (EntrySearchFields.CustomNames |
         EntrySearchFields.CustomValues | EntrySearchFields.ProtectedCustomValues)) != 0;
-    public bool NeedsPassword => _options.Fields.HasFlag(EntrySearchFields.Password);
-    public bool NeedsAttachments => (_options.Fields & (EntrySearchFields.AttachmentNames | EntrySearchFields.AttachmentContents)) != 0;
-    public bool NeedsHistory => _options.Fields.HasFlag(EntrySearchFields.History);
+    public bool NeedsPassword => _options.Mode == EntrySearchMode.XPath || _options.Fields.HasFlag(EntrySearchFields.Password);
+    public bool NeedsAttachments => _options.Mode == EntrySearchMode.XPath ||
+        (_options.Fields & (EntrySearchFields.AttachmentNames | EntrySearchFields.AttachmentContents)) != 0;
+    public bool NeedsHistory => _options.Mode == EntrySearchMode.XPath || _options.Fields.HasFlag(EntrySearchFields.History);
+    public bool NeedsXPath => _xpath != null;
 
     public EntrySearchMatcher(string text, EntrySearchOptions options)
     {
@@ -39,6 +44,13 @@ internal sealed class EntrySearchMatcher
             throw new ArgumentException("Unsupported search options.", nameof(options));
         _options = options;
         if (text.Length == 0 || options.Mode == EntrySearchMode.Simple && string.IsNullOrWhiteSpace(text)) return;
+        if (options.Mode == EntrySearchMode.XPath)
+        {
+            try { _xpath = new EntryXPathMatcher(text); }
+            catch (Exception ex) when (ex is XPathException or InvalidOperationException)
+            { throw new ArgumentException("Invalid or unsupported XPath expression.", nameof(text), ex); }
+            return;
+        }
         if (options.Mode == EntrySearchMode.RegularExpression)
         {
             try
@@ -72,8 +84,9 @@ internal sealed class EntrySearchMatcher
         }
     }
 
-    public bool Matches(PwEntry entry, string? groupNotes = null)
+    public bool Matches(PwEntry entry, string? groupNotes = null, string? groupName = null)
     {
+        if (_xpath != null) return _xpath.Matches(entry, groupName, groupNotes);
         if (_regex == null && _terms.Count == 0) return true;
         IEnumerable<string> values = Values(entry, groupNotes);
         if (_regex != null)

@@ -11,7 +11,7 @@ public enum EntrySearchFields
     GroupNotes = 512, AttachmentNames = 1024, AttachmentContents = 2048, History = 4096,
     Default = Title | UserName | Url | Notes | Tags
 }
-public enum EntrySearchMode { Simple, RegularExpression }
+public enum EntrySearchMode { Simple, RegularExpression, XPath }
 public enum EntrySearchScope { AllActive, CurrentGroup }
 public sealed record EntrySearchOptions(EntrySearchFields Fields = EntrySearchFields.Default,
     EntrySearchMode Mode = EntrySearchMode.Simple, EntrySearchScope Scope = EntrySearchScope.AllActive,
