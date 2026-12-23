@@ -11,6 +11,7 @@ public sealed class ExternalImportAdapterTests
         Assert.Contains(VaultImportFormat.LastPassCsv, ExternalImportAdapterRegistry.SupportedFormats);
         Assert.Contains(VaultImportFormat.OnePasswordCsv, ExternalImportAdapterRegistry.SupportedFormats);
         Assert.Contains(VaultImportFormat.DashlaneCsv, ExternalImportAdapterRegistry.SupportedFormats);
+        Assert.Contains(VaultImportFormat.KeeperCsv, ExternalImportAdapterRegistry.SupportedFormats);
         Assert.Equal(VaultImportFormat.LastPassCsv, ExternalImportAdapterRegistry.Get(VaultImportFormat.LastPassCsv).Format);
     }
 
@@ -112,6 +113,31 @@ public sealed class ExternalImportAdapterTests
             Assert.Equal("Work", entry.SourceGroupPath);
             Assert.Equal("synthetic-otp", entry.CustomFields.Single(field => field.Key == "otpSecret").Value);
             Assert.Equal("Login", entry.CustomFields.Single(field => field.Key == "Type").Value);
+            Assert.All(entry.CustomFields, field => Assert.True(field.IsProtected));
+        }
+        finally
+        {
+            foreach (PwEntry entry in entries) entry.ClearSecrets();
+        }
+    }
+
+    [Fact]
+    public void KeeperAdapterMapsOfficialCredentialColumnsAndFolderPath()
+    {
+        const string csv = "Folder,Title,Login,Password,Website Address,Notes,Shared Folder,Custom Fields\n" +
+            "Personal\\Work,Portal,synthetic-user,synthetic-pass,https://portal.example,synthetic note,,\"Recovery Code,synthetic-value\"\n";
+
+        List<PwEntry> entries = ExternalImportAdapterRegistry.Get(VaultImportFormat.KeeperCsv).Import(csv, Guid.NewGuid());
+        try
+        {
+            PwEntry entry = Assert.Single(entries);
+            Assert.Equal("Portal", entry.Title);
+            Assert.Equal("synthetic-user", entry.UserName);
+            Assert.Equal("synthetic-pass", entry.Password);
+            Assert.Equal("https://portal.example", entry.Url);
+            Assert.Equal("synthetic note", entry.Notes);
+            Assert.Equal("Personal\\Work", entry.SourceGroupPath);
+            Assert.Equal("Recovery Code,synthetic-value", entry.CustomFields.Single(field => field.Key == "Custom Fields").Value);
             Assert.All(entry.CustomFields, field => Assert.True(field.IsProtected));
         }
         finally

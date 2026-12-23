@@ -256,6 +256,7 @@
                             <MenuItem x:Name="ImportLastPass" Click="ImportLastPass_Click" />
                             <MenuItem x:Name="ImportOnePassword" Click="ImportOnePassword_Click" />
                             <MenuItem x:Name="ImportDashlane" Click="ImportDashlane_Click" />
+                            <MenuItem x:Name="ImportKeeper" Click="ImportKeeper_Click" />
                             <MenuItem x:Name="ExportCsv" Click="ExportKeePass_Click" />
                             <MenuItem x:Name="ExportKeePassXml" Click="ExportKeePassXml_Click" />
                             <MenuItem x:Name="ExportKeePassXml1" Click="ExportKeePassXml1_Click" />

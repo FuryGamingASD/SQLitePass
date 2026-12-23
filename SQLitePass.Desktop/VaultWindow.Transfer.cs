@@ -39,6 +39,9 @@ public sealed partial class VaultWindow
     private async void ImportDashlane_Click(object? sender, RoutedEventArgs e) =>
         await ImportVaultFileAsync(VaultImportFormat.DashlaneCsv, PickImportPathAsync);
 
+    private async void ImportKeeper_Click(object? sender, RoutedEventArgs e) =>
+        await ImportVaultFileAsync(VaultImportFormat.KeeperCsv, PickImportPathAsync);
+
     internal Task ImportVaultFileAsync(VaultImportFormat format, Func<VaultImportFormat, Task<string?>> chooseSource) => RunOperationAsync(async token =>
     {
         if (_session is not { } session || session.Storage.IsReadOnly) return;
@@ -96,6 +99,7 @@ public sealed partial class VaultWindow
                 VaultImportFormat.LastPassCsv => "ImportLastPassNote",
                 VaultImportFormat.OnePasswordCsv => "ImportOnePasswordNote",
                 VaultImportFormat.DashlaneCsv => "ImportDashlaneNote",
+                VaultImportFormat.KeeperCsv => "ImportKeeperNote",
                 _ => "ImportBrowserCsvNote"
             });
             if (format == VaultImportFormat.BitwardenJson)
@@ -142,6 +146,7 @@ public sealed partial class VaultWindow
                 VaultImportFormat.LastPassCsv => "ImportLastPassTitle",
                 VaultImportFormat.OnePasswordCsv => "ImportOnePasswordTitle",
                 VaultImportFormat.DashlaneCsv => "ImportDashlaneTitle",
+                VaultImportFormat.KeeperCsv => "ImportKeeperTitle",
                 _ => "ImportBrowserTitle"
             }),
             FileTypeFilter = [format switch

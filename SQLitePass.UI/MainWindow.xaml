@@ -297,6 +297,7 @@
                 <MenuItem Header="{DynamicResource MenuImportLastPassCsv}" Click="MenuImportLastPassCsv_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportOnePasswordCsv}" Click="MenuImportOnePasswordCsv_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportDashlaneCsv}" Click="MenuImportDashlaneCsv_Click"/>
+                <MenuItem Header="{DynamicResource MenuImportKeeperCsv}" Click="MenuImportKeeperCsv_Click"/>
                 <MenuItem Header="{DynamicResource MenuExportCsv}" Click="MenuExportCsv_Click"/>
                 <MenuItem Header="{DynamicResource MenuExportKeePassXml}" Click="MenuExportKeePassXml_Click"/>
                 <MenuItem Header="{DynamicResource MenuExportKeePassXml1}" Click="MenuExportKeePassXml1_Click"/>

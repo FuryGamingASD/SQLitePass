@@ -6,8 +6,8 @@ param(
     [string]$UiResultsDirectory = 'ui-editing',
     [string]$VulnerabilityResults = 'editing-nuget-vulnerabilities.json',
       # Keep aligned with the regression suite; the exact count also detects test discovery drift.
-      # The current 600 includes the Dashlane CSV adapter.
-[ValidateRange(1, 100000)][int]$ExpectedTests = 600,
+      # The current 601 includes the Keeper CSV adapter.
+[ValidateRange(1, 100000)][int]$ExpectedTests = 601,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1380,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )
