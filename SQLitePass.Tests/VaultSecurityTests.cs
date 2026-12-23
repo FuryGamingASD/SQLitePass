@@ -155,6 +155,8 @@ public partial class VaultSecurityTests
         using var v = await TestVault.Create(backup: true); var entry = await v.Add();
         byte[] backup = File.ReadAllBytes(v.Storage.BackupFilePath);
         v.Sql($"UPDATE sp_entries SET payload=zeroblob(length(payload)) WHERE id='{entry.Id}'");
+        await Assert.ThrowsAsync<InvalidDataException>(() => v.Storage.LoadSnapshotStampAsync());
+        Assert.True(v.Storage.IsReadOnly);
         await Assert.ThrowsAsync<InvalidDataException>(() => v.Storage.LoadEntriesAsync(null, v.Crypto));
         Assert.True(v.Storage.IsReadOnly);
         await Assert.ThrowsAsync<InvalidOperationException>(() => v.Storage.SaveEntryAsync(entry, v.Crypto));
@@ -175,6 +177,26 @@ public partial class VaultSecurityTests
         using var v = await TestVault.Create(); var entry = await v.Add();
         v.Sql($"DELETE FROM sp_entries WHERE id='{entry.Id}'");
         await Assert.ThrowsAsync<InvalidDataException>(() => v.Storage.LoadEntriesAsync(null, v.Crypto));
+    }
+
+    [Fact]
+    public async Task AuthenticatedSnapshotStampDetectsAChangeFromAnotherSession()
+    {
+        using var v = await TestVault.Create();
+        string original = await v.Storage.LoadSnapshotStampAsync();
+        Assert.Equal(original, await v.Storage.LoadSnapshotStampAsync());
+
+        using var master = new MasterKey("test-only-password");
+        using var metadataProbe = new SqliteStorageProvider(v.Storage.FilePath, false);
+        var metadata = (await metadataProbe.LoadVaultMetadataAsync())!;
+        using var external = new SqliteStorageProvider(v.Storage.FilePath, false);
+        using var externalCrypto = CryptoEngine.FromMasterKey(master,
+            Convert.FromBase64String(metadata.SaltBase64), metadata.KdfIterations, metadata.KdfMemoryKb, metadata.KdfParallelism);
+        await external.AuthenticateAsync(externalCrypto);
+        await external.SaveEntryAsync(new PwEntry { GroupId = v.Root.Id, Title = "External change" }, externalCrypto);
+
+        string changed = await v.Storage.LoadSnapshotStampAsync();
+        Assert.NotEqual(original, changed);
     }
 
     [Fact]

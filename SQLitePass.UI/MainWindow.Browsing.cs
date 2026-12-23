@@ -245,6 +245,8 @@ public partial class MainWindow
         if (_selectedGroup != null) _selectedGroup.IsSelected = true;
         _pageCursor = null; _nextPageCursor = page.NextCursor; _previousPageCursor = page.PreviousCursor;
         _pageFirstIndex = page.FirstIndex; _pageMatchedCount = page.MatchedCount;
+        _knownSnapshotStamp = page.SnapshotStamp;
+        _externalChangePending = false;
         DgEntries.SelectedItem = page.Entries.FirstOrDefault(entry => entry.Id == selectedEntry);
         _entryToSelectAfterRefresh = null;
         _entriesView.Refresh(); UpdatePreviewPanel(); UpdateBackupStatus(); UpdateEntryPager(); UpdateEntryScope(map);

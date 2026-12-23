@@ -173,6 +173,7 @@ public sealed partial class VaultWindow : Window
         InitializeBrowseOptions();
         SetVaultCommandLabels();
         InitializeWorkspace(useNativeSession);
+        InitializeExternalChangeMonitoring();
         Avalonia.Automation.AutomationProperties.SetName(Entries, Text("EntriesList"));
         Avalonia.Automation.AutomationProperties.SetName(Groups, Text("FoldersAndGroups"));
         PreviousPage.Content = Text("PreviousEntryPage");
@@ -353,6 +354,7 @@ public sealed partial class VaultWindow : Window
             RegisterGlobalAutoType();
             SearchBox.Focus();
             if (_settings.ShowPasswordColumnDefault) await RevealPasswordColumnPageAsync(token);
+            StartExternalChangeMonitoring(session);
         }
         finally
         {
@@ -460,6 +462,7 @@ public sealed partial class VaultWindow : Window
             UpdateEntryPreview();
             EntryCount.Text = Text("EntriesPageRange", page.FirstIndex, page.Entries.Count == 0 ? 0 : page.FirstIndex + page.Entries.Count - 1, page.MatchedCount);
             _shownPageStamp = page.SnapshotStamp;
+            _externalChangePending = false;
             _previous = page.PreviousCursor;
             _next = page.NextCursor;
             UpdateSelectionCount();
@@ -604,6 +607,7 @@ public sealed partial class VaultWindow : Window
 
     internal async Task LockVaultAsync()
     {
+        StopExternalChangeMonitoring();
         _pendingWorkspaceDrag = null;
         SetDropIndicator(null, null);
         HidePasswordReveals();

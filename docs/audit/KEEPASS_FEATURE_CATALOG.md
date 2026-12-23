@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Batch rilevamento modifiche esterne del 23 dicembre 2026.** WPF e Avalonia monitorano il file SQLite attivo e gli artefatti WAL/SHM, poi verificano uno snapshot autenticato dopo un debounce. Una modifica osservata da un’altra sessione produce una proposta esplicita di reload; il rifiuto mantiene la vista corrente senza scritture, il reload scarta solo la vista in memoria e rilegge il vault. La verifica passa dal normale read transaction, preserva il percorso di integrità/read-only e non introduce merge automatico, copia di un WAL attivo o provider remoto. La suite Debug passa **575/575**. [Guida modifiche esterne](../EXTERNAL_VAULT_CHANGES.md).
+
 **Batch Auto-Type `{CMD}` del 23 dicembre 2026.** Il placeholder KeePass è ora supportato come step differito nel sottoinsieme sicuro `M=C`: il comando deve usare un eseguibile assoluto presente nell’allowlist locale, viene confermato nella UI ed eseguito senza shell. `O`, `W` e `WS` sono limitati e validati; output, timeout, cancellazione e ricontrollo del destinatario hanno evidenza automatizzata. `M=S`, `V`, documenti, percorsi relativi e file non allowlistati restano intenzionalmente non implementati. La suite completa passa **574/574**. [Limiti Auto-Type](../AUTOTYPE_ASSOCIATIONS.md) · [placeholder KeePass](https://keepass.info/help/base/placeholders.html)
 
 **Batch Auto-Type `{PASSWORD_ENC}` del 23 dicembre 2026.** Il Core compila uno step differito e delega ai client Windows la cifratura DPAPI `CurrentUser` compatibile con KeePass, con entropia `A5 74 2E EC` e output Base64. Il plaintext non viene digitato né persistito; sistemi non Windows, adapter mancanti ed errori DPAPI falliscono in modo chiuso. Test Core coprono differimento, assenza dell’adapter, pulizia dei buffer e output bounded; la suite di riferimento passa **571/571**. Restano `{CMD}` e le verifiche di interoperabilità/native.
@@ -179,7 +181,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 25 parziali, 7 mancan
 - [x] **Completa** — Backup verificati, rotazione, snapshot atomici e recupero verso una nuova destinazione.
 - [~] **Parziale** — Impostazioni specifiche del database. Sono presenti nome modificabile, descrizione, parametri Argon2id configurabili alla creazione e alla rotazione, preferenze per vault, nome utente predefinito, default Auto-Type modificabile sul gruppo radice e manutenzione della cronologia per età. Il nome è nel metadata SQLite leggibile, mentre la descrizione è cifrata. Entrambi persistono attraverso il rekey e sono esportati in KDBX/XML. Restano altre opzioni di manutenzione equivalenti a KeePass.
 - [~] **Parziale** — Gestione dei database recenti e passaggio tra vault. SQLitePass gestisce un vault attivo per volta.
-- [ ] **Mancante** — Sincronizzazione di modifiche tra copie e risoluzione dei conflitti a livello di voce.
+- [~] **Parziale** — Rilevamento autenticato delle modifiche esterne al vault attivo e reload esplicito nelle UI WPF/Avalonia, con osservazione di database/WAL/SHM, debounce e controllo delle revisioni esistenti. Mancano ancora sincronizzazione tra copie, merge UUID/revisione, storico dei conflitti e provider remoti.
 - [ ] **Mancante** — Apertura e salvataggio del vault direttamente tramite URL o protocolli remoti.
 
 ## Voci, gruppi e organizzazione
