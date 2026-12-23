@@ -115,7 +115,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I limiti della cronologia del vault non sono validi.", error); }
         try { VaultMetadata.ValidateKeePassMemoryProtection(m.KeePassMemoryProtection); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I flag MemoryProtection KeePass non sono validi.", error); }
-        try { VaultMetadata.ValidateKeePassDatabaseProvenance(m.KeePassGenerator, m.KeePassMasterKeyChanged, m.KeePassMasterKeyChangeRec); }
+        try { VaultMetadata.ValidateKeePassDatabaseProvenance(m.KeePassGenerator, m.KeePassMasterKeyChanged, m.KeePassMasterKeyChangeRec,
+            m.KeePassMasterKeyChangeForce); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I metadata di provenienza KeePass non sono validi.", error); }
         CryptoEngine.ValidateKdf(Convert.FromBase64String(m.SaltBase64), m.KdfIterations, m.KdfMemoryKb, m.KdfParallelism);
         return m;
@@ -414,14 +415,20 @@ public sealed partial class SqliteStorageProvider : IDisposable
     }
 
     public Task SaveKeePassDatabaseProvenanceAsync(string? generator, DateTime? masterKeyChanged,
-        int? masterKeyChangeRec, CancellationToken cancellationToken = default)
+        int? masterKeyChangeRec, CancellationToken cancellationToken = default,
+        int? masterKeyChangeForce = null, DateTime? defaultUserNameChanged = null,
+        DateTime? recycleBinChanged = null, DateTime? entryTemplatesGroupChanged = null)
     {
-        VaultMetadata.ValidateKeePassDatabaseProvenance(generator, masterKeyChanged, masterKeyChangeRec);
+        VaultMetadata.ValidateKeePassDatabaseProvenance(generator, masterKeyChanged, masterKeyChangeRec, masterKeyChangeForce);
         return WriteAsync((_, _, _, metadata) =>
         {
             metadata.KeePassGenerator = string.IsNullOrEmpty(generator) ? null : generator;
             metadata.KeePassMasterKeyChanged = masterKeyChanged;
             metadata.KeePassMasterKeyChangeRec = masterKeyChangeRec is 0 ? null : masterKeyChangeRec;
+            metadata.KeePassMasterKeyChangeForce = masterKeyChangeForce is 0 ? null : masterKeyChangeForce;
+            metadata.KeePassDefaultUserNameChanged = defaultUserNameChanged;
+            metadata.KeePassRecycleBinChanged = recycleBinChanged;
+            metadata.KeePassEntryTemplatesGroupChanged = entryTemplatesGroupChanged;
         }, cancellationToken);
     }
 

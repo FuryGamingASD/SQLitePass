@@ -1,5 +1,7 @@
 # Changelog
 
+- Preserve four additional KeePass KDBX metadata values: `DefaultUserNameChanged`, `RecycleBinChanged`, `EntryTemplatesGroupChanged` and `MasterKeyChangeForce`. They are stored as optional authenticated Format 2 metadata, round-trip through KDBX 3/4, preserve the KeePass `-1` sentinel and reject invalid force values before writes. The full suite remains **603/603** tests; no schema migration or UI change is required.
+
 - Complete the KDBX 3.1 protected binary write path: emit the KeePass `Protected` marker, encrypt protected metadata binaries in stream order and retain compression for plain binaries. Export tests verify both forms after reopen and reimport; the full suite remains **603/603** tests.
 
 - Fix bounded KDBX 3 import of KeePass-protected metadata binaries: decrypt the binary pool before protected strings, preserve its protection flag and verify the real KeePass 2.62 fixture with attachment and history. The full suite remains **603/603** tests.

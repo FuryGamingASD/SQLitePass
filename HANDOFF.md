@@ -1,5 +1,20 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 24 December 2026 (KDBX chronology metadata)
+
+### Current branch and batch
+
+- Branch corrente: `codex/kdbx-metadata-chronology`, derivato da `main` sincronizzato a `efbca49`. Non risultano PR di SQLitePass aperte; le sole PR aperte sono Dependabot #25, #26 e #105 e restano intatte.
+- Il boundary KDBX conserva ora quattro metadata KeePass precedentemente persi: `DefaultUserNameChanged`, `RecycleBinChanged`, `EntryTemplatesGroupChanged` e `MasterKeyChangeForce`. I valori sono opzionali nel payload autenticato Format 2, vengono letti/scritti dal metadata XML KDBX 3/4 e il sentinel `MasterKeyChangeForce=-1` viene mantenuto.
+- `SqliteStorageProvider.SaveKeePassDatabaseProvenanceAsync` accetta i nuovi valori in modo additivo; generator, date e contatori restano validati prima della scrittura autenticata. I valori esistenti senza i nuovi campi mantengono il payload precedente e non richiedono migrazione di schema.
+- I test KDBX verificano import in un nuovo vault, export con riapertura indipendente, le tre date, il sentinel `-1` e il rifiuto di `MasterKeyChangeForce < -1`. La documentazione chiarisce inoltre che il codice supporta l’elenco ufficiale dei placeholder KeePass 2.x entro il contratto bounded; restano rifiutate per policy le forme `{CMD}` shell/elevated/document.
+- File toccati: `SQLitePass.Kdbx/Models/Metadata.cs`, `SQLitePass.Kdbx/Kdbx/KdbxXmlReader.cs`, `SQLitePass.Kdbx/Kdbx/KdbxXmlWriter.cs`, `SQLitePass.Core/Models/VaultMetadata.cs`, `SQLitePass.Core/Database/SqliteStorageProvider.cs`, `SQLitePass.Core/Services/KdbxImportPlan.cs`, `SQLitePass.Core/Services/KdbxImportService.cs`, `SQLitePass.Core/Services/KdbxExportService.cs`, `SQLitePass.Tests/KdbxImportTests.cs`, `SQLitePass.Tests/KdbxExportTests.cs`, `README.md`, `CHANGELOG.md`, `docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_GAP_ROADMAP.md`, `docs/audit/KEEPASS_PARITY.md`, `scripts/Verify-ReleaseArtifacts.ps1`.
+
+### Verification and next steps
+
+- Comandi/esiti: `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **603/603**; `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror` → 0 warning/error; `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror` → 0 warning/error; `git diff --check` → superato. Il primo build Legacy lanciato in parallelo è fallito solo per il lock concorrente su `AssemblyInfo.cs`, poi il rerun sequenziale è passato. La suite Release e il verifier UI non sono ancora stati eseguiti in questa sessione; il verifier UI non è richiesto perché non sono cambiati layout, rendering o hook desktop.
+- Il conteggio atomico del catalogo resta **48 = 15 complete + 26 parziali + 6 mancanti + 1 fuori ambito**, senza pesi di complessità o impatto. Il prossimo passo è completare la suite Release, commit, PR draft, CI, merge dopo i check verdi e sincronizzazione di `main`.
+
 ## Session update — 23 December 2026 (KDBX 3 protected binary writer)
 
 ### Current branch and batch

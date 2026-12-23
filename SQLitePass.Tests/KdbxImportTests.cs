@@ -124,6 +124,10 @@ public sealed class KdbxImportTests
         Assert.Equal("KeePass synthetic fixture", session.Metadata.KeePassGenerator);
         Assert.Equal(new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc), session.Metadata.KeePassMasterKeyChanged);
         Assert.Equal(3, session.Metadata.KeePassMasterKeyChangeRec);
+        Assert.Equal(-1, session.Metadata.KeePassMasterKeyChangeForce);
+        Assert.Equal(new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc), session.Metadata.KeePassDefaultUserNameChanged);
+        Assert.Equal(new DateTime(2026, 12, 20, 12, 1, 0, DateTimeKind.Utc), session.Metadata.KeePassRecycleBinChanged);
+        Assert.Equal(new DateTime(2026, 12, 20, 12, 2, 0, DateTimeKind.Utc), session.Metadata.KeePassEntryTemplatesGroupChanged);
         Assert.Equal("4.1", created.Report.FormatVersion);
         Assert.True(File.Exists(destination));
         Assert.Equal(destination, session.Storage.FilePath);
@@ -528,6 +532,10 @@ public sealed class KdbxImportTests
         database.Metadata.Generator = "KeePass synthetic fixture";
         database.Metadata.MasterKeyChanged = new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc);
         database.Metadata.MasterKeyChangeRec = 3;
+        database.Metadata.MasterKeyChangeForce = -1;
+        database.Metadata.DefaultUserNameChanged = new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc);
+        database.Metadata.RecycleBinChanged = new DateTime(2026, 12, 20, 12, 1, 0, DateTimeKind.Utc);
+        database.Metadata.EntryTemplatesGroupChanged = new DateTime(2026, 12, 20, 12, 2, 0, DateTimeKind.Utc);
         database.Metadata.HistoryMaxItems = historyMaxItems;
         database.Metadata.HistoryMaxSize = historyMaxSize;
         database.Metadata.RecycleBinEnabled = true;

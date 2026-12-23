@@ -10,9 +10,13 @@ public class Metadata {
 	public string             Generator         { get; set; } = "";
 	public DateTime?          MasterKeyChanged  { get; set; }
 	public int                MasterKeyChangeRec { get; set; }
+	public int                MasterKeyChangeForce { get; set; }
+	public DateTime?          DefaultUserNameChanged { get; set; }
 	public bool               RecycleBinEnabled { get; set; } = true;
 	public Guid               RecycleBinUuid    { get; set; }
+	public DateTime?          RecycleBinChanged { get; set; }
 	public Guid               EntryTemplatesGroupUuid { get; set; }
+	public DateTime?          EntryTemplatesGroupChanged { get; set; }
 	public int                HistoryMaxItems   { get; set; } = 10;
 	public long               HistoryMaxSize    { get; set; } = 6_291_456; // 6 MiB
 	public bool               ProtectPassword   { get; set; } = true;
