@@ -16,7 +16,9 @@ public sealed class KdbxImportPlan : IDisposable
         long historyMaxSize = VaultMetadata.DefaultHistoryMaxSize,
         string description = "", string databaseName = "", string rootGroupNotes = "", string recycleBinNotes = "",
         IReadOnlyList<PwCustomIcon>? customIcons = null, PwStandardFieldProtection? memoryProtection = null,
-        string? generator = null, DateTime? masterKeyChanged = null, int? masterKeyChangeRec = null)
+        string? generator = null, DateTime? masterKeyChanged = null, int? masterKeyChangeRec = null,
+        int? masterKeyChangeForce = null, DateTime? defaultUserNameChanged = null,
+        DateTime? recycleBinChanged = null, DateTime? entryTemplatesGroupChanged = null)
     {
         _entries = entries;
         _customIcons = customIcons?.ToList() ?? [];
@@ -35,6 +37,10 @@ public sealed class KdbxImportPlan : IDisposable
         Generator = generator;
         MasterKeyChanged = masterKeyChanged;
         MasterKeyChangeRec = masterKeyChangeRec;
+        MasterKeyChangeForce = masterKeyChangeForce;
+        DefaultUserNameChanged = defaultUserNameChanged;
+        RecycleBinChanged = recycleBinChanged;
+        EntryTemplatesGroupChanged = entryTemplatesGroupChanged;
         _rootGroupNotes = rootGroupNotes;
         _recycleBinNotes = recycleBinNotes;
     }
@@ -54,6 +60,10 @@ public sealed class KdbxImportPlan : IDisposable
     internal string? Generator { get; }
     internal DateTime? MasterKeyChanged { get; }
     internal int? MasterKeyChangeRec { get; }
+    internal int? MasterKeyChangeForce { get; }
+    internal DateTime? DefaultUserNameChanged { get; }
+    internal DateTime? RecycleBinChanged { get; }
+    internal DateTime? EntryTemplatesGroupChanged { get; }
     internal string RootGroupNotes => _rootGroupNotes;
     internal string RecycleBinNotes => _recycleBinNotes;
 

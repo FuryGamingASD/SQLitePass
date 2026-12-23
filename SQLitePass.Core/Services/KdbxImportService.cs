@@ -83,10 +83,15 @@ public static class KdbxImportService
             await staging.Storage.SaveKeePassMemoryProtectionAsync(plan.MemoryProtection, cancellationToken).ConfigureAwait(false);
             staging.Metadata.KeePassMemoryProtection = plan.MemoryProtection;
             await staging.Storage.SaveKeePassDatabaseProvenanceAsync(plan.Generator, plan.MasterKeyChanged,
-                plan.MasterKeyChangeRec, cancellationToken).ConfigureAwait(false);
+                plan.MasterKeyChangeRec, cancellationToken, plan.MasterKeyChangeForce,
+                plan.DefaultUserNameChanged, plan.RecycleBinChanged, plan.EntryTemplatesGroupChanged).ConfigureAwait(false);
             staging.Metadata.KeePassGenerator = plan.Generator;
             staging.Metadata.KeePassMasterKeyChanged = plan.MasterKeyChanged;
             staging.Metadata.KeePassMasterKeyChangeRec = plan.MasterKeyChangeRec;
+            staging.Metadata.KeePassMasterKeyChangeForce = plan.MasterKeyChangeForce;
+            staging.Metadata.KeePassDefaultUserNameChanged = plan.DefaultUserNameChanged;
+            staging.Metadata.KeePassRecycleBinChanged = plan.RecycleBinChanged;
+            staging.Metadata.KeePassEntryTemplatesGroupChanged = plan.EntryTemplatesGroupChanged;
             var groups = await staging.Storage.LoadAllGroupsAsync(staging.Crypto).ConfigureAwait(false);
             Guid rootId = staging.Metadata.RootGroupId ?? throw new InvalidDataException("Il vault temporaneo non ha un gruppo principale.");
             var targets = groups.Where(group => group.ParentId == rootId &&
@@ -395,7 +400,11 @@ public static class KdbxImportService
                 rootGroupNotes, recycleBinNotes, customIcons, ReadMemoryProtection(database.Metadata),
                 string.IsNullOrEmpty(database.Metadata.Generator) ? null : database.Metadata.Generator,
                 database.Metadata.MasterKeyChanged,
-                database.Metadata.MasterKeyChangeRec == 0 ? null : database.Metadata.MasterKeyChangeRec);
+                database.Metadata.MasterKeyChangeRec == 0 ? null : database.Metadata.MasterKeyChangeRec,
+                database.Metadata.MasterKeyChangeForce == 0 ? null : database.Metadata.MasterKeyChangeForce,
+                UtcOrNull(database.Metadata.DefaultUserNameChanged ?? default),
+                UtcOrNull(database.Metadata.RecycleBinChanged ?? default),
+                UtcOrNull(database.Metadata.EntryTemplatesGroupChanged ?? default));
         }
         catch
         {

@@ -57,6 +57,12 @@ public class KdbxXmlWriter {
 				new XElement("ProtectNotes",      meta.ProtectNotes ? "True" : "False")
 			)
 		);
+		if (meta.DefaultUserNameChanged.HasValue)
+			el.Add(new XElement("DefaultUserNameChanged", FormatDate(meta.DefaultUserNameChanged.Value)));
+		if (meta.RecycleBinChanged.HasValue)
+			el.Add(new XElement("RecycleBinChanged", FormatDate(meta.RecycleBinChanged.Value)));
+		if (meta.EntryTemplatesGroupChanged.HasValue)
+			el.Add(new XElement("EntryTemplatesGroupChanged", FormatDate(meta.EntryTemplatesGroupChanged.Value)));
 
 		if (meta.CustomIcons.Count > 0) {
 			var iconsEl = new XElement("CustomIcons");
@@ -80,6 +86,8 @@ public class KdbxXmlWriter {
 			el.Add(new XElement("MasterKeyChanged", FormatDate(meta.MasterKeyChanged.Value)));
 		if (meta.MasterKeyChangeRec != 0)
 			el.Add(new XElement("MasterKeyChangeRec", meta.MasterKeyChangeRec));
+		if (meta.MasterKeyChangeForce != 0)
+			el.Add(new XElement("MasterKeyChangeForce", meta.MasterKeyChangeForce));
 
 		// V3: binary pool lives in <Meta><Binaries>; V4: it goes in the inner header
 		if (!_isV4 && _binaryPool.Count > 0) {

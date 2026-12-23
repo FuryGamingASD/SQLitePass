@@ -48,6 +48,14 @@ namespace SQLitePass.Core.Models
         public DateTime? KeePassMasterKeyChanged { get; set; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? KeePassMasterKeyChangeRec { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? KeePassMasterKeyChangeForce { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public DateTime? KeePassDefaultUserNameChanged { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public DateTime? KeePassRecycleBinChanged { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public DateTime? KeePassEntryTemplatesGroupChanged { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
@@ -83,12 +91,15 @@ namespace SQLitePass.Core.Models
                 throw new ArgumentOutOfRangeException(nameof(protection), "I flag MemoryProtection KeePass non sono validi.");
         }
 
-        public static void ValidateKeePassDatabaseProvenance(string? generator, DateTime? masterKeyChanged, int? masterKeyChangeRec)
+        public static void ValidateKeePassDatabaseProvenance(string? generator, DateTime? masterKeyChanged, int? masterKeyChangeRec,
+            int? masterKeyChangeForce = null)
         {
             if (generator?.Length > 1024)
                 throw new ArgumentOutOfRangeException(nameof(generator), "Il Generator KeePass supera 1.024 unità UTF-16.");
             if (masterKeyChangeRec is < -1)
                 throw new ArgumentOutOfRangeException(nameof(masterKeyChangeRec), "MasterKeyChangeRec non può essere inferiore a -1.");
+            if (masterKeyChangeForce is < -1)
+                throw new ArgumentOutOfRangeException(nameof(masterKeyChangeForce), "MasterKeyChangeForce non può essere inferiore a -1.");
         }
     }
 }

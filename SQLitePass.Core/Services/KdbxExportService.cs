@@ -109,7 +109,8 @@ public static class KdbxExportService
         try { VaultMetadata.ValidateKeePassMemoryProtection(snapshot.Metadata.KeePassMemoryProtection); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I flag MemoryProtection KeePass non sono validi.", error); }
         try { VaultMetadata.ValidateKeePassDatabaseProvenance(snapshot.Metadata.KeePassGenerator,
-            snapshot.Metadata.KeePassMasterKeyChanged, snapshot.Metadata.KeePassMasterKeyChangeRec); }
+            snapshot.Metadata.KeePassMasterKeyChanged, snapshot.Metadata.KeePassMasterKeyChangeRec,
+            snapshot.Metadata.KeePassMasterKeyChangeForce); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I metadata di provenienza KeePass non sono validi.", error); }
         PwCustomIcon.ValidateCollection(snapshot.Metadata.CustomIcons);
         var customIconIds = snapshot.Metadata.CustomIcons.Select(icon => icon.Uuid).ToHashSet();
@@ -191,6 +192,10 @@ public static class KdbxExportService
         database.Metadata.Generator = snapshot.Metadata.KeePassGenerator ?? string.Empty;
         database.Metadata.MasterKeyChanged = snapshot.Metadata.KeePassMasterKeyChanged;
         database.Metadata.MasterKeyChangeRec = snapshot.Metadata.KeePassMasterKeyChangeRec ?? 0;
+        database.Metadata.MasterKeyChangeForce = snapshot.Metadata.KeePassMasterKeyChangeForce ?? 0;
+        database.Metadata.DefaultUserNameChanged = snapshot.Metadata.KeePassDefaultUserNameChanged;
+        database.Metadata.RecycleBinChanged = snapshot.Metadata.KeePassRecycleBinChanged;
+        database.Metadata.EntryTemplatesGroupChanged = snapshot.Metadata.KeePassEntryTemplatesGroupChanged;
         PwStandardFieldProtection memoryProtection = snapshot.Metadata.KeePassMemoryProtection ?? PwStandardFieldProtection.Password;
         database.Metadata.ProtectTitle = memoryProtection.HasFlag(PwStandardFieldProtection.Title);
         database.Metadata.ProtectUserName = memoryProtection.HasFlag(PwStandardFieldProtection.UserName);

@@ -257,6 +257,8 @@ public sealed class KdbxExportTests
             Assert.False(session.Storage.IsReadOnly);
             await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
                 session.Storage.SaveKeePassDatabaseProvenanceAsync("x", null, -2));
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+                session.Storage.SaveKeePassDatabaseProvenanceAsync("x", null, null, masterKeyChangeForce: -2));
             Assert.False(session.Storage.IsReadOnly);
         }
         finally { entry.ClearSecrets(); }
@@ -303,7 +305,11 @@ public sealed class KdbxExportTests
         await session.Storage.SaveKeePassMemoryProtectionAsync(
             PwStandardFieldProtection.Title | PwStandardFieldProtection.Password | PwStandardFieldProtection.Url);
         await session.Storage.SaveKeePassDatabaseProvenanceAsync(
-            "SQLitePass synthetic export", new DateTime(2026, 12, 22, 14, 30, 0, DateTimeKind.Utc), 4);
+            "SQLitePass synthetic export", new DateTime(2026, 12, 22, 14, 30, 0, DateTimeKind.Utc), 4,
+            masterKeyChangeForce: -1,
+            defaultUserNameChanged: new DateTime(2026, 12, 22, 14, 31, 0, DateTimeKind.Utc),
+            recycleBinChanged: new DateTime(2026, 12, 22, 14, 32, 0, DateTimeKind.Utc),
+            entryTemplatesGroupChanged: new DateTime(2026, 12, 22, 14, 33, 0, DateTimeKind.Utc));
 
         var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
         var general = groups.Single(group => group.Name == "General");
@@ -376,6 +382,10 @@ public sealed class KdbxExportTests
         Assert.Equal("SQLitePass synthetic export", exported.Metadata.Generator);
         Assert.Equal(new DateTime(2026, 12, 22, 14, 30, 0, DateTimeKind.Utc), exported.Metadata.MasterKeyChanged);
         Assert.Equal(4, exported.Metadata.MasterKeyChangeRec);
+        Assert.Equal(-1, exported.Metadata.MasterKeyChangeForce);
+        Assert.Equal(new DateTime(2026, 12, 22, 14, 31, 0, DateTimeKind.Utc), exported.Metadata.DefaultUserNameChanged);
+        Assert.Equal(new DateTime(2026, 12, 22, 14, 32, 0, DateTimeKind.Utc), exported.Metadata.RecycleBinChanged);
+        Assert.Equal(new DateTime(2026, 12, 22, 14, 33, 0, DateTimeKind.Utc), exported.Metadata.EntryTemplatesGroupChanged);
         Assert.True(exported.Metadata.ProtectTitle);
         Assert.False(exported.Metadata.ProtectUserName);
         Assert.True(exported.Metadata.ProtectPassword);
