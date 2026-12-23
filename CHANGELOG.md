@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Preserve KeePass KDBX database provenance metadata `Generator`, `MasterKeyChanged` and `MasterKeyChangeRec` in optional Format 2 metadata and KDBX 3/4 import/export. The KeePass `-1` change-count sentinel remains valid; values below it and oversized generator names fail before authenticated writes. No schema migration or UI change is required; release verification remains 577 tests. See [the data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md).
+
 - Preserve KeePass KDBX group creation and modification dates during staged import, applying them only to newly created destination groups. Existing destination groups are not overwritten; no schema migration or UI change is required. Release verification remains 577 tests.
 
 - Preserve KeePass KDBX `Protected` markers for the five standard entry strings in an optional Format 2 field and on KDBX import/export. Existing vaults retain the legacy export default when the new field is absent; SQLitePass encryption remains independent. Release verification remains 577 tests. See [the data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md).

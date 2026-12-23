@@ -1,5 +1,19 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (KDBX database provenance in progress)
+
+### Current branch and batch
+
+- Branch `codex/kdbx-database-provenance` is based on `main` at `f12203a` and has not been committed or pushed yet. This cohesive Phase 2 residual-property batch preserves KDBX `Generator`, `MasterKeyChanged` and `MasterKeyChangeRec` through optional Format 2 metadata and KDBX 3/4 import/export.
+- The KeePass `MasterKeyChangeRec=-1` sentinel is accepted and round-tripped because the real KeePass 2.62 fixture uses it; values below `-1` and generator names above 1,024 UTF-16 units are rejected before authenticated writes. No schema migration or UI change is required.
+- `KdbxImportTests` and `KdbxExportTests` now cover import/export round-trip and fail-closed validation; targeted KDBX tests pass **24/24**. Full Debug, Release, build, PR and post-merge gates remain to be run for this branch.
+
+### Next gates
+
+1. Run the full Debug suite, update the remaining docs in this batch (README, CHANGELOG, contract matrix, parity/catalog; `ExpectedTests` stays 577), then run Release shared/Legacy builds, Release tests and `git diff --check`.
+2. Commit/push the batch, open a draft PR, wait for Windows/Linux Verify and Semgrep (CodeQL may remain neutral for the known missing C# configuration), mark ready and squash-merge only after checks complete.
+3. Delete the feature branch, sync `main`, rerun post-merge gates and replace this in-progress section with the merge SHA and final results. Keep Phase 2 partial: binary dates, other unmodeled properties, KDBX 3 attachment-flag limitation and KeePass-real interoperability remain open. The UI verifier is intentionally headless/in-memory, not an interactive client window.
+
 ## Session update — 23 December 2026 (KDBX MemoryProtection merged)
 
 ### Current branch and batch

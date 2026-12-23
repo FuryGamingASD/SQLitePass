@@ -195,6 +195,9 @@ public sealed class KdbxExportTests
             await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
                 session.Storage.SaveKeePassMemoryProtectionAsync((PwStandardFieldProtection)32));
             Assert.False(session.Storage.IsReadOnly);
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+                session.Storage.SaveKeePassDatabaseProvenanceAsync("x", null, -2));
+            Assert.False(session.Storage.IsReadOnly);
         }
         finally { entry.ClearSecrets(); }
     }
@@ -239,6 +242,8 @@ public sealed class KdbxExportTests
         session.Metadata.VaultName = "Synthetic KeePass database name Ω";
         await session.Storage.SaveKeePassMemoryProtectionAsync(
             PwStandardFieldProtection.Title | PwStandardFieldProtection.Password | PwStandardFieldProtection.Url);
+        await session.Storage.SaveKeePassDatabaseProvenanceAsync(
+            "SQLitePass synthetic export", new DateTime(2026, 12, 22, 14, 30, 0, DateTimeKind.Utc), 4);
 
         var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
         var general = groups.Single(group => group.Name == "General");
@@ -308,6 +313,9 @@ public sealed class KdbxExportTests
         Assert.Equal("Synthetic KeePass database name Ω", exported.Metadata.Name);
         Assert.Equal("synthetic-default-user", exported.Metadata.DefaultUserName);
         Assert.Equal("Synthetic KeePass database description Ω", exported.Metadata.Description);
+        Assert.Equal("SQLitePass synthetic export", exported.Metadata.Generator);
+        Assert.Equal(new DateTime(2026, 12, 22, 14, 30, 0, DateTimeKind.Utc), exported.Metadata.MasterKeyChanged);
+        Assert.Equal(4, exported.Metadata.MasterKeyChangeRec);
         Assert.True(exported.Metadata.ProtectTitle);
         Assert.False(exported.Metadata.ProtectUserName);
         Assert.True(exported.Metadata.ProtectPassword);

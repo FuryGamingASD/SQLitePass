@@ -121,6 +121,9 @@ public sealed class KdbxImportTests
         Assert.Equal("Synthetic encrypted KeePass database description Ω", await session.Storage.LoadDescriptionAsync());
         Assert.Equal(PwStandardFieldProtection.Title | PwStandardFieldProtection.Password | PwStandardFieldProtection.Url,
             session.Metadata.KeePassMemoryProtection);
+        Assert.Equal("KeePass synthetic fixture", session.Metadata.KeePassGenerator);
+        Assert.Equal(new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc), session.Metadata.KeePassMasterKeyChanged);
+        Assert.Equal(3, session.Metadata.KeePassMasterKeyChangeRec);
         Assert.Equal("4.1", created.Report.FormatVersion);
         Assert.True(File.Exists(destination));
         Assert.Equal(destination, session.Storage.FilePath);
@@ -504,6 +507,9 @@ public sealed class KdbxImportTests
         database.Metadata.ProtectPassword = true;
         database.Metadata.ProtectUrl = true;
         database.Metadata.ProtectNotes = false;
+        database.Metadata.Generator = "KeePass synthetic fixture";
+        database.Metadata.MasterKeyChanged = new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc);
+        database.Metadata.MasterKeyChangeRec = 3;
         database.Metadata.HistoryMaxItems = historyMaxItems;
         database.Metadata.HistoryMaxSize = historyMaxSize;
         database.Metadata.RecycleBinEnabled = true;
