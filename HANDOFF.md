@@ -4,6 +4,7 @@
 
 ### Current branch and batch
 
+- PR #157 from `codex/batch-custom-icon` passed Windows/Linux, Analyze C#, Semgrep and assemble, was marked ready and squash-merged into `main` as `a110657ad73722679d2a7df2a612e99bd6ffecac` (`Add custom icons to batch entry editing`). The remote and local feature branches were deleted; `main` is synchronized with `origin/main`.
 - The next Phase 1 batch adds `EntryBatchEditPatch.CustomIconUuid` and exposes it in both WPF and Avalonia batch-entry editors. The selected UUID comes from the authenticated custom-icon catalog; the explicit None option stores `Guid.Empty` and clears the entry reference.
 - Core validation and mutation remain additive and in-memory until the existing revision-checked `SaveEntriesBatchAsync` transaction. Only changed entries receive history snapshots. SQLite Format 2, KDBX/XML contracts and secret handling are unchanged.
 - Documentation now records this batch, removes the stale claim that custom icons are excluded from entry batch editing, and corrects the atomic catalog count to **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**. The parity and feature-catalog tables agree.
