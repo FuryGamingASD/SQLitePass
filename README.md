@@ -2,6 +2,8 @@
 
 SQLitePass is a local password manager for Windows x64 and Linux x64 built with .NET 10, Avalonia and SQLite.
 
+**23 December 2026 — Persistent advanced-search profiles.** WPF and Avalonia can now save, load and delete bounded named search profiles from the filter toolbar. Profiles include search text/options, tag, expiry and sorting, remain in local application settings rather than the vault, and are validated before persistence. The full Debug suite passes **578/578 tests**; no SQLite Format 2 migration is required. [Usage and limits](docs/ADVANCED_SEARCH.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-1--modello-di-dominio-e-produttività)
+
 **23 December 2026 — KDBX database provenance.** KDBX `Generator`, `MasterKeyChanged` and `MasterKeyChangeRec` now survive the optional Format 2 metadata and KDBX 3/4 import/export. The KeePass `-1` change-count sentinel is preserved; values below it and oversized generator names are rejected before authenticated writes. No schema migration or UI change is required; release verification remains **577/577 tests**. [Data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)
 
 **23 December 2026 — KDBX group dates.** Staged KDBX import now preserves group creation and modification dates for newly created SQLitePass groups while leaving dates on existing destination groups unchanged. No schema migration or UI change is required; release verification remains **577/577 tests**. [Data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)

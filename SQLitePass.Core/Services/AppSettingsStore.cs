@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using SQLitePass.Core.Models;
 
 namespace SQLitePass.Core.Services;
 
@@ -165,6 +166,14 @@ public sealed class AppSettingsStore(string directory)
             }
         }
         settings.PasswordGeneratorProfiles = profiles;
+        var searchProfiles = new List<SearchProfile>();
+        var searchProfileNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var candidate in (settings.SearchProfiles ?? []).TakeLast(50))
+        {
+            if (SearchProfile.TryNormalize(candidate, out var profile) && searchProfileNames.Add(profile.Name))
+                searchProfiles.Add(profile);
+        }
+        settings.SearchProfiles = searchProfiles;
         if (!new[] { "", "it", "en", "fr", "de", "es" }.Contains(settings.Language)) settings.Language = "";
         if (string.IsNullOrWhiteSpace(settings.SecondaryBackupDir)) settings.SecondaryBackupDir = null;
     }

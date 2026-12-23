@@ -20,6 +20,7 @@ public sealed partial class VaultWindow
 
     private void InitializeBrowseOptions()
     {
+        RefreshSearchProfiles();
         ExpiryFilter.ItemsSource = new BrowseOption<EntryExpiryFilter>[]
         {
             new(EntryExpiryFilter.All, Text("ExpiryFilterAll")),
@@ -37,7 +38,11 @@ public sealed partial class VaultWindow
         };
         AutomationProperties.SetName(ExpiryFilter, Text("ExpiryFilterLabel"));
         AutomationProperties.SetName(TagFilter, Text("TagFilterLabel"));
+        AutomationProperties.SetName(SearchProfiles, Text("SearchProfileLabel"));
         AutomationProperties.SetName(SortField, Text("SortByEntryColumn"));
+        ToolTip.SetTip(SearchProfiles, Text("SearchProfileHint"));
+        SaveSearchProfile.Content = Text("SearchProfileSave");
+        DeleteSearchProfile.Content = Text("SearchProfileDelete");
         TagFilter.PlaceholderText = Text("TagFilterLabel");
         ToolTip.SetTip(TagFilter, Text("TagFilterHint"));
         SortDescending.Content = Text("SortEntriesDescending");
@@ -48,6 +53,69 @@ public sealed partial class VaultWindow
         TagFilter.TextChanged += QueueLiveSearch;
         _searchTimer.Tick += RunLiveSearch;
         Closed += (_, _) => _searchTimer.Stop();
+    }
+
+    private void RefreshSearchProfiles(string? selectedName = null)
+    {
+        string? current = selectedName ?? (SearchProfiles.SelectedItem as SearchProfile)?.Name;
+        _changingBrowseControls = true;
+        try
+        {
+            SearchProfiles.ItemsSource = AppSettingsManager.GetSearchProfiles();
+            SearchProfiles.SelectedItem = SearchProfiles.Items.OfType<SearchProfile>()
+                .FirstOrDefault(profile => string.Equals(profile.Name, current, StringComparison.OrdinalIgnoreCase));
+            if (SearchProfiles.SelectedItem == null) SearchProfiles.Text = current ?? string.Empty;
+        }
+        finally { _changingBrowseControls = false; }
+    }
+
+    private SearchProfile ReadSearchProfile(string name) => new()
+    {
+        Name = name,
+        SearchText = _query.AdvancedSearch != null ? _query.SearchText : SearchBox.Text?.Trim() ?? string.Empty,
+        AdvancedSearch = _query.AdvancedSearch,
+        Expiry = (ExpiryFilter.SelectedItem as BrowseOption<EntryExpiryFilter>)?.Value ?? EntryExpiryFilter.All,
+        Tag = TagFilter.Text?.Trim() ?? string.Empty,
+        SortBy = (SortField.SelectedItem as BrowseOption<EntrySortField>)?.Value ?? EntrySortField.Title,
+        Descending = SortDescending.IsChecked == true
+    };
+
+    private async void SearchProfile_Changed(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_changingBrowseControls || SearchProfiles.SelectedItem is not SearchProfile profile || _session == null) return;
+        _changingBrowseControls = true;
+        try
+        {
+            _query = _query with { SearchText = profile.SearchText, AdvancedSearch = profile.AdvancedSearch };
+            SearchBox.Text = profile.AdvancedSearch == null ? profile.SearchText : Text("AdvancedSearchActive");
+            SearchBox.IsReadOnly = profile.AdvancedSearch != null;
+            TagFilter.Text = profile.Tag;
+            ExpiryFilter.SelectedItem = ExpiryFilter.Items.OfType<BrowseOption<EntryExpiryFilter>>().Single(item => item.Value == profile.Expiry);
+            SortField.SelectedItem = SortField.Items.OfType<BrowseOption<EntrySortField>>().Single(item => item.Value == profile.SortBy);
+            SortDescending.IsChecked = profile.Descending;
+        }
+        finally { _changingBrowseControls = false; }
+        await SearchAsync();
+    }
+
+    private void SaveSearchProfile_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_session == null) return;
+        string name = SearchProfiles.Text?.Trim() ?? string.Empty;
+        try
+        {
+            AppSettingsManager.SaveSearchProfile(ReadSearchProfile(name));
+            RefreshSearchProfiles(name); SearchProfiles.Text = name;
+        }
+        catch (ArgumentException) { StatusText.Text = Text("SearchProfileInvalid"); SearchProfiles.Focus(); }
+    }
+
+    private void DeleteSearchProfile_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_session == null) return;
+        string name = SearchProfiles.Text?.Trim() ?? string.Empty;
+        if (!AppSettingsManager.DeleteSearchProfile(name)) return;
+        RefreshSearchProfiles(); SearchProfiles.Text = string.Empty;
     }
 
     private void QueueLiveSearch(object? sender, TextChangedEventArgs e)
@@ -158,6 +226,7 @@ public sealed partial class VaultWindow
             _query = _query with { SearchText = "", AdvancedSearch = null };
             TagFilter.Clear();
             ExpiryFilter.SelectedIndex = 0;
+            SearchProfiles.SelectedItem = null; SearchProfiles.Text = string.Empty;
         }
         finally { _changingBrowseControls = false; }
     }

@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using SQLitePass.Core.Models;
+using SQLitePass.Core.Services;
 using SQLitePass.UI.Services;
 
 namespace SQLitePass.UI;
@@ -31,12 +32,77 @@ public partial class MainWindow
     private void InitializeEntryBrowsing()
     {
         _browseInitialized = true;
+        RefreshSearchProfiles();
         _entrySearchTimer.Tick += async (_, _) =>
         {
             _entrySearchTimer.Stop();
             await RefreshEntryPageAsync(resetPage: true);
         };
         UpdateEntryPager();
+    }
+
+    private void RefreshSearchProfiles(string? selectedName = null)
+    {
+        string? current = selectedName ?? (CmbSearchProfiles.SelectedItem as SearchProfile)?.Name;
+        _suppressFilters = true;
+        try
+        {
+            CmbSearchProfiles.ItemsSource = AppSettingsManager.GetSearchProfiles();
+            CmbSearchProfiles.SelectedItem = CmbSearchProfiles.Items.OfType<SearchProfile>()
+                .FirstOrDefault(profile => string.Equals(profile.Name, current, StringComparison.OrdinalIgnoreCase));
+            if (CmbSearchProfiles.SelectedItem == null) CmbSearchProfiles.Text = current ?? string.Empty;
+        }
+        finally { _suppressFilters = false; }
+    }
+
+    private SearchProfile ReadSearchProfile(string name) => new()
+    {
+        Name = name,
+        SearchText = _advancedSearch != null ? _advancedText : TxtSearch.Text?.Trim() ?? string.Empty,
+        AdvancedSearch = _advancedSearch,
+        Expiry = Enum.TryParse<EntryExpiryFilter>(CmbExpiryFilter.SelectedValue?.ToString(), out var expiry) ? expiry : EntryExpiryFilter.All,
+        Tag = TxtTagFilter.Text?.Trim() ?? string.Empty,
+        SortBy = _pageSort,
+        Descending = _pageDescending
+    };
+
+    private void SearchProfile_Changed(object sender, SelectionChangedEventArgs args)
+    {
+        if (_suppressFilters || CmbSearchProfiles.SelectedItem is not SearchProfile profile || _isLocked) return;
+        _suppressFilters = true;
+        try
+        {
+            _advancedSearch = profile.AdvancedSearch;
+            _advancedText = profile.AdvancedSearch == null ? string.Empty : profile.SearchText;
+            TxtSearch.Text = profile.AdvancedSearch == null ? profile.SearchText : LocalizationManager.GetString("AdvancedSearchActive");
+            TxtSearch.IsReadOnly = profile.AdvancedSearch != null;
+            TxtTagFilter.Text = profile.Tag;
+            CmbExpiryFilter.SelectedValue = profile.Expiry.ToString();
+            _pageSort = profile.SortBy; _pageDescending = profile.Descending;
+        }
+        finally { _suppressFilters = false; }
+        ScheduleEntryQuery(debounce: false);
+    }
+
+    private void SaveSearchProfile_Click(object sender, RoutedEventArgs args)
+    {
+        if (_isLocked) return;
+        string name = CmbSearchProfiles.Text?.Trim() ?? string.Empty;
+        try
+        {
+            AppSettingsManager.SaveSearchProfile(ReadSearchProfile(name));
+            RefreshSearchProfiles(name); CmbSearchProfiles.Text = name;
+        }
+        catch (ArgumentException)
+        { MessageBox.Show(this, LocalizationManager.GetString("SearchProfileInvalid"), LocalizationManager.GetString("WarningTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
+
+    private void DeleteSearchProfile_Click(object sender, RoutedEventArgs args)
+    {
+        if (_isLocked) return;
+        string name = CmbSearchProfiles.Text?.Trim() ?? string.Empty;
+        if (!AppSettingsManager.DeleteSearchProfile(name)) return;
+        RefreshSearchProfiles(); CmbSearchProfiles.Text = string.Empty;
     }
 
     private EntryPageQuery CurrentEntryQuery() => new(
@@ -81,6 +147,7 @@ public partial class MainWindow
         _suppressFilters = true;
         try { ClearAdvancedSearch(); TxtTagFilter.Clear(); TxtSearch.Clear(); CmbExpiryFilter.SelectedIndex = 0; }
         finally { _suppressFilters = false; }
+        CmbSearchProfiles.SelectedItem = null; CmbSearchProfiles.Text = string.Empty;
         ScheduleEntryQuery(debounce: false);
     }
 

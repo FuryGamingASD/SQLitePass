@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Batch profili di ricerca avanzata del 23 dicembre 2026.** WPF e Avalonia salvano, caricano ed eliminano profili nominati dalla barra dei filtri. Ogni profilo conserva testo/opzioni di ricerca, tag, scadenza e ordinamento nelle impostazioni locali, con limiti bounded, deduplicazione case-insensitive e rifiuto di sintassi non valida. I profili non entrano nel vault né negli scambi KDBX/XML; la suite Debug passa **578/578**. Restano XPath, storico e contenuto degli allegati. [Guida](../ADVANCED_SEARCH.md).
+
 **Batch provenance database KDBX del 23 dicembre 2026.** `Generator`, `MasterKeyChanged` e `MasterKeyChangeRec` sono conservati come metadata opzionali del payload Format 2 e nel round-trip KDBX 3/4. Il sentinel KeePass `-1` è valido, valori inferiori vengono rifiutati e il nome del generatore è bounded; test di import/export e di validazione coprono il comportamento senza migrazione SQLite o modifica UI.
 
 **Batch date dei gruppi KDBX del 23 dicembre 2026.** L’import conserva `CreationTime` e `LastModificationTime` dei gruppi KeePass nel piano di staging e li applica solo ai nuovi gruppi creati nel vault destinazione. I gruppi esistenti mantengono le proprie date; nessuna migrazione SQLite o modifica UI è necessaria. Test di import/export coprono le date e la conservazione della destinazione.
@@ -217,7 +219,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 25 parziali, 7 mancan
 ## Navigazione e uso quotidiano
 
 - [x] **Completa** — Elenco paginato, ordinamento, colonne configurabili e larghezze salvate per vault.
-- [~] **Parziale** — Ricerca globale e avanzata con campi selezionabili, termini, esclusioni, regex limitate, maiuscole e ambito del gruppo. Rispetta le regole ereditarie di ricerca e può ignorarle su richiesta. Password e valori protetti richiedono selezione esplicita. Scadenza, cestino e tag si combinano con la ricerca. Restano profili, XPath, storico e contenuto degli allegati. [Limiti](../ADVANCED_SEARCH.md).
+- [~] **Parziale** — Ricerca globale e avanzata con campi selezionabili, termini, esclusioni, regex limitate, maiuscole e ambito del gruppo, oltre a profili nominati persistenti nelle impostazioni locali. Rispetta le regole ereditarie di ricerca e può ignorarle su richiesta. Password e valori protetti richiedono selezione esplicita. Scadenza, cestino e tag si combinano con la ricerca. Restano XPath, storico e contenuto degli allegati. [Limiti](../ADVANCED_SEARCH.md).
 - [x] **Completa** — Copia protetta di credenziali e apertura dell’URL della voce.
 - [~] **Parziale** — Clipboard multi-campo, limitazioni e pulizia temporizzata. Le protezioni sono estese, ma modalità e impostazioni non coprono tutte le azioni KeePass.
 - [~] **Parziale** — Trascinamento nativo di titolo, nome utente, URL e note verso applicazioni esterne su Windows e Linux desktop. La password richiede una rivelazione temporanea esplicita e non viene mai trascinata mascherata; il payload mantiene anche l’identificativo interno per non rompere lo spostamento esistente verso i gruppi. Il sistema operativo o l’applicazione ricevente può trattenere il testo in chiaro; Wayland nativo e la matrice completa dei toolkit riceventi restano da verificare. [Limiti e contratto](../EXTERNAL_FIELD_DRAG.md).

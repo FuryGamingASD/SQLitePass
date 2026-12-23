@@ -1,4 +1,5 @@
 using System.Text;
+using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
 
 namespace SQLitePass.Tests;
@@ -377,6 +378,37 @@ public class ImportAndSettingsTests
         string generated = Assert.IsType<string>(PasswordGenerator.GenerateForNewEntry(profiles));
         Assert.Equal(8, generated.Length);
         Assert.All(generated, character => Assert.Contains(character, "0123456789ABCDEF"));
+    }
+
+    [Fact]
+    public void SearchProfilesAreNormalizedPersistedAndInvalidProfilesAreDropped()
+    {
+        using var fixture = new SettingsFixture();
+        var settings = fixture.Store.Load();
+        settings.SearchProfiles =
+        [
+            new SearchProfile
+            {
+                Name = " Work ", SearchText = "server -test", Tag = " prod ", Expiry = EntryExpiryFilter.Expired,
+                SortBy = EntrySortField.UpdatedAt, Descending = true,
+                AdvancedSearch = new(EntrySearchFields.Title | EntrySearchFields.Notes, MatchCase: true)
+            },
+            new SearchProfile { Name = "work", SearchText = "duplicate" },
+            new SearchProfile { Name = "bad\tname", SearchText = "ignored" },
+            new SearchProfile { Name = "regex", SearchText = "[", AdvancedSearch = new(EntrySearchFields.Title, EntrySearchMode.RegularExpression) },
+            new SearchProfile { Name = "too long", SearchText = new string('x', 4097) }
+        ];
+        fixture.Store.Save(settings);
+
+        var saved = Assert.Single(fixture.Store.Load().SearchProfiles);
+        Assert.Equal("Work", saved.Name);
+        Assert.Equal("server -test", saved.SearchText);
+        Assert.Equal("prod", saved.Tag);
+        Assert.Equal(EntryExpiryFilter.Expired, saved.Expiry);
+        Assert.Equal(EntrySortField.UpdatedAt, saved.SortBy);
+        Assert.True(saved.Descending);
+        Assert.Equal(EntrySearchFields.Title | EntrySearchFields.Notes, saved.AdvancedSearch!.Fields);
+        Assert.True(saved.AdvancedSearch.MatchCase);
     }
 
     [Fact]
