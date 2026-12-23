@@ -9,6 +9,8 @@
   "BatchApplyField": "Aplicar {0}",
   "BatchSetAutoTypeEnabled": "Activar Auto-Type para todas las entradas seleccionadas",
   "BatchApplyIcon": "Aplicar el icono estándar a todas las entradas seleccionadas",
+  "BatchApplyCustomIcon": "Aplicar el icono personalizado a todas las entradas seleccionadas",
+  "BatchCustomIconValue": "Icono personalizado",
   "BatchIconValue": "Índice del icono estándar",
   "BatchSetTwoChannelAutoType": "Establecer Auto-Type de dos canales para todas las entradas seleccionadas",
   "BatchSetKeePassModifiers": "Establecer modificadores de KeePass para todas las entradas seleccionadas",

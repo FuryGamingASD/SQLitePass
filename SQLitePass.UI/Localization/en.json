@@ -9,6 +9,8 @@
   "BatchApplyField": "Apply {0}",
   "BatchSetAutoTypeEnabled": "Set Auto-Type enabled for all selected entries",
   "BatchApplyIcon": "Apply standard icon to all selected entries",
+  "BatchApplyCustomIcon": "Apply custom icon to all selected entries",
+  "BatchCustomIconValue": "Custom icon",
   "BatchIconValue": "Standard icon index",
   "BatchSetTwoChannelAutoType": "Set two-channel Auto-Type for all selected entries",
   "BatchSetKeePassModifiers": "Set KeePass modifiers for all selected entries",

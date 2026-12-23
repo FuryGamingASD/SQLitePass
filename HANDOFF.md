@@ -1,5 +1,19 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (batch custom-icon assignment)
+
+### Current branch and batch
+
+- The next Phase 1 batch adds `EntryBatchEditPatch.CustomIconUuid` and exposes it in both WPF and Avalonia batch-entry editors. The selected UUID comes from the authenticated custom-icon catalog; the explicit None option stores `Guid.Empty` and clears the entry reference.
+- Core validation and mutation remain additive and in-memory until the existing revision-checked `SaveEntriesBatchAsync` transaction. Only changed entries receive history snapshots. SQLite Format 2, KDBX/XML contracts and secret handling are unchanged.
+- Documentation now records this batch, removes the stale claim that custom icons are excluded from entry batch editing, and corrects the atomic catalog count to **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**. The parity and feature-catalog tables agree.
+
+### Verification and next steps
+
+- Targeted `EntryBatchEditTests` pass **8/8**; the combined Core/Avalonia batch test filter passes **45/45**, including the new UI selection assertion **1/1**. Debug and Release suites pass **583/583**; shared and Legacy WPF Release builds pass with 0 warnings/errors; the UI verifier rendered **1,560** in-memory cases in `artifacts/verification/batch-custom-icon-20261223-145500` without showing a window or sending desktop input; `git diff --check` passes.
+- Files changed in this batch: `SQLitePass.Core/Models/EntryBatchEditPatch.cs`, WPF/Avalonia batch editor code and markup, both desktop call sites, five localization JSON files, `SQLitePass.Tests/EntryBatchEditTests.cs`, `docs/BATCH_ENTRY_OPERATIONS.md`, `README.md`, `CHANGELOG.md`, the three audit/roadmap documents, `scripts/Verify-ReleaseArtifacts.ps1` and this handoff.
+- Next concrete work remains the other implementable Phase 1 batch properties (window associations and any safe entry metadata), then the external KeePass round-trip gate for Phases 0/2. Keep the browser fill transport blocked until its protocol, permission and packaging threat model is reviewed.
+
 ## Session update — 23 December 2026 (KeePass XML standard-field protection)
 
 ### Current branch and batch

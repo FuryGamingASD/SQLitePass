@@ -31,6 +31,8 @@
                 <TextBox x:Name="TagsValue" AutomationProperties.Name="{DynamicResource LblTags}" IsEnabled="False" Margin="22,0,0,7" IsUndoEnabled="False" />
                 <CheckBox x:Name="ApplyIcon" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
                 <ComboBox x:Name="IconIndexValue" IsEnabled="False" Margin="22,0,0,7" AutomationProperties.Name="{DynamicResource BatchIconValue}" />
+                <CheckBox x:Name="ApplyCustomIcon" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
+                <ComboBox x:Name="CustomIconValue" IsEnabled="False" Margin="22,0,0,7" AutomationProperties.Name="{DynamicResource BatchCustomIconValue}" />
                 <CheckBox x:Name="ApplyAutoTypeEnabled" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
                 <CheckBox x:Name="AutoTypeEnabledValue" IsEnabled="False" Margin="22,0,0,7" />
                 <CheckBox x:Name="ApplyAutoTypeSequence" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />

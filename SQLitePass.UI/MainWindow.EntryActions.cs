@@ -98,7 +98,7 @@ public partial class MainWindow
             cancellation.Token.ThrowIfCancellationRequested();
             if (_isLocked || generation != _sessionGeneration) return;
 
-            dialog = new BatchEntryEditDialog(entries.Count) { Owner = this };
+            dialog = new BatchEntryEditDialog(entries.Count, _metadata.CustomIcons) { Owner = this };
             if (dialog.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
             patch = dialog.TakePatch();
             if (patch == null) return;
