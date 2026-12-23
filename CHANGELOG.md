@@ -1,6 +1,6 @@
 # Changelog
 
-- Add a reusable bounded external-import adapter registry with LastPass CSV and 1Password CSV adapters in both desktop clients. Standard fields and group paths are mapped explicitly, unknown columns remain protected custom fields, and ambiguous/incomplete CSV headers fail before vault mutation. The full suite passes **598/598** tests. See [external import adapters](docs/EXTERNAL_IMPORT_ADAPTERS.md).
+- Extend the reusable bounded external-import adapter registry for LastPass CSV and modern 1Password CSV. The native 1Password `tags` column is mapped, while OTP, favorite/archived state and other unsupported columns remain protected custom fields; oversized custom headers and ambiguous/incomplete CSV headers fail before vault mutation. The full suite passes **599/599** tests. The legacy headerless 1PW/1Password Pro tab export remains explicitly unsupported because its public specification does not define a stable field order. See [external import adapters](docs/EXTERNAL_IMPORT_ADAPTERS.md).
 
 ## [Unreleased]
 

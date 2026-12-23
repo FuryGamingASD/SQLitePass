@@ -29,6 +29,8 @@ public static class ExternalImportAdapterRegistry
 
 internal abstract class CsvExternalImportAdapter : IExternalImportAdapter
 {
+    private const int MaximumCustomFieldNameLength = 256;
+
     protected abstract IReadOnlyList<string[]> RequiredColumns { get; }
     protected abstract IReadOnlyDictionary<string, string[]> FieldAliases { get; }
 
@@ -43,6 +45,8 @@ internal abstract class CsvExternalImportAdapter : IExternalImportAdapter
         IReadOnlyList<string> headers = records[0].Select(NormalizeHeader).ToArray();
         if (headers.Any(string.IsNullOrEmpty))
             throw new InvalidDataException("CSV: ogni colonna deve avere un'intestazione.");
+        if (records[0].Any(header => header.Trim().Length > MaximumCustomFieldNameLength))
+            throw new InvalidDataException("CSV: il nome di una colonna supera 256 caratteri.");
         if (headers.Distinct(StringComparer.OrdinalIgnoreCase).Count() != headers.Count)
             throw new InvalidDataException("CSV: le intestazioni duplicate rendono ambigua l'importazione.");
 
@@ -73,6 +77,7 @@ internal abstract class CsvExternalImportAdapter : IExternalImportAdapter
             string username = Value(values, columns, "Username");
             string password = Value(values, columns, "Password");
             string notes = Value(values, columns, "Notes");
+            string tags = Value(values, columns, "Tags");
             if (string.IsNullOrWhiteSpace(title)) title = DeriveTitle(url, username);
             if (string.IsNullOrWhiteSpace(title) && string.IsNullOrWhiteSpace(username) && string.IsNullOrWhiteSpace(password))
                 continue;
@@ -87,6 +92,7 @@ internal abstract class CsvExternalImportAdapter : IExternalImportAdapter
                 Password = password,
                 Url = url,
                 Notes = notes,
+                Tags = tags,
                 CreatedAt = now,
                 UpdatedAt = now
             };
@@ -166,7 +172,8 @@ internal sealed class OnePasswordCsvImportAdapter : CsvExternalImportAdapter
         ["Password"] = ["password", "pwd", "pass"],
         ["Url"] = ["website", "url", "login uri", "uri"],
         ["Notes"] = ["notes", "note", "extra", "comments", "comment"],
-        ["Group"] = ["group", "folder", "vault"]
+        ["Group"] = ["group", "folder", "vault"],
+        ["Tags"] = ["tags", "tag"]
     };
 
     public override VaultImportFormat Format => VaultImportFormat.OnePasswordCsv;

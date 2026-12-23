@@ -6,8 +6,8 @@ param(
     [string]$UiResultsDirectory = 'ui-editing',
     [string]$VulnerabilityResults = 'editing-nuget-vulnerabilities.json',
       # Keep aligned with the regression suite; the exact count also detects test discovery drift.
-      # The current 598 includes reusable external CSV import adapters.
-[ValidateRange(1, 100000)][int]$ExpectedTests = 598,
+      # The current 599 includes the modern 1Password CSV field mapping.
+[ValidateRange(1, 100000)][int]$ExpectedTests = 599,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1380,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )
