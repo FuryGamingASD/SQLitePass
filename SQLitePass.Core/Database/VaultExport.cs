@@ -7,7 +7,8 @@ namespace SQLitePass.Core.Database;
 public sealed partial class SqliteStorageProvider
 {
     public async Task ExportKdbxAsync(string path, CryptoEngine crypto, string password, string? keyFilePath = null,
-        CancellationToken cancellationToken = default, IProgress<VaultReadProgress>? progress = null)
+        CancellationToken cancellationToken = default, IProgress<VaultReadProgress>? progress = null,
+        KdbxExportOptions? options = null)
     {
         CheckCrypto(crypto);
         string destination = Path.GetFullPath(path);
@@ -21,7 +22,7 @@ public sealed partial class SqliteStorageProvider
             cancellationToken, progress).ConfigureAwait(false);
         try
         {
-            await KdbxExportService.ExportAsync(destination, snapshot, password, keyFilePath, cancellationToken).ConfigureAwait(false);
+            await KdbxExportService.ExportAsync(destination, snapshot, password, keyFilePath, cancellationToken, options).ConfigureAwait(false);
         }
         finally
         {

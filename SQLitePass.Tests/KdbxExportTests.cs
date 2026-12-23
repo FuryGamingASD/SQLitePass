@@ -151,6 +151,59 @@ public sealed class KdbxExportTests
     }
 
     [Fact]
+    public async Task ExportsKdbx31WithAesKdfAndKeePassCompatibleProtectedStream()
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("SQLitePass KDBX 3 export source");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
+        var entry = new PwEntry { GroupId = groups.Single(group => group.Name == "General").Id,
+            Title = "KDBX 3 export", Password = "synthetic-kdbx3-secret" };
+        try { await session.Storage.SaveEntryAsync(entry, session.Crypto); }
+        finally { entry.ClearSecrets(); }
+
+        string destination = System.IO.Path.Combine(scratch.Path, "export-v3.kdbx");
+        await session.Storage.ExportKdbxAsync(destination, session.Crypto, "KDBX 3 export password",
+            options: new KdbxExportOptions
+            {
+                Format = KdbxFormat.Kdbx3,
+                Cipher = CipherAlgorithm.Aes256Cbc,
+                InnerStreamAlgorithm = ProtectedStreamAlgorithm.Salsa20,
+                KeyDerivation = KdbxExportKeyDerivation.Aes,
+                AesKdfRounds = 1
+            });
+
+        using var exported = new KdbxDatabase(destination, "KDBX 3 export password");
+        exported.Open();
+        Assert.Equal("3.1", exported.Version.ToString());
+        Assert.Equal("synthetic-kdbx3-secret", exported.FindEntry("KDBX 3 export")!.Password);
+        using var imported = await KdbxImportService.ReadAsync(destination, "KDBX 3 export password");
+        Assert.Equal("KDBX 3 export", Assert.Single(imported.Entries).Title);
+        Assert.DoesNotContain(imported.Report.UnsupportedData,
+            item => item.TextKey.Contains("Kdf", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void RejectsUnsafeOrIncompatibleKdbxExportProfiles()
+    {
+        Assert.Throws<InvalidDataException>(() => new KdbxExportOptions
+        {
+            Format = KdbxFormat.Kdbx3,
+            KeyDerivation = KdbxExportKeyDerivation.Argon2id
+        }.Validate());
+        Assert.Throws<InvalidDataException>(() => new KdbxExportOptions
+        {
+            KeyDerivation = KdbxExportKeyDerivation.Aes,
+            AesKdfRounds = 20_000_001
+        }.Validate());
+        Assert.Throws<InvalidDataException>(() => new KdbxExportOptions
+        {
+            Argon2MemoryKib = 1
+        }.Validate());
+    }
+
+    [Fact]
     public async Task RejectsOversizedEncryptedSnapshotBeforeLoadingItsEntries()
     {
         using var scratch = new Scratch();

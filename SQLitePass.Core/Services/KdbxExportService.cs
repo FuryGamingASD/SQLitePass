@@ -27,11 +27,11 @@ public static class KdbxExportService
     }
 
     public static Task ExportAsync(string destinationPath, VaultSnapshot snapshot, string password,
-        string? keyFilePath = null, CancellationToken cancellationToken = default) =>
-        Task.Run(() => Export(destinationPath, snapshot, password, keyFilePath, cancellationToken), cancellationToken);
+        string? keyFilePath = null, CancellationToken cancellationToken = default, KdbxExportOptions? options = null) =>
+        Task.Run(() => Export(destinationPath, snapshot, password, keyFilePath, cancellationToken, options), cancellationToken);
 
     private static void Export(string destinationPath, VaultSnapshot snapshot, string password,
-        string? keyFilePath, CancellationToken token)
+        string? keyFilePath, CancellationToken token, KdbxExportOptions? options)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(password);
@@ -45,6 +45,8 @@ public static class KdbxExportService
             throw new ArgumentException("Il file chiave non può essere usato anche come destinazione dell’esportazione.", nameof(destinationPath));
         FileExportSafety.RejectDatabaseDestination(destination);
         ValidateSnapshot(snapshot);
+        options ??= new KdbxExportOptions();
+        options.Validate();
 
         byte[]? keyFileBytes = null;
         KdbxDatabase? database = null;
@@ -57,13 +59,7 @@ public static class KdbxExportService
             {
                 if (password.Length != 0) compositeKey.AddPassword(password);
                 if (keyFileBytes != null) compositeKey.AddKeyFile(keyFileBytes);
-                database = KdbxDatabase.CreateWithKey(compositeKey, new Settings
-                {
-                    Format = KdbxFormat.Kdbx4,
-                    Cipher = CipherAlgorithm.ChaCha20,
-                    IsCompressed = true,
-                    InnerStreamAlgorithm = ProtectedStreamAlgorithm.ChaCha20
-                });
+                database = KdbxDatabase.CreateWithKey(compositeKey, options.CreateSettings());
             }
             catch
             {
@@ -91,7 +87,11 @@ public static class KdbxExportService
             if (database != null)
             {
                 try { ClearKdbxDatabase(database); }
-                finally { database.Dispose(); }
+                finally
+                {
+                    if (database.Settings.Kdf is IDisposable kdf) kdf.Dispose();
+                    database.Dispose();
+                }
             }
             if (keyFileBytes != null) CryptographicOperations.ZeroMemory(keyFileBytes);
             if (File.Exists(temporary)) File.Delete(temporary);

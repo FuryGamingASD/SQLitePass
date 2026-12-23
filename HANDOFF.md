@@ -1,5 +1,17 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (KDBX export profiles in progress)
+
+### Current branch and batch
+
+- Branch `codex/batch-kdbx-export-profiles` adds an additive `KdbxExportOptions` contract. The default remains KDBX 4.1, ChaCha20, compression and Argon2id; callers can select KDBX 3.1 with AES-KDF/Salsa20 or explicit supported KDBX 4.1 cipher/KDF settings. Unsafe KDF ranges and KDBX 3/Argon2 combinations fail before output.
+- The Core forwards the optional profile through `SqliteStorageProvider.ExportKdbxAsync`, disposes generated KDF material, and preserves the existing password/key-file, staging, bounds and secret-clearing behavior. Tests cover KDBX 3.1 export/import and invalid profiles; no SQLite Format 2 migration or default UX change is involved.
+- Targeted `KdbxExportTests` pass **11/11**. Documentation and `scripts/Verify-ReleaseArtifacts.ps1` now target the expected suite count **588**, while the atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, without complexity/impact weights.
+
+### Next steps
+
+Run the full Debug/Release tests and both Release builds, update the parity/catalog/roadmap/README/CHANGELOG/data-protection docs with the final evidence, run `git diff --check`, then use the normal draft-PR → CI → ready → squash-merge flow. KeePass-real multi-version interoperability, native/accessibility matrices and browser transport remain external/open gates.
+
 ## Session update — 23 December 2026 (batch standard-field protection merged)
 
 ### Current branch and batch

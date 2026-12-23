@@ -1,6 +1,8 @@
 # Catalogo di compatibilità KeePass
 
-**Conteggio atomico riallineato il 23 dicembre 2026.** Il catalogo conta **48 voci** senza pesi per complessità o impatto: **15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**. Il batch seguente aggiunge evidenza alle voci parziali senza cambiare la classificazione complessiva.
+**Conteggio atomico riallineato il 23 dicembre 2026.** Il catalogo conta **48 voci** senza pesi per complessità o impatto: **15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**. Il batch KDBX seguente aggiunge evidenza alla voce di export parziale senza cambiare la classificazione complessiva.
+
+**Batch profili di export KDBX del 23 dicembre 2026.** Il Core mantiene il profilo predefinito KDBX 4.1 ChaCha20/Argon2id e accetta profili espliciti per KDBX 3.1 AES-KDF/Salsa20 e per i cifrari/KDF KDBX 4.1 supportati dalla libreria. I limiti di import vengono riusati per rifiutare KDF troppo costosi o combinazioni incompatibili prima dell’output; test automatici coprono export/import KDBX 3.1 e validazione. La suite Debug passa **588/588**; non è richiesta una migrazione SQLite.
 
 **Batch colori delle voci del 23 dicembre 2026.** Gli editor WPF/Avalonia applicano `ForegroundColor` e `BackgroundColor` alle voci selezionate. I controlli espliciti accettano solo valori vuoti o `#RRGGBB`, il Core rifiuta input invalido prima della mutazione e crea storico solo per le voci cambiate; il valore vuoto cancella il colore. La suite Debug passa **585/585** e non è richiesta una migrazione SQLite.
 
@@ -257,7 +259,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 26 parziali, 6 mancan
 ## Importazione, esportazione e portabilità
 
 - [~] **Parziale** — Importazione read-only KDBX 3.x e 4.0/4.1 in un vault nuovo con report, staging e gestione delle cancellazioni. Conserva anche gruppi vuoti e database senza voci attive. Fixture KeePass 2.62 per KDBX 3.1 e 4.0. Restano proprietà e algoritmi non coperti.
-- [~] **Parziale** — Esportazione KDBX 4.1 cifrata da password/file chiave. Round-trip testato con il lettore incluso e un export sintetico aperto da KeePass 2.62. Mancano prove con più versioni e set dati più ampi.
+- [~] **Parziale** — Esportazione KDBX 4.1 cifrata da password/file chiave, con profili Core espliciti per cifrari/KDF e export KDBX 3.1 AES-KDF/Salsa20. Il profilo predefinito resta ChaCha20/Argon2id; round-trip automatici coprono KDBX 3.1/4.1 e un export sintetico aperto da KeePass 2.62. Mancano prove con più versioni e set dati più ampi.
 - [~] **Parziale** — Importazione KeePass CSV, CSV generico configurabile, Bitwarden JSON e CSV browser. Il CSV generico supporta codifica, separatori, qualificatori, escape e mappatura con anteprima mascherata. Restano gli altri formati integrati in KeePass.
 - [~] **Parziale** — Esportazione CSV KeePass. Il flusso è atomico e protetto da conferma, ma non include allegati e storico e offre poche opzioni di selezione e campi.
 - [~] **Parziale** — Import/export KeePass 1.x e import/export KeePass 2.x XML in chiaro. Il flusso 1.x conserva campi standard, percorsi dei gruppi, UUID, date, scadenza e icone standard; non può rappresentare campi personalizzati, allegati, tag, Auto-Type o cronologia. L’import 2.x include gruppi vuoti, campi, tag, icone standard e personalizzate, date, allegati e fino a 50 elementi di cronologia. L’export 2.x conserva la cronologia fino al limite di 32 MiB, oltre a gruppi, campi, tag, icone personalizzate, date, allegati, associazioni Auto-Type, default e regole supportate. Applica limiti e staging atomico; i parser rifiutano dati non UTF-8/valori cifrati e disattivano DTD/entità esterne. Restano import/export HTML, TXT e altri formati general-purpose; cestino e dati cancellati non sono conservati.
