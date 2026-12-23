@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- WPF and Avalonia group batch editing can now explicitly rename selected non-system groups. Names are trimmed and bounded by the Core before the existing revision-checked atomic save; no SQLite Format 2 migration is required and the regression suite remains **591/591**.
+
 - Batch custom-field editing in WPF and Avalonia can now explicitly apply the KeePass protection marker to existing matching fields. The default preserves existing markers, while new fields retain the protected-by-default behavior; history, revision checks and atomic saves are unchanged. The regression suite is **591/591**.
 
 - WPF and Avalonia group batch editing now applies the KeePass-compatible expanded/collapsed state to selected non-system groups. The explicit property is validated before the existing revision-checked atomic save; no SQLite Format 2 migration is required and the regression suite remains **590/590**.

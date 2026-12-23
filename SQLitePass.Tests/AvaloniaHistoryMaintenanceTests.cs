@@ -26,12 +26,16 @@ public sealed partial class AvaloniaVaultTests
             Assert.Equal(1, list.ItemCount);
             Assert.Equal("GroupBatchEditTitle", AutomationProperties.GetName(dialog));
             Assert.IsType<CheckBox>(list.Items[0]).IsChecked = true;
+            dialog.FindControl<CheckBox>("NameApply")!.IsChecked = true;
+            dialog.FindControl<TextBox>("GroupName")!.Text = "Renamed group";
             dialog.FindControl<CheckBox>("IconIndexApply")!.IsChecked = true;
             dialog.FindControl<TextBox>("IconIndex")!.Text = "68";
             dialog.FindControl<Button>("Apply")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.True(await operation.WaitAsync(timeout.Token));
             Assert.True(dialog.Options?.ApplyIconIndex == true);
             Assert.Equal(68, dialog.Options?.IconIndex);
+            Assert.True(dialog.Options?.ApplyName == true);
+            Assert.Equal("Renamed group", dialog.Options?.Name);
             Assert.False(dialog.Options?.ApplyNotes == true);
             Assert.False(dialog.Options?.ApplyIsExpanded == true);
             owner.Close();

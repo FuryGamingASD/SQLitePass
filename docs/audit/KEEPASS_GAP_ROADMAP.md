@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-23 | Batch group-name editing | WPF and Avalonia can explicitly rename selected non-system groups. The Core trims and bounds the name before the existing revision-checked atomic batch save; the Debug suite remains 591/591 and Format 2 is unchanged. | Other group maintenance properties, KeePass-real interoperability and native/accessibility gates remain open. |
+
 | 2026-12-23 | Batch custom-field protection | WPF and Avalonia can explicitly apply the KeePass protection marker to existing matching custom fields during batch set/replace operations. The default preserves existing markers, new fields remain protected by default, and the existing revision-checked atomic save is unchanged. The Debug suite passes 591/591. | Protection policies for other objects, KeePass-real interoperability and native/accessibility gates remain open. |
 
 | 2026-12-23 | Group batch expanded-state editing | WPF and Avalonia now apply the KeePass-compatible `IsExpanded` state to selected non-system groups. The explicit field is validated by the Core and persisted through the existing revision-checked atomic batch save; the Debug suite remains 590/590 and Format 2 is unchanged. | Other group maintenance properties, KeePass-real interoperability and native/accessibility gates remain open. |

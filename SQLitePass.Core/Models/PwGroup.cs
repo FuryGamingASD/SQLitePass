@@ -7,6 +7,7 @@ namespace SQLitePass.Core.Models
 {
     public class PwGroup : INotifyPropertyChanged
     {
+        public const int MaximumNameLength = 256;
         public const int MaximumNotesLength = 1_048_576;
         private string _name = string.Empty;
         private string _notes = string.Empty;

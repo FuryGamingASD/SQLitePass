@@ -27,7 +27,8 @@ public partial class VaultSecurityTests
         var replacementIcon = Guid.NewGuid();
         var edit = new GroupBatchEdit(ApplyCustomIcon: true, CustomIconUuid: replacementIcon,
             ApplyEnableSearching: true, EnableSearching: null,
-            ApplyIsExpanded: true, IsExpanded: false);
+            ApplyIsExpanded: true, IsExpanded: false,
+            ApplyName: true, Name: " Renamed group ");
         PwGroup updated = edit.ApplyTo(source);
 
         Assert.Equal(source.IconIndex, updated.IconIndex);
@@ -36,10 +37,14 @@ public partial class VaultSecurityTests
         Assert.Equal(source.EnableAutoType, updated.EnableAutoType);
         Assert.Null(updated.EnableSearching);
         Assert.False(updated.IsExpanded);
+        Assert.Equal("Renamed group", updated.Name);
         Assert.Equal(source.Notes, updated.Notes);
         Assert.Equal(source.Revision, updated.Revision);
         Assert.Throws<ArgumentOutOfRangeException>(() => new GroupBatchEdit(ApplyIconIndex: true, IconIndex: 69,
             ApplyNotes: true).Validate());
+        Assert.Throws<ArgumentException>(() => new GroupBatchEdit(ApplyName: true, Name: " ").Validate());
+        Assert.Throws<ArgumentException>(() => new GroupBatchEdit(ApplyName: true, Name: "bad\u0001name").Validate());
+        Assert.Throws<ArgumentException>(() => new GroupBatchEdit(ApplyName: true, Name: new string('x', PwGroup.MaximumNameLength + 1)).Validate());
         Assert.Throws<ArgumentException>(() => new GroupBatchEdit().Validate());
     }
 
