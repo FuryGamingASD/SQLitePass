@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+Incremento del 23 dicembre 2026: l’import KDBX trasferisce ora `CreatedAt` e `UpdatedAt` dei gruppi nel piano di staging e nei nuovi gruppi SQLitePass, mentre i gruppi già esistenti non vengono sovrascritti. Il report non conta più le date di gruppo come perdita; la suite Debug resta **577/577**.
+
 Incremento del 23 dicembre 2026: il payload Format 2 e il boundary KDBX conservano `UsageCount` e `LocationChangedAt` delle voci. Il contatore viene validato come non negativo, non viene incrementato implicitamente da SQLitePass e l’import/export KDBX copre il round-trip; la suite Debug resta **577/577**.
 
 Incremento del 23 dicembre 2026: il confine KDBX conserva ora anche il flag `IsProtected` degli allegati. Il flag entra nel payload Format 2 in modo opzionale, viene riprodotto nel binary pool KDBX 4 e il deduplicatore distingue bytes uguali con protezione diversa; le date proprie dei binary restano non rappresentate. La suite Debug passa **577/577**.

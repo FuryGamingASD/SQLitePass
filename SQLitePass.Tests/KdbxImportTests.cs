@@ -106,6 +106,7 @@ public sealed class KdbxImportTests
         Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedRecycleBinEntries" && item.Count == 1);
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedAttachmentProtectionFlags");
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedUsageAndMoveDates");
+        Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedGroupDates");
         Assert.Contains("KdbxPreservedCustomIcons", plan.Report.PreservedData);
 
         using var destinationMaster = new MasterKey("new synthetic SQLitePass password");
@@ -149,6 +150,8 @@ public sealed class KdbxImportTests
         Assert.False(rootGroup.EnableSearching);
         PwGroup importedAccounts = snapshot.Groups.Single(group => group.Name == "Accounts/Personal");
         Assert.Equal("synthetic group note", importedAccounts.Notes);
+        Assert.Equal(new DateTime(2026, 12, 18, 8, 15, 0, DateTimeKind.Utc), importedAccounts.CreatedAt);
+        Assert.Equal(new DateTime(2026, 12, 19, 9, 20, 0, DateTimeKind.Utc), importedAccounts.UpdatedAt);
         Assert.False(importedAccounts.EnableAutoType);
         Assert.True(importedAccounts.EnableSearching);
         Assert.True(snapshot.Groups.Single(group => group.Name == "Ω").EnableSearching);
@@ -504,7 +507,12 @@ public sealed class KdbxImportTests
             CustomIconUuid = customIcon,
             DefaultAutoTypeSequence = "{USERNAME}{ENTER}",
             EnableAutoType = false,
-            EnableSearching = true
+            EnableSearching = true,
+            Times = new Times
+            {
+                CreationTime = new DateTime(2026, 12, 18, 8, 15, 0, DateTimeKind.Utc),
+                LastModificationTime = new DateTime(2026, 12, 19, 9, 20, 0, DateTimeKind.Utc)
+            }
         };
         var unicode = new KdbxGroup { Name = "Ω" };
         accounts.AddGroup(unicode);

@@ -849,14 +849,16 @@ public sealed partial class SqliteStorageProvider : IDisposable
                 throw new InvalidDataException("Il cestino deve essere una cartella di sistema senza sottocartelle, sotto la radice.");
         }
     }
-    private static void WriteGroup(SqliteConnection c, SqliteTransaction tx, PwGroup group, CryptoEngine crypto, VaultMetadata m)
+    private static void WriteGroup(SqliteConnection c, SqliteTransaction tx, PwGroup group, CryptoEngine crypto, VaultMetadata m,
+        bool preserveUpdatedAt = false)
     {
         if (group.DefaultAutoTypeSequence?.Length > 4096)
             throw new InvalidDataException("La sequenza Auto-Type predefinita del gruppo supera 4096 caratteri.");
         if ((group.Notes?.Length ?? 0) > PwGroup.MaximumNotesLength)
             throw new InvalidDataException($"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
         var copy = JsonSerializer.Deserialize<PwGroup>(JsonSerializer.Serialize(group, EntrySerialization.Options), EntrySerialization.Options)!;
-        copy.Revision = group.Revision + 1; copy.UpdatedAt = DateTime.UtcNow;
+        copy.Revision = group.Revision + 1;
+        if (!preserveUpdatedAt) copy.UpdatedAt = DateTime.UtcNow;
         byte[] plain = JsonSerializer.SerializeToUtf8Bytes(copy, EntrySerialization.Options);
         try { Upsert(c, tx, "sp_groups", "parent_id", copy.Id, copy.ParentId, group.Revision, crypto.EncryptBytes(plain, Context(m, "groups", copy.Id, copy.ParentId, copy.Revision))); }
         finally { CryptographicOperations.ZeroMemory(plain); }

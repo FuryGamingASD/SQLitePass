@@ -1,5 +1,19 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (KDBX group dates in progress)
+
+### Current branch and batch
+
+- `main` is synchronized at `85d614a` after the merged entry-usage-date batch; no SQLitePass feature PRs are open. Dependabot PRs #25, #26 and #105 are unrelated and remain untouched. The feature branch is `codex/kdbx-group-dates`.
+- The next Phase 2 residual-property batch carries KDBX group creation/modification dates through `VaultImportGroup` and applies them only when `ImportEntriesAsync` creates a new destination group. Existing destination group dates remain unchanged; no schema migration or UI change is required.
+- Updated group import/export tests and the contract/parity/catalog/README/CHANGELOG documentation. Focused KDBX tests and full Debug/Release gates remain to be run before opening the PR.
+
+### Next gates
+
+1. Run targeted KDBX tests, full Debug/Release suites and both Release builds; verify group date round-trip and existing-group preservation.
+2. Open one focused PR only after local verification, then wait for all Verify/Semgrep checks before merge. CodeQL may retain the known neutral configuration warning.
+3. Keep the Phase 2 residual-properties row partial: attachment-specific dates, the KDBX 3 attachment flag limitation and KeePass-real multi-version interoperability remain open.
+
 ## Session update — 23 December 2026 (KDBX entry usage dates merged)
 
 ### Current branch and batch

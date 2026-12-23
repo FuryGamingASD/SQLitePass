@@ -2,6 +2,8 @@
 
 SQLitePass is a local password manager for Windows x64 and Linux x64 built with .NET 10, Avalonia and SQLite.
 
+**23 December 2026 — KDBX group dates.** Staged KDBX import now preserves group creation and modification dates for newly created SQLitePass groups while leaving dates on existing destination groups unchanged. No schema migration or UI change is required; release verification remains **577/577 tests**. [Data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)
+
 **23 December 2026 — KDBX entry usage dates.** `UsageCount` and `LocationChangedAt` now survive the optional encrypted SQLite payload and KDBX import/export. Negative counters are rejected; SQLitePass does not increment imported values implicitly. No schema migration or UI change is required, and release verification remains **577/577 tests**. [Data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)
 
 **23 December 2026 — KDBX attachment protection flags.** KDBX 4 import/export now preserves each attachment's `IsProtected` binary-pool flag in the optional encrypted SQLite payload, including separate handling for identical bytes with different flags. Binary-specific dates remain outside the model; the native SQLite vault remains encrypted independently. Release verification remains **577/577 tests**. [Data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)

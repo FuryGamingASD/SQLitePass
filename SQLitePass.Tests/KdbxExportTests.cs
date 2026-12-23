@@ -241,7 +241,8 @@ public sealed class KdbxExportTests
         await session.Storage.SaveGroupAsync(recycleBin, session.Crypto);
         var nested = new PwGroup { ParentId = general.Id, Name = "Accounts Ω", IconIndex = 42, SortOrder = 3,
             DefaultAutoTypeSequence = "{USERNAME}{ENTER}", EnableAutoType = false, EnableSearching = true,
-            Notes = "synthetic exported group notes" };
+            Notes = "synthetic exported group notes",
+            CreatedAt = new DateTime(2026, 12, 18, 8, 15, 0, DateTimeKind.Utc) };
         var customIcon = new PwCustomIcon { Name = "Synthetic export icon", Data = [0x89, 0x50, 0x4E, 0x47] };
         await session.Storage.SaveCustomIconsAsync([customIcon]);
         session.Metadata.CustomIcons.Add(customIcon.DeepClone());
@@ -351,6 +352,7 @@ public sealed class KdbxExportTests
         Assert.Contains(exported.RootGroup.Groups, group => group.Uuid == general.Id);
         Assert.Equal("{USERNAME}{ENTER}", exported.FindGroup("Accounts Ω")!.DefaultAutoTypeSequence);
         Assert.Equal("synthetic exported group notes", exported.FindGroup("Accounts Ω")!.Notes);
+        Assert.Equal(new DateTime(2026, 12, 18, 8, 15, 0, DateTimeKind.Utc), exported.FindGroup("Accounts Ω")!.Times.CreationTime);
         Assert.False(exported.FindGroup("Accounts Ω")!.EnableAutoType);
         Assert.True(exported.FindGroup("Accounts Ω")!.EnableSearching);
         Assert.Contains(exported.FindGroup("Accounts Ω")!.Entries, entry => entry.Uuid == validExportedEntry.Uuid);

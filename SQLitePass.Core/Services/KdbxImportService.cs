@@ -281,7 +281,8 @@ public static class KdbxImportService
                         throw new InvalidDataException("Il database KeePass contiene un nome di gruppo vuoto o superiore a 256 caratteri.");
                     groupSegments.Add(group.Name);
                     importedGroups.Add(new VaultImportGroup(groupSegments.ToArray(), group.DefaultAutoTypeSequence,
-                        group.EnableAutoType, group.EnableSearching, groupNotes, group.CustomIconUuid));
+                        group.EnableAutoType, group.EnableSearching, groupNotes, group.CustomIconUuid,
+                        UtcOrNull(group.Times.CreationTime), UtcOrNull(group.Times.LastModificationTime)));
                     if (group.DefaultAutoTypeSequence.Length > 4096)
                         throw new InvalidDataException("La sequenza Auto-Type predefinita di un gruppo supera 4096 caratteri.");
                     preservedGroupAutoTypeDefaults |= !string.IsNullOrEmpty(group.DefaultAutoTypeSequence);
@@ -294,7 +295,6 @@ public static class KdbxImportService
                     if (templatesId != Guid.Empty && group.Uuid == templatesId) templatesPath = groupSegments.ToArray();
                     preservedGroupNotes |= groupNotes.Length > 0;
                     ValidateCustomIconReference(group.CustomIconUuid, customIconIds);
-                    AddUnsupported("KdbxUnsupportedGroupDates", group.Times.CreationTime == default && group.Times.LastModificationTime == default ? 0 : 1);
                     AddUnsupported("KdbxUnsupportedDefaultFolderIcons", 1);
                 }
 
@@ -538,6 +538,8 @@ public static class KdbxImportService
         DateTimeKind.Local => value.ToUniversalTime(),
         _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
     };
+
+    private static DateTime? UtcOrNull(DateTime value) => value == default ? null : Utc(value);
 
     private static bool IsStandardField(string key) =>
         key.Equals("Title", StringComparison.OrdinalIgnoreCase) ||
