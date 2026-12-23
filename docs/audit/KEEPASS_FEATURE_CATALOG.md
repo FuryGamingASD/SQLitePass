@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Fixture producer KeePass 2.62 del 23 dicembre 2026.** Lo script fixture e i test usano ora un producer reale KeePass 2.62 per verificare KDBX 4.0 con note/default di gruppo, tag, Auto-Type, allegato protetto e storico, e KDBX 3.1 con proprietà di gruppo, tag e Auto-Type. Allegato/storico KDBX 3.1 restano coperti dalla fixture sintetica indipendente perché il reader bounded rifiuta il payload producer più ricco; nessun dato reale è usato. La suite Debug resta **601/601**.
+
 **Adapter CSV Keeper del 23 dicembre 2026.** `ExternalImportAdapterRegistry` copre ora il CSV Keeper in WPF e Avalonia. Le colonne Folder, Title, Login, Password, Website Address e Notes sono mappate; Shared Folder e le colonne custom restano custom fields protetti. Test Core coprono mapping e pulizia dei segreti; la suite Debug raggiunge **601/601**. Restano altri formati, il profilo 1PW headerless e la verifica con i prodotti reali.
 
 **Adapter CSV Dashlane del 23 dicembre 2026.** `ExternalImportAdapterRegistry` copre ora il template CSV Dashlane in WPF e Avalonia. Le colonne `name`, `username`, `password`, `url`, `note` e `collections` sono mappate; `otpSecret`, il tipo dell’elemento e le colonne sconosciute restano custom fields protetti. Test Core coprono mapping e pulizia dei segreti; la suite Debug raggiunge **600/600**. Restano altri formati, il profilo 1PW headerless e la verifica con i prodotti reali.

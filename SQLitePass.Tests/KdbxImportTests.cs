@@ -257,6 +257,13 @@ public sealed class KdbxImportTests
         Assert.Equal(1, plan.Report.GroupsImported);
         Assert.Equal(VaultMetadata.DefaultHistoryMaxItems, plan.HistoryMaxItems);
         Assert.Equal(VaultMetadata.DefaultHistoryMaxSize, plan.HistoryMaxSize);
+        Assert.Contains("KdbxPreservedAttachments", plan.Report.PreservedData);
+        Assert.Equal("synthetic", Assert.Single(plan.Entries).Tags);
+        Assert.Equal("{USERNAME}{TAB}{PASSWORD}{ENTER}", plan.Entries[0].AutoTypeSequence);
+        Assert.Equal("KeePass synthetic window", Assert.Single(plan.Entries[0].AutoTypeAssociations).Window);
+        Assert.Equal("Synthetic attachment payload only.",
+            Encoding.UTF8.GetString(Assert.Single(plan.Entries[0].Attachments).Data));
+        Assert.Equal("synthetic-password-2.62", Assert.Single(plan.Entries[0].History).Password);
 
         using var destinationMaster = new MasterKey("new synthetic SQLitePass password");
         var created = await KdbxImportService.CreateNewVaultAsync(plan, System.IO.Path.Combine(scratch.Path, "independent.kpd"),
@@ -312,6 +319,12 @@ public sealed class KdbxImportTests
         Assert.Equal("KeePass 2.62 Ω fixture", Assert.Single(plan.Entries).Title);
         Assert.Equal("synthetic-password-2.62", plan.Entries[0].Password);
         Assert.Equal("https://example.invalid/keepass-2.62", plan.Entries[0].Url);
+        Assert.Equal("synthetic", plan.Entries[0].Tags);
+        Assert.Equal("{USERNAME}{TAB}{PASSWORD}{ENTER}", plan.Entries[0].AutoTypeSequence);
+        Assert.Equal("KeePass synthetic window", Assert.Single(plan.Entries[0].AutoTypeAssociations).Window);
+        Assert.Equal(["Accounts Ω"], Assert.Single(plan.Groups).Path);
+        Assert.True(plan.Groups[0].EnableAutoType);
+        Assert.True(plan.Groups[0].EnableSearching);
     }
 
     [Fact]

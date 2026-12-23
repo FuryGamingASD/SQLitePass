@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+Incremento del 23 dicembre 2026: le fixture producer KeePass 2.62 vengono ora generate con proprietà di gruppo, tag, Auto-Type, allegato protetto e revisione storica sintetici per KDBX 4.0; la fixture KDBX 3.1 producer copre gruppo, tag e Auto-Type, mentre allegato/storico restano verificati dalla fixture KDBX 3.1 sintetica indipendente perché il reader KDBX 3 bounded rifiuta il payload binario/storico più ricco. I test importano entrambe le versioni e verificano i campi senza segreti reali. La suite Debug resta **601/601**; SQLite Format 2 non cambia.
+
 Incremento del 23 dicembre 2026: il registry `ExternalImportAdapterRegistry` copre anche il CSV Keeper con le colonne ufficiali `Folder`, `Title`, `Login`, `Password`, `Website Address` e `Notes`. Il percorso `Folder` viene trasferito al contesto gruppo; `Shared Folder` e le colonne custom restano custom fields protetti. WPF e Avalonia espongono l’import con conferma e scrittura atomica esistenti. La suite Debug passa **601/601**; SQLite Format 2 resta invariato.
 
 Incremento del 23 dicembre 2026: il registry `ExternalImportAdapterRegistry` copre ora anche il template CSV Dashlane. `name`, `username`, `password`, `url`, `note` e `collections` sono mappati esplicitamente; `otpSecret`, il tipo dell’elemento e le colonne senza equivalente restano custom fields protetti. WPF e Avalonia espongono l’import con conferma e scrittura atomica esistenti. La suite Debug passa **600/600**; SQLite Format 2 resta invariato.
@@ -316,7 +318,7 @@ Il blocco corrente non è più la manutenzione custom-icon né la sostituzione b
 - [x] Creare un inventario di funzioni KeePass con stato e criterio di completamento.
 - [x] Definire una matrice formale `PwEntry`/`PwGroup`/metadata ↔ KDBX, inclusi campi sconosciuti e perdita controllata. La matrice documenta ogni famiglia di campi, i limiti e i codici di report `KdbxUnsupported*`, con riferimenti ai test automatici. [Matrice dati](KEEPASS_DATA_CONTRACT_MATRIX.md).
 - [x] Aggiungere fixture cifrate KeePass 2.62 per KDBX 3.1 e 4.0 con campi Unicode e gruppi.
-- [~] Aggiungere fixture più ricche per KDBX 3.x, KDBX 4.0 e 4.1 con storico, allegati, icone, tag, Auto-Type e proprietà gruppo. La fixture sintetica KDBX 3.1 copre ora tutti questi elementi e le fixture KDBX 4.1 coprono già il percorso completo; la fixture indipendente KeePass 2.62 KDBX 4.0 resta volutamente un producer fixture più conservativo e richiede una nuova generazione con KeePass disponibile.
+- [~] Aggiungere fixture più ricche per KDBX 3.x, KDBX 4.0 e 4.1 con storico, allegati, icone, tag, Auto-Type e proprietà gruppo. Le fixture sintetiche coprono il percorso completo; la fixture producer KeePass 2.62 KDBX 4.0 copre ora gruppo, tag, Auto-Type, allegato protetto e storico, mentre la producer KDBX 3.1 copre gruppo, tag e Auto-Type. Allegato/storico producer KDBX 3.1 restano bloccati dal reader bounded, che rifiuta il payload più ricco senza degradare la sicurezza.
 - [ ] Aggiungere test di round-trip SQLitePass → KDBX → KeePass e KeePass → KDBX → SQLitePass.
 
 ### Fase 1 — Modello di dominio e produttività
