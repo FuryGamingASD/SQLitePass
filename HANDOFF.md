@@ -1,16 +1,17 @@
 # SQLitePass — handoff for a fresh Codex session
 
-## Session update — 23 December 2026 (Auto-Type clipboard batch verified before PR)
+## Session update — 23 December 2026 (post-merge verification for Auto-Type clipboard)
 
 ### Current branch and batch
 
-- The current branch is `codex/autotype-clipboard`, based on synchronized `main` at `93260ae`. The batch adds KeePass `{CLIPBOARD}` and `{CLIPBOARD-SET:/Text/}` as sequence-only deferred steps; it does not add schema columns, change Format 2 or launch processes.
+- PR #140 from `codex/autotype-clipboard` passed Verify, Semgrep and CodeQL, was squash-merged into `main` as `7d1d1974033b546a7dff7943c7f9fc603255fa17` (`feat: support KeePass Auto-Type clipboard placeholders`). The remote and local feature branches were deleted; local `main` is synchronized with `origin/main`.
+- The batch adds KeePass `{CLIPBOARD}` and `{CLIPBOARD-SET:/Text/}` as sequence-only deferred steps; it does not add schema columns, change Format 2 or launch processes.
 - Core reads clipboard text only at execution through an optional callback, refreshes the input layout after a dynamic read for X11, writes `CLIPBOARD-SET` text without typing it, and clears both typed and clipboard-command buffers in the existing `finally` path. `CLIPBOARD-SET` parameters use the existing bounded Spr expansion and reject separator reuse, malformed forms and modifiers.
 - Avalonia uses the existing `SessionClipboard` lease and configured timeout for writes plus the platform clipboard reader. Legacy WPF uses `ClipboardCoordinator` with the existing privacy formats and timed clearing. Missing adapters or unavailable clipboard fail closed as `AutoTypeClipboardException`; no clipboard text is persisted in the vault.
 - Tests cover Spr-compiled writes, deferred reads, no typing of the set value, malformed separators, modifier rejection, missing adapters and step cleanup. Targeted Auto-Type tests pass **73/73**; the complete Debug suite passes **568/568** and the shared Debug build passes with zero warnings/errors.
 - Documentation updated for this batch: `README.md`, `CHANGELOG.md`, `docs/AUTOTYPE_ASSOCIATIONS.md`, the three KeePass audit/roadmap files, `docs/audit/FEATURE_PARITY_1.2.0.md`, `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests = 568`) and this handoff.
 
-### Verification
+### Post-merge verification
 
 ```powershell
 dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
@@ -19,19 +20,19 @@ dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
 # passed, 0 warnings / 0 errors
 dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
 # 568/568 passed
-dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/autotype-clipboard-20261223
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/autotype-clipboard-postmerge-20261223
 # rendered 1,560 cases; no windows shown or desktop input sent
 git diff --check
-# passed
+# passed before this handoff edit; rerun after it
 ```
 
 This batch changes both desktop clipboard surfaces, so the Release builds and headless UI verifier are required. The verifier intentionally does not prove that the real client window is interactively usable.
 
 ### Next task and open risks
 
-1. Complete local Release gates and unique UI verification, inspect the diff, then open a draft PR and wait for Verify/Semgrep/CodeQL.
-2. After green CI, mark ready, squash-merge, delete the branch, rerun post-merge gates on `main` and update this handoff with the merge SHA.
-3. The next security-gated catalog item is `{CMD}` or `{PASSWORD_ENC}`; keep process/shell execution and Windows DPAPI compatibility as separate batches. KeePass-real interoperability, native screen-reader/DPI/accessibility, Wayland and browser credential delivery remain external/design-gated.
+1. Select the next cohesive security-gated catalog batch from `{CMD}` or `{PASSWORD_ENC}`; keep process/shell execution and Windows DPAPI compatibility as separate policy/verification tracks.
+2. Before implementation, review the corresponding catalog entries and define automated evidence for the security properties and any KDBX/XML interoperability.
+3. KeePass-real interoperability, native screen-reader/DPI/accessibility, Wayland and browser credential delivery remain external/design-gated.
 
 ## Session update — 23 December 2026 (post-merge verification for Auto-Type PICKFIELD)
 
