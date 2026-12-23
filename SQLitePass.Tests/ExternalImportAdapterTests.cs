@@ -42,18 +42,20 @@ public sealed class ExternalImportAdapterTests
     [Fact]
     public void OnePasswordAdapterDerivesTitleAndPreservesUnknownFields()
     {
-        const string csv = "username,password,website,notes,vault,type\n" +
-            "synthetic-user,synthetic-pass,portal.example,synthetic note,Personal,login\n";
+        const string csv = "title,username,password,website,one-time password,favorite,archived,tags,notes,vault,type\n" +
+            "Portal,synthetic-user,synthetic-pass,portal.example,otpauth://totp/Portal,TRUE,FALSE,work;admin,synthetic note,Personal,login\n";
 
         List<PwEntry> entries = ExternalImportAdapterRegistry.Get(VaultImportFormat.OnePasswordCsv).Import(csv, Guid.NewGuid());
         try
         {
             PwEntry entry = Assert.Single(entries);
-            Assert.Equal("portal.example", entry.Title);
+            Assert.Equal("Portal", entry.Title);
             Assert.Equal("Personal", entry.SourceGroupPath);
             Assert.Equal("portal.example", entry.Url);
-            Assert.Equal("login", Assert.Single(entry.CustomFields).Value);
-            Assert.Equal("type", entry.CustomFields[0].Key);
+            Assert.Equal("work;admin", entry.Tags);
+            Assert.Equal("login", entry.CustomFields.Single(field => field.Key == "type").Value);
+            Assert.Equal("otpauth://totp/Portal", entry.CustomFields.Single(field => field.Key == "one-time password").Value);
+            Assert.All(entry.CustomFields, field => Assert.True(field.IsProtected));
         }
         finally
         {
@@ -89,5 +91,13 @@ public sealed class ExternalImportAdapterTests
         {
             File.Delete(path);
         }
+    }
+
+    [Fact]
+    public void ExternalAdapterRejectsOversizedUnmappedHeaderBeforeCreatingEntries()
+    {
+        string header = new string('x', 257);
+        Assert.Throws<InvalidDataException>(() => ExternalImportAdapterRegistry.Get(VaultImportFormat.OnePasswordCsv).Import(
+            $"title,username,password,{header}\nPortal,user,pass,value\n", Guid.NewGuid()));
     }
 }

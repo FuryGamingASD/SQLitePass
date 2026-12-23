@@ -7,11 +7,11 @@ SQLitePass mantiene i formati del vault e i parser KeePass esistenti separati da
 | Adapter | Campi standard | Percorso gruppo | Dati non mappati |
 | --- | --- | --- | --- |
 | LastPass CSV | `name`, `username`, `password`, `url`, `extra` | `grouping` | custom fields protetti |
-| 1Password CSV | `title`, `username`, `password`, `website`, `notes` | `vault` | custom fields protetti |
+| 1Password CSV | `title`, `username`, `password`, `website`, `notes`, `tags` | `vault` | custom fields protetti |
 
-Le intestazioni sono confrontate senza distinzione tra maiuscole e minuscole e con spazi normalizzati. `username` e `password` sono obbligatori; il titolo può essere ricavato dall’host dell’URL o dal nome utente. Intestazioni duplicate, righe con un numero di colonne errato e formati incompleti vengono rifiutati prima di creare il piano di importazione.
+Le intestazioni sono confrontate senza distinzione tra maiuscole e minuscole e con spazi normalizzati. `username` e `password` sono obbligatori; il titolo può essere ricavato dall’host dell’URL o dal nome utente. L’export CSV moderno di 1Password espone anche `tags`, che viene trasferito nel campo tag nativo; `one-time password`, stato preferito/archiviato e altri campi senza equivalente vengono mantenuti come custom fields protetti. Intestazioni duplicate, righe con un numero di colonne errato, nomi di colonna oltre 256 caratteri e formati incompleti vengono rifiutati prima di creare il piano di importazione.
 
-Gli adapter riusano il parser CSV bounded: massimo 32 MiB, 100.000 record, 256 colonne e 1 MiB per cella. Le colonne non riconosciute vengono conservate come campi custom protetti, così l’import non scarta silenziosamente dati del prodotto sorgente. Allegati, storico, TOTP e tipi non rappresentati dal CSV non possono essere ricostruiti.
+Gli adapter riusano il parser CSV bounded: massimo 32 MiB, 100.000 record, 256 colonne e 1 MiB per cella. Le colonne non riconosciute vengono conservate come campi custom protetti, così l’import non scarta silenziosamente dati del prodotto sorgente. Allegati, storico e tipi non rappresentati dal CSV non possono essere ricostruiti. Il vecchio export tab-delimited senza intestazioni di 1PW/1Password Pro resta separato: KeePass richiede l’ordine originale dei campi, ma la documentazione pubblica non definisce un ordine stabile sufficiente per un mapping sicuro; non viene quindi auto-rilevato né interpretato per supposizione.
 
 ## Limiti e sicurezza
 
