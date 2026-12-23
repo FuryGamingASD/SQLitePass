@@ -375,6 +375,7 @@
   "GroupRuleEnabled": "Enabled",
   "GroupRuleDisabled": "Disabled",
   "GroupBatchEditTitle": "Edit group properties",
+  "GroupBatchEditName": "Group name",
   "GroupBatchEditDescription": "Select groups and choose which properties to apply. Unchecked properties remain unchanged.",
   "GroupBatchEditSelection": "Available groups ({0})",
   "GroupBatchEditList": "Groups to edit",

@@ -375,6 +375,7 @@
   "GroupRuleEnabled": "Activé",
   "GroupRuleDisabled": "Désactivé",
   "GroupBatchEditTitle": "Modifier les propriétés des groupes",
+  "GroupBatchEditName": "Nom du groupe",
   "GroupBatchEditDescription": "Sélectionnez les groupes et les propriétés à appliquer. Les propriétés non cochées restent inchangées.",
   "GroupBatchEditSelection": "Groupes disponibles ({0})",
   "GroupBatchEditList": "Groupes à modifier",

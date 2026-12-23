@@ -12,6 +12,8 @@ La regola di ricerca agisce sulle ricerche, inclusi testo, tag, scadenza e ricer
 
 Le nuove voci iniziano senza override di sequenza. Per una voce esistente, una sequenza specifica prevale sul default ereditato. Un’associazione Auto-Type che corrisponde alla finestra attiva prevale sulla sequenza predefinita. Modificare le proprietà del gruppo non riscrive le voci.
 
+Il comando **Modifica proprietà dei gruppi** consente di applicare in batch, ai gruppi non di sistema selezionati, anche un nome comune e lo stato espanso/collassato. Il nome viene ripulito dagli spazi esterni e validato dal Core; le proprietà non selezionate restano invariate e il salvataggio mantiene controllo delle revisioni e atomicità.
+
 ## Importazione ed esportazione
 
 KDBX e XML mantengono le sequenze di gruppo. Quando una voce eredita una sequenza che contiene caratteri letterali nella sua modalità SQLitePass, l’esportazione scrive un override di voce con le escape KeePass necessarie. Le voci che usano già la stessa sintassi continuano a ereditare. Questo preserva il comportamento delle voci esistenti, comprese le revisioni esportate. In KeePass, le nuove voci erediteranno la sequenza di gruppo secondo la sintassi KeePass.

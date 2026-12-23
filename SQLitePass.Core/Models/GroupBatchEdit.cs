@@ -15,7 +15,9 @@ public sealed record GroupBatchEdit(
     bool ApplyNotes = false,
     string Notes = "",
     bool ApplyIsExpanded = false,
-    bool? IsExpanded = null)
+    bool? IsExpanded = null,
+    bool ApplyName = false,
+    string Name = "")
 {
     public const int MinimumIconIndex = 0;
     public const int MaximumIconIndex = 68;
@@ -31,6 +33,8 @@ public sealed record GroupBatchEdit(
             throw new ArgumentOutOfRangeException(nameof(DefaultAutoTypeSequence), "La sequenza Auto-Type predefinita supera 4096 caratteri.");
         if (ApplyNotes && (Notes?.Length ?? 0) > PwGroup.MaximumNotesLength)
             throw new ArgumentOutOfRangeException(nameof(Notes), $"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
+        if (ApplyName && (string.IsNullOrWhiteSpace(Name) || Name.Trim().Length > PwGroup.MaximumNameLength || Name.Any(char.IsControl)))
+            throw new ArgumentException($"Il nome del gruppo deve contenere da 1 a {PwGroup.MaximumNameLength} caratteri e non può contenere caratteri di controllo.", nameof(Name));
     }
 
     public PwGroup ApplyTo(PwGroup source)
@@ -45,6 +49,7 @@ public sealed record GroupBatchEdit(
         if (ApplyEnableSearching) result.EnableSearching = EnableSearching;
         if (ApplyNotes) result.Notes = Notes ?? string.Empty;
         if (ApplyIsExpanded) result.IsExpanded = IsExpanded == true;
+        if (ApplyName) result.Name = Name.Trim();
         return result;
     }
 }
