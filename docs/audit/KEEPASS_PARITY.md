@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+Incremento del 23 dicembre 2026: il confine KDBX conserva ora anche il flag `IsProtected` degli allegati. Il flag entra nel payload Format 2 in modo opzionale, viene riprodotto nel binary pool KDBX 4 e il deduplicatore distingue bytes uguali con protezione diversa; le date proprie dei binary restano non rappresentate. La suite Debug passa **577/577**.
+
 Incremento del 23 dicembre 2026: il confine KDBX conserva ora anche `ForegroundColor` e `BackgroundColor` delle voci nel payload Format 2, con validazione bounded `#RRGGBB`, import/export e test di round-trip. Colori malformati vengono rifiutati come input dati e non trattati come errore d’integrità del vault. La suite Debug passa **577/577**.
 
 Incremento del 23 dicembre 2026: Auto-Type espande ora anche `{ENV_APPDATA}`, `{ENV_LOCALAPPDATA}`, `{ENV_PROGRAMFILES}`, `{ENV_USERPROFILE}` e `{ENV_WINDIR}` tramite contesto locale bounded, con testo vuoto per valori assenti e senza lettura del vault o avvio di processi. La suite di riferimento passa **576/576**.
@@ -281,7 +283,7 @@ Il blocco corrente non è più la manutenzione custom-icon: il flusso desktop è
 - [x] Implementare export KDBX 4.1 con password e file chiave, staging atomico, preservazione dei dati disponibili e round-trip automatico con il lettore incluso.
 - [ ] Aprire KDBX esportati con KeePass reale su più versioni e verificare gruppi, campi protetti, allegati, storico, cestino, tag, date e Auto-Type.
 - [x] Aggiungere import KDBX 3.x con limiti AES-KDF e decompressione e fixture indipendente KeePass 2.62.
-- [~] Completare algoritmi e proprietà residue KDBX 3/4, con report per ogni oggetto escluso. I colori alternati delle voci (`ForegroundColor`/`BackgroundColor`) sono ora conservati e validati nel payload SQLitePass e nel KDBX; restano altre proprietà KeePass non modellate.
+- [~] Completare algoritmi e proprietà residue KDBX 3/4, con report per ogni oggetto escluso. I colori alternati delle voci (`ForegroundColor`/`BackgroundColor`) e il flag di protezione degli allegati sono ora conservati e validati nel payload SQLitePass e nel KDBX 4; restano date dei binary, altre proprietà KeePass non modellate e il percorso KDBX 3 che non espone il flag.
 - [~] Importare ed esportare KeePass 1.x e 2.x XML in chiaro, con fixture, limiti di parsing e output atomico. Restano la verifica dell’interoperabilità con ulteriori versioni KeePass e i campi non rappresentati dal formato 1.x.
 - [x] Aggiungere import CSV generico con codifica, sintassi e mappatura configurabili, anteprima mascherata e verifica delle modifiche al file.
 - [~] Aggiungere HTML/TXT e stampa con selezione dei campi, avvisi per l’output in chiaro e test sui file temporanei. La stampa tabellare/dettagliata e l’export TXT/HTML sono disponibili; resta la verifica con stampanti reali.

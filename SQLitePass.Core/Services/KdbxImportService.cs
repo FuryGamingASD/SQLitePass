@@ -316,7 +316,6 @@ public static class KdbxImportService
                     entries.Add(converted);
                     ValidateCustomIconReference(entry.CustomIconUuid, customIconIds);
                     AddUnsupported("KdbxUnsupportedAutoTypeAssociations", Math.Max(0, entry.AutoType.Associations.Count - AutoTypeWindowMatcher.MaximumAssociations));
-                    AddUnsupported("KdbxUnsupportedAttachmentProtectionFlags", entry.Binaries.Count(binary => binary.IsProtected));
                     AddUnsupported("KdbxUnsupportedAttachmentDates", entry.Binaries.Count);
                     AddUnsupported("KdbxUnsupportedStandardFieldProtectionFlags", entry.Strings.Count(field =>
                         IsStandardField(field.Key) && field.Value.Protected));
@@ -463,6 +462,7 @@ public static class KdbxImportService
                 FileName = binary.Name,
                 Data = binary.Data.ToArray(),
                 FileSize = binary.Data.LongLength,
+                IsProtected = binary.IsProtected,
                 CreatedAt = entry.CreatedAt
             });
         }

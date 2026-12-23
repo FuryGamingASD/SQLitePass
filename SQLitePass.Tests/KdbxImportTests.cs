@@ -104,6 +104,7 @@ public sealed class KdbxImportTests
         Assert.Contains("KdbxPreservedGroupBehaviorRules", plan.Report.PreservedData);
         Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedGroupNotes" && item.Count == 1);
         Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedRecycleBinEntries" && item.Count == 1);
+        Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedAttachmentProtectionFlags");
         Assert.Contains("KdbxPreservedCustomIcons", plan.Report.PreservedData);
 
         using var destinationMaster = new MasterKey("new synthetic SQLitePass password");
@@ -154,7 +155,9 @@ public sealed class KdbxImportTests
         Assert.Equal("recovery-key", Assert.Single(imported.CustomFields).Key);
         Assert.Equal("protected synthetic field", imported.CustomFields[0].Value);
         Assert.True(imported.CustomFields[0].IsProtected);
-        Assert.Equal(new byte[] { 0x11, 0x22, 0x33 }, Assert.Single(imported.Attachments).Data);
+        var importedAttachment = Assert.Single(imported.Attachments);
+        Assert.Equal(new byte[] { 0x11, 0x22, 0x33 }, importedAttachment.Data);
+        Assert.True(importedAttachment.IsProtected);
         Assert.Single(imported.History);
         Assert.Equal("previous synthetic-password", imported.History[0].Password);
         Assert.DoesNotContain(snapshot.Entries, entry => entry.Title == "Deleted fixture entry");

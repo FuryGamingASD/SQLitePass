@@ -1,5 +1,19 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (KDBX attachment protection flags in progress)
+
+### Current branch and batch
+
+- `main` was clean and synchronized at `e340baa`; no SQLitePass feature PRs were open. Dependabot PRs #25, #26 and #105 are unrelated and remain untouched. The feature branch is `codex/kdbx-attachment-protection`.
+- The next Phase 2 residual-property batch preserves KDBX `EntryBinary.IsProtected` as optional `PwAttachment.IsProtected` data, removes the obsolete unsupported-flag count, and makes the KDBX binary pool distinguish equal bytes with different protection flags. Existing Format 2 payloads deserialize with `false`; no schema migration or UI change is required.
+- Tests and audit documentation are being updated; the full Debug/Release gates and PR checks remain to be run.
+
+### Next gates
+
+1. Run targeted KDBX tests, full Debug/Release suites and both Release builds; inspect the binary-pool duplicate-flag coverage.
+2. Open one focused PR only after local verification, then wait for all Verify/Semgrep checks before merge. CodeQL may retain the known neutral configuration warning.
+3. Keep the Phase 2 residual-properties row partial: binary-specific dates and KeePass-real multi-version interoperability remain open.
+
 ## Session update — 23 December 2026 (KDBX entry colors merged)
 
 ### Current branch and batch
