@@ -346,7 +346,20 @@ public sealed class KdbxImportTests
             var imported = Assert.Single((await created.Session.Storage.LoadSnapshotAsync(created.Session.Crypto)).Entries);
             Assert.Equal("Synthetic KDBX3 fixture", imported.Title);
             Assert.Equal("synthetic-password-v3", imported.Password);
+            Assert.Equal("https://example.invalid/kdbx3", imported.Url);
+            Assert.Equal("synthetic;legacy", imported.Tags);
+            Assert.Equal("{USERNAME}{TAB}{PASSWORD}{ENTER}", imported.AutoTypeSequence);
+            Assert.Equal("legacy synthetic notes", imported.Notes);
+            Assert.NotEqual(Guid.Empty, imported.CustomIconUuid);
             Assert.Equal(new byte[] { 0x31, 0x32, 0x33 }, Assert.Single(imported.Attachments).Data);
+            Assert.Single(imported.History);
+            var groups = await created.Session.Storage.LoadAllGroupsAsync(created.Session.Crypto);
+            var legacy = groups.Single(group => group.Name == "Legacy accounts");
+            Assert.Equal("legacy group notes", legacy.Notes);
+            Assert.Equal(imported.CustomIconUuid, legacy.CustomIconUuid);
+            Assert.Equal("{USERNAME}{ENTER}", legacy.DefaultAutoTypeSequence);
+            Assert.False(legacy.EnableAutoType);
+            Assert.True(legacy.EnableSearching);
         }
 
         string unsafeKdbx3 = System.IO.Path.Combine(scratch.Path, "unsafe-kdbx3.kdbx");
@@ -549,15 +562,50 @@ public sealed class KdbxImportTests
             Kdf = new AesKdf(RandomNumberGenerator.GetBytes(32), 10)
         };
         using var database = KdbxDatabase.Create(SourcePassword, settings);
-        var group = new KdbxGroup { Name = "Legacy accounts" };
+        database.Metadata.Name = "Synthetic KDBX3 metadata";
+        database.Metadata.Description = "Synthetic KDBX3 description";
+        database.Metadata.DefaultUserName = "synthetic-default-v3";
+        Guid customIcon = Guid.NewGuid();
+        database.Metadata.CustomIcons.Add(new CustomIcon { Uuid = customIcon, Name = "Synthetic KDBX3 icon", Data = [0x89, 0x50, 0x4E, 0x47] });
+        var group = new KdbxGroup
+        {
+            Name = "Legacy accounts",
+            Notes = "legacy group notes",
+            IconId = 12,
+            CustomIconUuid = customIcon,
+            DefaultAutoTypeSequence = "{USERNAME}{ENTER}",
+            EnableAutoType = false,
+            EnableSearching = true
+        };
         database.RootGroup.AddGroup(group);
-        group.AddEntry(new KdbxEntry
+        var entry = new KdbxEntry
         {
             Title = "Synthetic KDBX3 fixture",
             UserName = "synthetic-user-v3",
             Password = "synthetic-password-v3",
+            Url = "https://example.invalid/kdbx3",
+            Notes = "legacy synthetic notes",
+            Tags = "synthetic;legacy",
+            IconId = 10,
+            CustomIconUuid = customIcon,
+            AutoType = new AutoType
+            {
+                Enabled = true,
+                DefaultSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}",
+                Associations = [new AutoTypeAssociation { Window = "legacy.example.invalid", Sequence = "{PASSWORD}{ENTER}" }]
+            },
             Binaries = { new EntryBinary { Name = "fixture-v3.bin", Data = [0x31, 0x32, 0x33] } }
+        };
+        entry.History.Add(new KdbxEntry
+        {
+            Title = entry.Title,
+            UserName = entry.UserName,
+            Password = "previous-synthetic-password-v3",
+            Url = entry.Url,
+            Notes = "previous legacy notes",
+            Times = Times.Create()
         });
+        group.AddEntry(entry);
         database.SaveAs(path);
         return path;
     }

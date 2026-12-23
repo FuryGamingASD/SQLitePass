@@ -1,5 +1,20 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (Phase 0 data contract matrix and KDBX 3.1 fixture)
+
+### Current branch and batch
+
+- `main` contains the merged external-vault batch at `710bd6d295d09ad0d10c398128a1dce40cd22246`; the previous post-merge verification handoff was pushed as `a9967aa`. This batch is a new feature branch/PR candidate and has not been committed yet.
+- Added `docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md`, a field-by-field contract for `PwEntry`, `PwGroup` and `VaultMetadata` against KDBX, including unknown KeePass fields, bounded behavior, controlled-loss report codes and test evidence.
+- Expanded the generated KDBX 3.1 fixture and its import assertions with metadata, custom icon, group notes/rules, tags, Auto-Type, attachment and history. The independent KeePass 2.62 KDBX 4.0 fixture remains conservative because KeePass is not installed in this environment; it is not being declared rich or interoperable beyond its existing evidence.
+- The Phase 0 formal-matrix checkbox is now marked complete; the richer-fixture checkbox is explicitly partial, and KeePass-real round-trip remains open. No SQLite Format 2 schema or API contract changed.
+
+### Verification and next step
+
+1. Targeted `KdbxImportTests` passed **15/15** after the fixture expansion. Run the full Debug suite, `git diff --check`, then Release shared/legacy builds and tests before opening the cohesive PR.
+2. The next parity decision is whether to finish the KDBX 4.0 producer fixture when KeePass is available or move to another explicitly implementable Phase 0–3 item; do not mark KeePass-real interoperability complete from synthetic tests.
+3. The UI verifier remains intentionally headless/in-memory and does not provide an interactive client window. Native KeePass, screen-reader/DPI, Wayland and browser-delivery checks remain external/design-gated.
+
 ## Session update — 23 December 2026 (external vault change detection merged)
 
 ### Current branch and batch
