@@ -1,15 +1,16 @@
 # SQLitePass — handoff for a fresh Codex session
 
-## Session update — 23 December 2026 (selected-group Auto-Type placeholders in progress)
+## Session update — 23 December 2026 (selected-group Auto-Type placeholders merged)
 
 ### Current branch and batch
 
-- Branch `codex/batch-autotype-group-selection` adds KeePass `{GROUP_SEL}`, `{GROUP_SEL_PATH}` and `{GROUP_SEL_NOTES}` to Auto-Type sequences and window filters. They reuse the already authenticated direct-group context of the selected entry; no global scan, process launch, secret access or SQLite Format 2 change is introduced.
-- Core tests cover case-insensitive sequence expansion, filter validation and execution cleanup. The expected suite count is now **589**, while the atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, without complexity/impact weights.
+- PR #162 from `codex/batch-autotype-group-selection` passed all required checks and was squash-merged into `main` as `fb1a5b4` (`Add selected-group Auto-Type placeholders`). The feature branch is no longer needed; `main` is synchronized with `origin/main`.
+- The merged batch adds KeePass `{GROUP_SEL}`, `{GROUP_SEL_PATH}` and `{GROUP_SEL_NOTES}` to Auto-Type sequences and window filters. They reuse the already authenticated direct-group context of the selected entry; no global scan, process launch, secret access or SQLite Format 2 change is introduced.
+- Core tests cover case-insensitive sequence expansion, filter validation and execution cleanup. Targeted Auto-Type tests pass **81/81**; Debug and Release suites pass **589/589**, both Release builds pass with 0 warnings/errors, PR CI passed both duplicate Verify workflows plus Analyze C#, Semgrep and Assemble, and `git diff --check` passes. The atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, without complexity/impact weights.
 
 ### Next steps
 
-Run the targeted/full Debug tests, both Release builds and Release suite, then update parity/catalog/roadmap/README/CHANGELOG/Auto-Type guide and this handoff with evidence. Use the normal draft-PR → CI → ready → squash-merge flow. KeePass-real interoperability, native/accessibility matrices and browser transport remain external/open gates.
+Select the next implementable Phase 0–3 gap and keep the normal cohesive-batch → draft PR → CI → ready → squash-merge flow. KeePass-real interoperability, native/accessibility matrices and browser transport remain external/open gates.
 
 ## Session update — 23 December 2026 (KDBX export profiles merged)
 
