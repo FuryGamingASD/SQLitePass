@@ -17,6 +17,8 @@ public partial class MainWindow
     private async void MenuImportKeePassXml1_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.KeePassXml1);
     private async void MenuImportBitwardenJson_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.BitwardenJson);
     private async void MenuImportBrowserCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.BrowserCsv);
+    private async void MenuImportLastPassCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.LastPassCsv);
+    private async void MenuImportOnePasswordCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.OnePasswordCsv);
 
     private async Task ImportFileAsync(VaultImportFormat format)
     {
@@ -30,6 +32,8 @@ public partial class MainWindow
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlTitle",
                 VaultImportFormat.KeePassXml1 => "ImportKeePassXml1Title",
                 VaultImportFormat.BitwardenJson => "ImportBitwardenTitle",
+                VaultImportFormat.LastPassCsv => "ImportLastPassTitle",
+                VaultImportFormat.OnePasswordCsv => "ImportOnePasswordTitle",
                 _ => "ImportBrowserTitle"
             }),
             Filter = format switch
@@ -88,6 +92,8 @@ public partial class MainWindow
                 VaultImportFormat.BitwardenJson => "ImportBitwardenNote",
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlNote",
                 VaultImportFormat.KeePassXml1 => "ImportKeePassXml1Note",
+                VaultImportFormat.LastPassCsv => "ImportLastPassNote",
+                VaultImportFormat.OnePasswordCsv => "ImportOnePasswordNote",
                 VaultImportFormat.GenericCsv => "GenericCsvImportNote",
                 _ => "ImportCsvNote"
             });

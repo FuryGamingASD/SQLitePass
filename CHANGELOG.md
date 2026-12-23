@@ -1,5 +1,7 @@
 # Changelog
 
+- Add a reusable bounded external-import adapter registry with LastPass CSV and 1Password CSV adapters in both desktop clients. Standard fields and group paths are mapped explicitly, unknown columns remain protected custom fields, and ambiguous/incomplete CSV headers fail before vault mutation. The full suite passes **598/598** tests. See [external import adapters](docs/EXTERNAL_IMPORT_ADAPTERS.md).
+
 ## [Unreleased]
 
 - KeePass-compatible CSV export now offers optional Group, URL and Notes columns in WPF and Avalonia while keeping Title, Username and Password required. The Core/file APIs retain the legacy all-column default, atomic staging and plaintext-export warning; no SQLite Format 2 migration is required. The regression suite is **593/593**. See [data protection](docs/DATA_PROTECTION.md).
