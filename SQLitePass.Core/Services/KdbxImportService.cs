@@ -80,6 +80,8 @@ public static class KdbxImportService
                 await staging.Storage.SaveVaultNameAsync(plan.DatabaseName, cancellationToken).ConfigureAwait(false);
                 staging.Metadata.VaultName = plan.DatabaseName;
             }
+            await staging.Storage.SaveKeePassMemoryProtectionAsync(plan.MemoryProtection, cancellationToken).ConfigureAwait(false);
+            staging.Metadata.KeePassMemoryProtection = plan.MemoryProtection;
             var groups = await staging.Storage.LoadAllGroupsAsync(staging.Crypto).ConfigureAwait(false);
             Guid rootId = staging.Metadata.RootGroupId ?? throw new InvalidDataException("Il vault temporaneo non ha un gruppo principale.");
             var targets = groups.Where(group => group.ParentId == rootId &&
@@ -385,7 +387,7 @@ public static class KdbxImportService
                 database.RootGroup.DefaultAutoTypeSequence, database.RootGroup.EnableAutoType,
                 database.RootGroup.EnableSearching, importedGroups, historyMaxItems, historyMaxSize,
                 database.Metadata.Description ?? string.Empty, database.Metadata.Name ?? string.Empty,
-                rootGroupNotes, recycleBinNotes, customIcons);
+                rootGroupNotes, recycleBinNotes, customIcons, ReadMemoryProtection(database.Metadata));
         }
         catch
         {
@@ -501,6 +503,17 @@ public static class KdbxImportService
         Data = source.Data.ToArray(),
         LastModificationTime = source.LastModificationTime
     };
+
+    private static PwStandardFieldProtection ReadMemoryProtection(DgNet.Keepass.Metadata source)
+    {
+        PwStandardFieldProtection result = PwStandardFieldProtection.None;
+        if (source.ProtectTitle) result |= PwStandardFieldProtection.Title;
+        if (source.ProtectUserName) result |= PwStandardFieldProtection.UserName;
+        if (source.ProtectPassword) result |= PwStandardFieldProtection.Password;
+        if (source.ProtectUrl) result |= PwStandardFieldProtection.Url;
+        if (source.ProtectNotes) result |= PwStandardFieldProtection.Notes;
+        return result;
+    }
 
     private static void ValidateCustomIconReference(Guid uuid, IReadOnlySet<Guid> knownIcons)
     {

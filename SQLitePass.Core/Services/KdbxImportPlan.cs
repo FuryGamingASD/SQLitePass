@@ -15,7 +15,7 @@ public sealed class KdbxImportPlan : IDisposable
         int historyMaxItems = VaultMetadata.DefaultHistoryMaxItems,
         long historyMaxSize = VaultMetadata.DefaultHistoryMaxSize,
         string description = "", string databaseName = "", string rootGroupNotes = "", string recycleBinNotes = "",
-        IReadOnlyList<PwCustomIcon>? customIcons = null)
+        IReadOnlyList<PwCustomIcon>? customIcons = null, PwStandardFieldProtection? memoryProtection = null)
     {
         _entries = entries;
         _customIcons = customIcons?.ToList() ?? [];
@@ -30,6 +30,7 @@ public sealed class KdbxImportPlan : IDisposable
         HistoryMaxSize = historyMaxSize;
         Description = description;
         DatabaseName = databaseName;
+        MemoryProtection = memoryProtection;
         _rootGroupNotes = rootGroupNotes;
         _recycleBinNotes = recycleBinNotes;
     }
@@ -45,6 +46,7 @@ public sealed class KdbxImportPlan : IDisposable
     internal long HistoryMaxSize { get; }
     internal string Description { get; }
     internal string DatabaseName { get; }
+    internal PwStandardFieldProtection? MemoryProtection { get; }
     internal string RootGroupNotes => _rootGroupNotes;
     internal string RecycleBinNotes => _recycleBinNotes;
 

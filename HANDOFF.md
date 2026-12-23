@@ -1,5 +1,19 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (KDBX MemoryProtection in progress)
+
+### Current branch and batch
+
+- `main` is synchronized at `471b338` after PR #150; the active branch is `codex/kdbx-memory-protection`. This batch preserves the five KeePass global `MemoryProtection` defaults through optional `VaultMetadata.KeePassMemoryProtection` data and KDBX 3/4 metadata.
+- Existing Format 2 payloads remain compatible because the new metadata is nullable. Unknown flag bits are rejected before authenticated writes; no schema migration or UI change is required.
+- KDBX import/export tests have been extended and the focused suite passes **24/24**; full Debug, Release builds/tests, PR and post-merge gates remain to be run.
+
+### Next gates
+
+1. Run full Debug/Release verification and confirm the invalid-flag path leaves the vault writable.
+2. Open one focused PR only after local verification; wait for all Verify/Semgrep checks and document the known neutral CodeQL configuration warning.
+3. Keep Phase 2 partial: binary-specific dates, other KeePass properties, KDBX 3 attachment-flag limitation and KeePass-real interoperability remain open.
+
 ## Session update — 23 December 2026 (KDBX standard-field protection merged)
 
 ### Current branch and batch

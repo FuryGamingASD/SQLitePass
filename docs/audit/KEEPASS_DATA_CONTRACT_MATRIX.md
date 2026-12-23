@@ -33,7 +33,7 @@ Le prove automatiche principali sono `KdbxImportTests` e `KdbxExportTests`. Le f
 
 | Campo SQLitePass | Campo KDBX | Stato | Perdita/limite | Evidenza |
 | --- | --- | --- | --- | --- |
-| `VaultName`, `Description`, `DefaultUserName` | nome, descrizione, default username | Conservato | Descrizione e default username restano protetti nel payload SQLitePass; l’export cifrato li trasferisce nel metadata KDBX. | `KdbxImportTests`, `KdbxExportTests` |
+| `VaultName`, `Description`, `DefaultUserName`, `KeePassMemoryProtection` | nome, descrizione, default username, `MemoryProtection` | Conservato con limiti | Descrizione e default username restano protetti nel payload SQLitePass; i cinque default `ProtectTitle`, `ProtectUserName`, `ProtectPassword`, `ProtectURL` e `ProtectNotes` sono conservati come flag opzionali validati. | `KdbxImportTests`, `KdbxExportTests` |
 | `CustomIcons` | `CustomIcons` | Conservato con limiti | Massimo conteggio, bytes per icona e bytes aggregati sono verificati prima di serializzare. | `CustomIconPresentationTests`, `KdbxImportTests` |
 | `HistoryMaxItems`, `HistoryMaxSize` | retention history | Conservato con limiti | I valori non rappresentabili o le revisioni oltre policy vengono riportati come perdita controllata. | `ReportsHistoryRemovedBySourceRetentionPolicy` |
 | `RecycleBinGroupId` | `RecycleBinUuid` | Conservato con limiti | Il cestino e la sua gerarchia vengono importati; gli elementi cancellati sono esclusi dal flusso di creazione del vault destinazione. | `KdbxImportTests` |

@@ -39,6 +39,9 @@ namespace SQLitePass.Core.Models
         public int KdfParallelism { get; set; } = 2;
         public string VerificationCanary { get; set; } = string.Empty;
         public bool EncryptUsernameUrl { get; set; } = true;
+        /// <summary>Optional KeePass global MemoryProtection defaults preserved at the KDBX boundary.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public PwStandardFieldProtection? KeePassMemoryProtection { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
@@ -67,5 +70,11 @@ namespace SQLitePass.Core.Models
 
         public static long? NormalizeHistoryMaxSize(long maxSize) =>
             maxSize == DefaultHistoryMaxSize ? null : maxSize;
+
+        public static void ValidateKeePassMemoryProtection(PwStandardFieldProtection? protection)
+        {
+            if (protection is { } value && (value & ~PwStandardFieldProtection.All) != 0)
+                throw new ArgumentOutOfRangeException(nameof(protection), "I flag MemoryProtection KeePass non sono validi.");
+        }
     }
 }

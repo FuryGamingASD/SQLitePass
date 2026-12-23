@@ -113,6 +113,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
         if (m.FormatVersion != CurrentFormat) throw new InvalidDataException("Versione del vault non supportata. Aggiornare SQLitePass.");
         try { VaultMetadata.ValidateHistoryRetention(m.EffectiveHistoryMaxItems, m.EffectiveHistoryMaxSize); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I limiti della cronologia del vault non sono validi.", error); }
+        try { VaultMetadata.ValidateKeePassMemoryProtection(m.KeePassMemoryProtection); }
+        catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I flag MemoryProtection KeePass non sono validi.", error); }
         CryptoEngine.ValidateKdf(Convert.FromBase64String(m.SaltBase64), m.KdfIterations, m.KdfMemoryKb, m.KdfParallelism);
         return m;
     }
@@ -400,6 +402,13 @@ public sealed partial class SqliteStorageProvider : IDisposable
             metadata.HistoryMaxItems = VaultMetadata.NormalizeHistoryMaxItems(historyMaxItems);
             metadata.HistoryMaxSize = VaultMetadata.NormalizeHistoryMaxSize(historyMaxSize);
         }, cancellationToken);
+    }
+
+    public Task SaveKeePassMemoryProtectionAsync(PwStandardFieldProtection? protection,
+        CancellationToken cancellationToken = default)
+    {
+        VaultMetadata.ValidateKeePassMemoryProtection(protection);
+        return WriteAsync((_, _, _, metadata) => metadata.KeePassMemoryProtection = protection, cancellationToken);
     }
 
     // Bootstrap only; an initialized header cannot be replaced through this API.

@@ -50,7 +50,11 @@ public class KdbxXmlWriter {
 			new XElement("HistoryMaxItems",     meta.HistoryMaxItems),
 			new XElement("HistoryMaxSize",      meta.HistoryMaxSize),
 			new XElement("MemoryProtection",
-				new XElement("ProtectPassword", meta.ProtectPassword ? "True" : "False")
+				new XElement("ProtectTitle",      meta.ProtectTitle ? "True" : "False"),
+				new XElement("ProtectUserName",   meta.ProtectUserName ? "True" : "False"),
+				new XElement("ProtectPassword",   meta.ProtectPassword ? "True" : "False"),
+				new XElement("ProtectURL",        meta.ProtectUrl ? "True" : "False"),
+				new XElement("ProtectNotes",      meta.ProtectNotes ? "True" : "False")
 			)
 		);
 

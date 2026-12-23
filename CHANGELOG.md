@@ -6,6 +6,8 @@
 
 - Preserve KeePass KDBX `Protected` markers for the five standard entry strings in an optional Format 2 field and on KDBX import/export. Existing vaults retain the legacy export default when the new field is absent; SQLitePass encryption remains independent. Release verification remains 577 tests. See [the data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md).
 
+- Preserve KeePass KDBX `MemoryProtection` defaults for Title, UserName, Password, URL and Notes in optional Format 2 metadata and KDBX 3/4 import/export. Invalid flag combinations fail before authenticated writes; no schema migration or UI change is required. Release verification remains 577 tests. See [the data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md).
+
 - Preserve KeePass KDBX entry `UsageCount` and `LocationChanged` in the optional SQLite Format 2 payload and import/export boundary. Negative usage counts are rejected and SQLitePass does not increment the imported values implicitly. No schema migration or UI change is required; release verification remains 577 tests.
 
 - Preserve KeePass KDBX attachment `IsProtected` flags in the optional SQLite Format 2 payload and KDBX 4 binary pool, including distinct handling for identical bytes with different protection flags. Binary-specific dates remain unsupported; no SQLite schema migration or UI change is required. Release verification remains 577 tests. See [the data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md).

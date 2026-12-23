@@ -192,6 +192,9 @@ public sealed class KdbxExportTests
             await Assert.ThrowsAsync<InvalidDataException>(() => session.Storage.SaveEntryAsync(entry, session.Crypto));
             Assert.False(session.Storage.IsReadOnly);
             Assert.Empty(await session.Storage.LoadEntriesAsync(null, session.Crypto));
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+                session.Storage.SaveKeePassMemoryProtectionAsync((PwStandardFieldProtection)32));
+            Assert.False(session.Storage.IsReadOnly);
         }
         finally { entry.ClearSecrets(); }
     }
@@ -234,6 +237,8 @@ public sealed class KdbxExportTests
         session.Metadata.Description = "Synthetic KeePass database description Ω";
         await session.Storage.SaveVaultNameAsync("Synthetic KeePass database name Ω");
         session.Metadata.VaultName = "Synthetic KeePass database name Ω";
+        await session.Storage.SaveKeePassMemoryProtectionAsync(
+            PwStandardFieldProtection.Title | PwStandardFieldProtection.Password | PwStandardFieldProtection.Url);
 
         var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
         var general = groups.Single(group => group.Name == "General");
@@ -303,6 +308,11 @@ public sealed class KdbxExportTests
         Assert.Equal("Synthetic KeePass database name Ω", exported.Metadata.Name);
         Assert.Equal("synthetic-default-user", exported.Metadata.DefaultUserName);
         Assert.Equal("Synthetic KeePass database description Ω", exported.Metadata.Description);
+        Assert.True(exported.Metadata.ProtectTitle);
+        Assert.False(exported.Metadata.ProtectUserName);
+        Assert.True(exported.Metadata.ProtectPassword);
+        Assert.True(exported.Metadata.ProtectUrl);
+        Assert.False(exported.Metadata.ProtectNotes);
         Assert.Equal(100, exported.Metadata.HistoryMaxItems);
         Assert.Equal(8L * 1024 * 1024 + 123, exported.Metadata.HistoryMaxSize);
         Assert.Equal(customIcon.Uuid, Assert.Single(exported.Metadata.CustomIcons).Uuid);
