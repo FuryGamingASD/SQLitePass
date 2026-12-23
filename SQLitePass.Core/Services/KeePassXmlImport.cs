@@ -177,6 +177,8 @@ public static partial class ImportExportService
                 throw new InvalidDataException("L’URL alternativo KeePass supera il limite consentito.");
             var strings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var customFields = new List<PwCustomField>();
+            PwStandardFieldProtection standardProtection = PwStandardFieldProtection.None;
+            bool standardProtectionPresent = false;
             foreach (XElement field in Children(element, "String"))
             {
                 XElement keyElement = SingleChild(field, "Key", required: true)!;
@@ -188,7 +190,24 @@ public static partial class ImportExportService
                     throw new InvalidDataException("L’XML contiene un valore KeePass cifrato dal flusso interno. Esportare dal menu KeePass come XML in chiaro e proteggere il file durante il trasferimento.");
                 if (!strings.TryAdd(key, valueElement.Value))
                     throw new InvalidDataException("L’XML KeePass contiene chiavi di campo duplicate.");
-                if (!IsStandardKeePassField(key))
+                if (IsStandardKeePassField(key))
+                {
+                    if (valueElement.Attribute("ProtectInMemory") != null)
+                    {
+                        standardProtectionPresent = true;
+                        if (ReadBooleanAttribute(valueElement, "ProtectInMemory", defaultValue: false))
+                            standardProtection |= key.ToUpperInvariant() switch
+                            {
+                                "TITLE" => PwStandardFieldProtection.Title,
+                                "USERNAME" => PwStandardFieldProtection.UserName,
+                                "PASSWORD" => PwStandardFieldProtection.Password,
+                                "URL" => PwStandardFieldProtection.Url,
+                                "NOTES" => PwStandardFieldProtection.Notes,
+                                _ => PwStandardFieldProtection.None
+                            };
+                    }
+                }
+                else
                 {
                     if (customFields.Count >= MaximumKeePassXmlCustomFields)
                         throw new InvalidDataException("Una voce XML KeePass supera il limite di 256 campi personalizzati.");
@@ -241,7 +260,8 @@ public static partial class ImportExportService
                 AutoTypeUseKeePassModifiers = true,
                 AutoTypeUseKeePassEnterAlias = true,
                 AutoTypeDataTransferObfuscation = ReadInteger(autoType, "DataTransferObfuscation", 0),
-                CustomIconUuid = ReadUuid(SingleChild(element, "CustomIconUUID", required: false)) ?? Guid.Empty
+                CustomIconUuid = ReadUuid(SingleChild(element, "CustomIconUUID", required: false)) ?? Guid.Empty,
+                StandardFieldProtection = standardProtectionPresent ? standardProtection : null
             };
 
             try

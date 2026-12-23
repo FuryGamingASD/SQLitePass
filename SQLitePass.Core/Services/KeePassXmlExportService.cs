@@ -147,11 +147,12 @@ public static class KeePassXmlExportService
                 writer.WriteEndElement();
             }
             writer.WriteStartElement("MemoryProtection");
-            writer.WriteElementString("ProtectTitle", "False");
-            writer.WriteElementString("ProtectUserName", "False");
-            writer.WriteElementString("ProtectPassword", "True");
-            writer.WriteElementString("ProtectURL", "False");
-            writer.WriteElementString("ProtectNotes", "False");
+            PwStandardFieldProtection memoryProtection = snapshot.Metadata.KeePassMemoryProtection ?? PwStandardFieldProtection.Password;
+            writer.WriteElementString("ProtectTitle", memoryProtection.HasFlag(PwStandardFieldProtection.Title) ? "True" : "False");
+            writer.WriteElementString("ProtectUserName", memoryProtection.HasFlag(PwStandardFieldProtection.UserName) ? "True" : "False");
+            writer.WriteElementString("ProtectPassword", memoryProtection.HasFlag(PwStandardFieldProtection.Password) ? "True" : "False");
+            writer.WriteElementString("ProtectURL", memoryProtection.HasFlag(PwStandardFieldProtection.Url) ? "True" : "False");
+            writer.WriteElementString("ProtectNotes", memoryProtection.HasFlag(PwStandardFieldProtection.Notes) ? "True" : "False");
             writer.WriteEndElement();
             writer.WriteElementString("RecycleBinEnabled", "False");
             writer.WriteElementString("EntryTemplatesGroup", Uuid(snapshot.Groups.SingleOrDefault(g => g.IsEntryTemplatesGroup)?.Id ?? Guid.Empty));
@@ -213,12 +214,12 @@ public static class KeePassXmlExportService
                 ValidateCustomIconReference(entry.CustomIconUuid, customIconIds);
                 writer.WriteElementString("CustomIconUUID", Uuid(entry.CustomIconUuid));
             }
-            WriteString(writer, "Title", entry.Title, protectInMemory: false);
-            WriteString(writer, "UserName", entry.UserName, protectInMemory: false);
-            WriteString(writer, "Password", entry.Password, protectInMemory: true);
-            WriteString(writer, "URL", entry.Url, protectInMemory: false);
+            WriteString(writer, "Title", entry.Title, StandardFieldProtected(entry, PwStandardFieldProtection.Title, legacyDefault: false));
+            WriteString(writer, "UserName", entry.UserName, StandardFieldProtected(entry, PwStandardFieldProtection.UserName, legacyDefault: false));
+            WriteString(writer, "Password", entry.Password, StandardFieldProtected(entry, PwStandardFieldProtection.Password, legacyDefault: true));
+            WriteString(writer, "URL", entry.Url, StandardFieldProtected(entry, PwStandardFieldProtection.Url, legacyDefault: false));
             writer.WriteElementString("OverrideURL", entry.OverrideUrl);
-            WriteString(writer, "Notes", entry.Notes, protectInMemory: false);
+            WriteString(writer, "Notes", entry.Notes, StandardFieldProtected(entry, PwStandardFieldProtection.Notes, legacyDefault: false));
             foreach (PwCustomField field in entry.CustomFields)
                 WriteString(writer, field.Key, field.Value, field.IsProtected);
             WriteAutoType(writer, entry, inheritedGroupSequence);
@@ -308,6 +309,9 @@ public static class KeePassXmlExportService
         writer.WriteEndElement();
         writer.WriteEndElement();
     }
+
+    private static bool StandardFieldProtected(PwEntry entry, PwStandardFieldProtection field, bool legacyDefault) =>
+        entry.StandardFieldProtection is { } protection ? protection.HasFlag(field) : legacyDefault;
 
     private static void WriteAttachments(XmlWriter writer, IEnumerable<PwAttachment> attachments, ref long totalBytes)
     {
