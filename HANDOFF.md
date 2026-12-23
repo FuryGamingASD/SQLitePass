@@ -1,18 +1,18 @@
 # SQLitePass — handoff for a fresh Codex session
 
-## Session update — 23 December 2026 (KDBX group dates in progress)
+## Session update — 23 December 2026 (KDBX group dates merged)
 
 ### Current branch and batch
 
-- `main` is synchronized at `85d614a` after the merged entry-usage-date batch; no SQLitePass feature PRs are open. Dependabot PRs #25, #26 and #105 are unrelated and remain untouched. The feature branch is `codex/kdbx-group-dates`.
-- The next Phase 2 residual-property batch carries KDBX group creation/modification dates through `VaultImportGroup` and applies them only when `ImportEntriesAsync` creates a new destination group. Existing destination group dates remain unchanged; no schema migration or UI change is required.
-- Updated group import/export tests and the contract/parity/catalog/README/CHANGELOG documentation. Focused KDBX tests and full Debug/Release gates remain to be run before opening the PR.
+- PR #149 from `codex/kdbx-group-dates` passed Verify on Windows/Linux and Semgrep, was marked ready and squash-merged into `main` as `77a3d0cb4bd888b40a958de1c99c7f8cc9f5c8c9` (`Preserve KDBX group dates on import`). The remote and local feature branches were deleted; `main` is synchronized with `origin/main`. Dependabot PRs #25, #26 and #105 are unrelated and remain untouched.
+- KDBX group `CreationTime` and `LastModificationTime` now travel through `VaultImportGroup` and are applied only when `ImportEntriesAsync` creates a new destination group. Existing destination group dates remain unchanged; no schema migration or UI change is required, and the obsolete unsupported-group-dates report increment was removed.
+- Updated group import/export tests and the contract/parity/catalog/README/CHANGELOG documentation. Focused KDBX tests pass **24/24** and the full Debug/Release suites pass **577/577**.
 
 ### Next gates
 
-1. Run targeted KDBX tests, full Debug/Release suites and both Release builds; verify group date round-trip and existing-group preservation.
-2. Open one focused PR only after local verification, then wait for all Verify/Semgrep checks before merge. CodeQL may retain the known neutral configuration warning.
-3. Keep the Phase 2 residual-properties row partial: attachment-specific dates, the KDBX 3 attachment flag limitation and KeePass-real multi-version interoperability remain open.
+1. Post-merge gates passed: shared and Legacy WPF Release builds completed with 0 warnings/errors, the Release suite passed **577/577**, and `git diff --check` passed.
+2. Keep the Phase 2 residual-properties row partial: attachment-specific dates, the KDBX 3 attachment flag limitation, other KeePass properties and KeePass-real multi-version interoperability remain open. The next implementable batch should target another explicit residual property or contract with round-trip evidence.
+3. CodeQL again completed with `neutral` because GitHub reported the pre-existing missing C# configuration (`/language:csharp`); no alert was reported in changed files. The UI verifier remains intentionally headless/in-memory and does not provide an interactive client window.
 
 ## Session update — 23 December 2026 (KDBX entry usage dates merged)
 
