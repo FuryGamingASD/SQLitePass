@@ -56,7 +56,7 @@ public sealed partial class SqliteStorageProvider
         (entry.GridAutoTypeSequenceLength ?? entry.AutoTypeSequence?.Length ?? 0));
 
     private static bool Matches(PwEntry entry, EntryPageQuery query, VaultMetadata metadata, EntrySearchMatcher? matcher,
-        IReadOnlyDictionary<Guid, bool>? searchingEnabledByGroup, string? groupNotes = null)
+        IReadOnlyDictionary<Guid, bool>? searchingEnabledByGroup, string? groupNotes = null, string? groupName = null)
     {
         bool trash = entry.GroupId == metadata.RecycleBinGroupId;
         if (query.OnlyRecycleBin ? !trash : trash) return false;
@@ -77,7 +77,7 @@ public sealed partial class SqliteStorageProvider
         if (matcher != null)
         {
             if (query.AdvancedSearch!.Scope == EntrySearchScope.CurrentGroup && entry.GroupId != query.GroupId) return false;
-            return matcher.Matches(entry, groupNotes);
+            return matcher.Matches(entry, groupNotes, groupName);
         }
         string search = query.SearchText.Trim();
         if (search.Length == 0) return !query.GroupId.HasValue || entry.GroupId == query.GroupId;
@@ -113,7 +113,13 @@ public sealed partial class SqliteStorageProvider
             throw new ArgumentException("Current-group search requires a group identity.", nameof(query));
         var matcher = query.AdvancedSearch == null ? null : new EntrySearchMatcher(query.SearchText, query.AdvancedSearch);
         JsonSerializerOptions? projection = null;
-        if (matcher != null && (matcher.NeedsAttachments || matcher.NeedsHistory))
+        if (matcher?.NeedsXPath == true)
+            projection = EntrySerialization.CreateSearchProjection(
+                EntrySearchFields.Default | EntrySearchFields.Password | EntrySearchFields.CustomNames |
+                EntrySearchFields.CustomValues | EntrySearchFields.ProtectedCustomValues | EntrySearchFields.GroupNotes |
+                EntrySearchFields.AttachmentNames | EntrySearchFields.AttachmentContents | EntrySearchFields.History,
+                forGrid, sortByPassword: true);
+        else if (matcher != null && (matcher.NeedsAttachments || matcher.NeedsHistory))
             projection = EntrySerialization.CreateSearchProjection(query.AdvancedSearch!.Fields, forGrid,
                 query.SortBy == EntrySortField.Password || matcher.NeedsPassword);
         else if (forGrid)
@@ -148,7 +154,8 @@ public sealed partial class SqliteStorageProvider
                 try
                 {
                     if (anchor != null && Matches(anchor, query, metadata, matcher, searchingEnabledByGroup,
-                        groupsById.GetValueOrDefault(anchor.GroupId)?.Notes))
+                        groupsById.GetValueOrDefault(anchor.GroupId)?.Notes,
+                        groupsById.GetValueOrDefault(anchor.GroupId)?.Name))
                     {
                         ClearSearchOnlyData(anchor, matcher);
                         startKey = OrderKey(anchor, query.SortBy);
@@ -174,7 +181,8 @@ public sealed partial class SqliteStorageProvider
                         total++;
                         if (!groupIds.Contains(entry.GroupId)) throw new InvalidDataException("Entry without a group.");
                         if (!Matches(entry, query, metadata, matcher, searchingEnabledByGroup,
-                            groupsById.GetValueOrDefault(entry.GroupId)?.Notes)) continue;
+                            groupsById.GetValueOrDefault(entry.GroupId)?.Notes,
+                            groupsById.GetValueOrDefault(entry.GroupId)?.Name)) continue;
                         ClearSearchOnlyData(entry, matcher);
                         // Search-only fields never leave the scan. Preserve only the password needed for sorting.
                         foreach (var field in entry.CustomFields) field.Value = string.Empty;

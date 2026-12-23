@@ -1,5 +1,20 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (bounded XPath advanced search)
+
+### Current branch and batch
+
+- Working branch: `codex/search-xpath`, based on synchronized `main`. This batch implements the next explicit Phase 1 gap: KeePass-shaped XPath search in WPF and Avalonia, without changing SQLite Format 2 or the vault schema.
+- Core changes: `EntrySearchMode.XPath`, `EntryXPathMatcher` and authenticated-page integration. Each candidate is evaluated against a bounded in-memory XML context containing the current `Entry`, direct `Group`, standard/custom strings, `Times`, tags, attachment names and history. No external resolver, `document()` access or `kp:*` extension is enabled; invalid syntax/evaluation and size limits are input validation, not integrity failures.
+- XPath projections deliberately load the complete bounded search context only for this mode, then clear passwords, custom fields, attachment bytes and history before rows are retained or returned. Values are bounded to 1 MiB, history to 256 items and custom fields to 256 items; the synthetic document is limited to 8 MiB of text.
+- UI changes add the XPath mode and localization in WPF/Avalonia. Tests cover standard title predicates, direct group notes, custom fields, attachment names, history count, result cleanup, invalid syntax and the read-only safety path. Documentation and audit checkpoints now mark XPath implemented while retaining the external KeePass/native/accessibility gates.
+
+### Verification and next steps
+
+- Targeted advanced-search/localization tests pass **18/18**; full Debug and Release suites pass **581/581**. `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror` and `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror` pass with 0 warnings/errors. The UI verifier rendered **1,560 synthetic in-memory layout cases** in `artifacts/verification/search-xpath-20261223-101542`; it opened no windows and sent no desktop input. `git diff --check` passes.
+- Files touched: `SQLitePass.Core/Models/VaultEntryPage.cs`, `SQLitePass.Core/Services/EntrySearchMatcher.cs`, new `SQLitePass.Core/Services/EntryXPathMatcher.cs`, `SQLitePass.Core/Database/VaultBrowsing.cs`, both advanced-search dialogs, five localization JSON files, `SQLitePass.Tests/AdvancedEntrySearchTests.cs`, `SQLitePass.Tests/LocalizationTests.cs`, `docs/ADVANCED_SEARCH.md`, `README.md`, `CHANGELOG.md`, the three audit/roadmap documents, `scripts/Verify-ReleaseArtifacts.ps1` and this handoff.
+- Next steps after local review: commit the cohesive batch, open a draft PR, wait for Windows/Linux verification, Semgrep, Analyze C# and CodeQL status, then mark ready and squash-merge. After merge, rerun postmerge Release gates, synchronize `main`, and keep Phase 1 partial for external KeePass interoperability, native Auto-Type/accessibility checks and the remaining browser/placeholder decisions.
+
 ## Session update — 23 December 2026 (advanced search history/attachments merged)
 
 ### Current branch and batch

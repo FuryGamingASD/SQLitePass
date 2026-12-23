@@ -25,7 +25,7 @@ internal sealed class AdvancedSearchDialog : Window
         Label("AdvancedSearchHint");
         var input = new TextBox { Text = text, MaxLength = 4096, IsUndoEnabled = false };
         body.Children.Add(input);
-        var mode = new ComboBox { ItemsSource = new[] { T("AdvancedSearchSimple"), T("AdvancedSearchRegex") }, SelectedIndex = (int)options.Mode };
+        var mode = new ComboBox { ItemsSource = new[] { T("AdvancedSearchSimple"), T("AdvancedSearchRegex"), T("AdvancedSearchXPath") }, SelectedIndex = (int)options.Mode };
         var scope = new ComboBox { ItemsSource = new[] { T("AdvancedSearchAll"), T("AdvancedSearchGroup") }, SelectedIndex = (int)options.Scope };
         body.Children.Add(mode); body.Children.Add(scope);
         var matchCase = new CheckBox { Content = T("AdvancedSearchCase"), IsChecked = options.MatchCase };

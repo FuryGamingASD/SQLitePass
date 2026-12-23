@@ -83,6 +83,59 @@ public partial class VaultSecurityTests
     }
 
     [Fact]
+    public async Task XPathSearchUsesKeePassShapedFieldsAndDirectGroupContextWithoutReturningSearchData()
+    {
+        using var vault = await TestVault.Create();
+        var group = new PwGroup { Name = "Operations", ParentId = vault.Root.Id, Notes = "private fleet access" };
+        await vault.Storage.SaveGroupAsync(group, vault.Crypto);
+        var entry = new PwEntry { GroupId = group.Id, Title = "VPN", Notes = "production" };
+        entry.CustomFields.Add(new PwCustomField { Key = "Environment", Value = "staging" });
+        entry.Attachments.Add(new PwAttachment { EntryId = entry.Id, FileName = "instructions.pdf", Data = [1, 2, 3] });
+        entry.History.Add(new PwEntryHistory { EntryId = entry.Id, Title = "Previous title" });
+        await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
+
+        var title = new EntrySearchOptions(EntrySearchFields.Title, EntrySearchMode.XPath);
+        var titleQuery = new EntryPageQuery(SearchText: "//Entry/String[(Key = 'Title') and contains(Value, 'VPN')]/..",
+            AdvancedSearch: title);
+        var result = Assert.Single((await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, titleQuery)).Entries);
+        Assert.Empty(result.Password); Assert.Empty(result.CustomFields); Assert.Empty(result.Attachments); Assert.Empty(result.History);
+
+        var groupQuery = titleQuery with
+        {
+            SearchText = "//Group[contains(Notes, 'fleet')]/Entry",
+            AdvancedSearch = title
+        };
+        Assert.Equal(entry.Id, Assert.Single((await vault.Storage.LoadEntryPageAsync(vault.Crypto, groupQuery)).Entries).Id);
+
+        var customQuery = titleQuery with
+        {
+            SearchText = "//Entry/String[(Key = 'Environment') and (Value = 'staging')]/.."
+        };
+        Assert.Single((await vault.Storage.LoadEntryPageAsync(vault.Crypto, customQuery)).Entries);
+
+        var attachmentQuery = titleQuery with { SearchText = "//Entry/Binary/Key[contains(., '.pdf')]/../.." };
+        Assert.Single((await vault.Storage.LoadEntryPageAsync(vault.Crypto, attachmentQuery)).Entries);
+
+        var historyQuery = titleQuery with { SearchText = "count(//Entry/History/Entry) = 1" };
+        Assert.Single((await vault.Storage.LoadEntryPageAsync(vault.Crypto, historyQuery)).Entries);
+    }
+
+    [Fact]
+    public async Task InvalidXPathIsInputValidationAndDoesNotMakeTheVaultReadOnly()
+    {
+        using var vault = await TestVault.Create();
+        await vault.Storage.SaveEntryAsync(new PwEntry { GroupId = vault.Root.Id, Title = "Alpha" }, vault.Crypto);
+        var options = new EntrySearchOptions(EntrySearchFields.Title, EntrySearchMode.XPath);
+        var query = new EntryPageQuery(SearchText: "//Entry[String[", AdvancedSearch: options);
+        await Assert.ThrowsAsync<ArgumentException>(() => vault.Storage.LoadEntryGridPageAsync(vault.Crypto, query));
+        Assert.Throws<ArgumentException>(() => EntrySearchValidation.Validate("//Entry[String[", options));
+        Assert.False(vault.Storage.IsReadOnly);
+
+        var valid = query with { SearchText = "//Entry[String[Key = 'Title']/Value = 'Alpha']/.." };
+        Assert.Single((await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, valid)).Entries);
+    }
+
+    [Fact]
     public async Task SearchRulesAreInheritedAndCanBeIgnoredExplicitly()
     {
         using var vault = await TestVault.Create();
