@@ -13,5 +13,9 @@ public class Metadata {
 	public int                HistoryMaxItems   { get; set; } = 10;
 	public long               HistoryMaxSize    { get; set; } = 6_291_456; // 6 MiB
 	public bool               ProtectPassword   { get; set; } = true;
+	public bool               ProtectTitle      { get; set; }
+	public bool               ProtectUserName   { get; set; }
+	public bool               ProtectUrl        { get; set; }
+	public bool               ProtectNotes      { get; set; }
 	public List<CustomIcon>   CustomIcons       { get; set; } = [];
 }

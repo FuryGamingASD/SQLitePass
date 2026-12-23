@@ -106,6 +106,8 @@ public static class KdbxExportService
             throw new InvalidDataException($"Il nome del database supera {VaultMetadata.MaximumVaultNameLength} unità UTF-16.");
         try { VaultMetadata.ValidateHistoryRetention(snapshot.Metadata.EffectiveHistoryMaxItems, snapshot.Metadata.EffectiveHistoryMaxSize); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I limiti della cronologia del vault non sono validi.", error); }
+        try { VaultMetadata.ValidateKeePassMemoryProtection(snapshot.Metadata.KeePassMemoryProtection); }
+        catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I flag MemoryProtection KeePass non sono validi.", error); }
         PwCustomIcon.ValidateCollection(snapshot.Metadata.CustomIcons);
         var customIconIds = snapshot.Metadata.CustomIcons.Select(icon => icon.Uuid).ToHashSet();
         foreach (var group in snapshot.Groups) ValidateCustomIconReference(group.CustomIconUuid, customIconIds);
@@ -183,6 +185,12 @@ public static class KdbxExportService
         database.Metadata.EntryTemplatesGroupUuid = snapshot.Groups.SingleOrDefault(g => g.IsEntryTemplatesGroup)?.Id ?? Guid.Empty;
         database.Metadata.HistoryMaxItems = snapshot.Metadata.EffectiveHistoryMaxItems;
         database.Metadata.HistoryMaxSize = snapshot.Metadata.EffectiveHistoryMaxSize;
+        PwStandardFieldProtection memoryProtection = snapshot.Metadata.KeePassMemoryProtection ?? PwStandardFieldProtection.Password;
+        database.Metadata.ProtectTitle = memoryProtection.HasFlag(PwStandardFieldProtection.Title);
+        database.Metadata.ProtectUserName = memoryProtection.HasFlag(PwStandardFieldProtection.UserName);
+        database.Metadata.ProtectPassword = memoryProtection.HasFlag(PwStandardFieldProtection.Password);
+        database.Metadata.ProtectUrl = memoryProtection.HasFlag(PwStandardFieldProtection.Url);
+        database.Metadata.ProtectNotes = memoryProtection.HasFlag(PwStandardFieldProtection.Notes);
         foreach (var icon in snapshot.Metadata.CustomIcons)
             database.Metadata.CustomIcons.Add(new KdbxCustomIcon
             {

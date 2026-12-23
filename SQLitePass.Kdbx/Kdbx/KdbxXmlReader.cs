@@ -73,6 +73,10 @@ public class KdbxXmlReader {
 			HistoryMaxSize    = ParseLong(el.Element("HistoryMaxSize")?.Value, 6_291_456),
 			ProtectPassword   = ParseBool(
 				el.Element("MemoryProtection")?.Element("ProtectPassword")?.Value, true),
+			ProtectTitle      = ParseBool(el.Element("MemoryProtection")?.Element("ProtectTitle")?.Value, false),
+			ProtectUserName   = ParseBool(el.Element("MemoryProtection")?.Element("ProtectUserName")?.Value, false),
+			ProtectUrl        = ParseBool(el.Element("MemoryProtection")?.Element("ProtectURL")?.Value, false),
+			ProtectNotes      = ParseBool(el.Element("MemoryProtection")?.Element("ProtectNotes")?.Value, false),
 			CustomIcons       = ParseCustomIcons(el.Element("CustomIcons")),
 		};
 	}
