@@ -44,6 +44,8 @@ public class KdbxXmlWriter {
 			new XElement("DatabaseName",        meta.Name),
 			new XElement("DatabaseDescription", meta.Description),
 			new XElement("DefaultUserName",     meta.DefaultUserName),
+			new XElement("MaintenanceHistoryDays", meta.MaintenanceHistoryDays),
+			new XElement("Color",               meta.Color),
 			new XElement("RecycleBinEnabled",   meta.RecycleBinEnabled ? "True" : "False"),
 			new XElement("RecycleBinUUID",      GuidToBase64(meta.RecycleBinUuid)),
 			new XElement("EntryTemplatesGroup", GuidToBase64(meta.EntryTemplatesGroupUuid)),

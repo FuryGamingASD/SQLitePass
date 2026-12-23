@@ -7,6 +7,8 @@ public class Metadata {
 	public string             Name              { get; set; } = "";
 	public string             Description       { get; set; } = "";
 	public string             DefaultUserName   { get; set; } = "";
+	public int                MaintenanceHistoryDays { get; set; } = 365;
+	public string             Color             { get; set; } = "";
 	public string             Generator         { get; set; } = "";
 	public DateTime?          MasterKeyChanged  { get; set; }
 	public int                MasterKeyChangeRec { get; set; }

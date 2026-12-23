@@ -116,6 +116,8 @@ public sealed class KdbxImportTests
             destinationMaster, new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
         await using var session = created.Session;
         Assert.Equal("synthetic-default-user", session.Metadata.DefaultUserName);
+        Assert.Equal(42, session.Metadata.KeePassMaintenanceHistoryDays);
+        Assert.Equal("#334455", session.Metadata.KeePassDatabaseColor);
         Assert.Equal("Synthetic encrypted import fixture", session.Metadata.VaultName);
         Assert.Equal("Synthetic encrypted KeePass database description Ω", session.Metadata.Description);
         Assert.Equal("Synthetic encrypted KeePass database description Ω", await session.Storage.LoadDescriptionAsync());
@@ -524,6 +526,8 @@ public sealed class KdbxImportTests
         database.Metadata.Name = "Synthetic encrypted import fixture";
         database.Metadata.Description = "Synthetic encrypted KeePass database description Ω";
         database.Metadata.DefaultUserName = "synthetic-default-user";
+        database.Metadata.MaintenanceHistoryDays = 42;
+        database.Metadata.Color = "#334455";
         database.Metadata.ProtectTitle = true;
         database.Metadata.ProtectUserName = false;
         database.Metadata.ProtectPassword = true;

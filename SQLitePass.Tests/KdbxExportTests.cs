@@ -259,6 +259,10 @@ public sealed class KdbxExportTests
                 session.Storage.SaveKeePassDatabaseProvenanceAsync("x", null, -2));
             await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
                 session.Storage.SaveKeePassDatabaseProvenanceAsync("x", null, null, masterKeyChangeForce: -2));
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+                session.Storage.SaveKeePassDatabaseProvenanceAsync("x", null, null, maintenanceHistoryDays: -1));
+            await Assert.ThrowsAsync<InvalidDataException>(() =>
+                session.Storage.SaveKeePassDatabaseProvenanceAsync("x", null, null, databaseColor: "#12345Z"));
             Assert.False(session.Storage.IsReadOnly);
         }
         finally { entry.ClearSecrets(); }
@@ -309,7 +313,8 @@ public sealed class KdbxExportTests
             masterKeyChangeForce: -1,
             defaultUserNameChanged: new DateTime(2026, 12, 22, 14, 31, 0, DateTimeKind.Utc),
             recycleBinChanged: new DateTime(2026, 12, 22, 14, 32, 0, DateTimeKind.Utc),
-            entryTemplatesGroupChanged: new DateTime(2026, 12, 22, 14, 33, 0, DateTimeKind.Utc));
+            entryTemplatesGroupChanged: new DateTime(2026, 12, 22, 14, 33, 0, DateTimeKind.Utc),
+            maintenanceHistoryDays: 42, databaseColor: "#334455");
 
         var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
         var general = groups.Single(group => group.Name == "General");
@@ -378,6 +383,8 @@ public sealed class KdbxExportTests
         Assert.Equal("4.1", exported.Version.ToString());
         Assert.Equal("Synthetic KeePass database name Ω", exported.Metadata.Name);
         Assert.Equal("synthetic-default-user", exported.Metadata.DefaultUserName);
+        Assert.Equal(42, exported.Metadata.MaintenanceHistoryDays);
+        Assert.Equal("#334455", exported.Metadata.Color);
         Assert.Equal("Synthetic KeePass database description Ω", exported.Metadata.Description);
         Assert.Equal("SQLitePass synthetic export", exported.Metadata.Generator);
         Assert.Equal(new DateTime(2026, 12, 22, 14, 30, 0, DateTimeKind.Utc), exported.Metadata.MasterKeyChanged);
@@ -425,6 +432,8 @@ public sealed class KdbxExportTests
             Assert.Equal("synthetic-default-user", imported.DefaultUserName);
             Assert.Equal("Synthetic KeePass database description Ω", imported.Description);
             Assert.Equal("Synthetic KeePass database name Ω", imported.DatabaseName);
+            Assert.Equal(42, imported.MaintenanceHistoryDays);
+            Assert.Equal("#334455", imported.DatabaseColor);
             Assert.Equal(customIcon.Uuid, Assert.Single(imported.CustomIcons).Uuid);
             Assert.Equal(100, imported.HistoryMaxItems);
             Assert.Equal(8L * 1024 * 1024 + 123, imported.HistoryMaxSize);

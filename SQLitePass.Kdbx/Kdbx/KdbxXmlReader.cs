@@ -66,6 +66,8 @@ public class KdbxXmlReader {
 			Name              = el.Element("DatabaseName")?.Value ?? "",
 			Description       = el.Element("DatabaseDescription")?.Value ?? "",
 			DefaultUserName   = el.Element("DefaultUserName")?.Value ?? "",
+			MaintenanceHistoryDays = ParseMaintenanceHistoryDays(el.Element("MaintenanceHistoryDays")),
+			Color             = el.Element("Color")?.Value ?? "",
 			DefaultUserNameChanged = ParseDateNullable(el.Element("DefaultUserNameChanged")?.Value),
 			Generator         = el.Element("Generator")?.Value ?? "",
 			MasterKeyChanged  = ParseDateNullable(el.Element("MasterKeyChanged")?.Value),
@@ -333,6 +335,13 @@ public class KdbxXmlReader {
 
 	private static int ParseInt(string? value, int defaultValue) =>
 		int.TryParse(value, out int n) ? n : defaultValue;
+
+	private static int ParseMaintenanceHistoryDays(XElement? element) {
+		if (element == null) return 365;
+		if (!int.TryParse(element.Value, out int value))
+			throw new InvalidDataException("KDBX MaintenanceHistoryDays is not a valid integer.");
+		return value;
+	}
 
 	private static long ParseLong(string? value, long defaultValue) =>
 		long.TryParse(value, out long n) ? n : defaultValue;

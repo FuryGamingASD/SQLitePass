@@ -2,6 +2,8 @@
 
 SQLitePass is a local password manager for Windows x64 and Linux x64 built with .NET 10, Avalonia and SQLite.
 
+**24 December 2026 — KDBX database maintenance metadata.** KDBX import/export now preserves `MaintenanceHistoryDays` and the optional database `Color` in authenticated Format 2 metadata. Days must be non-negative and colors must be empty or `#RRGGBB`; KDBX round-trip and rejection tests pass, with no schema migration or UI change. The full Debug suite remains **603/603 tests**. [Data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)
+
 **23 December 2026 — KDBX chronology metadata.** KDBX import/export now preserves KeePass `DefaultUserNameChanged`, `RecycleBinChanged`, `EntryTemplatesGroupChanged` and `MasterKeyChangeForce` in optional authenticated Format 2 metadata. The `-1` force sentinel and invalid-value rejection are covered by KDBX round-trip tests; the full Debug suite remains **603/603 tests**. No schema migration or UI change is required. [Data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)
 
 **23 December 2026 — KDBX 3 protected binary export.** The KDBX 3.1 writer now emits KeePass `Protected="True"` metadata binaries through the stateful protected stream and keeps unprotected binaries compressed. The export regression reopens both forms, verifies bytes/flags and reimports the file; the full Debug suite remains **603/603 tests**.

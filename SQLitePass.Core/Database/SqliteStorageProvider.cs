@@ -417,12 +417,16 @@ public sealed partial class SqliteStorageProvider : IDisposable
     public Task SaveKeePassDatabaseProvenanceAsync(string? generator, DateTime? masterKeyChanged,
         int? masterKeyChangeRec, CancellationToken cancellationToken = default,
         int? masterKeyChangeForce = null, DateTime? defaultUserNameChanged = null,
-        DateTime? recycleBinChanged = null, DateTime? entryTemplatesGroupChanged = null)
+        DateTime? recycleBinChanged = null, DateTime? entryTemplatesGroupChanged = null,
+        int? maintenanceHistoryDays = null, string? databaseColor = null)
     {
-        VaultMetadata.ValidateKeePassDatabaseProvenance(generator, masterKeyChanged, masterKeyChangeRec, masterKeyChangeForce);
+        VaultMetadata.ValidateKeePassDatabaseProvenance(generator, masterKeyChanged, masterKeyChangeRec, masterKeyChangeForce,
+            maintenanceHistoryDays, databaseColor);
         return WriteAsync((_, _, _, metadata) =>
         {
             metadata.KeePassGenerator = string.IsNullOrEmpty(generator) ? null : generator;
+            metadata.KeePassMaintenanceHistoryDays = maintenanceHistoryDays;
+            metadata.KeePassDatabaseColor = string.IsNullOrEmpty(databaseColor) ? null : databaseColor;
             metadata.KeePassMasterKeyChanged = masterKeyChanged;
             metadata.KeePassMasterKeyChangeRec = masterKeyChangeRec is 0 ? null : masterKeyChangeRec;
             metadata.KeePassMasterKeyChangeForce = masterKeyChangeForce is 0 ? null : masterKeyChangeForce;

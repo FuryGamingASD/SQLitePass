@@ -110,7 +110,8 @@ public static class KdbxExportService
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I flag MemoryProtection KeePass non sono validi.", error); }
         try { VaultMetadata.ValidateKeePassDatabaseProvenance(snapshot.Metadata.KeePassGenerator,
             snapshot.Metadata.KeePassMasterKeyChanged, snapshot.Metadata.KeePassMasterKeyChangeRec,
-            snapshot.Metadata.KeePassMasterKeyChangeForce); }
+            snapshot.Metadata.KeePassMasterKeyChangeForce, snapshot.Metadata.KeePassMaintenanceHistoryDays,
+            snapshot.Metadata.KeePassDatabaseColor); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I metadata di provenienza KeePass non sono validi.", error); }
         PwCustomIcon.ValidateCollection(snapshot.Metadata.CustomIcons);
         var customIconIds = snapshot.Metadata.CustomIcons.Select(icon => icon.Uuid).ToHashSet();
@@ -184,6 +185,8 @@ public static class KdbxExportService
         database.Metadata.Name = snapshot.Metadata.VaultName;
         database.Metadata.Description = snapshot.Metadata.Description;
         database.Metadata.DefaultUserName = snapshot.Metadata.DefaultUserName;
+        database.Metadata.MaintenanceHistoryDays = snapshot.Metadata.KeePassMaintenanceHistoryDays ?? 365;
+        database.Metadata.Color = snapshot.Metadata.KeePassDatabaseColor ?? string.Empty;
         database.Metadata.RecycleBinEnabled = snapshot.Metadata.RecycleBinGroupId.HasValue;
         database.Metadata.RecycleBinUuid = snapshot.Metadata.RecycleBinGroupId ?? Guid.Empty;
         database.Metadata.EntryTemplatesGroupUuid = snapshot.Groups.SingleOrDefault(g => g.IsEntryTemplatesGroup)?.Id ?? Guid.Empty;
