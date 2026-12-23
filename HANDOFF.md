@@ -1,5 +1,12 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session close — 24 December 2026 (KDBX chronology metadata merged)
+
+- PR #176 (`codex/kdbx-metadata-chronology`) passed the required duplicate Linux/Windows Verify workflows, Analyze C#, Semgrep/OSS and Assemble checks; CodeQL and release attestation were skipped as accepted checks. It was marked ready and squash-merged into `main` as `cde9a4d` (`Preserve KeePass KDBX chronology metadata`). The remote feature branch was deleted, and local `main` is synchronized with `origin/main`.
+- Local verification for the merged batch: Debug suite **603/603**, Release suite **603/603**, shared Release build and Legacy WPF Release build both passed with 0 warnings/errors, and `git diff --check` passed. The UI verifier was not run because no desktop layout, rendering or platform hook changed.
+- The atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, without complexity or impact weights. Phase 2 now records the four additional KDBX chronology metadata values; Phase 3 documentation now states the official KeePass 2.x placeholder list is covered within the bounded contract. Remaining gates are external KeePass multi-version round trips, native accessibility/clipboard/Auto-Type matrices, other documented adapters and the browser transport threat-model decision.
+- Next session: inspect `KEEPASS_PARITY.md` and `KEEPASS_FEATURE_CATALOG.md` from updated `main`, choose the next cohesive implementable batch in phases 0–3, and leave Dependabot PRs #25, #26 and #105 untouched.
+
 ## Session update — 24 December 2026 (KDBX chronology metadata)
 
 ### Current branch and batch
