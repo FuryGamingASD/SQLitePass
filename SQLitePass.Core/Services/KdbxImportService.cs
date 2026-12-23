@@ -82,6 +82,11 @@ public static class KdbxImportService
             }
             await staging.Storage.SaveKeePassMemoryProtectionAsync(plan.MemoryProtection, cancellationToken).ConfigureAwait(false);
             staging.Metadata.KeePassMemoryProtection = plan.MemoryProtection;
+            await staging.Storage.SaveKeePassDatabaseProvenanceAsync(plan.Generator, plan.MasterKeyChanged,
+                plan.MasterKeyChangeRec, cancellationToken).ConfigureAwait(false);
+            staging.Metadata.KeePassGenerator = plan.Generator;
+            staging.Metadata.KeePassMasterKeyChanged = plan.MasterKeyChanged;
+            staging.Metadata.KeePassMasterKeyChangeRec = plan.MasterKeyChangeRec;
             var groups = await staging.Storage.LoadAllGroupsAsync(staging.Crypto).ConfigureAwait(false);
             Guid rootId = staging.Metadata.RootGroupId ?? throw new InvalidDataException("Il vault temporaneo non ha un gruppo principale.");
             var targets = groups.Where(group => group.ParentId == rootId &&
@@ -387,7 +392,10 @@ public static class KdbxImportService
                 database.RootGroup.DefaultAutoTypeSequence, database.RootGroup.EnableAutoType,
                 database.RootGroup.EnableSearching, importedGroups, historyMaxItems, historyMaxSize,
                 database.Metadata.Description ?? string.Empty, database.Metadata.Name ?? string.Empty,
-                rootGroupNotes, recycleBinNotes, customIcons, ReadMemoryProtection(database.Metadata));
+                rootGroupNotes, recycleBinNotes, customIcons, ReadMemoryProtection(database.Metadata),
+                string.IsNullOrEmpty(database.Metadata.Generator) ? null : database.Metadata.Generator,
+                database.Metadata.MasterKeyChanged,
+                database.Metadata.MasterKeyChangeRec == 0 ? null : database.Metadata.MasterKeyChangeRec);
         }
         catch
         {

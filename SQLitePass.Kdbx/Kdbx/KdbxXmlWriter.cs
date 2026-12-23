@@ -74,6 +74,12 @@ public class KdbxXmlWriter {
 			}
 			el.Add(iconsEl);
 		}
+		if (!string.IsNullOrEmpty(meta.Generator))
+			el.Add(new XElement("Generator", meta.Generator));
+		if (meta.MasterKeyChanged.HasValue)
+			el.Add(new XElement("MasterKeyChanged", FormatDate(meta.MasterKeyChanged.Value)));
+		if (meta.MasterKeyChangeRec != 0)
+			el.Add(new XElement("MasterKeyChangeRec", meta.MasterKeyChangeRec));
 
 		// V3: binary pool lives in <Meta><Binaries>; V4: it goes in the inner header
 		if (!_isV4 && _binaryPool.Count > 0) {

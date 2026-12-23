@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Batch provenance database KDBX del 23 dicembre 2026.** `Generator`, `MasterKeyChanged` e `MasterKeyChangeRec` sono conservati come metadata opzionali del payload Format 2 e nel round-trip KDBX 3/4. Il sentinel KeePass `-1` è valido, valori inferiori vengono rifiutati e il nome del generatore è bounded; test di import/export e di validazione coprono il comportamento senza migrazione SQLite o modifica UI.
+
 **Batch date dei gruppi KDBX del 23 dicembre 2026.** L’import conserva `CreationTime` e `LastModificationTime` dei gruppi KeePass nel piano di staging e li applica solo ai nuovi gruppi creati nel vault destinazione. I gruppi esistenti mantengono le proprie date; nessuna migrazione SQLite o modifica UI è necessaria. Test di import/export coprono le date e la conservazione della destinazione.
 
 **Batch flag di protezione dei campi standard KDBX del 23 dicembre 2026.** I flag `Protected` di `Title`, `UserName`, `Password`, `URL` e `Notes` sono conservati in un campo opzionale del payload Format 2 e riprodotti in import/export KDBX. Un valore assente mantiene l’export legacy dei vault precedenti; la cifratura SQLitePass non dipende dal flag KeePass. Test di import/export coprono la distinzione per campo senza aggiungere una migrazione SQLite o una modifica UI.

@@ -7,6 +7,9 @@ public class Metadata {
 	public string             Name              { get; set; } = "";
 	public string             Description       { get; set; } = "";
 	public string             DefaultUserName   { get; set; } = "";
+	public string             Generator         { get; set; } = "";
+	public DateTime?          MasterKeyChanged  { get; set; }
+	public int                MasterKeyChangeRec { get; set; }
 	public bool               RecycleBinEnabled { get; set; } = true;
 	public Guid               RecycleBinUuid    { get; set; }
 	public Guid               EntryTemplatesGroupUuid { get; set; }
