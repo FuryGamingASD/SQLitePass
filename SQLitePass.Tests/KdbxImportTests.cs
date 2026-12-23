@@ -322,6 +322,11 @@ public sealed class KdbxImportTests
         Assert.Equal("synthetic", plan.Entries[0].Tags);
         Assert.Equal("{USERNAME}{TAB}{PASSWORD}{ENTER}", plan.Entries[0].AutoTypeSequence);
         Assert.Equal("KeePass synthetic window", Assert.Single(plan.Entries[0].AutoTypeAssociations).Window);
+        var producerAttachment = Assert.Single(plan.Entries[0].Attachments);
+        Assert.Equal("synthetic-fixture.txt", producerAttachment.FileName);
+        Assert.True(producerAttachment.IsProtected);
+        Assert.Equal("Synthetic attachment payload only.", Encoding.UTF8.GetString(producerAttachment.Data));
+        Assert.Equal("synthetic-password-2.62", Assert.Single(plan.Entries[0].History).Password);
         Assert.Equal(["Accounts Ω"], Assert.Single(plan.Groups).Path);
         Assert.True(plan.Groups[0].EnableAutoType);
         Assert.True(plan.Groups[0].EnableSearching);

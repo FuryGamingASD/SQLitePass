@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory)][string]$KeePassExePath,
     [Parameter(Mandatory)][string]$OutputPath,
-    [ValidateSet('4.0', '3.1')][string]$FormatVersion = '4.0'
+    [ValidateSet('4.0', '3.1')][string]$FormatVersion = '4.0',
+    [switch]$IncludeRichPayload
 )
 
 Set-StrictMode -Version Latest
@@ -41,7 +42,7 @@ try {
     $entry.AutoType.Enabled = $true
     $entry.AutoType.DefaultSequence = '{USERNAME}{TAB}{PASSWORD}{ENTER}'
     $entry.AutoType.Add((New-Object KeePassLib.Collections.AutoTypeAssociation('KeePass synthetic window', '{USERNAME}{TAB}{PASSWORD}{ENTER}')))
-    if ($FormatVersion -eq '4.0') {
+    if ($FormatVersion -eq '4.0' -or $IncludeRichPayload) {
         $entry.Binaries.Set('synthetic-fixture.txt', (New-Object KeePassLib.Security.ProtectedBinary($true,
             [Text.Encoding]::UTF8.GetBytes('Synthetic attachment payload only.'))))
         $history = $entry.CloneDeep()

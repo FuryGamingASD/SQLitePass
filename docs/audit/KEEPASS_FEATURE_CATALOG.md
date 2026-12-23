@@ -1,8 +1,10 @@
 # Catalogo di compatibilità KeePass
 
+**Reader KDBX 3 bounded del 23 dicembre 2026.** Il reader decifra i binary protetti del producer KeePass nella sezione `<Meta><Binaries>` prima di elaborare le stringhe protette, conserva `Protected` e mantiene i limiti di decompressione. La fixture reale KeePass 2.62 KDBX 3.1 include ora allegato e storico; la regressione verifica password, allegato, flag e storico. La suite Debug resta **603/603**.
+
 **Hardening import Bitwarden JSON del 23 dicembre 2026.** L’import bounded ricostruisce cartelle annidate fino a 32 livelli, rifiuta duplicati, cicli e genitori mancanti, conserva URI ulteriori, tipo sorgente e campi carta/identità come custom fields protetti e mantiene il JSON originale. Test automatici coprono cartelle, dati non mappati e input invalido; la suite Debug raggiunge **603/603**. Il formato SQLite Format 2 non cambia.
 
-**Fixture producer KeePass 2.62 del 23 dicembre 2026.** Lo script fixture e i test usano ora un producer reale KeePass 2.62 per verificare KDBX 4.0 con note/default di gruppo, tag, Auto-Type, allegato protetto e storico, e KDBX 3.1 con proprietà di gruppo, tag e Auto-Type. Allegato/storico KDBX 3.1 restano coperti dalla fixture sintetica indipendente perché il reader bounded rifiuta il payload producer più ricco; nessun dato reale è usato. La suite Debug resta **601/601**.
+**Fixture producer KeePass 2.62 del 23 dicembre 2026.** Lo script fixture e i test usano un producer reale KeePass 2.62 per verificare KDBX 4.0 e 3.1 con note/default di gruppo, tag, Auto-Type, allegato protetto e storico. Il reader bounded KDBX 3 decifra i binary protetti del metadata senza desincronizzare il protected stream; nessun dato reale è usato. La suite Debug resta **603/603**.
 
 **Adapter CSV Keeper del 23 dicembre 2026.** `ExternalImportAdapterRegistry` copre ora il CSV Keeper in WPF e Avalonia. Le colonne Folder, Title, Login, Password, Website Address e Notes sono mappate; Shared Folder e le colonne custom restano custom fields protetti. Test Core coprono mapping e pulizia dei segreti; la suite Debug raggiunge **601/601**. Restano altri formati, il profilo 1PW headerless e la verifica con i prodotti reali.
 
@@ -280,7 +282,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 26 parziali, 6 mancan
 
 ## Importazione, esportazione e portabilità
 
-- [~] **Parziale** — Importazione read-only KDBX 3.x e 4.0/4.1 in un vault nuovo con report, staging e gestione delle cancellazioni. Conserva anche gruppi vuoti e database senza voci attive. Fixture KeePass 2.62 per KDBX 3.1 e 4.0. Restano proprietà e algoritmi non coperti.
+- [~] **Parziale** — Importazione read-only KDBX 3.x e 4.0/4.1 in un vault nuovo con report, staging e gestione delle cancellazioni. Conserva anche gruppi vuoti e database senza voci attive. Fixture KeePass 2.62 per KDBX 3.1 e 4.0 con allegato protetto e storico. Restano proprietà e algoritmi non coperti.
 - [~] **Parziale** — Esportazione KDBX 4.1 cifrata da password/file chiave, con profili Core espliciti per cifrari/KDF e export KDBX 3.1 AES-KDF/Salsa20. Il profilo predefinito resta ChaCha20/Argon2id; round-trip automatici coprono KDBX 3.1/4.1 e un export sintetico aperto da KeePass 2.62. Mancano prove con più versioni e set dati più ampi.
 - [~] **Parziale** — Importazione KeePass CSV, CSV generico configurabile, Bitwarden JSON, CSV browser e adapter CSV riusabili per LastPass, 1Password, Dashlane e Keeper. Il CSV generico supporta codifica, separatori, qualificatori, escape e mappatura con anteprima mascherata; gli adapter esterni mappano i campi standard, ricostruiscono il percorso gruppo, trasferiscono i tag moderni 1Password e conservano le colonne non riconosciute come custom fields protetti. Restano gli altri formati integrati in KeePass, il profilo tab-delimited headerless 1PW/1Password Pro e le verifiche con prodotti reali.
 - [~] **Parziale** — Esportazione CSV KeePass. Il flusso è atomico e protetto da conferma; WPF e Avalonia consentono di includere o omettere `Group`, `URL` e `Notes`, mentre `Title`, `Username` e `Password` restano obbligatori. Non include allegati, storico o campi personalizzati.
