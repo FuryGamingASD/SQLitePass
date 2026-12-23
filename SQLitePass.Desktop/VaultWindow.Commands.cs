@@ -75,7 +75,7 @@ public sealed partial class VaultWindow
     private void UpdateVaultCommands()
     {
         var folder = SelectedFolder;
-        bool writable = _session is { Storage.IsReadOnly: false };
+        bool writable = _session is { Storage.IsReadOnly: false } && !_externalChangePending;
         var selected = Entries.SelectedItem as EntryRow;
         var selectedRows = Entries.SelectedItems?.OfType<EntryRow>().ToArray() ?? [];
         int selectedCount = _batchSelection.Count;

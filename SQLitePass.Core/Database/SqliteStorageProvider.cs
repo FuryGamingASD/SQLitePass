@@ -578,6 +578,14 @@ public sealed partial class SqliteStorageProvider : IDisposable
         { IsReadOnly = true; throw new InvalidDataException("Verifica di integrità fallita. Nessun dato è stato riscritto: usare un backup verificato.", ex); }
         finally { _gate.Release(); }
     });
+
+    /// <summary>
+    /// Returns the authenticated database snapshot identifier used by paged reads.
+    /// The check deliberately goes through the normal authenticated read path so a
+    /// tampered external file cannot be accepted as a harmless refresh.
+    /// </summary>
+    public Task<string> LoadSnapshotStampAsync(CancellationToken cancellationToken = default) =>
+        ReadAsync((connection, transaction, _, _) => SnapshotStamp(connection, transaction), cancellationToken);
     private Task WriteAsync(Action<SqliteConnection, SqliteTransaction, CryptoEngine, VaultMetadata> action, CancellationToken cancellationToken = default,
         string? preservedBackupPurpose = null) => Task.Run(async () =>
     {

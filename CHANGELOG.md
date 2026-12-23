@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Detect external SQLite vault changes in WPF and Avalonia by checking an authenticated snapshot after debounced notifications for the database and WAL/SHM artifacts. Offer an explicit reload without silent overwrite or automatic merge; existing revision checks remain the write guard. No SQLite Format 2 migration is required. Release verification covers 575 tests. See [external vault changes](docs/EXTERNAL_VAULT_CHANGES.md).
+
 - Add KeePass Auto-Type `{CMD}` as a bounded direct-process step. Only absolute executables in the local allowlist can run; WPF and Avalonia require explicit confirmation and use `M=C` without a shell. `M=S`, `V`, documents, relative paths and unallowlisted files fail closed. `O`, `W`, `WS`, output size, cancellation, timeout and target re-checks are validated, and no SQLite Format 2 migration is required. Release verification covers 574 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
 
 - Add KeePass Auto-Type `{PASSWORD_ENC}` as a deferred sequence step. Windows UI adapters produce KeePass-compatible current-user DPAPI/Base64 output with the fixed domain-separation tag; the value stays transient, plaintext is never typed, and unsupported systems/adapters fail closed. Release verification covers 571 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).

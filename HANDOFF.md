@@ -1,5 +1,21 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (external vault change detection in progress)
+
+### Current branch and batch
+
+- Current branch: `codex/external-vault-reload`, based on synchronized `main` after the Auto-Type `{CMD}` merge. The batch adds `SqliteStorageProvider.LoadSnapshotStampAsync`, which uses the existing authenticated read transaction and therefore preserves the integrity-failure/read-only path.
+- WPF and Avalonia watch the active database plus `-wal`/`-shm`, debounce file-system hints, compare the authenticated snapshot with the displayed page and offer an explicit reload. No copy of an active WAL, automatic merge or silent overwrite is introduced.
+- Declining the reload leaves the current view visible; Avalonia disables write commands while the external change is pending, and both clients retain entry/group revision checks as the final write guard. Monitoring is stopped on lock/close and synthetic WPF verification remains isolated.
+- Added regression evidence for an unchanged stamp, a write from a second authenticated session and a tampered payload entering the read-only integrity path. The Debug and Release suites pass **575/575**.
+- Documentation updated in `README.md`, `CHANGELOG.md`, `docs/EXTERNAL_VAULT_CHANGES.md`, the KeePass catalog/parity reports, `docs/audit/FEATURE_PARITY_1.2.0.md`, five localization catalogs and `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests = 575`).
+
+### Next gates and open risks
+
+1. Release shared build, legacy WPF build, Release tests and the headless verifier passed; the verifier rendered **1,560** synthetic cases in `artifacts/verification/external-vault-reload-20261223`. Run `git diff --check`, commit/push this cohesive batch, open a draft PR and wait for Verify/Semgrep/CodeQL.
+2. After merge, repeat the post-merge Release gates and update this section with the merge SHA. The batch is only the detection/reload slice: UUID/revision merge, conflict history, multi-vault UI, backup/checkpoint protocol and remote providers remain open.
+3. KeePass-real interoperability, native screen-reader/DPI/accessibility, Wayland and browser credential delivery remain external/design-gated. The UI verifier is intentionally headless and does not provide an interactive client window.
+
 ## Session update — 23 December 2026 (implementation of Auto-Type CMD)
 
 ### Current branch and batch

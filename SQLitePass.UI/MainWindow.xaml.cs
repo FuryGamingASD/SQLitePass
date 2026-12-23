@@ -91,6 +91,7 @@ namespace SQLitePass.UI
             _entriesView.Filter = FilterEntry;
             DgEntries.ItemsSource = _entriesView;
             InitializeEntryBrowsing();
+            InitializeExternalChangeMonitoring();
 
             UpdateBackupStatus();
             _storage.BackupStatusChanged += StorageBackupStatusChanged;
@@ -158,6 +159,7 @@ namespace SQLitePass.UI
                 }
             }
 
+            StopExternalChangeMonitoring();
             _isLocked = true; _sessionGeneration++; _refreshAgain = false; ResetEntryBrowsing();
             HideRevealedSecrets(); CloseSensitiveDialogs();
             _autoTypeCancellation.Cancel(); _importCancellation?.Cancel(); _historyMaintenanceCancellation?.Cancel(); _refreshCancellation?.Cancel(); _entryDetailsCancellation?.Cancel(); _exportCancellation?.Cancel(); FlushViewPreferences();
@@ -343,6 +345,7 @@ namespace SQLitePass.UI
             }
 
             await RefreshDataAsync();
+            StartExternalChangeMonitoring();
 
             await Task.Delay(3000);
             if (!_isLocked) await UpdateService.CheckForUpdatesAsync(silent: true);
@@ -1350,6 +1353,7 @@ namespace SQLitePass.UI
         private async Task LockVaultAsync(bool userInitiated)
         {
             if (_isLocked || _isLocking) return;
+            StopExternalChangeMonitoring();
             _isLocking = true; _isLocked = true; _sessionGeneration++; ResetEntryBrowsing();
             Title = LocalizationManager.GetString("AppTitle");
             HideRevealedSecrets();
@@ -1394,6 +1398,7 @@ namespace SQLitePass.UI
                 _crypto = login.AuthenticatedCrypto;
                 _metadata = login.Metadata;
                 _isLocked = false;
+                StartExternalChangeMonitoring();
                 UpdateVaultTitle();
                 SetVaultSurfaceEnabled(true);
                 UpdateBackupStatus();
