@@ -1,5 +1,7 @@
 # Changelog
 
+- Refresh the encrypted KeePass 2.62 producer fixtures with synthetic group metadata, tags, Auto-Type, a protected attachment and history for KDBX 4.0, plus group metadata, tags and Auto-Type for KDBX 3.1. The bounded KDBX 3 reader keeps richer binary/history coverage on the independent synthetic fixture; no real credentials are used and the full suite remains **601/601**.
+
 - Add a bounded Keeper CSV adapter to both desktop clients. The documented Folder, Title, Login, Password, Website Address and Notes columns are mapped explicitly, while Shared Folder and custom source data remain protected custom fields. The full suite passes **601/601** tests. See [external import adapters](docs/EXTERNAL_IMPORT_ADAPTERS.md).
 
 - Add a bounded Dashlane CSV adapter to both desktop clients. The documented `name`, `username`, `password`, `url`, `note` and `collections` fields are mapped explicitly; `otpSecret`, item type and other unsupported columns remain protected custom fields. The full suite passes **600/600** tests. See [external import adapters](docs/EXTERNAL_IMPORT_ADAPTERS.md).

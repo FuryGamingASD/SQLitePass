@@ -23,6 +23,11 @@ $database.New([KeePassLib.Serialization.IOConnectionInfo]::FromPath($output), $k
 try {
     $database.RootGroup.Name = 'SQLitePass independent KDBX fixture'
     $group = New-Object KeePassLib.PwGroup($true, $true, "Accounts $omega", [KeePassLib.PwIcon]::FolderOpen)
+    $group.Notes = "Synthetic group notes $omega"
+    $group.IsExpanded = $true
+    $group.EnableAutoType = $true
+    $group.EnableSearching = $true
+    $group.DefaultAutoTypeSequence = '{USERNAME}{TAB}{PASSWORD}{ENTER}'
     $database.RootGroup.AddGroup($group, $true)
 
     $entry = New-Object KeePassLib.PwEntry($true, $true)
@@ -33,6 +38,16 @@ try {
     $notes = if ($FormatVersion -eq '3.1') { 'Synthetic independent KDBX 3.1 producer fixture' } else { 'Synthetic independent KDBX 4.0 producer fixture' }
     $entry.Strings.Set('Notes', (New-Object KeePassLib.Security.ProtectedString($false, $notes)))
     $entry.Tags.Add('synthetic')
+    $entry.AutoType.Enabled = $true
+    $entry.AutoType.DefaultSequence = '{USERNAME}{TAB}{PASSWORD}{ENTER}'
+    $entry.AutoType.Add((New-Object KeePassLib.Collections.AutoTypeAssociation('KeePass synthetic window', '{USERNAME}{TAB}{PASSWORD}{ENTER}')))
+    if ($FormatVersion -eq '4.0') {
+        $entry.Binaries.Set('synthetic-fixture.txt', (New-Object KeePassLib.Security.ProtectedBinary($true,
+            [Text.Encoding]::UTF8.GetBytes('Synthetic attachment payload only.'))))
+        $history = $entry.CloneDeep()
+        $history.Strings.Set('Notes', (New-Object KeePassLib.Security.ProtectedString($false, "$notes historical revision")))
+        $entry.History.Add($history)
+    }
     $group.AddEntry($entry, $true)
     if ($FormatVersion -eq '3.1') {
         $aes = New-Object KeePassLib.Cryptography.KeyDerivation.AesKdf
