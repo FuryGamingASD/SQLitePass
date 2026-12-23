@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-23 | Keeper CSV import adapter | WPF and Avalonia expose a bounded Keeper CSV adapter through `ExternalImportAdapterRegistry`. The documented Folder, Title, Login, Password, Website Address and Notes fields map explicitly, Folder becomes the source group path, and Shared Folder/custom columns become protected custom fields. The Debug suite passes 601/601 and Format 2 is unchanged. | Other documented formats, the headerless 1PW/1Password Pro profile, source-product round trips and KeePass-real interoperability remain open. |
+
 | 2026-12-23 | Dashlane CSV import adapter | WPF and Avalonia expose a bounded Dashlane CSV adapter through `ExternalImportAdapterRegistry`. The documented `name`, `username`, `password`, `url`, `note` and `collections` fields map explicitly; `otpSecret`, item type and unsupported columns become protected custom fields. The Debug suite passes 600/600 and Format 2 is unchanged. | Other documented formats, the headerless 1PW/1Password Pro profile, source-product round trips and KeePass-real interoperability remain open. |
 
 | 2026-12-23 | Modern 1Password CSV field mapping | The external adapter batch now maps the documented `tags` column to native entry tags and retains OTP, favorite/archived state and other unsupported columns as protected custom fields. Custom header names over 256 characters are rejected before materialization; the Debug suite passes 599/599 and Format 2 is unchanged. | The headerless tab-delimited 1PW/1Password Pro export still needs a verified original-order profile; other documented formats and source-product interoperability remain open. |
