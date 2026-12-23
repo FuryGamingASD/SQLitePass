@@ -1,0 +1,45 @@
+# Matrice dei contratti dati KeePass
+
+Questa matrice è il contratto esplicito tra i modelli SQLitePass e gli oggetti KDBX. `Conservato` significa che il campo viene importato ed esportato nel percorso supportato; `Conservato con limiti` identifica un limite documentato e verificato; `Perdita controllata` significa che il valore non viene copiato, viene conteggiato nel report e non viene scartato in silenzio.
+
+Le prove automatiche principali sono `KdbxImportTests` e `KdbxExportTests`. Le fixture sintetiche non contengono credenziali reali: usano valori con prefisso `synthetic-` e destinazioni `.invalid`.
+
+## `PwEntry` ↔ KDBX `Entry`
+
+| Campo SQLitePass | Campo KDBX | Stato | Perdita/limite | Evidenza |
+| --- | --- | --- | --- | --- |
+| `Id`, `GroupId` | `Uuid`, gruppo padre | Conservato con limiti | UUID e gerarchia sono conservati nel formato supportato; il report segnala gli UUID KeePass non rappresentati dal formato SQLitePass. | Import/export KDBX |
+| `Title`, `UserName`, `Password`, `Url`, `Notes` | Stringhe standard `Title`, `UserName`, `Password`, `URL`, `Notes` | Conservato | I campi protetti restano protetti durante il flusso cifrato. | `ImportsEncryptedKdbx4IntoNewVault...`, `ExportsEncryptedKdbx41...` |
+| `OverrideUrl` | `OverrideUrl` | Conservato | Viene validato come override URL; destinazioni non HTTP/HTTPS sono rifiutate dal servizio URL. | `KdbxExportTests`, `EntryUrlServiceTests` |
+| `Tags`, `IconIndex`, `CustomIconUuid` | tag, `IconId`, UUID icona | Conservato con limiti | Le icone custom sono bounded e cifrate nel vault; dati corrotti o fuori limite producono fallback/report. | `CustomIconPresentationTests`, `KdbxImportTests` |
+| `ExpiryDate`, `CreatedAt`, `UpdatedAt`, `LastAccessAt` | `Times` | Conservato con limiti | I contatori d’uso e alcune date di spostamento KeePass non sono attività SQLitePass e sono riportati come esclusi. | report `KdbxUnsupportedUsageAndMoveDates` |
+| `CustomFields` | stringhe custom | Conservato con limiti | La protezione per campo viene mantenuta; i flag di protezione dei campi standard non rappresentati sono segnalati. | `KdbxImportTests`, `KeePassXmlImportTests` |
+| `Attachments` | `Binaries` | Conservato con limiti | Nome e bytes sono conservati; date e alcuni flag di protezione non rappresentati sono conteggiati. | `AttachmentFileTests`, `KdbxImportTests` |
+| `AutoTypeEnabled`, `AutoTypeSequence`, opzioni, associazioni | `AutoType` | Conservato con limiti | Le associazioni oltre il limite, sintassi non supportata e riferimenti KeePass non rappresentabili vengono disabilitati o riportati, senza accettazione silenziosa. | `AutoTypeAssociationStorageTests`, `KdbxImportTests` |
+| `History` | `History` | Conservato con limiti | La retention del vault e il limite di 50 elementi/32 MiB sono applicati con report per ciò che viene rimosso. | `ReportsHistoryRemovedBySourceRetentionPolicy`, `KdbxExportTests` |
+
+## `PwGroup` ↔ KDBX `Group`
+
+| Campo SQLitePass | Campo KDBX | Stato | Perdita/limite | Evidenza |
+| --- | --- | --- | --- | --- |
+| `Id`, `ParentId`, `Name`, `SortOrder` | UUID, parent, nome, ordine gerarchico | Conservato con limiti | I gruppi vuoti sono conservati; il riordino è rappresentato dal percorso/ordine disponibile. | `ImportsKdbxWithOnlyEmptyGroupsIntoNewVault` |
+| `Notes` | note gruppo | Conservato | Le note sono cifrate nel vault SQLitePass e passano nei formati supportati. | `KdbxImportTests`, `KeePassXmlImportTests` |
+| `IconIndex`, `CustomIconUuid` | `IconId`, UUID icona | Conservato con limiti | Indici o bytes fuori policy producono report/fallback; l’icona custom è validata prima del rendering. | `CustomIconPresentationTests` |
+| `DefaultAutoTypeSequence`, `EnableAutoType`, `EnableSearching` | default e regole gruppo | Conservato | L’ereditarietà viene risolta nello snapshot autenticato e verificata anche in export. | `AutoTypeAssociationStorageTests`, `KdbxExportTests` |
+| `IsRoot`, `IsRecycleBin`, `IsEntryTemplatesGroup` | metadata KeePass e gruppi speciali | Conservato con limiti | Gli elementi cancellati non sono riattivati come voci normali; gruppi vuoti e cestino sono trattati esplicitamente. | import/export KDBX |
+
+## `VaultMetadata` ↔ KDBX metadata
+
+| Campo SQLitePass | Campo KDBX | Stato | Perdita/limite | Evidenza |
+| --- | --- | --- | --- | --- |
+| `VaultName`, `Description`, `DefaultUserName` | nome, descrizione, default username | Conservato | Descrizione e default username restano protetti nel payload SQLitePass; l’export cifrato li trasferisce nel metadata KDBX. | `KdbxImportTests`, `KdbxExportTests` |
+| `CustomIcons` | `CustomIcons` | Conservato con limiti | Massimo conteggio, bytes per icona e bytes aggregati sono verificati prima di serializzare. | `CustomIconPresentationTests`, `KdbxImportTests` |
+| `HistoryMaxItems`, `HistoryMaxSize` | retention history | Conservato con limiti | I valori non rappresentabili o le revisioni oltre policy vengono riportati come perdita controllata. | `ReportsHistoryRemovedBySourceRetentionPolicy` |
+| `RecycleBinGroupId` | `RecycleBinUuid` | Conservato con limiti | Il cestino e la sua gerarchia vengono importati; gli elementi cancellati sono esclusi dal flusso di creazione del vault destinazione. | `KdbxImportTests` |
+| KDF, cifratura, canary e `FormatVersion` | header KDBX | Conservato con limiti | SQLitePass conserva il proprio formato nativo; KDBX è un boundary cifrato. Algoritmi, header e dimensioni non supportati sono rifiutati prima dell’import. | `KdbxImportTests`, `KdbxExportTests` |
+
+## Campi sconosciuti e perdita controllata
+
+SQLitePass non copia proprietà KeePass non modellate nel payload interno. L’importer accumula invece codici e conteggi `KdbxUnsupported*` nel report di staging; l’operazione può essere confermata dall’utente prima della creazione del vault. Dati corrotti, limiti superati, sintassi non valida e autenticazione fallita seguono percorsi di errore distinti: non vengono convertiti in una perdita normale e non modificano il vault destinazione.
+
+Questa matrice copre il contratto documentale e le fixture automatiche. La verifica di apertura con KeePass reale su più versioni resta una voce separata della Fase 2 e non viene dichiarata completa da questi test.

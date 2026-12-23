@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+Incremento del 23 dicembre 2026: la [matrice dei contratti dati](KEEPASS_DATA_CONTRACT_MATRIX.md) esplicita la corrispondenza `PwEntry`/`PwGroup`/metadata ↔ KDBX, inclusi campi sconosciuti, limiti, perdita controllata e prove automatiche. La fixture sintetica KDBX 3.1 copre ora metadata, icona custom, proprietà gruppo, tag, Auto-Type, allegato e storico; la fixture KeePass 2.62 KDBX 4.0 resta una prova indipendente conservativa finché non sarà possibile rigenerarla con KeePass. La suite di riferimento resta **575/575**; l’apertura con KeePass reale su più versioni è ancora un gate esterno.
+
 Incremento del 23 dicembre 2026: WPF e Avalonia rilevano gli aggiornamenti esterni del vault attivo osservando il database e gli artefatti WAL/SHM, quindi confrontano uno snapshot stamp ottenuto dalla normale transazione di lettura autenticata. Il client propone un reload esplicito senza sovrascrittura o merge silenziosi; il rifiuto lascia la vista corrente e i controlli di revisione restano la protezione finale delle scritture. Il test di concorrenza passa e la suite Debug passa **575/575**. Il batch non implementa ancora il merge UUID/revisione, la cronologia dei conflitti o provider remoti. [Guida](../EXTERNAL_VAULT_CHANGES.md).
 
 Incremento del 23 dicembre 2026: `{CMD}` è implementato come step Auto-Type differito con un sottoinsieme bounded e senza shell. WPF e Avalonia leggono un’allowlist locale di percorsi assoluti, chiedono conferma esplicita e usano `M=C`; `O`, `W` e `WS` sono validati, l’output è limitato, il processo è cancellabile con timeout e il destinatario viene ricontrollato prima e dopo. `M=S`, `V`, documenti, percorsi relativi e file non allowlistati sono rifiutati. Test Core coprono parsing, policy, output e pulizia; la suite Debug passa **574/574**. Restano interoperabilità KeePass reale, verifiche native e le opzioni CMD non sicure/non implementate.
@@ -258,9 +260,9 @@ Il blocco corrente non è più la manutenzione custom-icon: il flusso desktop è
 
 - [x] Fotografare il baseline 1.3.1 e verificare build e test locali.
 - [x] Creare un inventario di funzioni KeePass con stato e criterio di completamento.
-- [ ] Definire una matrice formale `PwEntry`/`PwGroup`/metadata ↔ KDBX, inclusi campi sconosciuti e perdita controllata.
+- [x] Definire una matrice formale `PwEntry`/`PwGroup`/metadata ↔ KDBX, inclusi campi sconosciuti e perdita controllata. La matrice documenta ogni famiglia di campi, i limiti e i codici di report `KdbxUnsupported*`, con riferimenti ai test automatici. [Matrice dati](KEEPASS_DATA_CONTRACT_MATRIX.md).
 - [x] Aggiungere fixture cifrate KeePass 2.62 per KDBX 3.1 e 4.0 con campi Unicode e gruppi.
-- [ ] Aggiungere fixture più ricche per KDBX 3.x, KDBX 4.0 e 4.1 con storico, allegati, icone, tag, Auto-Type e proprietà gruppo.
+- [~] Aggiungere fixture più ricche per KDBX 3.x, KDBX 4.0 e 4.1 con storico, allegati, icone, tag, Auto-Type e proprietà gruppo. La fixture sintetica KDBX 3.1 copre ora tutti questi elementi e le fixture KDBX 4.1 coprono già il percorso completo; la fixture indipendente KeePass 2.62 KDBX 4.0 resta volutamente un producer fixture più conservativo e richiede una nuova generazione con KeePass disponibile.
 - [ ] Aggiungere test di round-trip SQLitePass → KDBX → KeePass e KeePass → KDBX → SQLitePass.
 
 ### Fase 1 — Modello di dominio e produttività

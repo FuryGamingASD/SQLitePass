@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Document the formal `PwEntry`/`PwGroup`/metadata-to-KDBX contract matrix, including bounded fields, unknown KeePass properties and controlled-loss report codes. Expand the generated KDBX 3.1 fixture with metadata, custom icon, group rules, tags, Auto-Type, attachment and history coverage; the independent KeePass 2.62 KDBX 4.0 fixture remains conservative until it can be regenerated with KeePass. Release verification remains 575 tests. See [the data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) and [the parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-0--inventario-e-contratti-dati).
+
 - Detect external SQLite vault changes in WPF and Avalonia by checking an authenticated snapshot after debounced notifications for the database and WAL/SHM artifacts. Offer an explicit reload without silent overwrite or automatic merge; existing revision checks remain the write guard. No SQLite Format 2 migration is required. Release verification covers 575 tests. See [external vault changes](docs/EXTERNAL_VAULT_CHANGES.md).
 
 - Add KeePass Auto-Type `{CMD}` as a bounded direct-process step. Only absolute executables in the local allowlist can run; WPF and Avalonia require explicit confirmation and use `M=C` without a shell. `M=S`, `V`, documents, relative paths and unallowlisted files fail closed. `O`, `W`, `WS`, output size, cancellation, timeout and target re-checks are validated, and no SQLite Format 2 migration is required. Release verification covers 574 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
