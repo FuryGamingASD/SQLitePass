@@ -1,5 +1,18 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (Bitwarden JSON hardening merged)
+
+### Current branch and batch
+
+- PR #173 from `codex/bitwarden-import-hardening` passed both duplicate Verify workflows (Linux/Windows), Analyze C#, Semgrep/OSS and Assemble, was marked ready and squash-merged into `main` as `603f692` (`Harden Bitwarden JSON import (#173)`). The remote feature branch was deleted and local `main` is synchronized with `origin/main`.
+- This Phase 2 batch hardens the existing Bitwarden JSON import: nested `folders` are reconstructed through `folderId` up to 32 levels; duplicate IDs, cycles and missing parents fail closed; additional URIs, source item type, card/identity properties and the original JSON are retained as protected custom fields. Native fields remain limited to the login username/password and first URI. SQLite Format 2 and authenticated atomic import/write contracts are unchanged.
+- Updated `docs/EXTERNAL_IMPORT_ADAPTERS.md`, README, CHANGELOG, parity/catalog/roadmap and `scripts/Verify-ReleaseArtifacts.ps1`. The atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, without complexity or impact weights.
+
+### Verification and next steps
+
+- Targeted Bitwarden tests pass **7/7**; full Debug and Release suites pass **603/603**; shared and Legacy WPF Release builds pass with 0 warnings/errors; `git diff --check` passes. The UI verifier was not rerun because this batch changed only Core import behavior, tests and documentation, not desktop layouts or platform hooks. Required PR CI passed both duplicate Verify workflows, Analyze C#, Semgrep/OSS and Assemble; CodeQL and release attestation were skipped as accepted checks.
+- Next: create a fresh `codex/` branch from synchronized `main` and select the next implementable Phase 0–3 gap. The external adapter item remains partial for other documented formats, the headerless 1PW/1Password Pro profile, source-product round trips and KeePass-real interoperability. Phase 0 KDBX 3 rich binary/history reader support, remaining group properties, native accessibility and browser transport also remain open.
+
 ## Session update — 23 December 2026 (KeePass 2.62 producer fixtures merged)
 
 ### Current branch and batch
