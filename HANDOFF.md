@@ -1,17 +1,18 @@
 # SQLitePass — handoff for a fresh Codex session
 
-## Session update — 23 December 2026 (batch group-name editing in progress)
+## Session update — 23 December 2026 (batch group-name editing merged)
 
 ### Current branch and batch
 
-- Branch `codex/batch-group-name` adds an explicit group-name property to the WPF and Avalonia batch editor for selected non-system groups. The Core trims the value and rejects blank, control-character or over-256-unit names before the existing revision-checked atomic save; all other group properties remain unchanged unless selected. No SQLite Format 2 migration is introduced.
+- PR #166 from `codex/batch-group-name` passed all required checks and was squash-merged into `main` as `b41b52b` (`Add batch group-name editing`). The feature branch is no longer needed; `main` is synchronized with `origin/main`.
+- The merged batch adds an explicit group-name property to the WPF and Avalonia batch editor for selected non-system groups. The Core trims the value and rejects blank, control-character or over-256-unit names before the existing revision-checked atomic save; all other group properties remain unchanged unless selected. No SQLite Format 2 migration is introduced.
 - Files changed are `SQLitePass.Core/Models/PwGroup.cs`, `SQLitePass.Core/Models/GroupBatchEdit.cs`, both group batch editor views/code-behind files, five localization catalogs, `SQLitePass.Tests/VaultSecurityTests.cs`, `SQLitePass.Tests/AvaloniaHistoryMaintenanceTests.cs`, `docs/GROUP_AUTOTYPE_DEFAULTS.md`, `README.md`, `CHANGELOG.md`, the three KeePass audit/roadmap files and `scripts/Verify-ReleaseArtifacts.ps1`.
 - Targeted Core/Avalonia tests pass **152/152**. `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` passes **591/591**. `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror` and `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror` both pass with 0 warnings/errors. The Release suite passes **591/591**. The UI verifier renders **1,560 in-memory layout cases** without showing windows or sending desktop input. `git diff --check` remains the final local check before commit.
 - The atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, without complexity/impact weights. This batch adds evidence to the partial group/batch item but does not close Phase 1 or the external KeePass/native/accessibility gates.
 
 ### Next steps
 
-Run the final diff check, commit and push the batch, open a draft PR, wait for required CI and analysis checks, mark it ready and squash-merge it. Then update this handoff on `main` with the merge commit and select the next implementable Phase 0–3 gap.
+Select the next implementable Phase 0–3 gap and keep the normal cohesive batch → draft PR → CI → ready → squash-merge flow. Other group maintenance properties, KeePass-real interoperability and native/accessibility gates remain open.
 
 ## Session update — 23 December 2026 (batch custom-field protection merged)
 
