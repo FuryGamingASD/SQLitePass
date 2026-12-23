@@ -2,6 +2,8 @@
 
 SQLitePass is a local password manager for Windows x64 and Linux x64 built with .NET 10, Avalonia and SQLite.
 
+**23 December 2026 — Group batch expanded-state editing.** WPF and Avalonia can now apply the KeePass-compatible expanded/collapsed state to all selected non-system groups. The Core validates the explicit property before the existing revision-checked atomic save; Format 2 and the full Debug suite remain **590/590**.
+
 **23 December 2026 — KeePass Auto-Type browser path placeholders.** Auto-Type sequences and window filters now resolve `{EDGE}`, `{FIREFOX}`, `{GOOGLECHROME}`, `{INTERNETEXPLORER}`, `{OPERA}` and `{SAFARI}` from bounded local executable paths. Missing browsers expand to empty text; no shell, process launch, browser extension or credential delivery is involved. The full Debug suite passes **590/590 tests**. [Auto-Type limits](docs/AUTOTYPE_ASSOCIATIONS.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-3--generatore-e-automazioni-di-accesso)
 
 **23 December 2026 — KeePass Auto-Type selected-group placeholders.** Auto-Type sequences and window filters now support `{GROUP_SEL}`, `{GROUP_SEL_PATH}` and `{GROUP_SEL_NOTES}` using the already authenticated direct-group context of the selected entry. No extra vault scan, process launch or Format 2 change is introduced; the full Debug suite passes **589/589 tests**. [Auto-Type limits](docs/AUTOTYPE_ASSOCIATIONS.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-3--generatore-e-automazioni-di-accesso)

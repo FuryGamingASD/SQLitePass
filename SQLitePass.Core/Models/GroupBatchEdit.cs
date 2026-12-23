@@ -13,7 +13,9 @@ public sealed record GroupBatchEdit(
     bool ApplyEnableSearching = false,
     bool? EnableSearching = null,
     bool ApplyNotes = false,
-    string Notes = "")
+    string Notes = "",
+    bool ApplyIsExpanded = false,
+    bool? IsExpanded = null)
 {
     public const int MinimumIconIndex = 0;
     public const int MaximumIconIndex = 68;
@@ -21,7 +23,7 @@ public sealed record GroupBatchEdit(
     public void Validate()
     {
         if (!ApplyIconIndex && !ApplyCustomIcon && !ApplyDefaultAutoTypeSequence && !ApplyEnableAutoType &&
-            !ApplyEnableSearching && !ApplyNotes)
+            !ApplyEnableSearching && !ApplyNotes && !ApplyIsExpanded)
             throw new ArgumentException("Selezionare almeno una proprietà del gruppo da applicare.");
         if (ApplyIconIndex && IconIndex is < MinimumIconIndex or > MaximumIconIndex)
             throw new ArgumentOutOfRangeException(nameof(IconIndex), $"L'indice dell'icona deve essere compreso tra {MinimumIconIndex} e {MaximumIconIndex}.");
@@ -42,6 +44,7 @@ public sealed record GroupBatchEdit(
         if (ApplyEnableAutoType) result.EnableAutoType = EnableAutoType;
         if (ApplyEnableSearching) result.EnableSearching = EnableSearching;
         if (ApplyNotes) result.Notes = Notes ?? string.Empty;
+        if (ApplyIsExpanded) result.IsExpanded = IsExpanded == true;
         return result;
     }
 }

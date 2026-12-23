@@ -2,6 +2,8 @@
 
 **Conteggio atomico riallineato il 23 dicembre 2026.** Il catalogo conta **48 voci** senza pesi per complessità o impatto: **15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**. I batch recenti aggiungono evidenza alle voci parziali senza cambiare la classificazione complessiva.
 
+**Batch proprietà di gruppo del 23 dicembre 2026.** Gli editor WPF/Avalonia applicano ora anche lo stato espanso/collassato `IsExpanded` ai gruppi non di sistema selezionati. Il Core valida la scelta prima della mutazione e il salvataggio resta atomico con controllo delle revisioni; la suite Debug resta **590/590** e non cambia Format 2.
+
 **Batch placeholder browser Auto-Type del 23 dicembre 2026.** Il Core risolve `{EDGE}`, `{FIREFOX}`, `{GOOGLECHROME}`, `{INTERNETEXPLORER}`, `{OPERA}` e `{SAFARI}` in sequenze e filtri finestra tramite percorsi eseguibili locali bounded; valori assenti diventano testo vuoto. La risoluzione non usa shell, non avvia processi, non apre URL e non consegna credenziali. La suite Debug passa **590/590** e non è richiesta una migrazione SQLite.
 
 **Batch placeholder selected-group del 23 dicembre 2026.** Il Core Auto-Type e i filtri finestra supportano anche `{GROUP_SEL}`, `{GROUP_SEL_PATH}` e `{GROUP_SEL_NOTES}`. I tre valori usano il contesto autenticato della voce selezionata e vengono compilati senza scansioni globali, processi o segreti aggiuntivi; la suite Debug passa **589/589** e non è richiesta una migrazione SQLite.

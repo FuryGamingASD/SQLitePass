@@ -33,6 +33,7 @@ public sealed partial class AvaloniaVaultTests
             Assert.True(dialog.Options?.ApplyIconIndex == true);
             Assert.Equal(68, dialog.Options?.IconIndex);
             Assert.False(dialog.Options?.ApplyNotes == true);
+            Assert.False(dialog.Options?.ApplyIsExpanded == true);
             owner.Close();
         }, timeout.Token);
     }

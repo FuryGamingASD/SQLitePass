@@ -21,11 +21,13 @@ public partial class VaultSecurityTests
             DefaultAutoTypeSequence = "{USERNAME}",
             EnableAutoType = true,
             EnableSearching = false,
+            IsExpanded = true,
             Notes = "existing notes"
         };
         var replacementIcon = Guid.NewGuid();
         var edit = new GroupBatchEdit(ApplyCustomIcon: true, CustomIconUuid: replacementIcon,
-            ApplyEnableSearching: true, EnableSearching: null);
+            ApplyEnableSearching: true, EnableSearching: null,
+            ApplyIsExpanded: true, IsExpanded: false);
         PwGroup updated = edit.ApplyTo(source);
 
         Assert.Equal(source.IconIndex, updated.IconIndex);
@@ -33,6 +35,7 @@ public partial class VaultSecurityTests
         Assert.Equal(source.DefaultAutoTypeSequence, updated.DefaultAutoTypeSequence);
         Assert.Equal(source.EnableAutoType, updated.EnableAutoType);
         Assert.Null(updated.EnableSearching);
+        Assert.False(updated.IsExpanded);
         Assert.Equal(source.Notes, updated.Notes);
         Assert.Equal(source.Revision, updated.Revision);
         Assert.Throws<ArgumentOutOfRangeException>(() => new GroupBatchEdit(ApplyIconIndex: true, IconIndex: 69,
