@@ -2,6 +2,8 @@
 
 **Batch date dei gruppi KDBX del 23 dicembre 2026.** L’import conserva `CreationTime` e `LastModificationTime` dei gruppi KeePass nel piano di staging e li applica solo ai nuovi gruppi creati nel vault destinazione. I gruppi esistenti mantengono le proprie date; nessuna migrazione SQLite o modifica UI è necessaria. Test di import/export coprono le date e la conservazione della destinazione.
 
+**Batch flag di protezione dei campi standard KDBX del 23 dicembre 2026.** I flag `Protected` di `Title`, `UserName`, `Password`, `URL` e `Notes` sono conservati in un campo opzionale del payload Format 2 e riprodotti in import/export KDBX. Un valore assente mantiene l’export legacy dei vault precedenti; la cifratura SQLitePass non dipende dal flag KeePass. Test di import/export coprono la distinzione per campo senza aggiungere una migrazione SQLite o una modifica UI.
+
 **Batch contatore d’uso e data di spostamento KDBX del 23 dicembre 2026.** `PwEntry.UsageCount` e `PwEntry.LocationChangedAt` sono ora campi opzionali del payload Format 2 e vengono importati/esportati dal blocco KeePass `Times`. Il Core rifiuta contatori negativi, non incrementa implicitamente questi valori e i test coprono il round-trip senza migrazione SQLite o modifica UI.
 
 **Batch flag di protezione degli allegati KDBX del 23 dicembre 2026.** Il payload Format 2 conserva opzionalmente `PwAttachment.IsProtected` e l’import/export KDBX 4 riproduce il flag del binary pool. Il deduplicatore separa allegati con bytes uguali ma protezione diversa; le date proprie dei binary restano fuori dal modello e il vault SQLitePass resta cifrato indipendentemente dal flag KDBX. Test sintetici coprono import, export e distinzione dei due casi.

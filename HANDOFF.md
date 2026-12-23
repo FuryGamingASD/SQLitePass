@@ -1,5 +1,19 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (KDBX standard-field protection in progress)
+
+### Current branch and batch
+
+- `main` is synchronized at `2a64cb1` after PR #149; the active branch is `codex/kdbx-standard-field-protection`. This batch carries KeePass `Protected` markers for `Title`, `UserName`, `Password`, `URL` and `Notes` through an optional `PwEntry.StandardFieldProtection` value and KDBX import/export.
+- Existing Format 2 payloads remain compatible: when the optional value is absent, export retains the legacy password-protected default. No schema migration or UI change is required; native SQLitePass encryption remains independent of the KeePass marker.
+- Tests and docs have been extended, but the focused test, full suite, builds, PR and post-merge gates remain to be run.
+
+### Next gates
+
+1. Run targeted KDBX tests and the full Debug/Release verification; confirm mixed standard-field markers and invalid-flag validation.
+2. Open one focused PR only after local verification, then wait for Verify/Semgrep and document the known neutral CodeQL configuration warning.
+3. Keep Phase 2 partial: binary-specific dates, other KeePass properties, KDBX 3 attachment-flag limitation and KeePass-real interoperability remain open.
+
 ## Session update — 23 December 2026 (KDBX group dates merged)
 
 ### Current branch and batch

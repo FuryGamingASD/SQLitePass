@@ -317,8 +317,6 @@ public static class KdbxImportService
                     ValidateCustomIconReference(entry.CustomIconUuid, customIconIds);
                     AddUnsupported("KdbxUnsupportedAutoTypeAssociations", Math.Max(0, entry.AutoType.Associations.Count - AutoTypeWindowMatcher.MaximumAssociations));
                     AddUnsupported("KdbxUnsupportedAttachmentDates", entry.Binaries.Count);
-                    AddUnsupported("KdbxUnsupportedStandardFieldProtectionFlags", entry.Strings.Count(field =>
-                        IsStandardField(field.Key) && field.Value.Protected));
                     AddUnsupported("KdbxUnsupportedKeePassReferences", entry.Strings.Values.Count(value => value.Value.Contains("{REF:", StringComparison.OrdinalIgnoreCase)));
                     AddUnsupported("KdbxUnsupportedHistoryBeyondLimit", Math.Max(0, entry.History.Count - 50));
                 }
@@ -435,6 +433,7 @@ public static class KdbxImportService
             ForegroundColor = source.ForegroundColor,
             BackgroundColor = source.BackgroundColor,
             CustomIconUuid = source.CustomIconUuid,
+            StandardFieldProtection = ReadStandardFieldProtection(source),
             IconIndex = Math.Max(0, source.IconId),
             AutoTypeEnabled = source.AutoType.Enabled && source.AutoType.Associations.Count <= AutoTypeWindowMatcher.MaximumAssociations,
             AutoTypeSequence = source.AutoType.DefaultSequence,
@@ -547,6 +546,25 @@ public static class KdbxImportService
         key.Equals("Password", StringComparison.OrdinalIgnoreCase) ||
         key.Equals("URL", StringComparison.OrdinalIgnoreCase) ||
         key.Equals("Notes", StringComparison.OrdinalIgnoreCase);
+
+    private static PwStandardFieldProtection ReadStandardFieldProtection(KdbxEntry source)
+    {
+        PwStandardFieldProtection result = PwStandardFieldProtection.None;
+        foreach (var pair in source.Strings)
+        {
+            if (!pair.Value.Protected) continue;
+            result |= pair.Key switch
+            {
+                var key when key.Equals("Title", StringComparison.OrdinalIgnoreCase) => PwStandardFieldProtection.Title,
+                var key when key.Equals("UserName", StringComparison.OrdinalIgnoreCase) => PwStandardFieldProtection.UserName,
+                var key when key.Equals("Password", StringComparison.OrdinalIgnoreCase) => PwStandardFieldProtection.Password,
+                var key when key.Equals("URL", StringComparison.OrdinalIgnoreCase) => PwStandardFieldProtection.Url,
+                var key when key.Equals("Notes", StringComparison.OrdinalIgnoreCase) => PwStandardFieldProtection.Notes,
+                _ => PwStandardFieldProtection.None
+            };
+        }
+        return result;
+    }
 
     private static byte[]? ReadKeyFileSnapshot(string? sourceKeyFilePath)
     {

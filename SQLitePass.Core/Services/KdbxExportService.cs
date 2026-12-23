@@ -291,6 +291,15 @@ public static class KdbxExportService
             destination.OverrideUrl = source.OverrideUrl;
             destination.Notes = source.Notes;
 
+            if (source.StandardFieldProtection is { } protection)
+            {
+                destination.Strings["Title"].Protected = protection.HasFlag(PwStandardFieldProtection.Title);
+                destination.Strings["UserName"].Protected = protection.HasFlag(PwStandardFieldProtection.UserName);
+                destination.Strings["Password"].Protected = protection.HasFlag(PwStandardFieldProtection.Password);
+                destination.Strings["URL"].Protected = protection.HasFlag(PwStandardFieldProtection.Url);
+                destination.Strings["Notes"].Protected = protection.HasFlag(PwStandardFieldProtection.Notes);
+            }
+
             var keys = new HashSet<string>(destination.Strings.Keys, StringComparer.OrdinalIgnoreCase);
             foreach (var field in source.CustomFields)
             {

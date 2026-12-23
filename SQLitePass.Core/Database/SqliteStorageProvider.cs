@@ -872,6 +872,9 @@ public sealed partial class SqliteStorageProvider : IDisposable
         PwEntry.ValidateColor(entry.BackgroundColor, nameof(entry.BackgroundColor));
         if (entry.UsageCount < 0)
             throw new InvalidDataException("Il contatore di utilizzo KeePass non può essere negativo.");
+        if (entry.StandardFieldProtection is { } protection &&
+            (protection & ~PwStandardFieldProtection.All) != 0)
+            throw new InvalidDataException("I flag di protezione dei campi standard non sono validi.");
         var copy = entry.CreateStorageCopy(); copy.Revision = entry.Revision + 1; copy.UpdatedAt = DateTime.UtcNow;
         byte[]? plain = null;
         try
