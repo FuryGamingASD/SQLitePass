@@ -1,10 +1,11 @@
 # SQLitePass — handoff for a fresh Codex session
 
-## Session update — 23 December 2026 (external vault change detection in progress)
+## Session update — 23 December 2026 (external vault change detection merged)
 
 ### Current branch and batch
 
-- Current branch: `codex/external-vault-reload`, based on synchronized `main` after the Auto-Type `{CMD}` merge. The batch adds `SqliteStorageProvider.LoadSnapshotStampAsync`, which uses the existing authenticated read transaction and therefore preserves the integrity-failure/read-only path.
+- PR #143 from `codex/external-vault-reload` passed Verify #768, Semgrep #332 and CodeQL #342, was marked ready and squash-merged into `main` as `710bd6d295d09ad0d10c398128a1dce40cd22246` (`feat: detect external vault changes safely`). The remote feature branch was deleted; local `main` is synchronized with `origin/main` before this handoff-only update.
+- The batch adds `SqliteStorageProvider.LoadSnapshotStampAsync`, which uses the existing authenticated read transaction and therefore preserves the integrity-failure/read-only path.
 - WPF and Avalonia watch the active database plus `-wal`/`-shm`, debounce file-system hints, compare the authenticated snapshot with the displayed page and offer an explicit reload. No copy of an active WAL, automatic merge or silent overwrite is introduced.
 - Declining the reload leaves the current view visible; Avalonia disables write commands while the external change is pending, and both clients retain entry/group revision checks as the final write guard. Monitoring is stopped on lock/close and synthetic WPF verification remains isolated.
 - Added regression evidence for an unchanged stamp, a write from a second authenticated session and a tampered payload entering the read-only integrity path. The Debug and Release suites pass **575/575**.
@@ -12,8 +13,8 @@
 
 ### Next gates and open risks
 
-1. Release shared build, legacy WPF build, Release tests and the headless verifier passed; the verifier rendered **1,560** synthetic cases in `artifacts/verification/external-vault-reload-20261223`. Run `git diff --check`, commit/push this cohesive batch, open a draft PR and wait for Verify/Semgrep/CodeQL.
-2. After merge, repeat the post-merge Release gates and update this section with the merge SHA. The batch is only the detection/reload slice: UUID/revision merge, conflict history, multi-vault UI, backup/checkpoint protocol and remote providers remain open.
+1. Post-merge gates passed on `main`: shared and legacy WPF Release builds passed with 0 warnings/errors, the Release suite passed **575/575**, the verifier rendered **1,560** synthetic cases in `artifacts/verification/external-vault-reload-postmerge-20261223`, and `git diff --check` passed before this handoff-only edit.
+2. Push this documentation-only handoff update and leave `main` synchronized. The batch is only the detection/reload slice: UUID/revision merge, conflict history, multi-vault UI, backup/checkpoint protocol and remote providers remain open.
 3. KeePass-real interoperability, native screen-reader/DPI/accessibility, Wayland and browser credential delivery remain external/design-gated. The UI verifier is intentionally headless and does not provide an interactive client window.
 
 ## Session update — 23 December 2026 (implementation of Auto-Type CMD)
