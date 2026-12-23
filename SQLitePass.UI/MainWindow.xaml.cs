@@ -282,7 +282,16 @@ namespace SQLitePass.UI
                         clipboardToken.ThrowIfCancellationRequested();
                         return Task.FromResult(ClipboardCoordinator.Shared.TryCopyWithAutoClear(
                             text, LocalizationManager.GetString("ClipboardText")));
-                    }, encryptPassword: WindowsPasswordEncryption.EncryptAsync);
+                    }, encryptPassword: WindowsPasswordEncryption.EncryptAsync,
+                    runCommand: (request, commandToken) => AutoTypeCommandRunner.RunAsync(request,
+                        AppSettingsManager.Load().AutoTypeCommandAllowlist,
+                        (commandRequest, confirmToken) =>
+                        {
+                            confirmToken.ThrowIfCancellationRequested();
+                            bool accepted = new AutoTypeConfirmDialog(commandRequest.EntryTitle, "CMD", commandRequest.ExecutablePath)
+                            { Owner = this }.ShowDialog() == true;
+                            return Task.FromResult(accepted);
+                        }, commandToken));
             }
             catch (OperationCanceledException)
             {

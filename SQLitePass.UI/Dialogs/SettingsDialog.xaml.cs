@@ -32,6 +32,7 @@ namespace SQLitePass.UI.Dialogs
             }
 
             TxtClipboardSeconds.Text = _settings.ClipboardClearSeconds.ToString();
+            TxtAutoTypeCommandAllowlist.Text = string.Join(Environment.NewLine, _settings.AutoTypeCommandAllowlist);
             TxtUrlOverrides.Text = _settings.UrlSchemeOverrides;
 
             // Select auto-lock combo item
@@ -89,6 +90,14 @@ namespace SQLitePass.UI.Dialogs
                 return;
             }
             _settings.UrlSchemeOverrides = TxtUrlOverrides.Text;
+            try { _settings.AutoTypeCommandAllowlist = AutoTypeCommandPolicy.ParseAllowlistText(TxtAutoTypeCommandAllowlist.Text).ToList(); }
+            catch (ArgumentException)
+            {
+                MessageBox.Show(this, SQLitePass.UI.Services.LocalizationManager.GetString("SettingsAutoTypeCommandAllowlistInvalid"),
+                    SQLitePass.UI.Services.LocalizationManager.GetString("InvalidValueTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                TxtAutoTypeCommandAllowlist.Focus();
+                return;
+            }
             if (CmbLanguage.SelectedItem is ComboBoxItem langItem && langItem.Tag is string langCode)
             {
                 _settings.Language = langCode;

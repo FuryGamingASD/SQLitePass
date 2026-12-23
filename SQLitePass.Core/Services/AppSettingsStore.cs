@@ -137,6 +137,7 @@ public sealed class AppSettingsStore(string directory)
     private static void Normalize(AppSettings settings)
     {
         settings.UrlSchemeOverrides ??= string.Empty;
+        settings.AutoTypeCommandAllowlist = AutoTypeCommandPolicy.NormalizeAllowlist(settings.AutoTypeCommandAllowlist).ToList();
         settings.ClipboardClearSeconds = Math.Clamp(settings.ClipboardClearSeconds, 3, 300);
         if (settings.AutoLockMinutes < 0 || settings.AutoLockMinutes > 60) settings.AutoLockMinutes = 5;
         settings.RecentVaults = (settings.RecentVaults ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).Take(10).ToList();

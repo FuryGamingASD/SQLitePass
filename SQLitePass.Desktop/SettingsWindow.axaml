@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="SQLitePass.Desktop.SettingsWindow"
         Background="{DynamicResource WorkspaceCanvas}" Foreground="{DynamicResource WorkspaceText}"
-        Width="575" Height="660" MinWidth="430" MinHeight="350"
+        Width="575" Height="720" MinWidth="430" MinHeight="350"
         WindowStartupLocation="CenterOwner">
     <Window.Styles>
         <Style Selector="Border.settings-card">
@@ -37,6 +37,10 @@
                         <TextBlock x:Name="ClipboardLabel" />
                         <TextBox x:Name="ClipboardSeconds" Width="104" HorizontalAlignment="Left" MaxLength="3"
                                  AutomationProperties.LabeledBy="{Binding #ClipboardLabel}" />
+                        <TextBlock x:Name="CommandAllowlistLabel" TextWrapping="Wrap" />
+                        <TextBlock x:Name="CommandAllowlistHint" TextWrapping="Wrap" FontSize="11" Opacity="0.8" />
+                        <TextBox x:Name="CommandAllowlist" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="32768"
+                                 MinHeight="72" IsUndoEnabled="False" AutomationProperties.LabeledBy="{Binding #CommandAllowlistLabel}" />
                         <TextBlock x:Name="IdleLabel" />
                         <TextBox x:Name="IdleMinutes" Width="104" HorizontalAlignment="Left" MaxLength="2"
                                  AutomationProperties.LabeledBy="{Binding #IdleLabel}" />

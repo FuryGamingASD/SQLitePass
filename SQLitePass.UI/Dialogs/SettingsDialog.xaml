@@ -61,6 +61,12 @@
                             </StackPanel>
                         </Grid>
 
+                        <TextBlock Text="{DynamicResource SettingsAutoTypeCommandAllowlist}" Foreground="{DynamicResource TextPrimary}" Margin="0,8,0,3" />
+                        <TextBlock Text="{DynamicResource SettingsAutoTypeCommandAllowlistHint}" Foreground="{DynamicResource TextMuted}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,5" />
+                        <TextBox x:Name="TxtAutoTypeCommandAllowlist" AutomationProperties.Name="{DynamicResource SettingsAutoTypeCommandAllowlist}"
+                                 MaxLength="32768" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72"
+                                 VerticalScrollBarVisibility="Auto" IsUndoEnabled="False" />
+
                         <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
