@@ -794,6 +794,12 @@ public static class AutoTypeService
         token.Equals("{GROUP_SEL}", StringComparison.OrdinalIgnoreCase) ||
         token.Equals("{GROUP_SEL_PATH}", StringComparison.OrdinalIgnoreCase) ||
         token.Equals("{GROUP_SEL_NOTES}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{EDGE}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{FIREFOX}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{GOOGLECHROME}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{INTERNETEXPLORER}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{OPERA}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{SAFARI}", StringComparison.OrdinalIgnoreCase) ||
         token.Equals("{APPDIR}", StringComparison.OrdinalIgnoreCase) ||
         token.Equals("{ENV_DIRSEP}", StringComparison.OrdinalIgnoreCase) ||
         token.Equals("{ENV_APPDATA}", StringComparison.OrdinalIgnoreCase) ||
@@ -866,6 +872,7 @@ public static class AutoTypeService
 
     private static bool TryExpandSystemPlaceholder(ReadOnlySpan<char> token, PwEntry entry, out string value)
     {
+        if (TryExpandBrowserPlaceholder(token, out value)) return true;
         if (token.Equals("{APPDIR}", StringComparison.OrdinalIgnoreCase))
         {
             value = AppContext.BaseDirectory;
@@ -926,6 +933,118 @@ public static class AutoTypeService
         }
         value = string.Empty;
         return false;
+    }
+
+    private static bool TryExpandBrowserPlaceholder(ReadOnlySpan<char> token, out string value)
+    {
+        string? browser = token.ToString().ToUpperInvariant() switch
+        {
+            "{EDGE}" => "edge",
+            "{FIREFOX}" => "firefox",
+            "{GOOGLECHROME}" => "chrome",
+            "{INTERNETEXPLORER}" => "internet-explorer",
+            "{OPERA}" => "opera",
+            "{SAFARI}" => "safari",
+            _ => null
+        };
+        if (browser == null)
+        {
+            value = string.Empty;
+            return false;
+        }
+
+        value = FindBrowserExecutable(browser);
+        return true;
+    }
+
+    private static string FindBrowserExecutable(string browser)
+    {
+        var candidates = new List<string>(16);
+        if (OperatingSystem.IsWindows())
+        {
+            string programFiles = Environment.GetEnvironmentVariable("ProgramFiles") ?? string.Empty;
+            string programFilesX86 = Environment.GetEnvironmentVariable("ProgramFiles(x86)") ?? string.Empty;
+            string localAppData = Environment.GetEnvironmentVariable("LOCALAPPDATA") ??
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string relative = browser switch
+            {
+                "edge" => Path.Combine("Microsoft", "Edge", "Application", "msedge.exe"),
+                "firefox" => Path.Combine("Mozilla Firefox", "firefox.exe"),
+                "chrome" => Path.Combine("Google", "Chrome", "Application", "chrome.exe"),
+                "internet-explorer" => Path.Combine("Internet Explorer", "iexplore.exe"),
+                "opera" => Path.Combine("Opera", "launcher.exe"),
+                "safari" => Path.Combine("Safari", "Safari.exe"),
+                _ => string.Empty
+            };
+            AddBrowserCandidate(candidates, programFiles, relative);
+            AddBrowserCandidate(candidates, programFilesX86, relative);
+            AddBrowserCandidate(candidates, localAppData, browser switch
+            {
+                "edge" => Path.Combine("Microsoft", "Edge", "Application", "msedge.exe"),
+                "firefox" => Path.Combine("Mozilla Firefox", "firefox.exe"),
+                "chrome" => Path.Combine("Google", "Chrome", "Application", "chrome.exe"),
+                "opera" => Path.Combine("Programs", "Opera", "launcher.exe"),
+                _ => string.Empty
+            });
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            string[] macPaths = browser switch
+            {
+                "edge" => ["/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"],
+                "firefox" => ["/Applications/Firefox.app/Contents/MacOS/firefox"],
+                "chrome" => ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                    "/Applications/Chromium.app/Contents/MacOS/Chromium"],
+                "opera" => ["/Applications/Opera.app/Contents/MacOS/Opera"],
+                "safari" => ["/Applications/Safari.app/Contents/MacOS/Safari"],
+                _ => []
+            };
+            foreach (string path in macPaths) candidates.Add(path);
+        }
+        else
+        {
+            string[] unixPaths = browser switch
+            {
+                "edge" => ["/usr/bin/microsoft-edge", "/usr/bin/microsoft-edge-stable"],
+                "firefox" => ["/usr/bin/firefox"],
+                "chrome" => ["/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium",
+                    "/usr/bin/chromium-browser"],
+                "opera" => ["/usr/bin/opera"],
+                _ => []
+            };
+            foreach (string path in unixPaths) candidates.Add(path);
+            string[] pathDirectories = (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
+                .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            string[] commands = browser switch
+            {
+                "edge" => ["microsoft-edge", "microsoft-edge-stable"],
+                "firefox" => ["firefox"],
+                "chrome" => ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"],
+                "opera" => ["opera"],
+                _ => []
+            };
+            foreach (string directory in pathDirectories)
+                foreach (string command in commands) AddBrowserCandidate(candidates, directory, command);
+        }
+
+        foreach (string candidate in candidates)
+        {
+            try
+            {
+                string fullPath = Path.GetFullPath(candidate);
+                if (fullPath.Length <= 4096 && File.Exists(fullPath)) return fullPath;
+            }
+            catch (ArgumentException) { }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+        return string.Empty;
+    }
+
+    private static void AddBrowserCandidate(List<string> candidates, string directory, string relativePath)
+    {
+        if (!string.IsNullOrWhiteSpace(directory) && !string.IsNullOrWhiteSpace(relativePath))
+            candidates.Add(Path.Combine(directory, relativePath));
     }
 
     private static bool ValidateSystemPlaceholderValue(string value)
