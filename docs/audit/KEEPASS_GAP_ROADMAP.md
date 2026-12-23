@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-23 | KeePass Auto-Type PASSWORD_ENC | `{PASSWORD_ENC}` è uno step differito: i client Windows usano DPAPI `CurrentUser` con entropia `A5 74 2E EC` e restituiscono Base64 compatibile con KeePass; il plaintext resta fuori dall’input e dal vault. Test Core coprono differimento, adapter assente, pulizia e output bounded; la suite passa 571/571 e non cambia Format 2. | Resta `{CMD}`, oltre a interoperabilità KeePass reale e verifiche native/UI esterne. |
+
 | 2026-12-23 | KeePass Auto-Type PICKCHARS | Il Core compila uno step differito per campo standard/custom, `C`/`Count`, `ID`, `Hide`, `Conv=D`, `Conv-Offset` e `Conv-Fmt`; i picker modali Avalonia/WPF restituiscono un risultato disposable e il target viene ricontrollato dopo la scelta. Test headless coprono riuso, custom field, conversione e perdita del target; la suite passa 563/563 e non cambia Format 2. | Restano `{PICKFIELD}`, placeholder clipboard/processo, `PASSWORD_ENC` DPAPI, interoperabilità reale e verifiche native/UI esterne. |
 
 | 2026-12-23 | KeePass Auto-Type PICKFIELD | Il Core compila uno step differito che espone al picker solo ID e nomi di campi standard/custom, valida la risposta e pulisce il valore temporaneo; WPF/Avalonia ricontrollano titolo, processo e finestra dopo la scelta. Test headless coprono campo standard, custom, selezione sconosciuta, modificatori e perdita del target; la suite passa 566/566 e non cambia Format 2. | Restano placeholder clipboard/processo, `PASSWORD_ENC` DPAPI, interoperabilità reale e verifiche native/UI esterne. |

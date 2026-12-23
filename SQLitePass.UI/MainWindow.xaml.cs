@@ -282,7 +282,7 @@ namespace SQLitePass.UI
                         clipboardToken.ThrowIfCancellationRequested();
                         return Task.FromResult(ClipboardCoordinator.Shared.TryCopyWithAutoClear(
                             text, LocalizationManager.GetString("ClipboardText")));
-                    });
+                    }, encryptPassword: WindowsPasswordEncryption.EncryptAsync);
             }
             catch (OperationCanceledException)
             {

@@ -1,5 +1,38 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (Auto-Type PASSWORD_ENC batch in progress)
+
+### Current branch and batch
+
+- The current branch is `codex/autotype-password-enc`, based on synchronized `main` at `d560e95`. The batch adds KeePass `{PASSWORD_ENC}` as a sequence-only deferred step; it does not add schema columns, change Format 2 or launch processes.
+- Core defers encryption to an optional callback, keeps the DPAPI/Base64 result in the transient Auto-Type step, refreshes the input layout after materialization and clears the result in the existing `finally` path. Missing adapters are `AutoTypePasswordEncryptionException` input/runtime failures, not storage integrity failures.
+- WPF and Avalonia share a UI-boundary Windows DPAPI implementation using KeePass's `A5 74 2E EC` domain-separation tag, `CurrentUser` protection and Base64 output. Non-Windows systems return unavailable; plaintext is never typed or persisted.
+- Tests cover deferred adapter execution, missing-adapter fail-closed behavior, step cleanup and the platform adapter's bounded Base64 output. The targeted PASSWORD_ENC tests pass **3/3**; the complete Debug and Release suites pass **571/571**.
+
+### Verification before PR
+
+```powershell
+# 571/571 passed
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+# passed, 0 warnings / 0 errors
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+# passed, 0 warnings / 0 errors
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
+# 571/571 passed
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/autotype-password-enc-20261223
+# rendered 1,560 cases; no windows shown or desktop input sent
+git diff --check
+# passed before this handoff edit; rerun after it
+```
+
+The batch changes both Windows desktop Auto-Type surfaces. No real credentials are used in tests; KeePass interoperability is represented by the documented DPAPI entropy/Base64 contract and remains an external gate.
+
+### Next task and open risks
+
+1. Complete the local Debug/Release gates, inspect the diff and update this handoff with the actual results before opening a draft PR.
+2. After green Verify/Semgrep/CodeQL, merge and post-merge verify as with the previous batch.
+3. Keep `{CMD}` as a separate process/shell policy batch; KeePass-real interoperability, native screen-reader/DPI/accessibility, Wayland and browser credential delivery remain external/design-gated.
+
 ## Session update — 23 December 2026 (post-merge verification for Auto-Type clipboard)
 
 ### Current branch and batch
