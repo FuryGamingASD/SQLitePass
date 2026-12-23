@@ -1,5 +1,7 @@
 # Changelog
 
+- Complete the KDBX 3.1 protected binary write path: emit the KeePass `Protected` marker, encrypt protected metadata binaries in stream order and retain compression for plain binaries. Export tests verify both forms after reopen and reimport; the full suite remains **603/603** tests.
+
 - Fix bounded KDBX 3 import of KeePass-protected metadata binaries: decrypt the binary pool before protected strings, preserve its protection flag and verify the real KeePass 2.62 fixture with attachment and history. The full suite remains **603/603** tests.
 
 - Harden the bounded Bitwarden JSON importer: reconstruct nested folders, reject duplicate/cyclic/missing-parent graphs, and preserve additional URIs, source type, card/identity properties and original JSON as protected custom fields. The full suite passes **603/603** tests.

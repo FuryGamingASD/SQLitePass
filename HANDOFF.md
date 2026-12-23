@@ -1,5 +1,19 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (KDBX 3 protected binary writer)
+
+### Current branch and batch
+
+- Working branch: `codex/kdbx3-binary-roundtrip`, based on synchronized `main` at `ef7221d`.
+- The KDBX 3.1 writer now emits KeePass `Protected="True"` for protected metadata binaries and processes those bytes through the stateful protected stream before serializing entry strings. Unprotected binaries continue to use the existing GZip pool format. The existing KDBX3 export test now covers protected and plain attachment bytes/flags after independent reopen and reimport.
+- Files changed in this pending batch: `SQLitePass.Kdbx/Kdbx/KdbxXmlWriter.cs`, `SQLitePass.Tests/KdbxExportTests.cs`, `README.md`, `CHANGELOG.md`, `docs/audit/KEEPASS_PARITY.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_GAP_ROADMAP.md`, and `scripts/Verify-ReleaseArtifacts.ps1`.
+- The atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, without complexity or impact weights. This batch adds evidence to KDBX import/export parity but does not close real KeePass multi-version round trips or the remaining KDBX properties.
+
+### Verification and next steps
+
+- Targeted KDBX3 export test: **1/1**. Full Debug suite: **603/603**. Shared Release build: 0 warnings/errors. Legacy WPF Release build: 0 warnings/errors. Release suite: **603/603**. `git diff --check` remains to run after the final documentation review. UI verifier intentionally not rerun: no desktop layout, rendering or platform hook changed.
+- Next: review the diff, run `git diff --check`, commit/push this batch, open a draft PR, wait for required CI/analysis checks, mark it ready and squash-merge only after green checks. Then delete the remote feature branch, synchronize `main`, update this section with the merge commit and select the next implementable Phase 0–3 gap. Leave Dependabot PRs #25, #26 and #105 untouched.
+
 ## Session update — 23 December 2026 (KDBX 3 protected binary reader)
 
 ### Current branch and batch

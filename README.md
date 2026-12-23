@@ -2,6 +2,8 @@
 
 SQLitePass is a local password manager for Windows x64 and Linux x64 built with .NET 10, Avalonia and SQLite.
 
+**23 December 2026 — KDBX 3 protected binary export.** The KDBX 3.1 writer now emits KeePass `Protected="True"` metadata binaries through the stateful protected stream and keeps unprotected binaries compressed. The export regression reopens both forms, verifies bytes/flags and reimports the file; the full Debug suite remains **603/603 tests**.
+
 **23 December 2026 — KDBX 3 protected binary reader.** The bounded KDBX 3 reader now decrypts KeePass-protected metadata binaries before processing protected strings, preserving the protection flag and existing decompression budget. The real KeePass 2.62 KDBX 3.1 fixture now covers a protected attachment and history, and the full Debug suite remains **603/603 tests**.
 
 **23 December 2026 — Bitwarden JSON import hardening.** The bounded unencrypted JSON importer now reconstructs nested folders, rejects duplicate/cyclic/missing-parent folder graphs, and preserves additional URIs, source type, card/identity properties and original JSON as protected custom fields. The full Debug suite passes **603/603 tests**.
