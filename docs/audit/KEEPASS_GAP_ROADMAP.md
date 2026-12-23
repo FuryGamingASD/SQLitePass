@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-23 | KeePass Auto-Type CMD | `{CMD}` aggiunge un contratto bounded per processi diretti: allowlist locale di massimo 32 percorsi assoluti, conferma UI, `M=C` senza shell, opzioni `O/W/WS`, timeout di 30 secondi, output massimo di 65.536 caratteri, cancellazione e ricontrollo del target. I test coprono policy e pulizia; la suite passa 574/574 e non cambia Format 2. | Restano le forme KeePass con shell, verbi elevati e documenti, oltre a interop reale e verifiche native/UI esterne. |
+
 | 2026-12-23 | KeePass Auto-Type PASSWORD_ENC | `{PASSWORD_ENC}` è uno step differito: i client Windows usano DPAPI `CurrentUser` con entropia `A5 74 2E EC` e restituiscono Base64 compatibile con KeePass; il plaintext resta fuori dall’input e dal vault. Test Core coprono differimento, adapter assente, pulizia e output bounded; la suite passa 571/571 e non cambia Format 2. | Resta `{CMD}`, oltre a interoperabilità KeePass reale e verifiche native/UI esterne. |
 
 | 2026-12-23 | KeePass Auto-Type PICKCHARS | Il Core compila uno step differito per campo standard/custom, `C`/`Count`, `ID`, `Hide`, `Conv=D`, `Conv-Offset` e `Conv-Fmt`; i picker modali Avalonia/WPF restituiscono un risultato disposable e il target viene ricontrollato dopo la scelta. Test headless coprono riuso, custom field, conversione e perdita del target; la suite passa 563/563 e non cambia Format 2. | Restano `{PICKFIELD}`, placeholder clipboard/processo, `PASSWORD_ENC` DPAPI, interoperabilità reale e verifiche native/UI esterne. |

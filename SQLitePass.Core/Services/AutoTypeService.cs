@@ -121,6 +121,42 @@ public sealed class AutoTypePasswordEncryptionException : InvalidOperationExcept
     public AutoTypePasswordEncryptionException(string message) : base(message) { }
 }
 
+public sealed class AutoTypeCommandException : InvalidOperationException
+{
+    public AutoTypeCommandException(string message) : base(message) { }
+}
+
+public sealed class AutoTypeCommandRequest : IDisposable
+{
+    private char[] _executablePath;
+    private char[] _arguments;
+
+    internal AutoTypeCommandRequest(string entryTitle, AutoTypeCommandSpec spec)
+    {
+        EntryTitle = entryTitle;
+        _executablePath = spec.ExecutablePath.ToCharArray();
+        _arguments = spec.Arguments.ToCharArray();
+        WaitForExit = spec.WaitForExit;
+        CaptureOutput = spec.CaptureOutput;
+        WindowStyle = spec.WindowStyle;
+    }
+
+    public string EntryTitle { get; }
+    public string ExecutablePath => new(_executablePath);
+    public string Arguments => new(_arguments);
+    public bool WaitForExit { get; }
+    public bool CaptureOutput { get; }
+    public AutoTypeCommandWindowStyle WindowStyle { get; }
+
+    public void Dispose()
+    {
+        Array.Clear(_executablePath, 0, _executablePath.Length);
+        Array.Clear(_arguments, 0, _arguments.Length);
+        _executablePath = [];
+        _arguments = [];
+    }
+}
+
 [Flags]
 public enum AutoTypeModifiers { None = 0, Shift = 1, Control = 2, Alt = 4 }
 
@@ -138,6 +174,8 @@ public sealed record AutoTypeStep
 {
     private string _text;
     private string _clipboardText = string.Empty;
+    private string _commandExecutablePath = string.Empty;
+    private string _commandArguments = string.Empty;
 
     public AutoTypeStep(string Text = "", ushort Key = 0, int DelayMilliseconds = 0)
     {
@@ -173,13 +211,29 @@ public sealed record AutoTypeStep
     internal bool IsClipboardGet { get; init; }
     internal bool IsClipboardSet { get; init; }
     internal bool GenerateEncryptedPasswordOnExecution { get; init; }
+    internal bool IsCommand { get; init; }
+    internal bool CommandWaitForExit { get; private set; }
+    internal bool CommandCaptureOutput { get; private set; }
+    internal AutoTypeCommandWindowStyle CommandWindowStyle { get; private set; }
 
     internal string ClipboardText => _clipboardText;
+    internal AutoTypeCommandRequest CreateCommandRequest(string entryTitle) => new(entryTitle,
+        new AutoTypeCommandSpec(_commandExecutablePath, _commandArguments, CommandWaitForExit, CommandCaptureOutput, CommandWindowStyle));
+    internal void SetCommand(AutoTypeCommandSpec spec)
+    {
+        _commandExecutablePath = spec.ExecutablePath;
+        _commandArguments = spec.Arguments;
+        CommandWaitForExit = spec.WaitForExit;
+        CommandCaptureOutput = spec.CaptureOutput;
+        CommandWindowStyle = spec.WindowStyle;
+    }
     internal void SetClipboardText(string text) => _clipboardText = text;
     internal void ClearSensitiveText()
     {
         _text = string.Empty;
         _clipboardText = string.Empty;
+        _commandExecutablePath = string.Empty;
+        _commandArguments = string.Empty;
     }
     internal void SetSensitiveText(string text) => _text = text;
 
@@ -1028,6 +1082,18 @@ public static class AutoTypeService
                         AddStep(clipboardStep);
                     }
                 }
+                else if (TryParseCommandPlaceholder(token, out string commandLine, out string commandOptions))
+                {
+                    if (pendingModifiers != AutoTypeModifiers.None || groupModifiers != AutoTypeModifiers.None)
+                        throw new AutoTypeSyntaxException("CMD non può essere combinato con modificatori Auto-Type.");
+                    string compiledCommandLine = CompileSprText(commandLine, entry, groupNotes, groupName, groupPath,
+                        localNow, utcNow, expandEntryFields: true, validateOnly, referenceResolver, state);
+                    string compiledCommandOptions = CompileSprText(commandOptions, entry, groupNotes, groupName, groupPath,
+                        localNow, utcNow, expandEntryFields: true, validateOnly, referenceResolver, state);
+                    var commandStep = new AutoTypeStep { IsCommand = true };
+                    commandStep.SetCommand(AutoTypeCommandPolicy.Parse(compiledCommandLine, compiledCommandOptions));
+                    AddStep(commandStep);
+                }
                 else if (TryExpandSpecialCharacter(token, out string escapedCharacter)) AddStep(new(Text: escapedCharacter));
                 else if (token.StartsWith("{S:", StringComparison.OrdinalIgnoreCase))
                 {
@@ -1248,6 +1314,26 @@ public static class AutoTypeService
             throw new AutoTypeSyntaxException("Il separatore CLIPBOARD non può comparire nel testo.");
         clipboardSet = true;
         template = body.ToString();
+        return true;
+    }
+
+    private static bool TryParseCommandPlaceholder(ReadOnlySpan<char> token, out string commandLine, out string options)
+    {
+        commandLine = string.Empty;
+        options = string.Empty;
+        if (!token.StartsWith("{CMD", StringComparison.OrdinalIgnoreCase)) return false;
+        const string prefix = "{CMD:";
+        if (!token.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || token.Length < prefix.Length + 3 || token[^1] != '}')
+            throw new AutoTypeSyntaxException("Placeholder CMD malformato.");
+        char separator = token[prefix.Length];
+        if (separator is '{' or '}' || char.IsControl(separator) || token[^2] != separator)
+            throw new AutoTypeSyntaxException("Separatore CMD non valido.");
+        ReadOnlySpan<char> body = token[(prefix.Length + 1)..^2];
+        int split = body.IndexOf(separator);
+        if (split <= 0 || body[(split + 1)..].IndexOf(separator) >= 0)
+            throw new AutoTypeSyntaxException("Placeholder CMD richiede CommandLine e Options separati.");
+        commandLine = body[..split].ToString();
+        options = body[(split + 1)..].ToString();
         return true;
     }
 
@@ -1608,10 +1694,11 @@ public static class AutoTypeService
         Func<AutoTypePickFieldRequest, CancellationToken, Task<string?>>? pickField = null,
         Func<CancellationToken, Task<string?>>? readClipboard = null,
         Func<string, CancellationToken, Task<bool>>? writeClipboard = null,
-        Func<string, CancellationToken, Task<string?>>? encryptPassword = null) =>
+        Func<string, CancellationToken, Task<string?>>? encryptPassword = null,
+        Func<AutoTypeCommandRequest, CancellationToken, Task<string?>>? runCommand = null) =>
         ExecuteAutoTypeCoreAsync(entry, targetWindow, initialDelayMs, cancellationToken, input, expectedTitle,
             expectedProcessId, generateHmacOtp, inheritedGroupSequence, groupNotes, null, null, null, pickChars, pickField,
-            readClipboard, writeClipboard, encryptPassword);
+            readClipboard, writeClipboard, encryptPassword, runCommand);
 
     public static Task ExecuteAutoTypeAsync(AutoTypeEntryContext context, IntPtr targetWindow, int initialDelayMs = 500,
         CancellationToken cancellationToken = default, IAutoTypeInput? input = null, string? expectedTitle = null,
@@ -1621,13 +1708,14 @@ public static class AutoTypeService
         Func<AutoTypePickFieldRequest, CancellationToken, Task<string?>>? pickField = null,
         Func<CancellationToken, Task<string?>>? readClipboard = null,
         Func<string, CancellationToken, Task<bool>>? writeClipboard = null,
-        Func<string, CancellationToken, Task<string?>>? encryptPassword = null)
+        Func<string, CancellationToken, Task<string?>>? encryptPassword = null,
+        Func<AutoTypeCommandRequest, CancellationToken, Task<string?>>? runCommand = null)
     {
         ArgumentNullException.ThrowIfNull(context);
         return ExecuteAutoTypeCoreAsync(context.Entry, targetWindow, initialDelayMs, cancellationToken, input,
             expectedTitle, expectedProcessId, generateHmacOtp, inheritedGroupSequence,
             context.GroupNotes, context.GroupName, context.GroupPath, null, pickChars, pickField, readClipboard, writeClipboard,
-            encryptPassword);
+            encryptPassword, runCommand);
     }
 
     public static Task ExecuteAutoTypeAsync(AutoTypeExecutionPlan plan, IntPtr targetWindow, int initialDelayMs = 500,
@@ -1637,13 +1725,14 @@ public static class AutoTypeService
         Func<AutoTypePickFieldRequest, CancellationToken, Task<string?>>? pickField = null,
         Func<CancellationToken, Task<string?>>? readClipboard = null,
         Func<string, CancellationToken, Task<bool>>? writeClipboard = null,
-        Func<string, CancellationToken, Task<string?>>? encryptPassword = null)
+        Func<string, CancellationToken, Task<string?>>? encryptPassword = null,
+        Func<AutoTypeCommandRequest, CancellationToken, Task<string?>>? runCommand = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
         return ExecuteAutoTypeCoreAsync(plan.Entry, targetWindow, initialDelayMs, cancellationToken, input,
             expectedTitle, expectedProcessId, generateHmacOtp, inheritedGroupSequence: null,
             groupNotes: null, groupName: null, groupPath: null, plan.Steps, pickChars, pickField, readClipboard, writeClipboard,
-            encryptPassword);
+            encryptPassword, runCommand);
     }
 
     private static async Task ExecuteAutoTypeCoreAsync(PwEntry? entry, IntPtr targetWindow, int initialDelayMs,
@@ -1655,7 +1744,8 @@ public static class AutoTypeService
         Func<AutoTypePickFieldRequest, CancellationToken, Task<string?>>? pickField,
         Func<CancellationToken, Task<string?>>? readClipboard,
         Func<string, CancellationToken, Task<bool>>? writeClipboard,
-        Func<string, CancellationToken, Task<string?>>? encryptPassword)
+        Func<string, CancellationToken, Task<string?>>? encryptPassword,
+        Func<AutoTypeCommandRequest, CancellationToken, Task<string?>>? runCommand)
     {
         ArgumentNullException.ThrowIfNull(entry);
         if (targetWindow == IntPtr.Zero) throw new InvalidOperationException("Selezionare esplicitamente una finestra destinataria.");
@@ -1853,6 +1943,41 @@ public static class AutoTypeService
                     step.SetSensitiveText(encryptedPassword);
                     input.Prepare(steps);
                     VerifyTarget();
+                }
+                if (step.IsCommand)
+                {
+                    if (runCommand == null)
+                        throw new AutoTypeCommandException("CMD richiede un adapter di processo esplicito.");
+                    VerifyTarget();
+                    using var request = step.CreateCommandRequest(entry.Title);
+                    using var commandCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                    try
+                    {
+                        Task<string?> commandTask = runCommand(request, commandCancellation.Token);
+                        while (!commandTask.IsCompleted)
+                        {
+                            VerifyTarget();
+                            await Task.Delay(50, cancellationToken).ConfigureAwait(false);
+                        }
+                        string? output = await commandTask.ConfigureAwait(false);
+                        VerifyTarget();
+                        if (step.CommandCaptureOutput)
+                        {
+                            if (output == null) throw new AutoTypeCommandException("CMD non ha prodotto un output disponibile.");
+                            output = output.TrimEnd('\r', '\n');
+                            if (output.Length > AutoTypeCommandPolicy.MaximumOutputLength)
+                                throw new AutoTypeCommandException("CMD ha prodotto un output troppo lungo.");
+                            step.SetSensitiveText(output);
+                            input.Prepare(steps);
+                            VerifyTarget();
+                        }
+                        else continue;
+                    }
+                    catch
+                    {
+                        commandCancellation.Cancel();
+                        throw;
+                    }
                 }
                 if (step.GenerateHmacOtpOnExecution)
                 {

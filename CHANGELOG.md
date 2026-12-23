@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add KeePass Auto-Type `{CMD}` as a bounded direct-process step. Only absolute executables in the local allowlist can run; WPF and Avalonia require explicit confirmation and use `M=C` without a shell. `M=S`, `V`, documents, relative paths and unallowlisted files fail closed. `O`, `W`, `WS`, output size, cancellation, timeout and target re-checks are validated, and no SQLite Format 2 migration is required. Release verification covers 574 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
+
 - Add KeePass Auto-Type `{PASSWORD_ENC}` as a deferred sequence step. Windows UI adapters produce KeePass-compatible current-user DPAPI/Base64 output with the fixed domain-separation tag; the value stays transient, plaintext is never typed, and unsupported systems/adapters fail closed. Release verification covers 571 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
 
 - Add KeePass Auto-Type clipboard placeholders `{CLIPBOARD}` and `{CLIPBOARD-SET:/Text/}` for sequences. Reads are deferred and fail closed when no adapter is available; writes use the existing WPF/Avalonia timed-clear clipboard policy, never enter the typed output and are cleared from transient Core steps. Release verification covers 568 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).

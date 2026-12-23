@@ -1475,6 +1475,81 @@ public class AutoTypeTests
         Assert.Empty(input.Characters);
     }
 
+    [Fact]
+    public async Task CmdPlaceholderRunsAllowlistedDirectProcessAndCapturesOutput()
+    {
+        string executable = Path.Combine(Path.GetTempPath(), "sqlitepass-synthetic-command.exe");
+        var input = new FakeInput();
+        var entry = new PwEntry
+        {
+            Title = "Synthetic CMD entry",
+            AutoTypeSequence = $"before{{CMD:!{executable} --flag!M=C,O=1,W=1,WS=H!}}after"
+        };
+        string? observedExecutable = null;
+        string? observedArguments = null;
+
+        await AutoTypeService.ExecuteAutoTypeAsync(entry, new(123), 0, input: input,
+            runCommand: (request, _) =>
+            {
+                observedExecutable = request.ExecutablePath;
+                observedArguments = request.Arguments;
+                Assert.Equal("Synthetic CMD entry", request.EntryTitle);
+                Assert.True(request.WaitForExit);
+                Assert.True(request.CaptureOutput);
+                Assert.Equal(AutoTypeCommandWindowStyle.Hidden, request.WindowStyle);
+                return Task.FromResult<string?>("synthetic-output\r\n");
+            });
+
+        Assert.Equal(executable, observedExecutable);
+        Assert.Equal("--flag", observedArguments);
+        Assert.Equal("beforesynthetic-outputafter", input.SimulatedText.ToString());
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
+    public async Task CmdPlaceholderRejectsShellRelativeAndUnsupportedOptions()
+    {
+        string executable = Path.Combine(Path.GetTempPath(), "sqlitepass-synthetic-command.exe");
+        Assert.Throws<AutoTypeSyntaxException>(() => AutoTypeService.Parse(new PwEntry
+        {
+            AutoTypeSequence = "{CMD:!powershell.exe!M=S,O=0,W=1!}"
+        }));
+        Assert.Throws<AutoTypeSyntaxException>(() => AutoTypeService.Parse(new PwEntry
+        {
+            AutoTypeSequence = "{CMD:!relative.exe!M=C,O=0,W=1!}"
+        }));
+        Assert.Throws<AutoTypeSyntaxException>(() => AutoTypeService.Parse(new PwEntry
+        {
+            AutoTypeSequence = $"^{{CMD:!{executable}!M=C,O=0,W=1!}}",
+            AutoTypeUseKeePassModifiers = true
+        }));
+        Assert.Throws<AutoTypeSyntaxException>(() => AutoTypeService.Parse(new PwEntry
+        {
+            AutoTypeSequence = $"{{CMD:!{executable}!M=C,V=RunAs,O=0,W=1!}}"
+        }));
+        Assert.Throws<AutoTypeSyntaxException>(() => AutoTypeService.Parse(new PwEntry
+        {
+            AutoTypeSequence = $"{{CMD:!{executable}!M=C,O=0,W=0!}}"
+        }));
+
+        var input = new FakeInput();
+        await Assert.ThrowsAsync<AutoTypeCommandException>(() => AutoTypeService.ExecuteAutoTypeAsync(
+            new PwEntry { AutoTypeSequence = $"prefix{{CMD:!{executable}!M=C,O=0,W=1!}}" }, new(123), 0, input: input));
+        Assert.Equal("prefix", input.SimulatedText.ToString());
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
+    public void CmdAllowlistAcceptsOnlyBoundedAbsolutePaths()
+    {
+        string executable = Path.Combine(Path.GetTempPath(), "sqlitepass-synthetic-command.exe");
+        IReadOnlyList<string> normalized = AutoTypeCommandPolicy.ParseAllowlistText($" {executable} \r\n{executable}\r\n");
+        Assert.Single(normalized);
+        Assert.True(AutoTypeCommandPolicy.IsAllowed(executable, normalized));
+        Assert.False(AutoTypeCommandPolicy.IsAllowed(Path.Combine(Path.GetTempPath(), "other.exe"), normalized));
+        Assert.Throws<ArgumentException>(() => AutoTypeCommandPolicy.ParseAllowlistText("relative.exe"));
+    }
+
     private static void AssertAutoTypeStepsCleared(FakeInput input)
     {
         Assert.NotNull(input.PreparedSteps);

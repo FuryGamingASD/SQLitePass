@@ -43,6 +43,9 @@ public sealed partial class SettingsWindow : Window
         SecurityHeading.Text = text("SettingsSectionSecurity", []);
         ClipboardLabel.Text = text("SettingsClipboardSeconds", []);
         ClipboardSeconds.Text = settings.ClipboardClearSeconds.ToString(CultureInfo.CurrentCulture);
+        CommandAllowlistLabel.Text = text("SettingsAutoTypeCommandAllowlist", []);
+        CommandAllowlistHint.Text = text("SettingsAutoTypeCommandAllowlistHint", []);
+        CommandAllowlist.Text = string.Join(Environment.NewLine, settings.AutoTypeCommandAllowlist);
         IdleLabel.Text = text("SettingsIdleMinutes", []);
         IdleMinutes.Text = _machinePolicy.EffectiveAutoLockMinutes(settings.AutoLockMinutes).ToString(CultureInfo.CurrentCulture);
         SetOption(LockOnMinimize, "SettingsLockOnWindowMinimize", _machinePolicy.LockOnMinimize(settings.AutoLockOnMinimize));
@@ -130,6 +133,9 @@ public sealed partial class SettingsWindow : Window
             ShowValidation("SettingsIdleInvalid", IdleMinutes);
             return;
         }
+        IReadOnlyList<string> commandAllowlist;
+        try { commandAllowlist = AutoTypeCommandPolicy.ParseAllowlistText(CommandAllowlist.Text); }
+        catch (ArgumentException) { ShowValidation("SettingsAutoTypeCommandAllowlistInvalid", CommandAllowlist); return; }
         if (_machinePolicy.IsValid && _machinePolicy.Options?.MaxAutoLockMinutes is int maximum && (minutes == 0 || minutes > maximum))
         {
             Validation.Text = _text("SettingsMachinePolicyAutoLockInvalid", [maximum]);
@@ -160,6 +166,7 @@ public sealed partial class SettingsWindow : Window
         Settings.ShowPasswordColumnDefault = ShowPasswordsOnUnlock.IsChecked == true;
         Settings.EnableDiagnosticLogging = DiagnosticLogging.IsChecked == true;
         Settings.ClipboardClearSeconds = seconds;
+        Settings.AutoTypeCommandAllowlist = commandAllowlist.ToList();
         Settings.AutoLockMinutes = minutes;
         if (_machinePolicy.Options?.ForceLockOnMinimize != true)
             Settings.AutoLockOnMinimize = LockOnMinimize.IsChecked == true;

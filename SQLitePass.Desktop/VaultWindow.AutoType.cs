@@ -161,7 +161,16 @@ public sealed partial class VaultWindow
                         bool copied = await clipboard.CopyAsync(text, TimeSpan.FromSeconds(seconds), clipboardToken);
                         clipboardToken.ThrowIfCancellationRequested();
                         return copied;
-                    }, encryptPassword: WindowsPasswordEncryption.EncryptAsync);
+                    }, encryptPassword: WindowsPasswordEncryption.EncryptAsync,
+                    runCommand: (request, commandToken) => AutoTypeCommandRunner.RunAsync(request,
+                        AppSettingsManager.Load().AutoTypeCommandAllowlist,
+                        async (commandRequest, confirmToken) =>
+                        {
+                            confirmToken.ThrowIfCancellationRequested();
+                            return await ConfirmAsync(Text("AutoTypeConfirmTitle"),
+                                Text("AutoTypeConfirmText", commandRequest.EntryTitle, "CMD", commandRequest.ExecutablePath),
+                                acceptLabel: Text("AutoTypeConfirmAction"));
+                        }, commandToken));
                 StatusText.Text = "";
             }
             finally
@@ -171,7 +180,7 @@ public sealed partial class VaultWindow
             }
         }
         catch (Exception ex) when ((ex is OperationCanceledException && !token.IsCancellationRequested) ||
-            ex is Win32Exception or ArgumentException or TimeoutException or AutoTypeLayoutException or AutoTypeClipboardException or AutoTypePasswordEncryptionException)
+            ex is Win32Exception or ArgumentException or TimeoutException or AutoTypeLayoutException or AutoTypeClipboardException or AutoTypePasswordEncryptionException or AutoTypeCommandException)
         {
             StatusText.Text = Text(ex is AutoTypeLayoutException ? "AutoTypeUnsupportedLayout" : "AutoTypeStopped");
         }

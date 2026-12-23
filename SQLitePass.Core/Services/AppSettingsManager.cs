@@ -17,6 +17,7 @@ namespace SQLitePass.Core.Services
         public Dictionary<string, double[]> EntryColumnWidths { get; set; } = new();
         public List<PasswordGeneratorProfile> PasswordGeneratorProfiles { get; set; } = new();
         public string UrlSchemeOverrides { get; set; } = string.Empty;
+        public List<string> AutoTypeCommandAllowlist { get; set; } = new();
         public bool EnableDiagnosticLogging { get; set; }
 
         // Clipboard
