@@ -18,6 +18,8 @@
 
 `main` is synchronized after the squash merge. Select the next implementable Phase 0–3 gap; do not mark the external KeePass/native/accessibility gates complete without their required evidence. The atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, without complexity/impact weights.
 
+The 23 December 2026 parity-summary review also realigned Phase 3: `{VKEY}`, `{APPACTIVATE}` and `{BEEP}` are already implemented and covered by tests; remaining work is other tokens, unsafe/non-direct `{CMD}` variants, native multi-platform gates and real KeePass interoperability. No atomic catalog item changes status for this documentation correction.
+
 ## Session update — 23 December 2026 (batch Auto-Type window associations)
 
 ### Current branch and batch
