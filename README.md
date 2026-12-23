@@ -2,6 +2,8 @@
 
 SQLitePass is a local password manager for Windows x64 and Linux x64 built with .NET 10, Avalonia and SQLite.
 
+**23 December 2026 — KDBX attachment protection flags.** KDBX 4 import/export now preserves each attachment's `IsProtected` binary-pool flag in the optional encrypted SQLite payload, including separate handling for identical bytes with different flags. Binary-specific dates remain outside the model; the native SQLite vault remains encrypted independently. Release verification remains **577/577 tests**. [Data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)
+
 **23 December 2026 — External vault change detection.** WPF and Avalonia now monitor the active SQLite vault plus its WAL/SHM artifacts and compare an authenticated snapshot stamp after debounced file notifications. When another session changes the vault, the client offers an explicit reload; declining does not overwrite or merge anything, and existing revision checks remain active. No SQLite Format 2 migration is required. Release verification covers **575 tests**. [External vault changes](docs/EXTERNAL_VAULT_CHANGES.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md)
 
 **SQLitePass 1.3.0** adds KeePass KDBX 4 import, optional machine policy and authenticated updates. Install 1.3.0 manually to establish trust in the publisher key for future updates. [Latest stable downloads](https://github.com/FuryGamingASD/SQLitePass/releases/latest) · [First installation and updates](docs/UPDATE_SIGNING.md#transition-for-existing-installations) · [Release notes](RELEASE_NOTES.md#sqlitepass-130)

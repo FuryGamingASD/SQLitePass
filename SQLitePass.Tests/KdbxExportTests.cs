@@ -262,7 +262,8 @@ public sealed class KdbxExportTests
         };
         current.CustomFields.Add(new PwCustomField { Key = "pin", Value = "123456", IsProtected = true });
         current.AutoTypeAssociations.Add(new() { Window = "Sign in*Browser", Sequence = "{PASSWORD}{ENTER}" });
-        current.Attachments.Add(new PwAttachment { FileName = "fixture.bin", Data = [0x00, 0x11, 0x22, 0xFF], FileSize = 4 });
+        current.Attachments.Add(new PwAttachment { FileName = "fixture-protected.bin", Data = [0x00, 0x11, 0x22, 0xFF], FileSize = 4, IsProtected = true });
+        current.Attachments.Add(new PwAttachment { FileName = "fixture-plain.bin", Data = [0x00, 0x11, 0x22, 0xFF], FileSize = 4 });
         for (int index = 0; index < 55; index++)
         {
             current.Title = $"KeePass export history {index}";
@@ -327,7 +328,12 @@ public sealed class KdbxExportTests
         }
         Assert.Equal("123456", validExportedEntry.Strings["pin"].Value);
         Assert.True(validExportedEntry.Strings["pin"].Protected);
-        Assert.Equal(new byte[] { 0x00, 0x11, 0x22, 0xFF }, Assert.Single(validExportedEntry.Binaries).Data);
+        Assert.Equal(2, validExportedEntry.Binaries.Count);
+        var exportedProtected = validExportedEntry.Binaries.Single(binary => binary.Name == "fixture-protected.bin");
+        var exportedPlain = validExportedEntry.Binaries.Single(binary => binary.Name == "fixture-plain.bin");
+        Assert.Equal(new byte[] { 0x00, 0x11, 0x22, 0xFF }, exportedProtected.Data);
+        Assert.True(exportedProtected.IsProtected);
+        Assert.False(exportedPlain.IsProtected);
         Assert.Equal(55, validExportedEntry.History.Count);
         Assert.Equal("synthetic-secret", validExportedEntry.History[0].Password);
         var exportedRecycleEntry = exported.FindEntry("Recycle fixture");

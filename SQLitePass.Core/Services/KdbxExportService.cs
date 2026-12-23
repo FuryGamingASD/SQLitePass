@@ -299,7 +299,12 @@ public static class KdbxExportService
             }
 
             foreach (var attachment in source.Attachments)
-                destination.Binaries.Add(new EntryBinary { Name = attachment.FileName, Data = attachment.Data.ToArray() });
+                destination.Binaries.Add(new EntryBinary
+                {
+                    Name = attachment.FileName,
+                    Data = attachment.Data.ToArray(),
+                    IsProtected = attachment.IsProtected
+                });
 
             if (includeHistory)
             {

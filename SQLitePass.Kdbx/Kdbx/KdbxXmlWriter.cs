@@ -156,7 +156,7 @@ public class KdbxXmlWriter {
 
 		// Binaries — write pool index as <Value Ref="N"/>
 		foreach (var bin in entry.Binaries) {
-			int idx = GetBinaryIndex(bin.Data);
+            int idx = GetBinaryIndex(bin.Data, bin.IsProtected);
 			if (idx < 0) continue; // should never happen if pool was built correctly
 			el.Add(new XElement("Binary",
 				new XElement("Key",   bin.Name),
@@ -231,13 +231,13 @@ public class KdbxXmlWriter {
 
 	private static void CollectEntryBinaries(Entry entry, List<(bool IsProtected, byte[] Data)> pool) {
 		foreach (var bin in entry.Binaries)
-			if (!pool.Any(p => p.Data.SequenceEqual(bin.Data)))
+            if (!pool.Any(p => p.IsProtected == bin.IsProtected && p.Data.SequenceEqual(bin.Data)))
 				pool.Add((bin.IsProtected, bin.Data));
 	}
 
-	private int GetBinaryIndex(byte[] data) {
+    private int GetBinaryIndex(byte[] data, bool isProtected) {
 		for (int i = 0; i < _binaryPool.Count; i++)
-			if (_binaryPool[i].Data.SequenceEqual(data)) return i;
+            if (_binaryPool[i].IsProtected == isProtected && _binaryPool[i].Data.SequenceEqual(data)) return i;
 		return -1;
 	}
 
