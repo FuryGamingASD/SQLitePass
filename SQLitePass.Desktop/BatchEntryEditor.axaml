@@ -27,6 +27,14 @@
                 <TextBox x:Name="ForegroundColorValue" IsEnabled="False" IsUndoEnabled="False" />
                 <CheckBox x:Name="ApplyBackgroundColor" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
                 <TextBox x:Name="BackgroundColorValue" IsEnabled="False" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyStandardFieldProtection" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
+                <StackPanel x:Name="StandardFieldProtectionEditor" IsEnabled="False" Spacing="3" Margin="22,0,0,4">
+                    <CheckBox x:Name="ProtectTitleValue" />
+                    <CheckBox x:Name="ProtectUserNameValue" />
+                    <CheckBox x:Name="ProtectPasswordValue" />
+                    <CheckBox x:Name="ProtectUrlValue" />
+                    <CheckBox x:Name="ProtectNotesValue" />
+                </StackPanel>
                 <CheckBox x:Name="ApplyIcon" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
                 <ComboBox x:Name="IconIndexValue" IsEnabled="False" AutomationProperties.Name="{DynamicResource BatchIconValue}" />
                 <CheckBox x:Name="ApplyCustomIcon" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />

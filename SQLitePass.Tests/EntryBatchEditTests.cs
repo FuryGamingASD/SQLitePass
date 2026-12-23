@@ -148,6 +148,36 @@ public sealed class EntryBatchEditTests
     }
 
     [Fact]
+    public void StandardFieldProtectionBatchSetsMarkersAndRejectsUnknownFlagsBeforeMutation()
+    {
+        var first = new PwEntry { Revision = 1 };
+        var second = new PwEntry { Revision = 2, StandardFieldProtection = PwStandardFieldProtection.Password };
+        const PwStandardFieldProtection target = PwStandardFieldProtection.Title |
+            PwStandardFieldProtection.Password | PwStandardFieldProtection.Url;
+
+        var changed = EntryBatchEdit.Apply([first, second], new EntryBatchEditPatch
+        {
+            StandardFieldProtection = target
+        });
+
+        Assert.Equal(new[] { first, second }, changed);
+        Assert.Equal(target, first.StandardFieldProtection);
+        Assert.Equal(target, second.StandardFieldProtection);
+        Assert.Single(first.History);
+        Assert.Single(second.History);
+
+        Assert.Throws<InvalidDataException>(() => EntryBatchEdit.Apply([first, second], new EntryBatchEditPatch
+        {
+            StandardFieldProtection = (PwStandardFieldProtection)32
+        }));
+        Assert.Equal(target, first.StandardFieldProtection);
+        Assert.Equal(target, second.StandardFieldProtection);
+        Assert.Single(first.History);
+        Assert.Single(second.History);
+        first.ClearSecrets(); second.ClearSecrets();
+    }
+
+    [Fact]
     public void AutoTypeAssociationBatchReplacesListsAndValidatesBeforeMutation()
     {
         var first = new PwEntry { Revision = 1, AutoTypeSequence = "{USERNAME}" };

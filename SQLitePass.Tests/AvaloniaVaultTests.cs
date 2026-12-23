@@ -278,6 +278,10 @@ public sealed partial class AvaloniaVaultTests
                     editor.FindControl<TextBox>("ForegroundColorValue")!.Text = "#123456";
                     editor.FindControl<CheckBox>("ApplyBackgroundColor")!.IsChecked = true;
                     editor.FindControl<TextBox>("BackgroundColorValue")!.Text = "";
+                    editor.FindControl<CheckBox>("ApplyStandardFieldProtection")!.IsChecked = true;
+                    editor.FindControl<CheckBox>("ProtectTitleValue")!.IsChecked = true;
+                    editor.FindControl<CheckBox>("ProtectPasswordValue")!.IsChecked = true;
+                    editor.FindControl<CheckBox>("ProtectUrlValue")!.IsChecked = true;
                     editor.FindControl<CheckBox>("ApplyAutoTypeAssociations")!.IsChecked = true;
                     editor.FindControl<Button>("EditAutoTypeAssociations")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     var associationDialog = await FindDialogAsync<AutoTypeAssociationsDialog>(editor, editing, timeout.Token);
@@ -333,6 +337,8 @@ public sealed partial class AvaloniaVaultTests
                     Assert.Equal(batchIconUuid, submittedPatch?.CustomIconUuid);
                     Assert.Equal("#123456", submittedPatch?.ForegroundColor);
                     Assert.Equal(string.Empty, submittedPatch?.BackgroundColor);
+                    Assert.Equal(PwStandardFieldProtection.Title | PwStandardFieldProtection.Password | PwStandardFieldProtection.Url,
+                        submittedPatch?.StandardFieldProtection);
                     Assert.Equal("Portal*", Assert.Single(submittedPatch?.AutoTypeAssociations ?? []).Window);
                     Assert.Equal("{PASSWORD}{ENTER}", Assert.Single(submittedPatch?.AutoTypeAssociations ?? []).Sequence);
                     Assert.True(submittedPatch?.AutoTypeTwoChannel);
