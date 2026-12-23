@@ -274,6 +274,17 @@ public sealed partial class AvaloniaVaultTests
                     editor.FindControl<ComboBox>("IconIndexValue")!.SelectedIndex = 12;
                     editor.FindControl<CheckBox>("ApplyCustomIcon")!.IsChecked = true;
                     editor.FindControl<ComboBox>("CustomIconValue")!.SelectedIndex = 1;
+                    editor.FindControl<CheckBox>("ApplyAutoTypeAssociations")!.IsChecked = true;
+                    editor.FindControl<Button>("EditAutoTypeAssociations")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    var associationDialog = await FindDialogAsync<AutoTypeAssociationsDialog>(editor, editing, timeout.Token);
+                    associationDialog.GetLogicalDescendants().OfType<Button>()
+                        .Single(button => Equals(button.Content, "AutoTypeAddAssociation"))
+                        .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    associationDialog.GetLogicalDescendants().OfType<TextBox>().Single(textBox => textBox.Name == "WindowPattern").Text = "Portal*";
+                    associationDialog.GetLogicalDescendants().OfType<TextBox>().Single(textBox => textBox.Name == "WindowSequence").Text = "{PASSWORD}{ENTER}";
+                    associationDialog.GetLogicalDescendants().OfType<Button>()
+                        .Single(button => Equals(button.Content, "Ok"))
+                        .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     editor.FindControl<CheckBox>("ApplyAutoTypeTwoChannel")!.IsChecked = true;
                     editor.FindControl<CheckBox>("AutoTypeTwoChannelValue")!.IsChecked = true;
                     editor.FindControl<CheckBox>("ApplyAutoTypeModifiers")!.IsChecked = true;
@@ -316,6 +327,8 @@ public sealed partial class AvaloniaVaultTests
                     Assert.Equal("https://alternate.example/{URL:HOST}", submittedPatch?.OverrideUrl);
                     Assert.Equal(12, submittedPatch?.IconIndex);
                     Assert.Equal(batchIconUuid, submittedPatch?.CustomIconUuid);
+                    Assert.Equal("Portal*", Assert.Single(submittedPatch?.AutoTypeAssociations ?? []).Window);
+                    Assert.Equal("{PASSWORD}{ENTER}", Assert.Single(submittedPatch?.AutoTypeAssociations ?? []).Sequence);
                     Assert.True(submittedPatch?.AutoTypeTwoChannel);
                     Assert.True(submittedPatch?.AutoTypeUseKeePassModifiers);
                     Assert.True(submittedPatch?.AutoTypeUseKeePassEnterAlias);

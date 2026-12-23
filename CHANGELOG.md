@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- WPF and Avalonia batch entry editing now replaces the complete Auto-Type window-association list for selected entries. Existing bounded filter and sequence validation runs before mutation, and Core assigns deep copies while preserving history only for changed entries and using the existing revision-checked atomic save. No SQLite Format 2 migration is required; the regression suite is **584/584**. See [batch entry operations](docs/BATCH_ENTRY_OPERATIONS.md).
+
 - WPF and Avalonia batch entry editing now applies a selected custom icon UUID from the authenticated icon catalog, including an explicit **None** choice that clears the reference. Core creates history snapshots only for changed entries and reuses the existing revision-checked atomic save; no SQLite Format 2 migration is required. The regression suite is **583/583**. See [batch entry operations](docs/BATCH_ENTRY_OPERATIONS.md).
 
 - KeePass XML import/export now preserves per-entry `ProtectInMemory` markers for the five standard fields and emits the configured global `MemoryProtection` defaults. Missing markers retain the legacy Password-only export behavior; malformed boolean markers are rejected as input, and no SQLite Format 2 migration is required. The regression suite is **582/582**.

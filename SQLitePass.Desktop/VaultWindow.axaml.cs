@@ -538,7 +538,8 @@ public sealed partial class VaultWindow : Window
             token.ThrowIfCancellationRequested();
             if (_session != session) return;
 
-            editor = new BatchEntryEditor(entries.Count, Text, session.Metadata.CustomIcons);
+            editor = new BatchEntryEditor(entries.Count, Text, session.Metadata.CustomIcons,
+                entries[0].AutoTypeAssociations, entries);
             if (!await ShowOwnedAsync(editor)) return;
             token.ThrowIfCancellationRequested();
             var patch = editor.TakePatch();

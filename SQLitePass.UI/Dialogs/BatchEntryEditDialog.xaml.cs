@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using SQLitePass.Core.Models;
+using SQLitePass.Core.Services;
 using SQLitePass.UI.Services;
 
 namespace SQLitePass.UI.Dialogs;
@@ -8,12 +9,18 @@ namespace SQLitePass.UI.Dialogs;
 public partial class BatchEntryEditDialog : Window
 {
     public EntryBatchEditPatch? Patch { get; private set; }
+    private readonly IReadOnlyList<PwEntry> _validationEntries;
+    private List<AutoTypeWindowAssociation> _associationDraft;
     private bool _cleared;
 
     public BatchEntryEditDialog(int count) : this(count, []) { }
 
-    public BatchEntryEditDialog(int count, IReadOnlyList<PwCustomIcon> customIcons)
+    public BatchEntryEditDialog(int count, IReadOnlyList<PwCustomIcon> customIcons,
+        IReadOnlyList<AutoTypeWindowAssociation>? initialAssociations = null,
+        IReadOnlyList<PwEntry>? validationEntries = null)
     {
+        _validationEntries = validationEntries ?? [];
+        _associationDraft = CloneAssociations(initialAssociations ?? []);
         InitializeComponent();
         Title = LocalizationManager.GetString("BatchEditEntries");
         TxtSummary.Text = LocalizationManager.GetString("BatchEntriesSelected", count);
@@ -35,6 +42,8 @@ public partial class BatchEntryEditDialog : Window
         ApplyAutoTypeModifiers.Content = LocalizationManager.GetString("BatchSetKeePassModifiers");
         AutoTypeModifiersValue.Content = LocalizationManager.GetString("UseKeePassModifiers");
         ApplyAutoTypeEnterAlias.Content = LocalizationManager.GetString("BatchSetKeePassEnterAlias");
+        ApplyAutoTypeAssociations.Content = LocalizationManager.GetString("BatchApplyAutoTypeAssociations");
+        EditAutoTypeAssociations.Content = LocalizationManager.GetString("BatchEditAutoTypeAssociations");
         AutoTypeEnterAliasValue.Content = LocalizationManager.GetString("UseKeePassEnterAlias");
         ApplyExpiry.Content = LocalizationManager.GetString("BatchApplyExpiry");
         ExpiryEnabledValue.Content = LocalizationManager.GetString("ChkEnableExpiry");
@@ -74,6 +83,7 @@ public partial class BatchEntryEditDialog : Window
             nameof(ApplyAutoTypeTwoChannel) => AutoTypeTwoChannelValue,
             nameof(ApplyAutoTypeModifiers) => AutoTypeModifiersValue,
             nameof(ApplyAutoTypeEnterAlias) => AutoTypeEnterAliasValue,
+            nameof(ApplyAutoTypeAssociations) => AutoTypeAssociationsEditor,
             nameof(ApplyExpiry) => ExpiryEditor,
             nameof(ApplyCustomField) => CustomFieldEditor,
             _ => null
@@ -100,7 +110,7 @@ public partial class BatchEntryEditDialog : Window
         ExpiryDateValue.IsEnabled = applyExpiry && ExpiryEnabledValue.IsChecked == true;
         bool anyFieldSelected = new[] { ApplyTitle, ApplyUserName, ApplyPassword, ApplyUrl, ApplyOverrideUrl, ApplyNotes, ApplyTags,
             ApplyIcon, ApplyCustomIcon, ApplyAutoTypeEnabled, ApplyAutoTypeSequence, ApplyAutoTypeTwoChannel, ApplyAutoTypeModifiers,
-            ApplyAutoTypeEnterAlias, ApplyExpiry, ApplyCustomField }.Any(item => item.IsChecked == true);
+            ApplyAutoTypeEnterAlias, ApplyAutoTypeAssociations, ApplyExpiry, ApplyCustomField }.Any(item => item.IsChecked == true);
         bool expiryDateValid = !applyExpiry || ExpiryEnabledValue.IsChecked != true || ExpiryDateValue.SelectedDate.HasValue;
         BtnApply.IsEnabled = anyFieldSelected && expiryDateValid && (!applyCustomField || !string.IsNullOrWhiteSpace(CustomFieldKey.Text));
     }
@@ -123,6 +133,7 @@ public partial class BatchEntryEditDialog : Window
             AutoTypeTwoChannel = ApplyAutoTypeTwoChannel.IsChecked == true ? AutoTypeTwoChannelValue.IsChecked == true : null,
             AutoTypeUseKeePassModifiers = ApplyAutoTypeModifiers.IsChecked == true ? AutoTypeModifiersValue.IsChecked == true : null,
             AutoTypeUseKeePassEnterAlias = ApplyAutoTypeEnterAlias.IsChecked == true ? AutoTypeEnterAliasValue.IsChecked == true : null,
+            AutoTypeAssociations = ApplyAutoTypeAssociations.IsChecked == true ? CloneAssociations(_associationDraft) : null,
             ExpiryChange = ApplyExpiry.IsChecked == true ? new EntryBatchExpiryChange
             {
                 ExpiryDate = ExpiryEnabledValue.IsChecked == true ? ExpiryDateValue.SelectedDate?.Date : null
@@ -136,6 +147,17 @@ public partial class BatchEntryEditDialog : Window
             } : null
         };
         DialogResult = true;
+    }
+
+    private void EditAutoTypeAssociations_Click(object sender, RoutedEventArgs e)
+    {
+        if (ApplyAutoTypeAssociations.IsChecked != true) return;
+        var dialog = new AutoTypeAssociationsDialog(_associationDraft, values =>
+        {
+            AutoTypeService.ValidateWindowAssociations(_validationEntries, values);
+        }) { Owner = this };
+        if (dialog.ShowDialog() == true && dialog.Result != null)
+            _associationDraft = CloneAssociations(dialog.Result);
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;
@@ -170,5 +192,9 @@ public partial class BatchEntryEditDialog : Window
         TitleValue.Clear(); UserNameValue.Clear(); UrlValue.Clear(); OverrideUrlValue.Clear(); NotesValue.Clear(); TagsValue.Clear(); AutoTypeSequenceValue.Clear();
         IconIndexValue.SelectedIndex = 0;
         CustomIconValue.SelectedIndex = 0;
+        _associationDraft = [];
     }
+
+    private static List<AutoTypeWindowAssociation> CloneAssociations(IEnumerable<AutoTypeWindowAssociation> source) =>
+        source.Select(association => new AutoTypeWindowAssociation { Window = association.Window, Sequence = association.Sequence }).ToList();
 }

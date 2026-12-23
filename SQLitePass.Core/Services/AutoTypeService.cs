@@ -321,6 +321,30 @@ public static class AutoTypeService
         }
     }
 
+    /// <summary>Validates one association list against every selected entry without mutating any entry.</summary>
+    public static void ValidateWindowAssociations(IReadOnlyList<PwEntry> entries,
+        IReadOnlyList<AutoTypeWindowAssociation> associations)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        ArgumentNullException.ThrowIfNull(associations);
+        foreach (var entry in entries)
+        {
+            if (entry.AutoTypeEnabled)
+            {
+                ValidateWindowAssociations(entry, associations);
+                continue;
+            }
+
+            PwEntry validationCopy = entry.DeepClone();
+            try
+            {
+                validationCopy.AutoTypeEnabled = true;
+                ValidateWindowAssociations(validationCopy, associations);
+            }
+            finally { validationCopy.ClearSecrets(); }
+        }
+    }
+
     public static string ResolveSequence(PwEntry entry, string windowTitle, string? inheritedGroupSequence = null)
     {
         return ResolveSequence(entry, windowTitle, inheritedGroupSequence, string.Empty, string.Empty, string.Empty);

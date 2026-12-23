@@ -15,6 +15,8 @@
   "BatchSetTwoChannelAutoType": "Définir Auto-Type à deux canaux pour toutes les entrées sélectionnées",
   "BatchSetKeePassModifiers": "Définir les modificateurs KeePass pour toutes les entrées sélectionnées",
   "BatchSetKeePassEnterAlias": "Définir ~ comme Entrée KeePass pour toutes les entrées sélectionnées",
+  "BatchApplyAutoTypeAssociations": "Remplacer les associations de fenêtre Auto-Type pour toutes les entrées sélectionnées",
+  "BatchEditAutoTypeAssociations": "Modifier les associations de fenêtre",
   "BatchApplyExpiry": "Appliquer l’expiration à toutes les entrées sélectionnées",
   "BatchApplyCustomField": "Modifier un champ personnalisé dans les entrées sélectionnées",
   "BatchCustomFieldOperationName": "Action du champ personnalisé",

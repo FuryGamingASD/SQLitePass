@@ -15,6 +15,8 @@
   "BatchSetTwoChannelAutoType": "Imposta Auto-Type a due canali per tutte le voci selezionate",
   "BatchSetKeePassModifiers": "Imposta i modificatori KeePass per tutte le voci selezionate",
   "BatchSetKeePassEnterAlias": "Imposta ~ come Invio (KeePass) per tutte le voci selezionate",
+  "BatchApplyAutoTypeAssociations": "Sostituisci le associazioni Auto-Type per finestra in tutte le voci selezionate",
+  "BatchEditAutoTypeAssociations": "Modifica le associazioni per finestra",
   "BatchApplyExpiry": "Applica la scadenza a tutte le voci selezionate",
   "BatchApplyCustomField": "Modifica un campo personalizzato nelle voci selezionate",
   "BatchCustomFieldOperationName": "Azione sul campo personalizzato",

@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Automation;
 using Avalonia.Interactivity;
 using SQLitePass.Core.Models;
+using SQLitePass.Core.Services;
 using SQLitePass.UI.Services;
 
 namespace SQLitePass.Desktop;
@@ -10,13 +11,19 @@ internal sealed partial class BatchEntryEditor : Window
 {
     public EntryBatchEditPatch? Patch { get; private set; }
     private readonly Func<string, object[], string> _text;
+    private readonly IReadOnlyList<PwEntry> _validationEntries;
+    private List<AutoTypeWindowAssociation> _associationDraft;
     private bool _cleared;
 
     internal BatchEntryEditor(int count, Func<string, object[], string> text) : this(count, text, []) { }
 
-    internal BatchEntryEditor(int count, Func<string, object[], string> text, IReadOnlyList<PwCustomIcon> customIcons)
+    internal BatchEntryEditor(int count, Func<string, object[], string> text, IReadOnlyList<PwCustomIcon> customIcons,
+        IReadOnlyList<AutoTypeWindowAssociation>? initialAssociations = null,
+        IReadOnlyList<PwEntry>? validationEntries = null)
     {
         _text = text;
+        _validationEntries = validationEntries ?? [];
+        _associationDraft = CloneAssociations(initialAssociations ?? []);
         InitializeComponent();
         Title = text("BatchEditEntries", []);
         Summary.Text = text("BatchEntriesSelected", [count]);
@@ -39,6 +46,8 @@ internal sealed partial class BatchEntryEditor : Window
         AutoTypeModifiersValue.Content = text("UseKeePassModifiers", []);
         ApplyAutoTypeEnterAlias.Content = text("BatchSetKeePassEnterAlias", []);
         AutoTypeEnterAliasValue.Content = text("UseKeePassEnterAlias", []);
+        ApplyAutoTypeAssociations.Content = text("BatchApplyAutoTypeAssociations", []);
+        EditAutoTypeAssociations.Content = text("BatchEditAutoTypeAssociations", []);
         ApplyExpiry.Content = text("BatchApplyExpiry", []);
         ExpiryEnabledValue.Content = text("ChkEnableExpiry", []);
         ExpiryDateValue.SelectedDate = new DateTimeOffset(DateTime.Today.AddMonths(3));
@@ -91,6 +100,7 @@ internal sealed partial class BatchEntryEditor : Window
             nameof(ApplyAutoTypeTwoChannel) => AutoTypeTwoChannelValue,
             nameof(ApplyAutoTypeModifiers) => AutoTypeModifiersValue,
             nameof(ApplyAutoTypeEnterAlias) => AutoTypeEnterAliasValue,
+            nameof(ApplyAutoTypeAssociations) => AutoTypeAssociationsEditor,
             nameof(ApplyCustomField) => CustomFieldEditor,
             _ => null
         };
@@ -116,7 +126,7 @@ internal sealed partial class BatchEntryEditor : Window
         ExpiryDateValue.IsEnabled = applyExpiry && ExpiryEnabledValue.IsChecked == true;
         bool anyFieldSelected = new[] { ApplyTitle, ApplyUserName, ApplyPassword, ApplyUrl, ApplyNotes, ApplyTags,
             ApplyOverrideUrl, ApplyIcon, ApplyCustomIcon, ApplyAutoTypeEnabled, ApplyAutoTypeSequence, ApplyAutoTypeTwoChannel,
-            ApplyAutoTypeModifiers, ApplyAutoTypeEnterAlias, ApplyExpiry, ApplyCustomField }.Any(item => item.IsChecked == true);
+            ApplyAutoTypeModifiers, ApplyAutoTypeEnterAlias, ApplyAutoTypeAssociations, ApplyExpiry, ApplyCustomField }.Any(item => item.IsChecked == true);
         bool expiryDateValid = !applyExpiry || ExpiryEnabledValue.IsChecked != true || ExpiryDateValue.SelectedDate.HasValue;
         Apply.IsEnabled = anyFieldSelected && expiryDateValid && (!applyCustomField || !string.IsNullOrWhiteSpace(CustomFieldKey.Text));
     }
@@ -139,6 +149,7 @@ internal sealed partial class BatchEntryEditor : Window
             AutoTypeTwoChannel = ApplyAutoTypeTwoChannel.IsChecked == true ? AutoTypeTwoChannelValue.IsChecked == true : null,
             AutoTypeUseKeePassModifiers = ApplyAutoTypeModifiers.IsChecked == true ? AutoTypeModifiersValue.IsChecked == true : null,
             AutoTypeUseKeePassEnterAlias = ApplyAutoTypeEnterAlias.IsChecked == true ? AutoTypeEnterAliasValue.IsChecked == true : null,
+            AutoTypeAssociations = ApplyAutoTypeAssociations.IsChecked == true ? CloneAssociations(_associationDraft) : null,
             ExpiryChange = ApplyExpiry.IsChecked == true ? new EntryBatchExpiryChange
             {
                 ExpiryDate = ExpiryEnabledValue.IsChecked == true ? ExpiryDateValue.SelectedDate?.Date : null
@@ -152,6 +163,15 @@ internal sealed partial class BatchEntryEditor : Window
             } : null
         };
         Close(true);
+    }
+
+    private async void EditAutoTypeAssociations_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ApplyAutoTypeAssociations.IsChecked != true) return;
+        var dialog = new AutoTypeAssociationsDialog(_associationDraft, key => _text(key, []),
+            values => AutoTypeService.ValidateWindowAssociations(_validationEntries, values));
+        if (await dialog.ShowDialog<bool>(this) && dialog.Result != null)
+            _associationDraft = CloneAssociations(dialog.Result);
     }
 
     private void Cancel_Click(object? sender, RoutedEventArgs e) => Close(false);
@@ -182,7 +202,11 @@ internal sealed partial class BatchEntryEditor : Window
         TitleValue.Text = UserNameValue.Text = PasswordValue.Text = UrlValue.Text = OverrideUrlValue.Text = NotesValue.Text = TagsValue.Text = AutoTypeSequenceValue.Text = string.Empty;
         IconIndexValue.SelectedIndex = 0;
         CustomIconValue.SelectedIndex = 0;
+        _associationDraft = [];
         ExpiryEnabledValue.IsChecked = false; ExpiryDateValue.SelectedDate = null;
         CustomFieldKey.Clear(); CustomFieldValue.Clear();
     }
+
+    private static List<AutoTypeWindowAssociation> CloneAssociations(IEnumerable<AutoTypeWindowAssociation> source) =>
+        source.Select(association => new AutoTypeWindowAssociation { Window = association.Window, Sequence = association.Sequence }).ToList();
 }

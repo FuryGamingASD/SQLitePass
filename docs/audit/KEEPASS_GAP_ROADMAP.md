@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-23 | Batch Auto-Type window associations | WPF and Avalonia batch entry editors now replace the complete window-association list for selected entries through the existing validated association dialog. The Core validates every candidate before mutation, deep-copies associations, preserves order/history semantics and reuses revision-checked atomic storage; targeted Core/Avalonia tests pass 10/10 and the Debug suite passes 584/584. | Group batch editing, KeePass-real interoperability and native/accessibility checks remain open. |
+
 | 2026-12-23 | Batch custom-icon assignment | WPF and Avalonia batch entry editors now choose a custom icon from the authenticated catalog or clear the reference. The Core patch validates before mutation, preserves history only for changed entries and reuses revision-checked atomic storage; the Debug suite passes 583/583 and Format 2 is unchanged. | Group and window-association batch editing, KeePass-real interoperability and native/accessibility checks remain open. |
 
 | 2026-12-23 | KeePass XML standard-field protection | XML import/export preserves per-entry `ProtectInMemory` on Title, UserName, Password, URL and Notes; the export `MemoryProtection` block follows optional vault metadata, and absent per-entry markers retain the legacy Password-only default. Tests cover round-trip and malformed boolean rejection; the Debug suite passes 582/582 and SQLite Format 2 is unchanged. | Real KeePass opening across versions, unsupported properties and native/accessibility checks remain external. |
