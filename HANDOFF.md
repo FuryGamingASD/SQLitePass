@@ -1,5 +1,19 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (modern 1Password CSV mapping merged)
+
+### Current branch and batch
+
+- PR #169 from `codex/onepassword-csv-fields` passed both duplicate Verify workflows (Linux/Windows), Analyze C#, Semgrep/OSS and Assemble, was marked ready and squash-merged into `main` as `1209844` (`Extend modern 1Password CSV mapping`). The remote feature branch was deleted and local `main` is synchronized with `origin/main`.
+- The external-import batch now maps the modern 1Password `tags` column to native entry tags. OTP, favorite/archived state and other source columns without a SQLitePass model remain protected custom fields; custom headers over 256 characters are rejected before entry materialization. SQLite Format 2 and the authenticated atomic import/write contracts are unchanged.
+- The adapter guide and all required README, CHANGELOG, parity, feature-catalog, roadmap and release-test-count records were updated. The atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, with no complexity or impact weights.
+
+### Verification and next steps
+
+- Targeted external-adapter tests pass **6/6**; full Debug and Release suites pass **599/599**; shared and Legacy WPF Release builds pass with 0 warnings/errors; `git diff --check` passes. The UI verifier was not rerun because this batch changed only Core import mapping/tests/docs and did not change desktop layouts or platform hooks. Required PR CI passed both duplicate Verify workflows, Analyze C#, Semgrep/OSS and Assemble; CodeQL and release attestation were skipped as accepted checks.
+- KeePass’s public import documentation confirms that the older 1PW/1Password Pro export is tab-delimited, quoted and headerless with all fields in original order. Because that order is not defined stably in the public specification, the adapter documents it as an explicit open profile rather than guessing field positions.
+- Next: create a fresh `codex/` branch from synchronized `main` and select the next implementable Phase 0–3 gap. Keep the 1PW headerless profile, other documented import formats, external KeePass/source-product round trips, native accessibility, browser transport and real desktop interoperability explicitly open until their evidence or threat-model decisions exist.
+
 ## Session update — 23 December 2026 (external import adapters merged)
 
 ### Current branch and batch
