@@ -163,6 +163,30 @@ public sealed class KdbxExportTests
     }
 
     [Fact]
+    public async Task RejectsMalformedEntryColorsWithoutChangingVaultState()
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic malformed color test");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "colors.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
+        var entry = new PwEntry
+        {
+            GroupId = groups.Single(group => group.Name == "General").Id,
+            Title = "Malformed color",
+            ForegroundColor = "#12345Z"
+        };
+
+        try
+        {
+            await Assert.ThrowsAsync<InvalidDataException>(() => session.Storage.SaveEntryAsync(entry, session.Crypto));
+            Assert.False(session.Storage.IsReadOnly);
+            Assert.Empty(await session.Storage.LoadEntriesAsync(null, session.Crypto));
+        }
+        finally { entry.ClearSecrets(); }
+    }
+
+    [Fact]
     public async Task ExportsAnEmptyVaultWithItsRootAndRecycleBin()
     {
         using var scratch = new Scratch();
@@ -229,6 +253,8 @@ public sealed class KdbxExportTests
             OverrideUrl = "https://alternate.invalid/{URL:HOST}",
             Notes = "Encrypted KDBX export fixture",
             Tags = "synthetic;roundtrip",
+            ForegroundColor = "#102030",
+            BackgroundColor = "#E0D0C0",
             CustomIconUuid = customIcon.Uuid,
             IconIndex = 4,
             AutoTypeSequence = "{USERNAME}{TAB}+~{S:pin}{TAB}{PASSWORD}{ENTER}",
@@ -278,6 +304,8 @@ public sealed class KdbxExportTests
         Assert.Equal("https://alternate.invalid/{URL:HOST}", validExportedEntry.OverrideUrl);
         Assert.Equal("Encrypted KDBX export fixture", validExportedEntry.Notes);
         Assert.Equal("synthetic;roundtrip", validExportedEntry.Tags);
+        Assert.Equal("#102030", validExportedEntry.ForegroundColor);
+        Assert.Equal("#E0D0C0", validExportedEntry.BackgroundColor);
         Assert.Equal(customIcon.Uuid, validExportedEntry.CustomIconUuid);
         Assert.Equal("{USERNAME}{TAB}{+}{~}{S:pin}{TAB}{PASSWORD}{ENTER}", validExportedEntry.AutoType.DefaultSequence);
         Assert.Equal("Sign in*Browser", Assert.Single(validExportedEntry.AutoType.Associations).Window);

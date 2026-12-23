@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Preserve KeePass entry foreground and background colors in the encrypted SQLite payload and KDBX import/export. Only empty values or bounded `#RRGGBB` colors are accepted; malformed KDBX input is rejected before it becomes stored data. Existing Format 2 vaults require no migration. Release verification remains 577 tests. See [the data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md).
+
 - Add deterministic KeePass Auto-Type environment placeholders `{ENV_APPDATA}`, `{ENV_LOCALAPPDATA}`, `{ENV_PROGRAMFILES}`, `{ENV_USERPROFILE}` and `{ENV_WINDIR}`. Values come only from bounded local folder/environment context, missing values expand to empty text, the existing `ProgramFiles(x86)` fallback remains, and no vault data or process execution is involved. Release verification covers 576 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
 
 - Document the formal `PwEntry`/`PwGroup`/metadata-to-KDBX contract matrix, including bounded fields, unknown KeePass properties and controlled-loss report codes. Expand the generated KDBX 3.1 fixture with metadata, custom icon, group rules, tags, Auto-Type, attachment and history coverage; the independent KeePass 2.62 KDBX 4.0 fixture remains conservative until it can be regenerated with KeePass. Release verification remains 575 tests. See [the data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) and [the parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-0--inventario-e-contratti-dati).

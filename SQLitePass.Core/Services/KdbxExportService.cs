@@ -128,6 +128,8 @@ public static class KdbxExportService
             AddEstimate(ref estimatedBytes, 256L + icon.Data.Length * 4L);
         foreach (var entry in snapshot.Entries)
         {
+            PwEntry.ValidateColor(entry.ForegroundColor, nameof(entry.ForegroundColor));
+            PwEntry.ValidateColor(entry.BackgroundColor, nameof(entry.BackgroundColor));
             AddEntryEstimate(ref estimatedBytes, entry, includeHistory: true);
             CheckEstimate(estimatedBytes);
         }
@@ -259,6 +261,8 @@ public static class KdbxExportService
             CustomIconUuid = source.CustomIconUuid,
             IconId = Math.Max(0, source.IconIndex),
             Tags = source.Tags,
+            ForegroundColor = source.ForegroundColor,
+            BackgroundColor = source.BackgroundColor,
             Times = new Times
             {
                 CreationTime = Utc(source.CreatedAt),

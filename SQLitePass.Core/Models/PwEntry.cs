@@ -7,6 +7,7 @@ namespace SQLitePass.Core.Models
 {
     public class PwEntry : INotifyPropertyChanged
     {
+        public const int MaximumColorLength = 7;
         private string _title = string.Empty;
         private string _userName = string.Empty;
         private string _password = string.Empty;
@@ -14,6 +15,8 @@ namespace SQLitePass.Core.Models
         private string _overrideUrl = string.Empty;
         private string _notes = string.Empty;
         private string _tags = string.Empty;
+        private string _foregroundColor = string.Empty;
+        private string _backgroundColor = string.Empty;
         private int _iconIndex = 0;
         private DateTime? _expiryDate;
         private bool _autoTypeEnabled = true;
@@ -93,6 +96,30 @@ namespace SQLitePass.Core.Models
         {
             get => _tags;
             set { if (_tags != value) { _tags = value; OnPropertyChanged(); } }
+        }
+
+        /// <summary>KeePass entry foreground color in #RRGGBB form, when configured.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public string ForegroundColor
+        {
+            get => _foregroundColor;
+            set => _foregroundColor = value ?? string.Empty;
+        }
+
+        /// <summary>KeePass entry background color in #RRGGBB form, when configured.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public string BackgroundColor
+        {
+            get => _backgroundColor;
+            set => _backgroundColor = value ?? string.Empty;
+        }
+
+        public static void ValidateColor(string? value, string fieldName)
+        {
+            value ??= string.Empty;
+            if (value.Length == 0) return;
+            if (value.Length != MaximumColorLength || value[0] != '#' || value[1..].Any(character => !Uri.IsHexDigit(character)))
+                throw new InvalidDataException($"{fieldName} deve essere vuoto oppure un colore #RRGGBB.");
         }
 
         public int IconIndex
@@ -201,7 +228,8 @@ namespace SQLitePass.Core.Models
             var copy = new PwEntry
             {
                 Id = Id, GroupId = GroupId, CustomIconUuid = CustomIconUuid, Revision = Revision, Title = Title, UserName = UserName, Password = Password,
-                Url = Url, OverrideUrl = OverrideUrl, Notes = Notes, Tags = Tags, IconIndex = IconIndex, ExpiryDate = ExpiryDate,
+                Url = Url, OverrideUrl = OverrideUrl, Notes = Notes, Tags = Tags, ForegroundColor = ForegroundColor,
+                BackgroundColor = BackgroundColor, IconIndex = IconIndex, ExpiryDate = ExpiryDate,
                 AutoTypeEnabled = AutoTypeEnabled, AutoTypeSequence = AutoTypeSequence,
                 AutoTypeDataTransferObfuscation = AutoTypeDataTransferObfuscation,
                 AutoTypeUseKeePassModifiers = AutoTypeUseKeePassModifiers,
@@ -239,7 +267,7 @@ namespace SQLitePass.Core.Models
         public void ClearSecrets()
         {
             GridPasswordLength = GridAutoTypeSequenceLength = null;
-            UserName = Password = Url = OverrideUrl = Notes = Tags = Title = AutoTypeSequence = string.Empty;
+            UserName = Password = Url = OverrideUrl = Notes = Tags = ForegroundColor = BackgroundColor = Title = AutoTypeSequence = string.Empty;
             foreach (var association in AutoTypeAssociations) association.Window = association.Sequence = string.Empty;
             AutoTypeAssociations.Clear();
             foreach (var field in CustomFields) field.Value = string.Empty;
