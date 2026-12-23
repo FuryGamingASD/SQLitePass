@@ -439,6 +439,27 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public void KeePassAdditionalEnvironmentPlaceholdersUseBoundedLocalContext()
+    {
+        var entry = new PwEntry
+        {
+            AutoTypeSequence = "{ENV_APPDATA}|{ENV_LOCALAPPDATA}|{ENV_PROGRAMFILES}|{ENV_USERPROFILE}|{ENV_WINDIR}"
+        };
+
+        IReadOnlyList<AutoTypeStep> steps = AutoTypeService.Parse(entry);
+
+        string expected = string.Join('|',
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            Environment.GetEnvironmentVariable("WINDIR") ?? Environment.GetEnvironmentVariable("windir") ?? string.Empty);
+        Assert.Equal(expected, string.Concat(steps.Select(step => step.Text)));
+        Assert.Equal(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), AutoTypeService.ExpandWindowPattern(
+            "{ENV_USERPROFILE}", entry, null, null, null, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch));
+    }
+
+    [Fact]
     public void KeePassDatabasePlaceholdersUseTransientAuthenticatedContextOnly()
     {
         string databasePath = Path.Combine("C:\\Vaults", "Personal.vault.db");

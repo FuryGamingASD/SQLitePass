@@ -769,7 +769,12 @@ public static class AutoTypeService
         token.Equals("{GROUP_NOTES}", StringComparison.OrdinalIgnoreCase) ||
         token.Equals("{APPDIR}", StringComparison.OrdinalIgnoreCase) ||
         token.Equals("{ENV_DIRSEP}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{ENV_APPDATA}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{ENV_LOCALAPPDATA}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{ENV_PROGRAMFILES}", StringComparison.OrdinalIgnoreCase) ||
         token.Equals("{ENV_PROGRAMFILES_X86}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{ENV_USERPROFILE}", StringComparison.OrdinalIgnoreCase) ||
+        token.Equals("{ENV_WINDIR}", StringComparison.OrdinalIgnoreCase) ||
         token.Equals("{DB_PATH}", StringComparison.OrdinalIgnoreCase) ||
         token.Equals("{DB_DIR}", StringComparison.OrdinalIgnoreCase) ||
         token.Equals("{DB_NAME}", StringComparison.OrdinalIgnoreCase) ||
@@ -842,12 +847,37 @@ public static class AutoTypeService
             value = Path.DirectorySeparatorChar.ToString();
             return true;
         }
+        if (token.Equals("{ENV_APPDATA}", StringComparison.OrdinalIgnoreCase))
+        {
+            value = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            return ValidateSystemPlaceholderValue(value);
+        }
+        if (token.Equals("{ENV_LOCALAPPDATA}", StringComparison.OrdinalIgnoreCase))
+        {
+            value = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            return ValidateSystemPlaceholderValue(value);
+        }
+        if (token.Equals("{ENV_PROGRAMFILES}", StringComparison.OrdinalIgnoreCase))
+        {
+            value = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            return ValidateSystemPlaceholderValue(value);
+        }
         if (token.Equals("{ENV_PROGRAMFILES_X86}", StringComparison.OrdinalIgnoreCase))
         {
             value = Environment.GetEnvironmentVariable("ProgramFiles(x86)") ??
                 Environment.GetEnvironmentVariable("ProgramFiles") ?? string.Empty;
-            if (value.Length > 4096) throw new InvalidDataException("Placeholder Auto-Type troppo lungo dopo l’espansione.");
-            return true;
+            return ValidateSystemPlaceholderValue(value);
+        }
+        if (token.Equals("{ENV_USERPROFILE}", StringComparison.OrdinalIgnoreCase))
+        {
+            value = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            return ValidateSystemPlaceholderValue(value);
+        }
+        if (token.Equals("{ENV_WINDIR}", StringComparison.OrdinalIgnoreCase))
+        {
+            value = Environment.GetEnvironmentVariable("WINDIR") ??
+                Environment.GetEnvironmentVariable("windir") ?? string.Empty;
+            return ValidateSystemPlaceholderValue(value);
         }
         if (token.Equals("{DB_PATH}", StringComparison.OrdinalIgnoreCase) ||
             token.Equals("{DB_DIR}", StringComparison.OrdinalIgnoreCase) ||
@@ -866,6 +896,12 @@ public static class AutoTypeService
         }
         value = string.Empty;
         return false;
+    }
+
+    private static bool ValidateSystemPlaceholderValue(string value)
+    {
+        if (value.Length > 4096) throw new InvalidDataException("Placeholder Auto-Type troppo lungo dopo l’espansione.");
+        return true;
     }
 
     private static List<AutoTypeStep> ParseSteps(PwEntry entry, bool deferTimeOtp = false, string? sequenceOverride = null,

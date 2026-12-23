@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add deterministic KeePass Auto-Type environment placeholders `{ENV_APPDATA}`, `{ENV_LOCALAPPDATA}`, `{ENV_PROGRAMFILES}`, `{ENV_USERPROFILE}` and `{ENV_WINDIR}`. Values come only from bounded local folder/environment context, missing values expand to empty text, the existing `ProgramFiles(x86)` fallback remains, and no vault data or process execution is involved. Release verification covers 576 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
+
 - Document the formal `PwEntry`/`PwGroup`/metadata-to-KDBX contract matrix, including bounded fields, unknown KeePass properties and controlled-loss report codes. Expand the generated KDBX 3.1 fixture with metadata, custom icon, group rules, tags, Auto-Type, attachment and history coverage; the independent KeePass 2.62 KDBX 4.0 fixture remains conservative until it can be regenerated with KeePass. Release verification remains 575 tests. See [the data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) and [the parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-0--inventario-e-contratti-dati).
 
 - Detect external SQLite vault changes in WPF and Avalonia by checking an authenticated snapshot after debounced notifications for the database and WAL/SHM artifacts. Offer an explicit reload without silent overwrite or automatic merge; existing revision checks remain the write guard. No SQLite Format 2 migration is required. Release verification covers 575 tests. See [external vault changes](docs/EXTERNAL_VAULT_CHANGES.md).
