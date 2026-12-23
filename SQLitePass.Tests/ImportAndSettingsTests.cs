@@ -16,15 +16,23 @@ public class ImportAndSettingsTests
     public void BitwardenUnsupportedTypesAndExtraPropertiesRemainAvailableForReview()
     {
         const string json = """
-        {"items":[{"type":3,"name":"Synthetic card","card":{"number":"1111"},"future":{"value":"retained"}},
+        {"folders":[{"id":"root","name":"Accounts"},{"id":"child","name":"Cards","parentFolderId":"root"}],"items":[{"type":3,"name":"Synthetic card","folderId":"child","card":{"number":"synthetic-card-number"},"future":{"value":"retained"}},
         {"type":1,"name":"Synthetic login","login":{"username":"test","password":"test","uris":[{"uri":"https://one.invalid"},{"uri":"https://two.invalid"}]}}]}
         """;
         var entries = ImportExportService.ImportFromBitwardenJson(json, Guid.NewGuid());
         Assert.Equal(3, entries[0].SourceItemType); Assert.Equal(1, entries[1].SourceItemType);
-        Assert.Contains("future", Assert.Single(entries[0].CustomFields).Value);
-        Assert.Contains("https://two.invalid", Assert.Single(entries[1].CustomFields).Value);
+        Assert.Equal("Accounts/Cards", entries[0].SourceGroupPath);
+        Assert.Equal("synthetic-card-number", entries[0].CustomFields.Single(field => field.Key == "BitwardenCard.number").Value);
+        Assert.Contains("future", entries[0].CustomFields.Single(field => field.Key == "BitwardenOriginalJson").Value);
+        Assert.Equal("https://two.invalid", entries[1].CustomFields.Single(field => field.Key == "BitwardenUri:1").Value);
         Assert.All(entries.SelectMany(entry => entry.CustomFields), field => Assert.True(field.IsProtected));
     }
+
+    [Theory]
+    [InlineData("{\"folders\":[{\"id\":\"a\",\"name\":\"A\",\"parentFolderId\":\"b\"},{\"id\":\"b\",\"name\":\"B\",\"parentFolderId\":\"a\"}],\"items\":[{\"name\":\"Synthetic\",\"folderId\":\"a\"}]}")]
+    [InlineData("{\"folders\":[{\"id\":\"a\",\"name\":\"A\",\"parentFolderId\":\"missing\"}],\"items\":[{\"name\":\"Synthetic\",\"folderId\":\"a\"}]}")]
+    public void BitwardenFolderCyclesAndMissingParentsAreRejected(string json) =>
+        Assert.Throws<InvalidDataException>(() => ImportExportService.ImportFromBitwardenJson(json, Guid.NewGuid()));
     [Theory]
     [InlineData("a,b\n\"unclosed,value")]
     [InlineData("a,b\nvalue\"quote,other")]

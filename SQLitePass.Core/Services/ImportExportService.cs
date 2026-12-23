@@ -152,6 +152,7 @@ namespace SQLitePass.Core.Services
 
             if (itemsElement.ValueKind != JsonValueKind.Array) throw new InvalidDataException("items must be an array.");
             if (itemsElement.GetArrayLength() > 100000) throw new InvalidDataException("Too many imported entries.");
+            var foldersById = ReadBitwardenFolders(doc.RootElement);
             foreach (var item in itemsElement.EnumerateArray())
             {
                 if (item.ValueKind != JsonValueKind.Object) throw new InvalidDataException("Imported items must be objects.");
@@ -163,6 +164,7 @@ namespace SQLitePass.Core.Services
                 string username = "";
                 string password = "";
                 string url = "";
+                var additionalUris = new List<string>();
 
                 if (item.TryGetProperty("login", out var loginProp) && loginProp.ValueKind == JsonValueKind.Object)
                 {
@@ -171,6 +173,7 @@ namespace SQLitePass.Core.Services
 
                     if (loginProp.TryGetProperty("uris", out var urisProp) && urisProp.ValueKind == JsonValueKind.Array)
                     {
+                        int uriIndex = 0;
                         foreach (var uriItem in urisProp.EnumerateArray())
                         {
                             if (uriItem.TryGetProperty("uri", out var singleUri))
@@ -178,8 +181,9 @@ namespace SQLitePass.Core.Services
                                 string? uStr = singleUri.GetString();
                                 if (!string.IsNullOrEmpty(uStr))
                                 {
-                                    url = uStr;
-                                    break;
+                                    if (uriIndex == 0) url = uStr;
+                                    else additionalUris.Add(uStr);
+                                    uriIndex++;
                                 }
                             }
                         }
@@ -209,13 +213,19 @@ namespace SQLitePass.Core.Services
                     UpdatedAt = DateTime.UtcNow
                 };
 
-                // Preserve fields that do not have a native equivalent (cards, identities, passkeys, additional URIs).
+                // Preserve fields that do not have a native equivalent (cards, identities, passkeys and extra URIs).
                 entry.CustomFields.Add(new PwCustomField { EntryId = entry.Id, Key = "BitwardenOriginalJson", Value = item.GetRawText(), IsProtected = true });
+                AddProtectedCustomField(entry, "BitwardenItemType", entry.SourceItemType?.ToString() ?? string.Empty);
+                for (int uriIndex = 0; uriIndex < additionalUris.Count; uriIndex++)
+                    AddProtectedCustomField(entry, $"BitwardenUri:{uriIndex + 1}", additionalUris[uriIndex]);
+                AddBitwardenObjectFields(entry, item, "card", "BitwardenCard");
+                AddBitwardenObjectFields(entry, item, "identity", "BitwardenIdentity");
                 if (item.TryGetProperty("folderId", out var folderId) && folderId.ValueKind == JsonValueKind.String &&
-                    doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("folders", out var folders) && folders.ValueKind == JsonValueKind.Array)
+                    folderId.GetString() is string folderIdText)
                 {
-                    var matches = folders.EnumerateArray().Where(folder => folder.TryGetProperty("id", out var id) && id.GetString() == folderId.GetString()).ToArray();
-                    if (matches.Length == 1 && matches[0].TryGetProperty("name", out var folderName)) entry.SourceGroupPath = folderName.GetString();
+                    if (foldersById.TryGetValue(folderIdText, out var folder))
+                        entry.SourceGroupPath = ResolveBitwardenFolderPath(folder, foldersById);
+                    else AddProtectedCustomField(entry, "BitwardenFolderId", folderIdText);
                 }
 
                 // Custom fields
@@ -225,7 +235,7 @@ namespace SQLitePass.Core.Services
                     {
                         string fName = f.TryGetProperty("name", out var fn) ? fn.GetString() ?? "" : "";
                         string fVal = f.TryGetProperty("value", out var fv) ? fv.GetString() ?? "" : "";
-                        bool isHidden = f.TryGetProperty("type", out var ft) && ft.GetInt32() == 1;
+                        bool isHidden = f.TryGetProperty("type", out var ft) && ft.TryGetInt32(out int fieldType) && fieldType == 1;
 
                         if (!string.IsNullOrEmpty(fName))
                         {
@@ -244,6 +254,79 @@ namespace SQLitePass.Core.Services
             }
 
             return result;
+        }
+
+        private sealed record BitwardenFolder(string Id, string Name, string? ParentId);
+
+        private static Dictionary<string, BitwardenFolder> ReadBitwardenFolders(JsonElement root)
+        {
+            var result = new Dictionary<string, BitwardenFolder>(StringComparer.Ordinal);
+            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("folders", out var folders)) return result;
+            if (folders.ValueKind != JsonValueKind.Array || folders.GetArrayLength() > 100000)
+                throw new InvalidDataException("Le cartelle Bitwarden non sono valide o sono troppe.");
+            foreach (var folder in folders.EnumerateArray())
+            {
+                if (folder.ValueKind != JsonValueKind.Object || !folder.TryGetProperty("id", out var id) ||
+                    id.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(id.GetString()) ||
+                    !folder.TryGetProperty("name", out var name) || name.ValueKind != JsonValueKind.String)
+                    throw new InvalidDataException("Le cartelle Bitwarden devono avere id e name testuali.");
+                string folderId = id.GetString()!;
+                string folderName = name.GetString() ?? string.Empty;
+                ValidateBitwardenText(folderId, 256, "id cartella");
+                ValidateBitwardenText(folderName, 256, "nome cartella");
+                string? parentId = folder.TryGetProperty("parentFolderId", out var parent) && parent.ValueKind == JsonValueKind.String
+                    ? parent.GetString() : null;
+                if (parentId is not null) ValidateBitwardenText(parentId, 256, "parentFolderId");
+                if (!result.TryAdd(folderId, new BitwardenFolder(folderId, folderName, parentId)))
+                    throw new InvalidDataException("Le cartelle Bitwarden hanno identificativi duplicati.");
+            }
+            return result;
+        }
+
+        private static string ResolveBitwardenFolderPath(BitwardenFolder folder, IReadOnlyDictionary<string, BitwardenFolder> folders)
+        {
+            var path = new List<string>(8);
+            var visited = new HashSet<string>(StringComparer.Ordinal);
+            BitwardenFolder? current = folder;
+            while (current is not null)
+            {
+                if (!visited.Add(current.Id) || path.Count >= 32)
+                    throw new InvalidDataException("La gerarchia di cartelle Bitwarden contiene un ciclo o è troppo profonda.");
+                path.Add(current.Name);
+                if (current.ParentId is null) break;
+                if (!folders.TryGetValue(current.ParentId, out current))
+                    throw new InvalidDataException("La cartella Bitwarden fa riferimento a un genitore inesistente.");
+            }
+            path.Reverse();
+            return string.Join('/', path);
+        }
+
+        private static void AddBitwardenObjectFields(PwEntry entry, JsonElement item, string propertyName, string prefix)
+        {
+            if (!item.TryGetProperty(propertyName, out var value) || value.ValueKind != JsonValueKind.Object) return;
+            foreach (var property in value.EnumerateObject())
+            {
+                if (property.Name.Length is 0 or > 128 || property.Name.Any(char.IsControl))
+                    throw new InvalidDataException("Un campo Bitwarden non ha un nome valido.");
+                string? text = property.Value.ValueKind switch
+                {
+                    JsonValueKind.String => property.Value.GetString(),
+                    JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False => property.Value.ToString(),
+                    _ => null
+                };
+                if (text is not null) AddProtectedCustomField(entry, $"{prefix}.{property.Name}", text);
+            }
+        }
+
+        private static void AddProtectedCustomField(PwEntry entry, string key, string value)
+        {
+            entry.CustomFields.Add(new PwCustomField { EntryId = entry.Id, Key = key, Value = value, IsProtected = true });
+        }
+
+        private static void ValidateBitwardenText(string value, int maximumLength, string field)
+        {
+            if (value.Length > maximumLength || value.Any(char.IsControl))
+                throw new InvalidDataException($"Il campo Bitwarden {field} non è valido.");
         }
 
         /// <summary>
