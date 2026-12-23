@@ -117,6 +117,37 @@ public sealed class EntryBatchEditTests
     }
 
     [Fact]
+    public void ColorBatchSetsAndClearsColorsAndValidatesBeforeMutation()
+    {
+        var first = new PwEntry { Revision = 1, ForegroundColor = "#111111", BackgroundColor = "#222222" };
+        var second = new PwEntry { Revision = 2, ForegroundColor = "#ABCDEF", BackgroundColor = "#333333" };
+
+        var changed = EntryBatchEdit.Apply([first, second], new EntryBatchEditPatch
+        {
+            ForegroundColor = "#ABCDEF",
+            BackgroundColor = string.Empty
+        });
+
+        Assert.Equal(new[] { first, second }, changed);
+        Assert.Equal("#ABCDEF", first.ForegroundColor);
+        Assert.Equal("#ABCDEF", second.ForegroundColor);
+        Assert.Empty(first.BackgroundColor);
+        Assert.Empty(second.BackgroundColor);
+        Assert.Single(first.History);
+        Assert.Single(second.History);
+
+        Assert.Throws<InvalidDataException>(() => EntryBatchEdit.Apply([first, second], new EntryBatchEditPatch
+        {
+            ForegroundColor = "not-a-color"
+        }));
+        Assert.Equal("#ABCDEF", first.ForegroundColor);
+        Assert.Equal("#ABCDEF", second.ForegroundColor);
+        Assert.Single(first.History);
+        Assert.Single(second.History);
+        first.ClearSecrets(); second.ClearSecrets();
+    }
+
+    [Fact]
     public void AutoTypeAssociationBatchReplacesListsAndValidatesBeforeMutation()
     {
         var first = new PwEntry { Revision = 1, AutoTypeSequence = "{USERNAME}" };

@@ -1,5 +1,22 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (batch entry colors in progress)
+
+### Current branch and batch
+
+- Branch `codex/batch-entry-colors` extends `EntryBatchEditPatch` and both desktop batch editors with explicit foreground/background color fields. Empty values clear a color; non-empty values must be bounded `#RRGGBB` and are rejected by the Core before any selected entry is changed. Existing history snapshots, revision-checked `SaveEntriesBatchAsync` and SQLite Format 2 compatibility remain unchanged.
+- WPF and Avalonia localization catalogs include the new controls and value hints. The Core test covers setting, clearing, no partial mutation on invalid input and history behavior; the Avalonia test covers both fields in the shared dialog. Documentation, parity/catalog evidence and `scripts/Verify-ReleaseArtifacts.ps1` now use the explicit atomic catalog count **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, without complexity/impact weights.
+- Verification completed: targeted Core/Avalonia filter **11/11**; Debug suite **585/585**; shared Release build and Legacy WPF Release build pass with 0 warnings/errors; Release suite **585/585**; UI verifier rendered **1,560** in-memory cases in `artifacts/verification/batch-entry-colors-20261223-123000`, with no windows shown or desktop input sent; `git diff --check` passes.
+- This batch advances Phase 1 but does not close it: other batch properties, native/accessibility matrices and KeePass-real round trips remain open. The browser-fill transport remains blocked pending its protocol, permission and packaging threat model. The UI verifier is intentionally headless/in-memory and does not prove that a real desktop client window is interactively usable.
+
+### Files changed
+
+`SQLitePass.Core/Models/EntryBatchEditPatch.cs`, WPF/Avalonia batch editor markup/code, five localization catalogs, `SQLitePass.Tests/EntryBatchEditTests.cs`, `SQLitePass.Tests/AvaloniaVaultTests.cs`, `docs/BATCH_ENTRY_OPERATIONS.md`, `README.md`, `CHANGELOG.md`, the three KeePass audit/roadmap files and `scripts/Verify-ReleaseArtifacts.ps1`.
+
+### Next steps
+
+Run the normal PR/CI flow for this cohesive batch. After merge, update this handoff with the squash commit and keep `main` synchronized. Then select the next implementable Phase 0–3 gap; do not mark the external KeePass/native/accessibility gates complete without their required evidence.
+
 ## Session update — 23 December 2026 (batch Auto-Type window associations)
 
 ### Current branch and batch

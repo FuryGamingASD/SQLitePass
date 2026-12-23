@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-23 | Batch entry colors | WPF e Avalonia applicano `ForegroundColor` e `BackgroundColor` alle voci selezionate. Il Core accetta solo colori vuoti o `#RRGGBB`, rifiuta input invalido prima della mutazione e mantiene storico/revisioni solo per le voci cambiate; la suite Debug passa 585/585 e Format 2 resta invariato. | Restano altre proprietà batch, interoperabilità KeePass reale e verifiche native/accessibilità. |
+
 | 2026-12-23 | Batch Auto-Type window associations | WPF and Avalonia batch entry editors now replace the complete window-association list for selected entries through the existing validated association dialog. The Core validates every candidate before mutation, deep-copies associations, preserves order/history semantics and reuses revision-checked atomic storage; targeted Core/Avalonia tests pass 10/10 and the Debug suite passes 584/584. | Group batch editing, KeePass-real interoperability and native/accessibility checks remain open. |
 
 | 2026-12-23 | Batch custom-icon assignment | WPF and Avalonia batch entry editors now choose a custom icon from the authenticated catalog or clear the reference. The Core patch validates before mutation, preserves history only for changed entries and reuses revision-checked atomic storage; the Debug suite passes 583/583 and Format 2 is unchanged. | Group and window-association batch editing, KeePass-real interoperability and native/accessibility checks remain open. |

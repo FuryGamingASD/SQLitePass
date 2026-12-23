@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- WPF and Avalonia batch entry editing now applies or clears KeePass foreground and background colors for selected entries. Values are limited to empty or `#RRGGBB`; Core validation runs before mutation, unchanged entries receive no history snapshot, and no SQLite Format 2 migration is required. The regression suite is **585/585**. See [batch entry operations](docs/BATCH_ENTRY_OPERATIONS.md).
+
 - WPF and Avalonia batch entry editing now replaces the complete Auto-Type window-association list for selected entries. Existing bounded filter and sequence validation runs before mutation, and Core assigns deep copies while preserving history only for changed entries and using the existing revision-checked atomic save. No SQLite Format 2 migration is required; the regression suite is **584/584**. See [batch entry operations](docs/BATCH_ENTRY_OPERATIONS.md).
 
 - WPF and Avalonia batch entry editing now applies a selected custom icon UUID from the authenticated icon catalog, including an explicit **None** choice that clears the reference. Core creates history snapshots only for changed entries and reuses the existing revision-checked atomic save; no SQLite Format 2 migration is required. The regression suite is **583/583**. See [batch entry operations](docs/BATCH_ENTRY_OPERATIONS.md).

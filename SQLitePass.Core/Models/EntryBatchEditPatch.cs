@@ -36,6 +36,10 @@ public sealed record EntryBatchEditPatch
     public string? OverrideUrl { get; init; }
     public string? Notes { get; init; }
     public string? Tags { get; init; }
+    /// <summary>Sets the KeePass foreground color; an empty string clears it.</summary>
+    public string? ForegroundColor { get; init; }
+    /// <summary>Sets the KeePass background color; an empty string clears it.</summary>
+    public string? BackgroundColor { get; init; }
     public int? IconIndex { get; init; }
     /// <summary>Sets the shared custom icon UUID; <see cref="Guid.Empty"/> clears it.</summary>
     public Guid? CustomIconUuid { get; init; }
@@ -50,7 +54,8 @@ public sealed record EntryBatchEditPatch
     public EntryBatchExpiryChange? ExpiryChange { get; init; }
 
     public bool HasChanges => Title != null || UserName != null || Password != null || Url != null ||
-        OverrideUrl != null || Notes != null || Tags != null || IconIndex.HasValue || CustomIconUuid.HasValue || AutoTypeEnabled.HasValue ||
+        OverrideUrl != null || Notes != null || Tags != null || ForegroundColor != null || BackgroundColor != null ||
+        IconIndex.HasValue || CustomIconUuid.HasValue || AutoTypeEnabled.HasValue ||
         AutoTypeSequence != null || AutoTypeTwoChannel.HasValue || AutoTypeUseKeePassModifiers.HasValue ||
         AutoTypeUseKeePassEnterAlias.HasValue || AutoTypeAssociations != null ||
         CustomFieldChange != null || ExpiryChange != null;
@@ -78,6 +83,10 @@ public static class EntryBatchEdit
             throw new ArgumentOutOfRangeException(nameof(patch), "The URL override exceeds the supported length.");
         if (patch.IconIndex is < 0 or > MaximumStandardIconIndex)
             throw new ArgumentOutOfRangeException(nameof(patch), "The standard icon index is outside the supported range.");
+        if (patch.ForegroundColor != null)
+            PwEntry.ValidateColor(patch.ForegroundColor, nameof(patch.ForegroundColor));
+        if (patch.BackgroundColor != null)
+            PwEntry.ValidateColor(patch.BackgroundColor, nameof(patch.BackgroundColor));
         if (patch.AutoTypeAssociations != null)
             AutoTypeService.ValidateWindowAssociations(selected, patch.AutoTypeAssociations);
 
@@ -123,6 +132,8 @@ public static class EntryBatchEdit
                     patch.OverrideUrl != null && !string.Equals(entry.OverrideUrl, patch.OverrideUrl, StringComparison.Ordinal) ||
                     patch.Notes != null && !string.Equals(entry.Notes, patch.Notes, StringComparison.Ordinal) ||
                     patch.Tags != null && !string.Equals(entry.Tags, patch.Tags, StringComparison.Ordinal) ||
+                    patch.ForegroundColor != null && !string.Equals(entry.ForegroundColor, patch.ForegroundColor, StringComparison.Ordinal) ||
+                    patch.BackgroundColor != null && !string.Equals(entry.BackgroundColor, patch.BackgroundColor, StringComparison.Ordinal) ||
                     patch.IconIndex.HasValue && entry.IconIndex != patch.IconIndex.Value ||
                     patch.CustomIconUuid.HasValue && entry.CustomIconUuid != patch.CustomIconUuid.Value ||
                     patch.AutoTypeEnabled.HasValue && entry.AutoTypeEnabled != patch.AutoTypeEnabled.Value ||
@@ -153,6 +164,8 @@ public static class EntryBatchEdit
             if (patch.OverrideUrl != null) entry.OverrideUrl = patch.OverrideUrl;
             if (patch.Notes != null) entry.Notes = patch.Notes;
             if (patch.Tags != null) entry.Tags = patch.Tags;
+            if (patch.ForegroundColor != null) entry.ForegroundColor = patch.ForegroundColor;
+            if (patch.BackgroundColor != null) entry.BackgroundColor = patch.BackgroundColor;
             if (patch.IconIndex.HasValue) entry.IconIndex = patch.IconIndex.Value;
             if (patch.CustomIconUuid.HasValue) entry.CustomIconUuid = patch.CustomIconUuid.Value;
             if (patch.AutoTypeEnabled.HasValue) entry.AutoTypeEnabled = patch.AutoTypeEnabled.Value;

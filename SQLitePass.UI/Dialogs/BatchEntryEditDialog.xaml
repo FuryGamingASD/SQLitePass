@@ -29,6 +29,10 @@
                 <TextBox x:Name="NotesValue" AutomationProperties.Name="{DynamicResource LblNotes}" IsEnabled="False" Margin="22,0,0,7" MinHeight="70" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" IsUndoEnabled="False" />
                 <CheckBox x:Name="ApplyTags" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
                 <TextBox x:Name="TagsValue" AutomationProperties.Name="{DynamicResource LblTags}" IsEnabled="False" Margin="22,0,0,7" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyForegroundColor" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
+                <TextBox x:Name="ForegroundColorValue" AutomationProperties.Name="{DynamicResource BatchForegroundColorValue}" IsEnabled="False" Margin="22,0,0,7" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyBackgroundColor" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
+                <TextBox x:Name="BackgroundColorValue" AutomationProperties.Name="{DynamicResource BatchBackgroundColorValue}" IsEnabled="False" Margin="22,0,0,7" IsUndoEnabled="False" />
                 <CheckBox x:Name="ApplyIcon" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
                 <ComboBox x:Name="IconIndexValue" IsEnabled="False" Margin="22,0,0,7" AutomationProperties.Name="{DynamicResource BatchIconValue}" />
                 <CheckBox x:Name="ApplyCustomIcon" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />

@@ -32,6 +32,8 @@ public partial class BatchEntryEditDialog : Window
         ApplyOverrideUrl.Content = FieldCaption("LblOverrideUrl");
         ApplyNotes.Content = FieldCaption("LblNotes");
         ApplyTags.Content = FieldCaption("LblTags");
+        ApplyForegroundColor.Content = LocalizationManager.GetString("BatchApplyForegroundColor");
+        ApplyBackgroundColor.Content = LocalizationManager.GetString("BatchApplyBackgroundColor");
         ApplyIcon.Content = LocalizationManager.GetString("BatchApplyIcon");
         ApplyCustomIcon.Content = LocalizationManager.GetString("BatchApplyCustomIcon");
         ApplyAutoTypeEnabled.Content = LocalizationManager.GetString("BatchSetAutoTypeEnabled");
@@ -76,6 +78,8 @@ public partial class BatchEntryEditDialog : Window
             nameof(ApplyOverrideUrl) => OverrideUrlValue,
             nameof(ApplyNotes) => NotesValue,
             nameof(ApplyTags) => TagsValue,
+            nameof(ApplyForegroundColor) => ForegroundColorValue,
+            nameof(ApplyBackgroundColor) => BackgroundColorValue,
             nameof(ApplyIcon) => IconIndexValue,
             nameof(ApplyCustomIcon) => CustomIconValue,
             nameof(ApplyAutoTypeEnabled) => AutoTypeEnabledValue,
@@ -109,6 +113,7 @@ public partial class BatchEntryEditDialog : Window
         ExpiryEnabledValue.IsEnabled = applyExpiry;
         ExpiryDateValue.IsEnabled = applyExpiry && ExpiryEnabledValue.IsChecked == true;
         bool anyFieldSelected = new[] { ApplyTitle, ApplyUserName, ApplyPassword, ApplyUrl, ApplyOverrideUrl, ApplyNotes, ApplyTags,
+            ApplyForegroundColor, ApplyBackgroundColor,
             ApplyIcon, ApplyCustomIcon, ApplyAutoTypeEnabled, ApplyAutoTypeSequence, ApplyAutoTypeTwoChannel, ApplyAutoTypeModifiers,
             ApplyAutoTypeEnterAlias, ApplyAutoTypeAssociations, ApplyExpiry, ApplyCustomField }.Any(item => item.IsChecked == true);
         bool expiryDateValid = !applyExpiry || ExpiryEnabledValue.IsChecked != true || ExpiryDateValue.SelectedDate.HasValue;
@@ -126,6 +131,8 @@ public partial class BatchEntryEditDialog : Window
             OverrideUrl = ApplyOverrideUrl.IsChecked == true ? OverrideUrlValue.Text : null,
             Notes = ApplyNotes.IsChecked == true ? NotesValue.Text : null,
             Tags = ApplyTags.IsChecked == true ? TagsValue.Text : null,
+            ForegroundColor = ApplyForegroundColor.IsChecked == true ? ForegroundColorValue.Text : null,
+            BackgroundColor = ApplyBackgroundColor.IsChecked == true ? BackgroundColorValue.Text : null,
             IconIndex = ApplyIcon.IsChecked == true && IconIndexValue.SelectedItem is int icon ? icon : null,
             CustomIconUuid = ApplyCustomIcon.IsChecked == true ? (CustomIconValue.SelectedItem as CustomIconChoice)?.Uuid ?? Guid.Empty : null,
             AutoTypeEnabled = ApplyAutoTypeEnabled.IsChecked == true ? AutoTypeEnabledValue.IsChecked == true : null,
@@ -189,7 +196,8 @@ public partial class BatchEntryEditDialog : Window
         CustomFieldValue.Clear();
         ExpiryEnabledValue.IsChecked = false;
         ExpiryDateValue.SelectedDate = null;
-        TitleValue.Clear(); UserNameValue.Clear(); UrlValue.Clear(); OverrideUrlValue.Clear(); NotesValue.Clear(); TagsValue.Clear(); AutoTypeSequenceValue.Clear();
+        TitleValue.Clear(); UserNameValue.Clear(); UrlValue.Clear(); OverrideUrlValue.Clear(); NotesValue.Clear(); TagsValue.Clear();
+        ForegroundColorValue.Clear(); BackgroundColorValue.Clear(); AutoTypeSequenceValue.Clear();
         IconIndexValue.SelectedIndex = 0;
         CustomIconValue.SelectedIndex = 0;
         _associationDraft = [];

@@ -274,6 +274,10 @@ public sealed partial class AvaloniaVaultTests
                     editor.FindControl<ComboBox>("IconIndexValue")!.SelectedIndex = 12;
                     editor.FindControl<CheckBox>("ApplyCustomIcon")!.IsChecked = true;
                     editor.FindControl<ComboBox>("CustomIconValue")!.SelectedIndex = 1;
+                    editor.FindControl<CheckBox>("ApplyForegroundColor")!.IsChecked = true;
+                    editor.FindControl<TextBox>("ForegroundColorValue")!.Text = "#123456";
+                    editor.FindControl<CheckBox>("ApplyBackgroundColor")!.IsChecked = true;
+                    editor.FindControl<TextBox>("BackgroundColorValue")!.Text = "";
                     editor.FindControl<CheckBox>("ApplyAutoTypeAssociations")!.IsChecked = true;
                     editor.FindControl<Button>("EditAutoTypeAssociations")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     var associationDialog = await FindDialogAsync<AutoTypeAssociationsDialog>(editor, editing, timeout.Token);
@@ -327,6 +331,8 @@ public sealed partial class AvaloniaVaultTests
                     Assert.Equal("https://alternate.example/{URL:HOST}", submittedPatch?.OverrideUrl);
                     Assert.Equal(12, submittedPatch?.IconIndex);
                     Assert.Equal(batchIconUuid, submittedPatch?.CustomIconUuid);
+                    Assert.Equal("#123456", submittedPatch?.ForegroundColor);
+                    Assert.Equal(string.Empty, submittedPatch?.BackgroundColor);
                     Assert.Equal("Portal*", Assert.Single(submittedPatch?.AutoTypeAssociations ?? []).Window);
                     Assert.Equal("{PASSWORD}{ENTER}", Assert.Single(submittedPatch?.AutoTypeAssociations ?? []).Sequence);
                     Assert.True(submittedPatch?.AutoTypeTwoChannel);
