@@ -2,6 +2,8 @@
 
 SQLitePass is a local password manager for Windows x64 and Linux x64 built with .NET 10, Avalonia and SQLite.
 
+**23 December 2026 — Custom icons in batch entry editing.** WPF and Avalonia can now apply a selected custom icon from the authenticated catalog to all selected entries, or clear the reference with **None**. The Core preserves per-entry history and uses the existing revision-checked atomic batch save; the SQLite Format 2 vault format is unchanged. The full Debug suite passes **583/583 tests**. [Batch editing usage and limits](docs/BATCH_ENTRY_OPERATIONS.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-1--modello-di-dominio-e-produttività)
+
 **23 December 2026 — KeePass XML standard-field protection markers.** XML import/export now preserves per-entry `ProtectInMemory` markers for Title, UserName, Password, URL and Notes, while the global XML `MemoryProtection` block follows the optional vault metadata. Missing per-entry markers keep the legacy default (Password only); SQLitePass vault encryption remains independent. The full Debug suite passes **582/582 tests** and no SQLite Format 2 migration is required. [Data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)
 
 **23 December 2026 — KeePass-shaped XPath advanced search.** WPF and Avalonia advanced search now supports bounded XPath 1.0 expressions over a synthetic KeePass XML context for the current entry and direct group. External resolvers and `kp:*` extensions are disabled; projected passwords, custom fields, attachments and history are cleared before results leave the authenticated read transaction. The full Debug suite passes **581/581 tests** and no SQLite Format 2 migration is required. [Usage and limits](docs/ADVANCED_SEARCH.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-1--modello-di-dominio-e-produttività)
@@ -96,7 +98,7 @@ SQLitePass supports per-entry and global scheme URL overrides with KeePass-style
 
 KDBX and KeePass XML exports preserve inherited Auto-Type behavior for existing entries with different syntax settings. Legacy literal keys are escaped in an entry override when needed. [Group Auto-Type defaults](docs/GROUP_AUTOTYPE_DEFAULTS.md)
 
-The 22 December 2026 audit tracks 48 built-in KeePass 2.x capabilities. SQLitePass has 15 complete, 25 partial and 7 missing items, with one third-party plugin ecosystem item outside the measurable scope. These counts are checklist units and represent no weighted parity score. The current [feature catalog](docs/audit/KEEPASS_FEATURE_CATALOG.md) and [development roadmap](docs/audit/KEEPASS_PARITY.md) describe the evidence and gaps.
+The 23 December 2026 audit tracks 48 built-in KeePass 2.x capabilities. SQLitePass has 15 complete, 26 partial and 6 missing items, with one third-party plugin ecosystem item outside the measurable scope. These counts are simple checklist units with no complexity or impact weighting and represent no parity percentage. The current [feature catalog](docs/audit/KEEPASS_FEATURE_CATALOG.md) and [development roadmap](docs/audit/KEEPASS_PARITY.md) describe the evidence and gaps.
 
 ## Recent development progress
 

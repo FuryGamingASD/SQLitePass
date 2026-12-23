@@ -37,6 +37,8 @@ public sealed record EntryBatchEditPatch
     public string? Notes { get; init; }
     public string? Tags { get; init; }
     public int? IconIndex { get; init; }
+    /// <summary>Sets the shared custom icon UUID; <see cref="Guid.Empty"/> clears it.</summary>
+    public Guid? CustomIconUuid { get; init; }
     public bool? AutoTypeEnabled { get; init; }
     public string? AutoTypeSequence { get; init; }
     public bool? AutoTypeTwoChannel { get; init; }
@@ -46,7 +48,7 @@ public sealed record EntryBatchEditPatch
     public EntryBatchExpiryChange? ExpiryChange { get; init; }
 
     public bool HasChanges => Title != null || UserName != null || Password != null || Url != null ||
-        OverrideUrl != null || Notes != null || Tags != null || IconIndex.HasValue || AutoTypeEnabled.HasValue ||
+        OverrideUrl != null || Notes != null || Tags != null || IconIndex.HasValue || CustomIconUuid.HasValue || AutoTypeEnabled.HasValue ||
         AutoTypeSequence != null || AutoTypeTwoChannel.HasValue || AutoTypeUseKeePassModifiers.HasValue ||
         AutoTypeUseKeePassEnterAlias.HasValue ||
         CustomFieldChange != null || ExpiryChange != null;
@@ -114,6 +116,7 @@ public static class EntryBatchEdit
                     patch.Notes != null && !string.Equals(entry.Notes, patch.Notes, StringComparison.Ordinal) ||
                     patch.Tags != null && !string.Equals(entry.Tags, patch.Tags, StringComparison.Ordinal) ||
                     patch.IconIndex.HasValue && entry.IconIndex != patch.IconIndex.Value ||
+                    patch.CustomIconUuid.HasValue && entry.CustomIconUuid != patch.CustomIconUuid.Value ||
                     patch.AutoTypeEnabled.HasValue && entry.AutoTypeEnabled != patch.AutoTypeEnabled.Value ||
                     patch.AutoTypeSequence != null && !string.Equals(entry.AutoTypeSequence, patch.AutoTypeSequence, StringComparison.Ordinal) ||
                     patch.AutoTypeTwoChannel.HasValue && (entry.AutoTypeDataTransferObfuscation != 0) != patch.AutoTypeTwoChannel.Value ||
@@ -142,6 +145,7 @@ public static class EntryBatchEdit
             if (patch.Notes != null) entry.Notes = patch.Notes;
             if (patch.Tags != null) entry.Tags = patch.Tags;
             if (patch.IconIndex.HasValue) entry.IconIndex = patch.IconIndex.Value;
+            if (patch.CustomIconUuid.HasValue) entry.CustomIconUuid = patch.CustomIconUuid.Value;
             if (patch.AutoTypeEnabled.HasValue) entry.AutoTypeEnabled = patch.AutoTypeEnabled.Value;
             if (patch.AutoTypeSequence != null) entry.AutoTypeSequence = patch.AutoTypeSequence;
             if (patch.AutoTypeTwoChannel.HasValue) entry.AutoTypeDataTransferObfuscation = patch.AutoTypeTwoChannel.Value ? 1 : 0;

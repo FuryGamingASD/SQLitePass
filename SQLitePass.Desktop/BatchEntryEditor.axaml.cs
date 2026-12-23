@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Automation;
 using Avalonia.Interactivity;
 using SQLitePass.Core.Models;
+using SQLitePass.UI.Services;
 
 namespace SQLitePass.Desktop;
 
@@ -11,7 +12,9 @@ internal sealed partial class BatchEntryEditor : Window
     private readonly Func<string, object[], string> _text;
     private bool _cleared;
 
-    internal BatchEntryEditor(int count, Func<string, object[], string> text)
+    internal BatchEntryEditor(int count, Func<string, object[], string> text) : this(count, text, []) { }
+
+    internal BatchEntryEditor(int count, Func<string, object[], string> text, IReadOnlyList<PwCustomIcon> customIcons)
     {
         _text = text;
         InitializeComponent();
@@ -26,6 +29,7 @@ internal sealed partial class BatchEntryEditor : Window
         ApplyNotes.Content = FieldCaption("LblNotes");
         ApplyTags.Content = FieldCaption("LblTags");
         ApplyIcon.Content = text("BatchApplyIcon", []);
+        ApplyCustomIcon.Content = text("BatchApplyCustomIcon", []);
         ApplyAutoTypeEnabled.Content = text("BatchSetAutoTypeEnabled", []);
         AutoTypeEnabledValue.Content = text("AutoTypeEnabled", []);
         ApplyAutoTypeSequence.Content = FieldCaption("AutoTypeSequence");
@@ -48,6 +52,8 @@ internal sealed partial class BatchEntryEditor : Window
         Apply.Content = text("BatchApply", []);
         IconIndexValue.ItemsSource = Enumerable.Range(0, 69).ToArray();
         IconIndexValue.SelectedIndex = 0;
+        CustomIconValue.ItemsSource = CustomIconChoice.CreateChoices(customIcons, text("CustomIconNone", []));
+        CustomIconValue.SelectedIndex = 0;
         foreach (var (field, key) in new (TextBox Field, string Key)[]
         {
             (TitleValue, "LblTitle"), (UserNameValue, "LblUserName"), (PasswordValue, "LblPassword"),
@@ -79,6 +85,7 @@ internal sealed partial class BatchEntryEditor : Window
             nameof(ApplyNotes) => NotesValue,
             nameof(ApplyTags) => TagsValue,
             nameof(ApplyIcon) => IconIndexValue,
+            nameof(ApplyCustomIcon) => CustomIconValue,
             nameof(ApplyAutoTypeEnabled) => AutoTypeEnabledValue,
             nameof(ApplyAutoTypeSequence) => AutoTypeSequenceValue,
             nameof(ApplyAutoTypeTwoChannel) => AutoTypeTwoChannelValue,
@@ -108,7 +115,7 @@ internal sealed partial class BatchEntryEditor : Window
         ExpiryEnabledValue.IsEnabled = applyExpiry;
         ExpiryDateValue.IsEnabled = applyExpiry && ExpiryEnabledValue.IsChecked == true;
         bool anyFieldSelected = new[] { ApplyTitle, ApplyUserName, ApplyPassword, ApplyUrl, ApplyNotes, ApplyTags,
-            ApplyOverrideUrl, ApplyIcon, ApplyAutoTypeEnabled, ApplyAutoTypeSequence, ApplyAutoTypeTwoChannel,
+            ApplyOverrideUrl, ApplyIcon, ApplyCustomIcon, ApplyAutoTypeEnabled, ApplyAutoTypeSequence, ApplyAutoTypeTwoChannel,
             ApplyAutoTypeModifiers, ApplyAutoTypeEnterAlias, ApplyExpiry, ApplyCustomField }.Any(item => item.IsChecked == true);
         bool expiryDateValid = !applyExpiry || ExpiryEnabledValue.IsChecked != true || ExpiryDateValue.SelectedDate.HasValue;
         Apply.IsEnabled = anyFieldSelected && expiryDateValid && (!applyCustomField || !string.IsNullOrWhiteSpace(CustomFieldKey.Text));
@@ -126,6 +133,7 @@ internal sealed partial class BatchEntryEditor : Window
             Notes = ApplyNotes.IsChecked == true ? NotesValue.Text : null,
             Tags = ApplyTags.IsChecked == true ? TagsValue.Text : null,
             IconIndex = ApplyIcon.IsChecked == true && IconIndexValue.SelectedItem is int icon ? icon : null,
+            CustomIconUuid = ApplyCustomIcon.IsChecked == true ? (CustomIconValue.SelectedItem as CustomIconChoice)?.Uuid ?? Guid.Empty : null,
             AutoTypeEnabled = ApplyAutoTypeEnabled.IsChecked == true ? AutoTypeEnabledValue.IsChecked == true : null,
             AutoTypeSequence = ApplyAutoTypeSequence.IsChecked == true ? AutoTypeSequenceValue.Text : null,
             AutoTypeTwoChannel = ApplyAutoTypeTwoChannel.IsChecked == true ? AutoTypeTwoChannelValue.IsChecked == true : null,
@@ -173,6 +181,7 @@ internal sealed partial class BatchEntryEditor : Window
     {
         TitleValue.Text = UserNameValue.Text = PasswordValue.Text = UrlValue.Text = OverrideUrlValue.Text = NotesValue.Text = TagsValue.Text = AutoTypeSequenceValue.Text = string.Empty;
         IconIndexValue.SelectedIndex = 0;
+        CustomIconValue.SelectedIndex = 0;
         ExpiryEnabledValue.IsChecked = false; ExpiryDateValue.SelectedDate = null;
         CustomFieldKey.Clear(); CustomFieldValue.Clear();
     }

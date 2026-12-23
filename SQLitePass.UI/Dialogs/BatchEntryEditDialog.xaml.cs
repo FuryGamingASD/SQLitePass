@@ -10,7 +10,9 @@ public partial class BatchEntryEditDialog : Window
     public EntryBatchEditPatch? Patch { get; private set; }
     private bool _cleared;
 
-    public BatchEntryEditDialog(int count)
+    public BatchEntryEditDialog(int count) : this(count, []) { }
+
+    public BatchEntryEditDialog(int count, IReadOnlyList<PwCustomIcon> customIcons)
     {
         InitializeComponent();
         Title = LocalizationManager.GetString("BatchEditEntries");
@@ -24,6 +26,7 @@ public partial class BatchEntryEditDialog : Window
         ApplyNotes.Content = FieldCaption("LblNotes");
         ApplyTags.Content = FieldCaption("LblTags");
         ApplyIcon.Content = LocalizationManager.GetString("BatchApplyIcon");
+        ApplyCustomIcon.Content = LocalizationManager.GetString("BatchApplyCustomIcon");
         ApplyAutoTypeEnabled.Content = LocalizationManager.GetString("BatchSetAutoTypeEnabled");
         AutoTypeEnabledValue.Content = LocalizationManager.GetString("AutoTypeEnabled");
         ApplyAutoTypeSequence.Content = FieldCaption("AutoTypeSequence");
@@ -45,6 +48,8 @@ public partial class BatchEntryEditDialog : Window
         BtnApply.Content = LocalizationManager.GetString("BatchApply");
         IconIndexValue.ItemsSource = Enumerable.Range(0, 69).ToArray();
         IconIndexValue.SelectedIndex = 0;
+        CustomIconValue.ItemsSource = CustomIconChoice.CreateChoices(customIcons, LocalizationManager.GetString("CustomIconNone"));
+        CustomIconValue.SelectedIndex = 0;
         Closed += (_, _) => ClearControls();
     }
 
@@ -63,6 +68,7 @@ public partial class BatchEntryEditDialog : Window
             nameof(ApplyNotes) => NotesValue,
             nameof(ApplyTags) => TagsValue,
             nameof(ApplyIcon) => IconIndexValue,
+            nameof(ApplyCustomIcon) => CustomIconValue,
             nameof(ApplyAutoTypeEnabled) => AutoTypeEnabledValue,
             nameof(ApplyAutoTypeSequence) => AutoTypeSequenceValue,
             nameof(ApplyAutoTypeTwoChannel) => AutoTypeTwoChannelValue,
@@ -93,7 +99,7 @@ public partial class BatchEntryEditDialog : Window
         ExpiryEnabledValue.IsEnabled = applyExpiry;
         ExpiryDateValue.IsEnabled = applyExpiry && ExpiryEnabledValue.IsChecked == true;
         bool anyFieldSelected = new[] { ApplyTitle, ApplyUserName, ApplyPassword, ApplyUrl, ApplyOverrideUrl, ApplyNotes, ApplyTags,
-            ApplyIcon, ApplyAutoTypeEnabled, ApplyAutoTypeSequence, ApplyAutoTypeTwoChannel, ApplyAutoTypeModifiers,
+            ApplyIcon, ApplyCustomIcon, ApplyAutoTypeEnabled, ApplyAutoTypeSequence, ApplyAutoTypeTwoChannel, ApplyAutoTypeModifiers,
             ApplyAutoTypeEnterAlias, ApplyExpiry, ApplyCustomField }.Any(item => item.IsChecked == true);
         bool expiryDateValid = !applyExpiry || ExpiryEnabledValue.IsChecked != true || ExpiryDateValue.SelectedDate.HasValue;
         BtnApply.IsEnabled = anyFieldSelected && expiryDateValid && (!applyCustomField || !string.IsNullOrWhiteSpace(CustomFieldKey.Text));
@@ -111,6 +117,7 @@ public partial class BatchEntryEditDialog : Window
             Notes = ApplyNotes.IsChecked == true ? NotesValue.Text : null,
             Tags = ApplyTags.IsChecked == true ? TagsValue.Text : null,
             IconIndex = ApplyIcon.IsChecked == true && IconIndexValue.SelectedItem is int icon ? icon : null,
+            CustomIconUuid = ApplyCustomIcon.IsChecked == true ? (CustomIconValue.SelectedItem as CustomIconChoice)?.Uuid ?? Guid.Empty : null,
             AutoTypeEnabled = ApplyAutoTypeEnabled.IsChecked == true ? AutoTypeEnabledValue.IsChecked == true : null,
             AutoTypeSequence = ApplyAutoTypeSequence.IsChecked == true ? AutoTypeSequenceValue.Text : null,
             AutoTypeTwoChannel = ApplyAutoTypeTwoChannel.IsChecked == true ? AutoTypeTwoChannelValue.IsChecked == true : null,
@@ -162,5 +169,6 @@ public partial class BatchEntryEditDialog : Window
         ExpiryDateValue.SelectedDate = null;
         TitleValue.Clear(); UserNameValue.Clear(); UrlValue.Clear(); OverrideUrlValue.Clear(); NotesValue.Clear(); TagsValue.Clear(); AutoTypeSequenceValue.Clear();
         IconIndexValue.SelectedIndex = 0;
+        CustomIconValue.SelectedIndex = 0;
     }
 }

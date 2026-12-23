@@ -219,12 +219,15 @@ public sealed partial class AvaloniaVaultTests
         var directory = Directory.CreateTempSubdirectory("SQLitePass-batch-edit-");
         string path = Path.Combine(directory.FullName, "batch-edit.kpd");
         var settings = new AppSettings { Language = "en", LastOpenedVaultPath = path, EnableDualFileBackup = false };
+        Guid batchIconUuid = Guid.NewGuid();
         try
         {
             using var master = new MasterKey(password);
             await using (var seed = await VaultSession.CreateAsync(path, master, settings, "General", "Recycle bin"))
             {
                 var general = (await seed.Storage.LoadAllGroupsAsync(seed.Crypto)).Single(group => group.Name == "General");
+                var batchIcon = new PwCustomIcon { Uuid = batchIconUuid, Name = "Batch icon", Data = [137, 80, 78, 71] };
+                await seed.Storage.SaveCustomIconsAsync([batchIcon]);
                 var first = new PwEntry { GroupId = general.Id, Title = "Before one", UserName = "alice", Password = "first-secret", AutoTypeEnabled = false };
                 first.CustomFields.Add(new PwCustomField { Key = "Recovery", Value = "protected detail", IsProtected = true });
                 first.Attachments.Add(new PwAttachment { FileName = "fixture.bin", Data = [7, 8, 9] });
@@ -269,6 +272,8 @@ public sealed partial class AvaloniaVaultTests
                     editor.FindControl<TextBox>("OverrideUrlValue")!.Text = "https://alternate.example/{URL:HOST}";
                     editor.FindControl<CheckBox>("ApplyIcon")!.IsChecked = true;
                     editor.FindControl<ComboBox>("IconIndexValue")!.SelectedIndex = 12;
+                    editor.FindControl<CheckBox>("ApplyCustomIcon")!.IsChecked = true;
+                    editor.FindControl<ComboBox>("CustomIconValue")!.SelectedIndex = 1;
                     editor.FindControl<CheckBox>("ApplyAutoTypeTwoChannel")!.IsChecked = true;
                     editor.FindControl<CheckBox>("AutoTypeTwoChannelValue")!.IsChecked = true;
                     editor.FindControl<CheckBox>("ApplyAutoTypeModifiers")!.IsChecked = true;
@@ -310,6 +315,7 @@ public sealed partial class AvaloniaVaultTests
                     Assert.Equal(EntryBatchCustomFieldAction.SetOrAdd, submittedPatch?.CustomFieldChange?.Action);
                     Assert.Equal("https://alternate.example/{URL:HOST}", submittedPatch?.OverrideUrl);
                     Assert.Equal(12, submittedPatch?.IconIndex);
+                    Assert.Equal(batchIconUuid, submittedPatch?.CustomIconUuid);
                     Assert.True(submittedPatch?.AutoTypeTwoChannel);
                     Assert.True(submittedPatch?.AutoTypeUseKeePassModifiers);
                     Assert.True(submittedPatch?.AutoTypeUseKeePassEnterAlias);

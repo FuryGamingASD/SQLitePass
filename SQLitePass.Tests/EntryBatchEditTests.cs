@@ -93,6 +93,30 @@ public sealed class EntryBatchEditTests
     }
 
     [Fact]
+    public void CustomIconBatchSetsAndClearsOnlyEntriesThatDiffer()
+    {
+        Guid icon = Guid.NewGuid();
+        var first = new PwEntry { Revision = 1, CustomIconUuid = Guid.NewGuid() };
+        var second = new PwEntry { Revision = 2, CustomIconUuid = icon };
+
+        var changed = EntryBatchEdit.Apply([first, second], new EntryBatchEditPatch { CustomIconUuid = icon });
+
+        Assert.Equal(new[] { first }, changed);
+        Assert.Equal(icon, first.CustomIconUuid);
+        Assert.Empty(second.History);
+        Assert.Single(first.History);
+
+        changed = EntryBatchEdit.Apply([first, second], new EntryBatchEditPatch { CustomIconUuid = Guid.Empty });
+
+        Assert.Equal(new[] { first, second }, changed);
+        Assert.Equal(Guid.Empty, first.CustomIconUuid);
+        Assert.Equal(Guid.Empty, second.CustomIconUuid);
+        Assert.Equal(2, first.History.Count);
+        Assert.Single(second.History);
+        first.ClearSecrets(); second.ClearSecrets();
+    }
+
+    [Fact]
     public void ExpiryBatchSetsAndClearsDatesWithHistoryOnlyForChangedEntries()
     {
         var targetDate = new DateTime(2027, 6, 15, 18, 30, 0, DateTimeKind.Local);

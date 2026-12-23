@@ -9,6 +9,8 @@
   "BatchApplyField": "Applica {0}",
   "BatchSetAutoTypeEnabled": "Imposta Auto-Type come attivo per tutte le voci selezionate",
   "BatchApplyIcon": "Applica l’icona standard a tutte le voci selezionate",
+  "BatchApplyCustomIcon": "Applica l’icona personalizzata a tutte le voci selezionate",
+  "BatchCustomIconValue": "Icona personalizzata",
   "BatchIconValue": "Indice dell’icona standard",
   "BatchSetTwoChannelAutoType": "Imposta Auto-Type a due canali per tutte le voci selezionate",
   "BatchSetKeePassModifiers": "Imposta i modificatori KeePass per tutte le voci selezionate",
