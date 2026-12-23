@@ -1,18 +1,18 @@
 # SQLitePass — handoff for a fresh Codex session
 
-## Session update — 23 December 2026 (KDBX MemoryProtection in progress)
+## Session update — 23 December 2026 (KDBX MemoryProtection merged)
 
 ### Current branch and batch
 
-- `main` is synchronized at `471b338` after PR #150; the active branch is `codex/kdbx-memory-protection`. This batch preserves the five KeePass global `MemoryProtection` defaults through optional `VaultMetadata.KeePassMemoryProtection` data and KDBX 3/4 metadata.
-- Existing Format 2 payloads remain compatible because the new metadata is nullable. Unknown flag bits are rejected before authenticated writes; no schema migration or UI change is required.
-- KDBX import/export tests have been extended and the focused suite passes **24/24**; full Debug, Release builds/tests, PR and post-merge gates remain to be run.
+- PR #151 from `codex/kdbx-memory-protection` passed Verify on Windows/Linux and Semgrep, was marked ready and squash-merged into `main` as `155d154f59b6426bc4f81ce7d85e45b09d9676a0` (`Preserve KDBX MemoryProtection defaults`). The remote and local feature branches were deleted; `main` is synchronized with `origin/main`. Dependabot PRs #25, #26 and #105 remain unrelated and untouched.
+- The five KeePass global `MemoryProtection` defaults now travel through optional `VaultMetadata.KeePassMemoryProtection` data and KDBX 3/4 metadata. Existing Format 2 payloads remain compatible because the new metadata is nullable; unknown flag bits are rejected before authenticated writes. No schema migration or UI change is required.
+- KDBX import/export tests pass **24/24**, full Debug/Release suites pass **577/577**, and the contract/parity/catalog/README/CHANGELOG documentation was updated.
 
 ### Next gates
 
-1. Run full Debug/Release verification and confirm the invalid-flag path leaves the vault writable.
-2. Open one focused PR only after local verification; wait for all Verify/Semgrep checks and document the known neutral CodeQL configuration warning.
-3. Keep Phase 2 partial: binary-specific dates, other KeePass properties, KDBX 3 attachment-flag limitation and KeePass-real interoperability remain open.
+1. Post-merge gates passed: shared and Legacy WPF Release builds completed with 0 warnings/errors, the Release suite passed **577/577**, and `git diff --check` passed.
+2. Keep Phase 2 partial: binary-specific dates, other KeePass properties, KDBX 3 attachment-flag limitation and KeePass-real interoperability remain open. The next implementable batch should target another explicit residual property or contract with round-trip evidence.
+3. CodeQL again completed with `neutral` because GitHub reported the pre-existing missing C# configuration (`/language:csharp`); no alert was reported in changed files. The UI verifier remains intentionally headless/in-memory and does not provide an interactive client window.
 
 ## Session update — 23 December 2026 (KDBX standard-field protection merged)
 
