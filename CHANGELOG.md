@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- The Core KDBX export contract now accepts additive export profiles for KDBX 3.1 with AES-KDF and KeePass-compatible Salsa20 protected streams, plus explicit KDBX 4.1 cipher/KDF settings. The historical KDBX 4.1 ChaCha20/Argon2id profile remains the default; unsafe ranges and incompatible KDF/format combinations fail before output. The regression suite is **588/588**. See [data protection](docs/DATA_PROTECTION.md).
+
 - WPF and Avalonia batch entry editing now sets KeePass per-entry `ProtectInMemory` markers for Title, UserName, Password, URL and Notes. Unknown bit flags are rejected before mutation, existing history/revision semantics are preserved and SQLitePass encryption remains independent; no Format 2 migration is required. The regression suite is **586/586**. See [batch entry operations](docs/BATCH_ENTRY_OPERATIONS.md).
 
 - WPF and Avalonia batch entry editing now applies or clears KeePass foreground and background colors for selected entries. Values are limited to empty or `#RRGGBB`; Core validation runs before mutation, unchanged entries receive no history snapshot, and no SQLite Format 2 migration is required. The regression suite is **585/585**. See [batch entry operations](docs/BATCH_ENTRY_OPERATIONS.md).
