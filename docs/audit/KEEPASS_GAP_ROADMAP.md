@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-23 | Batch custom-field protection | WPF and Avalonia can explicitly apply the KeePass protection marker to existing matching custom fields during batch set/replace operations. The default preserves existing markers, new fields remain protected by default, and the existing revision-checked atomic save is unchanged. The Debug suite passes 591/591. | Protection policies for other objects, KeePass-real interoperability and native/accessibility gates remain open. |
+
 | 2026-12-23 | Group batch expanded-state editing | WPF and Avalonia now apply the KeePass-compatible `IsExpanded` state to selected non-system groups. The explicit field is validated by the Core and persisted through the existing revision-checked atomic batch save; the Debug suite remains 590/590 and Format 2 is unchanged. | Other group maintenance properties, KeePass-real interoperability and native/accessibility gates remain open. |
 
 | 2026-12-23 | KeePass browser path Auto-Type placeholders | Auto-Type sequences and window filters resolve `{EDGE}`, `{FIREFOX}`, `{GOOGLECHROME}`, `{INTERNETEXPLORER}`, `{OPERA}` and `{SAFARI}` from bounded local executable paths or known PATH entries. Missing browsers expand to empty text; no shell, process launch, browser extension or credential delivery is added. The Debug suite passes 590/590. | Other KeePass tokens, unsafe/non-direct CMD variants, browser fill transport and native/KeePass-real gates remain open. |

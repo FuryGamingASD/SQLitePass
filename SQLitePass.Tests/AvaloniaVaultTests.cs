@@ -303,6 +303,7 @@ public sealed partial class AvaloniaVaultTests
                     editor.FindControl<TextBox>("CustomFieldKey")!.Text = "Recovery";
                     var customFieldValue = editor.FindControl<TextBox>("CustomFieldValue")!;
                     customFieldValue.Text = "shared recovery detail";
+                    editor.FindControl<CheckBox>("ProtectExistingCustomField")!.IsChecked = true;
                     Assert.True(editor.FindControl<CheckBox>("ApplyCustomField")!.IsChecked == true);
                     Assert.Equal("shared recovery detail", customFieldValue.Text);
                     Assert.True(editor.FindControl<StackPanel>("CustomFieldEditor")!.IsEnabled);
@@ -332,6 +333,7 @@ public sealed partial class AvaloniaVaultTests
                     Assert.Equal("Recovery", submittedPatch?.CustomFieldChange?.Key);
                     Assert.Equal("shared recovery detail", submittedPatch?.CustomFieldChange?.Value);
                     Assert.Equal(EntryBatchCustomFieldAction.SetOrAdd, submittedPatch?.CustomFieldChange?.Action);
+                    Assert.True(submittedPatch?.CustomFieldChange?.ProtectExistingField);
                     Assert.Equal("https://alternate.example/{URL:HOST}", submittedPatch?.OverrideUrl);
                     Assert.Equal(12, submittedPatch?.IconIndex);
                     Assert.Equal(batchIconUuid, submittedPatch?.CustomIconUuid);

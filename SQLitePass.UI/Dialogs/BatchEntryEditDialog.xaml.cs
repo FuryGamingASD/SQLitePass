@@ -61,6 +61,7 @@ public partial class BatchEntryEditDialog : Window
         CustomFieldAction.Items.Add(LocalizationManager.GetString("BatchCustomFieldRemove"));
         CustomFieldAction.SelectedIndex = 0;
         ProtectNewCustomField.Content = LocalizationManager.GetString("BatchCustomFieldProtectNew");
+        ProtectExistingCustomField.Content = LocalizationManager.GetString("BatchCustomFieldProtectExisting");
         CancelButton.Content = LocalizationManager.GetString("Cancel");
         BtnApply.Content = LocalizationManager.GetString("BatchApply");
         IconIndexValue.ItemsSource = Enumerable.Range(0, 69).ToArray();
@@ -115,6 +116,7 @@ public partial class BatchEntryEditDialog : Window
         CustomFieldEditor.IsEnabled = applyCustomField;
         CustomFieldValue.IsEnabled = applyCustomField && setOrAdd;
         ProtectNewCustomField.IsEnabled = applyCustomField && setOrAdd;
+        ProtectExistingCustomField.IsEnabled = applyCustomField && setOrAdd;
         bool applyExpiry = ApplyExpiry.IsChecked == true;
         ExpiryEditor.IsEnabled = applyExpiry;
         ExpiryEnabledValue.IsEnabled = applyExpiry;
@@ -158,7 +160,9 @@ public partial class BatchEntryEditDialog : Window
                 Key = CustomFieldKey.Text.Trim(),
                 Action = CustomFieldAction.SelectedIndex == 1 ? EntryBatchCustomFieldAction.Remove : EntryBatchCustomFieldAction.SetOrAdd,
                 Value = CustomFieldValue.Password,
-                ProtectNewField = ProtectNewCustomField.IsChecked == true
+                ProtectNewField = ProtectNewCustomField.IsChecked == true,
+                ProtectExistingField = ProtectExistingCustomField.IsChecked == true
+                    ? ProtectNewCustomField.IsChecked == true : null
             } : null
         };
         DialogResult = true;
