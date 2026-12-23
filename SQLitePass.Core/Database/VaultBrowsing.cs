@@ -113,7 +113,10 @@ public sealed partial class SqliteStorageProvider
             throw new ArgumentException("Current-group search requires a group identity.", nameof(query));
         var matcher = query.AdvancedSearch == null ? null : new EntrySearchMatcher(query.SearchText, query.AdvancedSearch);
         JsonSerializerOptions? projection = null;
-        if (forGrid)
+        if (matcher != null && (matcher.NeedsAttachments || matcher.NeedsHistory))
+            projection = EntrySerialization.CreateSearchProjection(query.AdvancedSearch!.Fields, forGrid,
+                query.SortBy == EntrySortField.Password || matcher.NeedsPassword);
+        else if (forGrid)
             projection = matcher?.NeedsCustomFields == true
                 ? (query.SortBy == EntrySortField.Password || matcher.NeedsPassword ? EntrySerialization.SearchGridOptions : EntrySerialization.CustomSearchGridOptions)
                 : query.SortBy == EntrySortField.Password || matcher?.NeedsPassword == true
@@ -147,6 +150,7 @@ public sealed partial class SqliteStorageProvider
                     if (anchor != null && Matches(anchor, query, metadata, matcher, searchingEnabledByGroup,
                         groupsById.GetValueOrDefault(anchor.GroupId)?.Notes))
                     {
+                        ClearSearchOnlyData(anchor, matcher);
                         startKey = OrderKey(anchor, query.SortBy);
                         start ??= new(anchor.Id, stamp, queryStamp, IncludeBoundary: true);
                     }
@@ -171,6 +175,7 @@ public sealed partial class SqliteStorageProvider
                         if (!groupIds.Contains(entry.GroupId)) throw new InvalidDataException("Entry without a group.");
                         if (!Matches(entry, query, metadata, matcher, searchingEnabledByGroup,
                             groupsById.GetValueOrDefault(entry.GroupId)?.Notes)) continue;
+                        ClearSearchOnlyData(entry, matcher);
                         // Search-only fields never leave the scan. Preserve only the password needed for sorting.
                         foreach (var field in entry.CustomFields) field.Value = string.Empty;
                         entry.CustomFields.Clear();
@@ -225,6 +230,21 @@ public sealed partial class SqliteStorageProvider
                 throw;
             }
         }, cancellationToken, progress);
+    }
+
+    private static void ClearSearchOnlyData(PwEntry entry, EntrySearchMatcher? matcher)
+    {
+        if (matcher?.NeedsAttachments == true)
+        {
+            foreach (var attachment in entry.Attachments)
+                CryptographicOperations.ZeroMemory(attachment.Data);
+            entry.Attachments.Clear();
+        }
+        if (matcher?.NeedsHistory == true)
+        {
+            foreach (var snapshot in entry.History) snapshot.ClearSensitiveValues();
+            entry.History.Clear();
+        }
     }
 
     public Task<IReadOnlyDictionary<Guid, string>> LoadPasswordColumnAsync(CryptoEngine crypto, string snapshotStamp,

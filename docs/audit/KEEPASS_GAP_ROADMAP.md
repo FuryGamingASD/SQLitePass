@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-23 | Advanced search history and attachments | La ricerca avanzata WPF/Avalonia include opt-in per nomi allegati, contenuto UTF-8 bounded ai primi 4 MiB per allegato e titolo/nome utente/password/URL/note delle revisioni. Le proiezioni cifrate includono collezioni solo quando richieste e i dati vengono azzerati prima del risultato; test Core coprono default-off, ricerca e pulizia. La suite Debug passa 579/579 e il vault/Format 2 restano invariati. | Resta XPath, oltre a interoperabilità KeePass reale e matrice UI/nativa esterna. |
+
 | 2026-12-23 | Persistent advanced-search profiles | WPF e Avalonia salvano, caricano ed eliminano profili nominati nelle impostazioni locali. Il profilo include testo/opzioni di ricerca, tag, scadenza e ordinamento; normalizzazione bounded, deduplicazione case-insensitive e validazione della sintassi impediscono impostazioni malformate. Test Core coprono persistenza e rifiuto degli input; la suite Debug passa 578/578 e il vault/Format 2 restano invariati. | Restano XPath, ricerca nello storico/allegati, interoperabilità KeePass reale e la matrice UI/nativa esterna. |
 
 | 2026-12-23 | KeePass Auto-Type CMD | `{CMD}` aggiunge un contratto bounded per processi diretti: allowlist locale di massimo 32 percorsi assoluti, conferma UI, `M=C` senza shell, opzioni `O/W/WS`, timeout di 30 secondi, output massimo di 65.536 caratteri, cancellazione e ricontrollo del target. I test coprono policy e pulizia; la suite passa 574/574 e non cambia Format 2. | Restano le forme KeePass con shell, verbi elevati e documenti, oltre a interop reale e verifiche native/UI esterne. |
