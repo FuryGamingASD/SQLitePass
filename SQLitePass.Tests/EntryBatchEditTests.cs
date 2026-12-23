@@ -117,6 +117,32 @@ public sealed class EntryBatchEditTests
     }
 
     [Fact]
+    public void AutoTypeAssociationBatchReplacesListsAndValidatesBeforeMutation()
+    {
+        var first = new PwEntry { Revision = 1, AutoTypeSequence = "{USERNAME}" };
+        var second = new PwEntry { Revision = 2, AutoTypeSequence = "{PASSWORD}", AutoTypeEnabled = false };
+        first.AutoTypeAssociations.Add(new AutoTypeWindowAssociation { Window = "Old", Sequence = "{USERNAME}" });
+        var replacement = new[] { new AutoTypeWindowAssociation { Window = "Portal*", Sequence = "{PASSWORD}{ENTER}" } };
+
+        var changed = EntryBatchEdit.Apply([first, second], new EntryBatchEditPatch { AutoTypeAssociations = replacement });
+
+        Assert.Equal(new[] { first, second }, changed);
+        Assert.Equal("Portal*", Assert.Single(first.AutoTypeAssociations).Window);
+        Assert.Equal("{PASSWORD}{ENTER}", Assert.Single(second.AutoTypeAssociations).Sequence);
+        Assert.NotSame(replacement[0], first.AutoTypeAssociations[0]);
+        Assert.NotSame(first.AutoTypeAssociations[0], second.AutoTypeAssociations[0]);
+        Assert.Single(first.History);
+        Assert.Single(second.History);
+
+        var invalid = new[] { new AutoTypeWindowAssociation { Window = "Portal", Sequence = "{UNKNOWN}" } };
+        Assert.Throws<InvalidDataException>(() => EntryBatchEdit.Apply([first, second],
+            new EntryBatchEditPatch { AutoTypeAssociations = invalid }));
+        Assert.Equal("Portal*", Assert.Single(first.AutoTypeAssociations).Window);
+        Assert.Single(first.History);
+        first.ClearSecrets(); second.ClearSecrets();
+    }
+
+    [Fact]
     public void ExpiryBatchSetsAndClearsDatesWithHistoryOnlyForChangedEntries()
     {
         var targetDate = new DateTime(2027, 6, 15, 18, 30, 0, DateTimeKind.Local);

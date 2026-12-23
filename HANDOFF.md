@@ -1,5 +1,18 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (batch Auto-Type window associations)
+
+### Current branch and batch
+
+- Branch `codex/batch-autotype-associations` extends the WPF and Avalonia batch-entry editors with an explicit replacement of the complete Auto-Type window-association list for the selected entries. It reuses `AutoTypeAssociationsDialog`, validates every filter and sequence against the selected entries before mutation, preserves order and assigns deep copies so entries do not share mutable association objects.
+- `EntryBatchEditPatch` includes the association list in change detection, diff generation and history/revision-checked batch persistence. Invalid syntax is rejected before any selected entry is changed; disabled Auto-Type on an entry does not prevent editing associations because validation uses an enabled clone only for the syntax check and clears it afterward. SQLite Format 2 and KDBX/XML contracts are unchanged.
+- The WPF and Avalonia surfaces pass the selected entries and existing first-entry associations into the editor; localization was added in all five supported languages. The atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, with no complexity or impact weights.
+
+### Verification and next steps
+
+- Targeted Core/Avalonia tests pass **10/10**. Debug and Release suites pass **584/584**; `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror` and `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror` pass with 0 warnings/errors. The UI verifier rendered **1,560** cases in `artifacts/verification/batch-autotype-associations-20261223-114609`, with `WindowsShown=false` and `DesktopInputUsed=false`; `git diff --check` passes.
+- The cohesive batch is ready for commit/PR. Next: push, open a draft PR, wait for all required checks, mark it ready and squash-merge; then synchronize `main`, record the merge commit here, and continue with the next implementable Phase 0–3 gap. The UI verifier remains headless/in-memory and does not prove that a real desktop client window is interactively usable.
+
 ## Session update — 23 December 2026 (batch custom-icon assignment)
 
 ### Current branch and batch

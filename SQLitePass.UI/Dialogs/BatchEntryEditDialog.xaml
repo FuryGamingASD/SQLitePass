@@ -43,6 +43,10 @@
                 <CheckBox x:Name="AutoTypeModifiersValue" IsEnabled="False" Margin="22,0,0,0" />
                 <CheckBox x:Name="ApplyAutoTypeEnterAlias" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
                 <CheckBox x:Name="AutoTypeEnterAliasValue" IsEnabled="False" Margin="22,0,0,7" />
+                <CheckBox x:Name="ApplyAutoTypeAssociations" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
+                <StackPanel x:Name="AutoTypeAssociationsEditor" IsEnabled="False" Margin="22,0,0,7">
+                    <Button x:Name="EditAutoTypeAssociations" Content="Edit associations" Click="EditAutoTypeAssociations_Click" />
+                </StackPanel>
                 <CheckBox x:Name="ApplyExpiry" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
                 <StackPanel x:Name="ExpiryEditor" IsEnabled="False" Margin="22,0,0,7">
                     <CheckBox x:Name="ExpiryEnabledValue" Checked="ExpiryEnabledValue_Changed" Unchecked="ExpiryEnabledValue_Changed" Margin="0,0,0,5" />

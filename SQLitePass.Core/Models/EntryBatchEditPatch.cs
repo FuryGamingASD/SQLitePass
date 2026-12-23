@@ -44,13 +44,15 @@ public sealed record EntryBatchEditPatch
     public bool? AutoTypeTwoChannel { get; init; }
     public bool? AutoTypeUseKeePassModifiers { get; init; }
     public bool? AutoTypeUseKeePassEnterAlias { get; init; }
+    /// <summary>Replaces all window associations; null leaves each entry unchanged.</summary>
+    public IReadOnlyList<AutoTypeWindowAssociation>? AutoTypeAssociations { get; init; }
     public EntryBatchCustomFieldChange? CustomFieldChange { get; init; }
     public EntryBatchExpiryChange? ExpiryChange { get; init; }
 
     public bool HasChanges => Title != null || UserName != null || Password != null || Url != null ||
         OverrideUrl != null || Notes != null || Tags != null || IconIndex.HasValue || CustomIconUuid.HasValue || AutoTypeEnabled.HasValue ||
         AutoTypeSequence != null || AutoTypeTwoChannel.HasValue || AutoTypeUseKeePassModifiers.HasValue ||
-        AutoTypeUseKeePassEnterAlias.HasValue ||
+        AutoTypeUseKeePassEnterAlias.HasValue || AutoTypeAssociations != null ||
         CustomFieldChange != null || ExpiryChange != null;
 }
 
@@ -76,9 +78,15 @@ public static class EntryBatchEdit
             throw new ArgumentOutOfRangeException(nameof(patch), "The URL override exceeds the supported length.");
         if (patch.IconIndex is < 0 or > MaximumStandardIconIndex)
             throw new ArgumentOutOfRangeException(nameof(patch), "The standard icon index is outside the supported range.");
+        if (patch.AutoTypeAssociations != null)
+            AutoTypeService.ValidateWindowAssociations(selected, patch.AutoTypeAssociations);
 
         var customFieldChange = patch.CustomFieldChange;
         DateTime? expiryDate = patch.ExpiryChange?.ExpiryDate?.Date;
+        static bool SameAssociations(IReadOnlyList<AutoTypeWindowAssociation> left,
+            IReadOnlyList<AutoTypeWindowAssociation> right) => left.Count == right.Count &&
+            left.Zip(right).All(pair => string.Equals(pair.First.Window, pair.Second.Window, StringComparison.Ordinal) &&
+                string.Equals(pair.First.Sequence, pair.Second.Sequence, StringComparison.Ordinal));
         if (customFieldChange != null &&
             (string.IsNullOrWhiteSpace(customFieldChange.Key) ||
              !string.Equals(customFieldChange.Key, customFieldChange.Key.Trim(), StringComparison.Ordinal) ||
@@ -122,6 +130,7 @@ public static class EntryBatchEdit
                     patch.AutoTypeTwoChannel.HasValue && (entry.AutoTypeDataTransferObfuscation != 0) != patch.AutoTypeTwoChannel.Value ||
                     patch.AutoTypeUseKeePassModifiers.HasValue && entry.AutoTypeUseKeePassModifiers != patch.AutoTypeUseKeePassModifiers.Value ||
                     patch.AutoTypeUseKeePassEnterAlias.HasValue && entry.AutoTypeUseKeePassEnterAlias != patch.AutoTypeUseKeePassEnterAlias.Value ||
+                    patch.AutoTypeAssociations != null && !SameAssociations(entry.AutoTypeAssociations, patch.AutoTypeAssociations) ||
                     patch.ExpiryChange != null && entry.ExpiryDate?.Date != expiryDate ||
                     customFieldDiffers;
                 if (!differs) continue;
@@ -151,6 +160,15 @@ public static class EntryBatchEdit
             if (patch.AutoTypeTwoChannel.HasValue) entry.AutoTypeDataTransferObfuscation = patch.AutoTypeTwoChannel.Value ? 1 : 0;
             if (patch.AutoTypeUseKeePassModifiers.HasValue) entry.AutoTypeUseKeePassModifiers = patch.AutoTypeUseKeePassModifiers.Value;
             if (patch.AutoTypeUseKeePassEnterAlias.HasValue) entry.AutoTypeUseKeePassEnterAlias = patch.AutoTypeUseKeePassEnterAlias.Value;
+            if (patch.AutoTypeAssociations != null)
+            {
+                foreach (var association in entry.AutoTypeAssociations) association.Window = association.Sequence = string.Empty;
+                entry.AutoTypeAssociations = patch.AutoTypeAssociations.Select(association => new AutoTypeWindowAssociation
+                {
+                    Window = association.Window,
+                    Sequence = association.Sequence
+                }).ToList();
+            }
             if (patch.ExpiryChange != null) entry.ExpiryDate = expiryDate;
             if (customFieldChange?.Action == EntryBatchCustomFieldAction.Remove)
             {
