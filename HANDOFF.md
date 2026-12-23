@@ -1,18 +1,18 @@
 # SQLitePass — handoff for a fresh Codex session
 
-## Session update — 23 December 2026 (KDBX entry usage dates in progress)
+## Session update — 23 December 2026 (KDBX entry usage dates merged)
 
 ### Current branch and batch
 
-- `main` is synchronized at `2c2bb64` after the merged attachment-protection batch; no SQLitePass feature PRs are open. Dependabot PRs #25, #26 and #105 are unrelated and remain untouched. The feature branch is `codex/kdbx-entry-usage-dates`.
-- Added optional `UsageCount` and `LocationChangedAt` to `PwEntry`, with non-negative validation in authenticated writes and KDBX import, plus KDBX export mapping. Existing Format 2 payloads deserialize with `0`/`null`; no schema migration or UI change is required.
-- Updated KDBX import/export tests and the contract/parity/catalog/README/CHANGELOG documentation. Focused KDBX tests and full Debug/Release gates remain to be run before opening the PR.
+- PR #148 from `codex/kdbx-entry-usage-dates` passed Verify on Windows/Linux and Semgrep, was marked ready and squash-merged into `main` as `7f6e9ce749d29f0c00579d2bcce3178e8121a171` (`feat: preserve KDBX entry usage dates`). The remote and local feature branches were deleted; `main` is synchronized with `origin/main`. Dependabot PRs #25, #26 and #105 are unrelated and remain untouched.
+- Added optional `UsageCount` and `LocationChangedAt` to `PwEntry`, with non-negative validation in authenticated writes and KDBX import, plus KDBX export mapping. Existing Format 2 payloads deserialize with `0`/`null`; no schema migration or UI change is required. The obsolete unsupported usage/move-date report increment was removed.
+- Updated KDBX import/export tests and the contract/parity/catalog/README/CHANGELOG documentation. Focused KDBX tests pass **24/24** and the full Debug/Release suites pass **577/577**.
 
 ### Next gates
 
-1. Run targeted KDBX tests, full Debug/Release suites and both Release builds; verify negative-count rejection and source-date round-trip.
-2. Open one focused PR only after local verification, then wait for all Verify/Semgrep checks before merge. CodeQL may retain the known neutral configuration warning.
-3. Keep the Phase 2 residual-properties row partial: attachment-specific dates, the KDBX 3 attachment flag limitation and KeePass-real multi-version interoperability remain open.
+1. Post-merge gates passed: shared and Legacy WPF Release builds completed with 0 warnings/errors, the Release suite passed **577/577**, and `git diff --check` passed before this handoff-only update.
+2. Keep the Phase 2 residual-properties row partial: attachment-specific dates, the KDBX 3 attachment flag limitation and KeePass-real multi-version interoperability remain open. The next implementable batch should target another explicit residual property or contract with round-trip evidence.
+3. CodeQL again completed with `neutral` because GitHub reported the pre-existing missing C# configuration (`/language:csharp`); no alert was reported in changed files. The UI verifier remains intentionally headless/in-memory and does not provide an interactive client window.
 
 ## Session update — 23 December 2026 (KDBX attachment protection flags merged)
 
