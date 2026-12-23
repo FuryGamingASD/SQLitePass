@@ -26,6 +26,32 @@ public sealed partial class AttachmentFileTests
     }
 
     [Fact]
+    public void CsvExportCanOmitOptionalColumnsWithoutChangingRequiredKeePassFields()
+    {
+        Guid group = Guid.NewGuid();
+        var entry = new PwEntry { GroupId = group, Title = "title", UserName = "user", Password = "password", Url = "https://example.invalid", Notes = "notes" };
+        try
+        {
+            string csv = ImportExportService.ExportToKeePassCsv([entry], new Dictionary<Guid, string> { [group] = "Group" },
+                new KeePassCsvExportOptions(IncludeGroupPath: false, IncludeUrl: false, IncludeNotes: false));
+
+            string newline = Environment.NewLine;
+            Assert.Equal($"\"Title\",\"Username\",\"Password\"{newline}\"title\",\"user\",\"password\"{newline}", csv);
+            var imported = Assert.Single(ImportExportService.ImportFromKeePassCsv(csv, group));
+            try
+            {
+                Assert.Equal("title", imported.Title);
+                Assert.Equal("user", imported.UserName);
+                Assert.Equal("password", imported.Password);
+                Assert.Empty(imported.Url);
+                Assert.Empty(imported.Notes);
+            }
+            finally { imported.ClearSecrets(); }
+        }
+        finally { entry.ClearSecrets(); }
+    }
+
+    [Fact]
     public async Task CancellationDuringCsvWritingPreservesThePreviousDestination()
     {
         string path = Path.Combine(_folder, "export.csv"); await File.WriteAllTextAsync(path, "previous export");

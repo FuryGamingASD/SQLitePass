@@ -95,7 +95,7 @@ public sealed partial class SqliteStorageProvider
     }
 
     public async Task ExportCsvAsync(string path, CryptoEngine crypto, CancellationToken cancellationToken = default,
-        IProgress<int>? progress = null)
+        IProgress<int>? progress = null, KeePassCsvExportOptions? options = null)
     {
         CheckCrypto(crypto);
         string destination = Path.GetFullPath(path);
@@ -129,7 +129,7 @@ public sealed partial class SqliteStorageProvider
                     finally { entry.ClearSecrets(); }
                 }
             }
-            ImportExportService.WriteCsvFile(destination, Entries(), paths, cancellationToken, progress);
+            ImportExportService.WriteCsvFile(destination, Entries(), paths, options, cancellationToken, progress);
             return true;
         }, cancellationToken).ConfigureAwait(false);
     }

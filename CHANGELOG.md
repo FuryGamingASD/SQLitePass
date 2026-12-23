@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- KeePass-compatible CSV export now offers optional Group, URL and Notes columns in WPF and Avalonia while keeping Title, Username and Password required. The Core/file APIs retain the legacy all-column default, atomic staging and plaintext-export warning; no SQLite Format 2 migration is required. The regression suite is **593/593**. See [data protection](docs/DATA_PROTECTION.md).
+
 - WPF and Avalonia group batch editing can now explicitly rename selected non-system groups. Names are trimmed and bounded by the Core before the existing revision-checked atomic save; no SQLite Format 2 migration is required and the regression suite remains **591/591**.
 
 - Batch custom-field editing in WPF and Avalonia can now explicitly apply the KeePass protection marker to existing matching fields. The default preserves existing markers, while new fields retain the protected-by-default behavior; history, revision checks and atomic saves are unchanged. The regression suite is **591/591**.

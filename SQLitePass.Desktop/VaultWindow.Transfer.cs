@@ -155,6 +155,9 @@ public sealed partial class VaultWindow
         }
         if (_session is not { } session) return;
         if (!await ConfirmAsync(Text("ExportTitle"), Text("ExportWarning"))) return;
+        var optionsDialog = new CsvExportOptionsWindow(key => Text(key));
+        if (!await ShowOwnedAsync(optionsDialog)) return;
+        KeePassCsvExportOptions exportOptions = optionsDialog.Options;
         token.ThrowIfCancellationRequested();
         string? destination = await chooseDestination();
         token.ThrowIfCancellationRequested();
@@ -167,7 +170,7 @@ public sealed partial class VaultWindow
 
         StatusText.Text = Text("ExportWriting");
         var progress = new Progress<int>(count => ReportTransferProgress(token, Text("ExportProgress", count)));
-        await session.Storage.ExportCsvAsync(destination, session.Crypto, token, progress);
+        await session.Storage.ExportCsvAsync(destination, session.Crypto, token, progress, exportOptions);
         if (ReferenceEquals(_session, session)) StatusText.Text = Text("ExportCompleted");
     }, canCancel: true);
 

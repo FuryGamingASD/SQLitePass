@@ -1,5 +1,19 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (configurable KeePass CSV export fields — PR in preparation)
+
+### Current branch and batch
+
+- Branch `codex/csv-export-field-options` is based on the merged `main` at `b41b52b`; no PR has been opened yet. This batch adds an additive `KeePassCsvExportOptions` contract with optional `Group`, `URL` and `Notes` columns. `Title`, `Username` and `Password` remain required, and omitted options preserve the legacy six-column output.
+- Core/file export keeps the authenticated storage transaction, parameterized existing SQL path, private temporary file, atomic replacement, cancellation and plaintext-export warning. WPF and Avalonia show the localized options dialog only after the existing export confirmation. No SQLite Format 2 migration is needed; attachments, history and custom fields remain outside this CSV contract.
+- Files touched: `SQLitePass.Core/Models/KeePassCsvExportOptions.cs`, `ImportExportService.cs`, `CsvFileExport.cs`, `VaultExport.cs`, `SQLitePass.Desktop/CsvExportOptionsWindow.axaml*`, `VaultWindow.Transfer.cs`, `SQLitePass.UI/Dialogs/CsvExportOptionsDialog.xaml*`, `MainWindow.Export.cs`, five localization catalogs, `SQLitePass.Tests/CsvFileExportTests.cs`, `AvaloniaVaultTests.cs`, `README.md`, `CHANGELOG.md`, `docs/DATA_PROTECTION.md`, the three KeePass audit/roadmap files and `scripts/Verify-ReleaseArtifacts.ps1`.
+
+### Verification and next steps
+
+- Targeted Core/Avalonia/export tests pass **86/86**; the full Debug suite passes **593/593**. Shared and Legacy WPF Release builds pass with 0 warnings/errors, the Release suite passes **593/593**, the UI verifier rendered **1,560 in-memory cases** without showing windows or sending desktop input, and `git diff --check` passes. The verifier is intentionally headless and does not prove that a real desktop client window is interactively usable.
+- The atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, without complexity/impact weights. The CSV catalog item remains partial because attachments, history, custom fields and KeePass-real interoperability are not covered.
+- Next: commit and push this batch, open a draft PR, wait for both duplicate Verify workflows plus Analyze C#, Semgrep/OSS and Assemble to pass, mark ready, squash-merge into `main`, sync local `main`, then select the next implementable Phase 0–3 gap. Unrelated Dependabot PRs #25, #26 and #105 remain untouched.
+
 ## Session update — 23 December 2026 (batch group-name editing merged)
 
 ### Current branch and batch

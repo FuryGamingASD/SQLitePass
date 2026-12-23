@@ -9,20 +9,29 @@ namespace SQLitePass.Core.Services
 {
     public static partial class ImportExportService
     {
-        public static string ExportToKeePassCsv(IEnumerable<PwEntry> entries, IDictionary<Guid, string> groupNames)
+        public static string ExportToKeePassCsv(IEnumerable<PwEntry> entries, IDictionary<Guid, string> groupNames,
+            KeePassCsvExportOptions? options = null)
         {
+            options ??= new KeePassCsvExportOptions();
             var sb = new StringBuilder();
-            // SQLitePass grouped CSV variant; KeePass 1.x uses a different five-column format.
-            sb.AppendLine("\"Group\",\"Title\",\"Username\",\"Password\",\"URL\",\"Notes\"");
+            string[] headers = [.. (options.IncludeGroupPath ? new[] { "Group" } : []), "Title", "Username", "Password",
+                .. (options.IncludeUrl ? new[] { "URL" } : []), .. (options.IncludeNotes ? new[] { "Notes" } : [])];
+            sb.AppendLine(string.Join(',', headers.Select(EscapeCsvQuoted)));
 
             foreach (var entry in entries)
             {
-                string grp = groupNames.TryGetValue(entry.GroupId, out var gName) ? EscapeCsv(gName) : "General";
-                sb.AppendLine($"\"{grp}\",\"{EscapeCsv(entry.Title)}\",\"{EscapeCsv(entry.UserName)}\",\"{EscapeCsv(entry.Password)}\",\"{EscapeCsv(entry.Url)}\",\"{EscapeCsv(entry.Notes)}\"");
+                var values = new List<string>(headers.Length);
+                if (options.IncludeGroupPath) values.Add(groupNames.TryGetValue(entry.GroupId, out var gName) ? gName : "General");
+                values.Add(entry.Title); values.Add(entry.UserName); values.Add(entry.Password);
+                if (options.IncludeUrl) values.Add(entry.Url);
+                if (options.IncludeNotes) values.Add(entry.Notes);
+                sb.AppendLine(string.Join(',', values.Select(EscapeCsvQuoted)));
             }
 
             return sb.ToString();
         }
+
+        private static string EscapeCsvQuoted(string value) => $"\"{EscapeCsv(value)}\"";
 
         public static List<PwEntry> ImportFromKeePassCsv(string csvContent, Guid defaultGroupId)
         {
