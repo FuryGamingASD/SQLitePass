@@ -8,13 +8,15 @@ public enum EntryBatchCustomFieldAction
     Remove
 }
 
-/// <summary>Changes one custom field by exact key. Existing protection flags are preserved when values are replaced.</summary>
+/// <summary>Changes one custom field by exact key. Existing protection flags change only when explicitly requested.</summary>
 public sealed record EntryBatchCustomFieldChange
 {
     public string Key { get; init; } = string.Empty;
     public EntryBatchCustomFieldAction Action { get; init; }
     public string Value { get; init; } = string.Empty;
     public bool ProtectNewField { get; init; } = true;
+    /// <summary>When set, also applies the protection marker to an existing matching field.</summary>
+    public bool? ProtectExistingField { get; init; }
 }
 
 /// <summary>Sets a shared calendar-date expiry, or clears expiry when the date is null.</summary>
@@ -125,7 +127,9 @@ public static class EntryBatchEdit
                 bool customFieldDiffers = customFieldChange != null && customFieldChange.Action switch
                 {
                     EntryBatchCustomFieldAction.SetOrAdd => matchingField == null ||
-                        !string.Equals(matchingField.Value, customFieldChange.Value, StringComparison.Ordinal),
+                        !string.Equals(matchingField.Value, customFieldChange.Value, StringComparison.Ordinal) ||
+                        customFieldChange.ProtectExistingField.HasValue &&
+                        matchingField.IsProtected != customFieldChange.ProtectExistingField.Value,
                     EntryBatchCustomFieldAction.Remove => matchingField != null,
                     _ => false
                 };
@@ -206,7 +210,11 @@ public static class EntryBatchEdit
                         IsProtected = customFieldChange.ProtectNewField
                     });
                 else
+                {
                     matchingField.Value = customFieldChange.Value;
+                    if (customFieldChange.ProtectExistingField.HasValue)
+                        matchingField.IsProtected = customFieldChange.ProtectExistingField.Value;
+                }
             }
             entry.UpdatedAt = DateTime.UtcNow;
         }

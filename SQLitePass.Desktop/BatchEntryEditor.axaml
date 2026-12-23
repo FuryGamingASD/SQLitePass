@@ -65,6 +65,7 @@
                     <TextBox x:Name="CustomFieldKey" AutomationProperties.Name="{DynamicResource BatchCustomFieldKey}" TextChanged="CustomFieldKey_Changed" IsUndoEnabled="False" />
                     <TextBox x:Name="CustomFieldValue" AutomationProperties.Name="{DynamicResource BatchCustomFieldValue}" PasswordChar="●" IsEnabled="False" IsUndoEnabled="False" />
                     <CheckBox x:Name="ProtectNewCustomField" IsChecked="True" IsEnabled="False" />
+                    <CheckBox x:Name="ProtectExistingCustomField" IsEnabled="False" />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

@@ -35,6 +35,7 @@
   "BatchCustomFieldKey": "Name des benutzerdefinierten Felds",
   "BatchCustomFieldValue": "Wert des benutzerdefinierten Felds",
   "BatchCustomFieldProtectNew": "Werte schützen, wenn dieses Feld für einen Eintrag neu ist",
+  "BatchCustomFieldProtectExisting": "Schutz auch auf vorhandene Werte anwenden",
   "BatchApply": "Änderungen übernehmen",
   "EntriesBatchEdited": "{0} Einträge aktualisiert.",
   "MoveSelectedEntriesToTrash": "Ausgewählte Einträge in den Papierkorb verschieben",

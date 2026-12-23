@@ -35,6 +35,7 @@
   "BatchCustomFieldKey": "Nom du champ personnalisé",
   "BatchCustomFieldValue": "Valeur du champ personnalisé",
   "BatchCustomFieldProtectNew": "Protéger la valeur lorsque ce champ est nouveau pour une entrée",
+  "BatchCustomFieldProtectExisting": "Appliquer aussi la protection aux valeurs existantes",
   "BatchApply": "Appliquer les modifications",
   "EntriesBatchEdited": "{0} entrées mises à jour.",
   "MoveSelectedEntriesToTrash": "Déplacer les entrées sélectionnées vers la corbeille",

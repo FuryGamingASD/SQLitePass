@@ -35,6 +35,7 @@
   "BatchCustomFieldKey": "Custom field name",
   "BatchCustomFieldValue": "Custom field value",
   "BatchCustomFieldProtectNew": "Protect values for entries where this field is new",
+  "BatchCustomFieldProtectExisting": "Also apply protection to existing values",
   "BatchApply": "Apply changes",
   "EntriesBatchEdited": "Updated {0} entries.",
   "MoveSelectedEntriesToTrash": "Move selected entries to recycle bin",

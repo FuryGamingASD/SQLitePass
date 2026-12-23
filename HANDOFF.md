@@ -1,5 +1,18 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (batch custom-field protection in progress)
+
+### Current branch and batch
+
+- Branch `codex/batch-custom-field-protection` adds an opt-in protection marker to existing matching custom fields during batch set/replace in Avalonia and WPF. The default remains backward compatible: existing markers are preserved unless explicitly requested, while new custom fields remain protected by default. The Core applies the change inside the existing revision-checked atomic save; no SQLite Format 2 migration is introduced.
+- Files changed are `SQLitePass.Core/Models/EntryBatchEditPatch.cs`, both desktop batch editor views/code-behind files, five localization catalogs, `SQLitePass.Tests/EntryBatchEditTests.cs`, `SQLitePass.Tests/AvaloniaVaultTests.cs`, `docs/BATCH_ENTRY_OPERATIONS.md`, `README.md`, `CHANGELOG.md`, the three KeePass audit/roadmap files and `scripts/Verify-ReleaseArtifacts.ps1`.
+- Targeted Core/Avalonia tests pass **49/49**. `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` passes **591/591**. `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror` and `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror` both pass with 0 warnings/errors. The Release suite passes **591/591**. The UI verifier renders **1,560 in-memory layout cases** without showing windows or sending desktop input. `git diff --check` passes.
+- The atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, without complexity/impact weights. This batch adds evidence to the partial batch-protection item but does not close Phase 1 or the external KeePass/native/accessibility gates.
+
+### Next steps
+
+Inspect the final diff, commit and push the batch, open a draft PR, wait for required CI and analysis checks, mark it ready and squash-merge it. Then update this handoff on `main` with the merge commit and keep the remaining Phase 0–3 gaps and external gates explicit.
+
 ## Session update — 23 December 2026 (group expanded-state batch merged)
 
 ### Current branch and batch

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Batch custom-field editing in WPF and Avalonia can now explicitly apply the KeePass protection marker to existing matching fields. The default preserves existing markers, while new fields retain the protected-by-default behavior; history, revision checks and atomic saves are unchanged. The regression suite is **591/591**.
+
 - WPF and Avalonia group batch editing now applies the KeePass-compatible expanded/collapsed state to selected non-system groups. The explicit property is validated before the existing revision-checked atomic save; no SQLite Format 2 migration is required and the regression suite remains **590/590**.
 
 - Auto-Type sequences and window filters now support KeePass browser path placeholders `{EDGE}`, `{FIREFOX}`, `{GOOGLECHROME}`, `{INTERNETEXPLORER}`, `{OPERA}` and `{SAFARI}`. Resolution is limited to known local executable paths and PATH entries, returns empty text when unavailable, and never starts a process or delivers credentials. The SQLite Format 2 contract is unchanged; the regression suite is **590/590**. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).

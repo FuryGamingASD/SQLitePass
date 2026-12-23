@@ -286,6 +286,34 @@ public sealed class EntryBatchEditTests
     }
 
     [Fact]
+    public void CustomFieldSetCanExplicitlyChangeProtectionOnExistingValues()
+    {
+        var first = new PwEntry { Revision = 1 };
+        var second = new PwEntry { Revision = 1 };
+        first.CustomFields.Add(new PwCustomField { EntryId = first.Id, Key = "Recovery code", Value = "old-one", IsProtected = true });
+        second.CustomFields.Add(new PwCustomField { EntryId = second.Id, Key = "Recovery code", Value = "old-two", IsProtected = false });
+
+        var changed = EntryBatchEdit.Apply([first, second], new EntryBatchEditPatch
+        {
+            CustomFieldChange = new EntryBatchCustomFieldChange
+            {
+                Key = "Recovery code", Action = EntryBatchCustomFieldAction.SetOrAdd, Value = "shared",
+                ProtectExistingField = true
+            }
+        });
+
+        Assert.Equal(2, changed.Count);
+        Assert.All(new[] { first, second }, entry =>
+        {
+            var field = Assert.Single(entry.CustomFields);
+            Assert.Equal("shared", field.Value);
+            Assert.True(field.IsProtected);
+            Assert.Single(entry.History);
+        });
+        first.ClearSecrets(); second.ClearSecrets();
+    }
+
+    [Fact]
     public void CustomFieldSetAddsProtectedFieldAndRemoveOnlyChangesMatchingEntries()
     {
         var first = new PwEntry { Revision = 1 };

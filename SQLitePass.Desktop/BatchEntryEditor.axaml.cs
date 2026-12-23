@@ -65,6 +65,7 @@ internal sealed partial class BatchEntryEditor : Window
         CustomFieldAction.Items.Add(text("BatchCustomFieldRemove", []));
         CustomFieldAction.SelectedIndex = 0;
         ProtectNewCustomField.Content = text("BatchCustomFieldProtectNew", []);
+        ProtectExistingCustomField.Content = text("BatchCustomFieldProtectExisting", []);
         Cancel.Content = text("Cancel", []);
         Apply.Content = text("BatchApply", []);
         IconIndexValue.ItemsSource = Enumerable.Range(0, 69).ToArray();
@@ -132,6 +133,7 @@ internal sealed partial class BatchEntryEditor : Window
         CustomFieldEditor.IsEnabled = applyCustomField;
         CustomFieldValue.IsEnabled = applyCustomField && setOrAdd;
         ProtectNewCustomField.IsEnabled = applyCustomField && setOrAdd;
+        ProtectExistingCustomField.IsEnabled = applyCustomField && setOrAdd;
         bool applyExpiry = ApplyExpiry.IsChecked == true;
         ExpiryEditor.IsEnabled = applyExpiry;
         ExpiryEnabledValue.IsEnabled = applyExpiry;
@@ -175,7 +177,9 @@ internal sealed partial class BatchEntryEditor : Window
                 Key = CustomFieldKey.Text?.Trim() ?? string.Empty,
                 Action = CustomFieldAction.SelectedIndex == 1 ? EntryBatchCustomFieldAction.Remove : EntryBatchCustomFieldAction.SetOrAdd,
                 Value = CustomFieldValue.Text ?? string.Empty,
-                ProtectNewField = ProtectNewCustomField.IsChecked == true
+                ProtectNewField = ProtectNewCustomField.IsChecked == true,
+                ProtectExistingField = ProtectExistingCustomField.IsChecked == true
+                    ? ProtectNewCustomField.IsChecked == true : null
             } : null
         };
         Close(true);
