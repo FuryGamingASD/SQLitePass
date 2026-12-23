@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Extend advanced search with explicit attachment-name, bounded UTF-8 attachment-content and entry-history fields in WPF and Avalonia. Search-only attachment/history data is projected only when selected, cleared before results leave the authenticated read transaction, and never changes the vault schema or Format 2 payload. Release verification now covers 579 tests. See [advanced-search usage and limits](docs/ADVANCED_SEARCH.md).
+
 - Add bounded named advanced-search profiles to the WPF and Avalonia filter toolbars. Profiles persist locally with search text/options, tag, expiry and sorting, are validated and deduplicated before storage, and never enter the vault or KDBX/XML exchange. No SQLite schema migration is required; the full suite passes 578 tests. See [advanced-search usage and limits](docs/ADVANCED_SEARCH.md).
 
 - Preserve KeePass KDBX database provenance metadata `Generator`, `MasterKeyChanged` and `MasterKeyChangeRec` in optional Format 2 metadata and KDBX 3/4 import/export. The KeePass `-1` change-count sentinel remains valid; values below it and oversized generator names fail before authenticated writes. No schema migration or UI change is required; release verification remains 577 tests. See [the data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md).

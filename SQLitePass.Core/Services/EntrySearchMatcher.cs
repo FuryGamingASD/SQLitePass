@@ -18,18 +18,22 @@ public static class EntrySearchValidation
 // Compiled once per page request. Passwords and protected custom values require explicit field selection.
 internal sealed class EntrySearchMatcher
 {
+    internal const int MaximumAttachmentSearchBytes = 4 * 1024 * 1024;
     private readonly EntrySearchOptions _options;
     private readonly List<(string Text, bool Excluded)> _terms = [];
     private readonly Regex? _regex;
     public bool NeedsCustomFields => (_options.Fields & (EntrySearchFields.CustomNames |
         EntrySearchFields.CustomValues | EntrySearchFields.ProtectedCustomValues)) != 0;
     public bool NeedsPassword => _options.Fields.HasFlag(EntrySearchFields.Password);
+    public bool NeedsAttachments => (_options.Fields & (EntrySearchFields.AttachmentNames | EntrySearchFields.AttachmentContents)) != 0;
+    public bool NeedsHistory => _options.Fields.HasFlag(EntrySearchFields.History);
 
     public EntrySearchMatcher(string text, EntrySearchOptions options)
     {
         const EntrySearchFields allowed = EntrySearchFields.Default | EntrySearchFields.Password |
             EntrySearchFields.CustomNames | EntrySearchFields.CustomValues | EntrySearchFields.ProtectedCustomValues |
-            EntrySearchFields.GroupNotes;
+            EntrySearchFields.GroupNotes | EntrySearchFields.AttachmentNames | EntrySearchFields.AttachmentContents |
+            EntrySearchFields.History;
         if (options.Fields == EntrySearchFields.None || (options.Fields & ~allowed) != 0 ||
             !Enum.IsDefined(options.Mode) || !Enum.IsDefined(options.Scope))
             throw new ArgumentException("Unsupported search options.", nameof(options));
@@ -102,5 +106,25 @@ internal sealed class EntrySearchMatcher
             if (field.IsProtected ? fields.HasFlag(EntrySearchFields.ProtectedCustomValues) :
                 fields.HasFlag(EntrySearchFields.CustomValues)) yield return field.Value ?? "";
         }
+        if (fields.HasFlag(EntrySearchFields.AttachmentNames))
+            foreach (var attachment in entry.Attachments) yield return attachment.FileName ?? "";
+        if (fields.HasFlag(EntrySearchFields.AttachmentContents))
+            foreach (var attachment in entry.Attachments)
+            {
+                if (attachment.Data is { Length: > 0 } data)
+                {
+                    int length = Math.Min(data.Length, MaximumAttachmentSearchBytes);
+                    yield return Encoding.UTF8.GetString(data, 0, length);
+                }
+            }
+        if (fields.HasFlag(EntrySearchFields.History))
+            foreach (var snapshot in entry.History)
+            {
+                yield return snapshot.Title ?? "";
+                yield return snapshot.UserName ?? "";
+                yield return snapshot.Password ?? "";
+                yield return snapshot.Url ?? "";
+                yield return snapshot.Notes ?? "";
+            }
     }
 }

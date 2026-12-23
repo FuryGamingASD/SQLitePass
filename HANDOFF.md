@@ -1,5 +1,19 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (advanced search history/attachments in progress)
+
+### Current branch and batch
+
+- Branch `codex/search-history-attachments` is based on `main` at `a0bc636`. This batch advances the remaining Phase 1 search gap: WPF/Avalonia can opt into attachment names, bounded UTF-8 attachment text and standard values from entry history.
+- `EntrySearchFields` remains additive and the SQLite Format 2 schema is unchanged. Search projections include attachments/history only when selected; attachment bytes and history values are cleared before matched rows are retained or returned from the authenticated read transaction. Attachment content is limited to the first 4 MiB per attachment.
+- Targeted advanced-search/localization tests pass **18/18**, the full Debug build has 0 warnings/errors and the full Debug suite passes **579/579**. Release builds/tests, UI verifier, docs commit, PR and CI are pending.
+
+### Next gates
+
+1. Run shared and Legacy WPF Release builds, Release tests, the unique-output UI verifier and `git diff --check`.
+2. Commit/push the focused batch, open a draft PR, wait for Windows/Linux Verify, Analyze C# and Semgrep, then ready/squash-merge and sync `main`.
+3. Keep Phase 1 partial after merge: XPath, remaining Auto-Type/accessibility gates and external KeePass/native verification remain open; the UI verifier is headless/in-memory and not an interactive client window.
+
 ## Session update — 23 December 2026 (persistent advanced-search profiles merged)
 
 ### Current branch and batch

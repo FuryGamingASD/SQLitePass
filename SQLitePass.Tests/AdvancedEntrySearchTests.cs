@@ -1,3 +1,4 @@
+using System.Text;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
 using SQLitePass.Core.Database;
@@ -54,6 +55,31 @@ public partial class VaultSecurityTests
         var defaultSearch = await vault.Storage.LoadEntryPageAsync(vault.Crypto,
             query with { AdvancedSearch = new() });
         Assert.Empty(defaultSearch.Entries);
+    }
+
+    [Fact]
+    public async Task AdvancedSearchCanOptIntoAttachmentNamesContentAndHistoryWithoutReturningSearchData()
+    {
+        using var vault = await TestVault.Create();
+        var entry = new PwEntry { GroupId = vault.Root.Id, Title = "Current" };
+        entry.Attachments.Add(new PwAttachment { EntryId = entry.Id, FileName = "fixture.txt", Data = Encoding.UTF8.GetBytes("synthetic attachment content") });
+        entry.History.Add(new PwEntryHistory { EntryId = entry.Id, Title = "Previous", Notes = "historical note" });
+        await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
+
+        var defaultQuery = new EntryPageQuery(SearchText: "historical", AdvancedSearch: new(EntrySearchFields.Title));
+        Assert.Empty((await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, defaultQuery)).Entries);
+
+        var nameQuery = defaultQuery with { SearchText = "fixture.txt", AdvancedSearch = new(EntrySearchFields.AttachmentNames) };
+        var nameResult = Assert.Single((await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, nameQuery)).Entries);
+        Assert.Empty(nameResult.Attachments);
+
+        var contentQuery = defaultQuery with { SearchText = "attachment content", AdvancedSearch = new(EntrySearchFields.AttachmentContents) };
+        var contentResult = Assert.Single((await vault.Storage.LoadEntryPageAsync(vault.Crypto, contentQuery)).Entries);
+        Assert.Empty(contentResult.Attachments);
+
+        var historyQuery = defaultQuery with { SearchText = "historical note", AdvancedSearch = new(EntrySearchFields.History) };
+        var historyResult = Assert.Single((await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, historyQuery)).Entries);
+        Assert.Empty(historyResult.History);
     }
 
     [Fact]

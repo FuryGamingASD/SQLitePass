@@ -52,6 +52,7 @@ public sealed class LocalizationTests
             "KdbxUnsupportedAttachmentDates", "KdbxUnsupportedStandardFieldProtectionFlags", "KdbxUnsupportedKeePassReferences",
             "KdbxUnsupportedHistoryBeyondLimit", "KdbxUnsupportedUsageAndMoveDates",
             "KdbxUnsupportedRecycleBinEntries", "KdbxUnsupportedDatabaseMetadata", "KdbxUnsupportedFolderTags",
+            "AdvancedSearchAttachmentNames", "AdvancedSearchAttachmentContent", "AdvancedSearchHistory",
             "KdbxUnsupportedKeePassUuids"
         ];
         foreach (string language in TranslationCatalog.Languages)
