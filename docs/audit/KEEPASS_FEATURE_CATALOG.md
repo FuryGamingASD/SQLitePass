@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Timestamp metadata KDBX del 24 dicembre 2026.** `DatabaseNameChanged`, `DatabaseDescriptionChanged` e `SettingsChanged` (KDBX 4+) sono conservati come metadata opzionali autenticati di Format 2 e round-trip nel KDBX supportato. Test di import/export e riapertura coprono il comportamento; il conteggio atomico resta **48 voci = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
+
 **Metadata KDBX maintenance del 24 dicembre 2026.** `MaintenanceHistoryDays` e il colore database `Color` sono conservati come metadata opzionali autenticati di Format 2 e round-trip nel KDBX 3/4. I giorni sono non negativi e il colore è vuoto o `#RRGGBB`; i test coprono import/export e rifiuto input. Il conteggio atomico resta **48 voci = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi per complessità o impatto.
 
 **Metadata KDBX chronology del 23 dicembre 2026.** Il boundary KDBX conserva ora `DefaultUserNameChanged`, `RecycleBinChanged`, `EntryTemplatesGroupChanged` e `MasterKeyChangeForce` nel metadata opzionale autenticato di Format 2. Il sentinel `-1` è mantenuto, valori inferiori vengono rifiutati e test di import/export/riapertura coprono il round-trip; la suite Debug resta **603/603**. Le frasi "restano altri token" nei record storici descrivono il checkpoint di quei batch: lo stato corrente copre l’elenco ufficiale dei placeholder KeePass 2.x entro i limiti documentati, mentre restano le policy CMD non-shell e i gate nativi/interoperabilità.

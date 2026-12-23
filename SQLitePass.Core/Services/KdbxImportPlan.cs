@@ -19,7 +19,9 @@ public sealed class KdbxImportPlan : IDisposable
         string? generator = null, DateTime? masterKeyChanged = null, int? masterKeyChangeRec = null,
         int? masterKeyChangeForce = null, DateTime? defaultUserNameChanged = null,
         DateTime? recycleBinChanged = null, DateTime? entryTemplatesGroupChanged = null,
-        int? maintenanceHistoryDays = null, string? databaseColor = null)
+        int? maintenanceHistoryDays = null, string? databaseColor = null,
+        DateTime? databaseNameChanged = null, DateTime? databaseDescriptionChanged = null,
+        DateTime? settingsChanged = null)
     {
         _entries = entries;
         _customIcons = customIcons?.ToList() ?? [];
@@ -39,6 +41,9 @@ public sealed class KdbxImportPlan : IDisposable
         MasterKeyChanged = masterKeyChanged;
         MaintenanceHistoryDays = maintenanceHistoryDays;
         DatabaseColor = databaseColor;
+        DatabaseNameChanged = databaseNameChanged;
+        DatabaseDescriptionChanged = databaseDescriptionChanged;
+        SettingsChanged = settingsChanged;
         MasterKeyChangeRec = masterKeyChangeRec;
         MasterKeyChangeForce = masterKeyChangeForce;
         DefaultUserNameChanged = defaultUserNameChanged;
@@ -64,6 +69,9 @@ public sealed class KdbxImportPlan : IDisposable
     internal DateTime? MasterKeyChanged { get; }
     internal int? MaintenanceHistoryDays { get; }
     internal string? DatabaseColor { get; }
+    internal DateTime? DatabaseNameChanged { get; }
+    internal DateTime? DatabaseDescriptionChanged { get; }
+    internal DateTime? SettingsChanged { get; }
     internal int? MasterKeyChangeRec { get; }
     internal int? MasterKeyChangeForce { get; }
     internal DateTime? DefaultUserNameChanged { get; }

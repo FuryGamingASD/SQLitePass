@@ -118,6 +118,9 @@ public sealed class KdbxImportTests
         Assert.Equal("synthetic-default-user", session.Metadata.DefaultUserName);
         Assert.Equal(42, session.Metadata.KeePassMaintenanceHistoryDays);
         Assert.Equal("#334455", session.Metadata.KeePassDatabaseColor);
+        Assert.Equal(new DateTime(2026, 12, 20, 11, 0, 0, DateTimeKind.Utc), session.Metadata.KeePassDatabaseNameChanged);
+        Assert.Equal(new DateTime(2026, 12, 20, 11, 1, 0, DateTimeKind.Utc), session.Metadata.KeePassDatabaseDescriptionChanged);
+        Assert.Equal(new DateTime(2026, 12, 20, 11, 2, 0, DateTimeKind.Utc), session.Metadata.KeePassSettingsChanged);
         Assert.Equal("Synthetic encrypted import fixture", session.Metadata.VaultName);
         Assert.Equal("Synthetic encrypted KeePass database description Ω", session.Metadata.Description);
         Assert.Equal("Synthetic encrypted KeePass database description Ω", await session.Storage.LoadDescriptionAsync());
@@ -528,6 +531,9 @@ public sealed class KdbxImportTests
         database.Metadata.DefaultUserName = "synthetic-default-user";
         database.Metadata.MaintenanceHistoryDays = 42;
         database.Metadata.Color = "#334455";
+        database.Metadata.DatabaseNameChanged = new DateTime(2026, 12, 20, 11, 0, 0, DateTimeKind.Utc);
+        database.Metadata.DatabaseDescriptionChanged = new DateTime(2026, 12, 20, 11, 1, 0, DateTimeKind.Utc);
+        database.Metadata.SettingsChanged = new DateTime(2026, 12, 20, 11, 2, 0, DateTimeKind.Utc);
         database.Metadata.ProtectTitle = true;
         database.Metadata.ProtectUserName = false;
         database.Metadata.ProtectPassword = true;

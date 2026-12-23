@@ -14,6 +14,9 @@ public class Metadata {
 	public int                MasterKeyChangeRec { get; set; }
 	public int                MasterKeyChangeForce { get; set; }
 	public DateTime?          DefaultUserNameChanged { get; set; }
+	public DateTime?          DatabaseNameChanged { get; set; }
+	public DateTime?          DatabaseDescriptionChanged { get; set; }
+	public DateTime?          SettingsChanged { get; set; }
 	public bool               RecycleBinEnabled { get; set; } = true;
 	public Guid               RecycleBinUuid    { get; set; }
 	public DateTime?          RecycleBinChanged { get; set; }

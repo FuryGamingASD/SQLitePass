@@ -418,7 +418,9 @@ public sealed partial class SqliteStorageProvider : IDisposable
         int? masterKeyChangeRec, CancellationToken cancellationToken = default,
         int? masterKeyChangeForce = null, DateTime? defaultUserNameChanged = null,
         DateTime? recycleBinChanged = null, DateTime? entryTemplatesGroupChanged = null,
-        int? maintenanceHistoryDays = null, string? databaseColor = null)
+        int? maintenanceHistoryDays = null, string? databaseColor = null,
+        DateTime? databaseNameChanged = null, DateTime? databaseDescriptionChanged = null,
+        DateTime? settingsChanged = null)
     {
         VaultMetadata.ValidateKeePassDatabaseProvenance(generator, masterKeyChanged, masterKeyChangeRec, masterKeyChangeForce,
             maintenanceHistoryDays, databaseColor);
@@ -427,6 +429,9 @@ public sealed partial class SqliteStorageProvider : IDisposable
             metadata.KeePassGenerator = string.IsNullOrEmpty(generator) ? null : generator;
             metadata.KeePassMaintenanceHistoryDays = maintenanceHistoryDays;
             metadata.KeePassDatabaseColor = string.IsNullOrEmpty(databaseColor) ? null : databaseColor;
+            metadata.KeePassDatabaseNameChanged = databaseNameChanged;
+            metadata.KeePassDatabaseDescriptionChanged = databaseDescriptionChanged;
+            metadata.KeePassSettingsChanged = settingsChanged;
             metadata.KeePassMasterKeyChanged = masterKeyChanged;
             metadata.KeePassMasterKeyChangeRec = masterKeyChangeRec is 0 ? null : masterKeyChangeRec;
             metadata.KeePassMasterKeyChangeForce = masterKeyChangeForce is 0 ? null : masterKeyChangeForce;

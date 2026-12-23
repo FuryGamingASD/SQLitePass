@@ -314,7 +314,10 @@ public sealed class KdbxExportTests
             defaultUserNameChanged: new DateTime(2026, 12, 22, 14, 31, 0, DateTimeKind.Utc),
             recycleBinChanged: new DateTime(2026, 12, 22, 14, 32, 0, DateTimeKind.Utc),
             entryTemplatesGroupChanged: new DateTime(2026, 12, 22, 14, 33, 0, DateTimeKind.Utc),
-            maintenanceHistoryDays: 42, databaseColor: "#334455");
+            maintenanceHistoryDays: 42, databaseColor: "#334455",
+            databaseNameChanged: new DateTime(2026, 12, 22, 14, 34, 0, DateTimeKind.Utc),
+            databaseDescriptionChanged: new DateTime(2026, 12, 22, 14, 35, 0, DateTimeKind.Utc),
+            settingsChanged: new DateTime(2026, 12, 22, 14, 36, 0, DateTimeKind.Utc));
 
         var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
         var general = groups.Single(group => group.Name == "General");
@@ -385,6 +388,9 @@ public sealed class KdbxExportTests
         Assert.Equal("synthetic-default-user", exported.Metadata.DefaultUserName);
         Assert.Equal(42, exported.Metadata.MaintenanceHistoryDays);
         Assert.Equal("#334455", exported.Metadata.Color);
+        Assert.Equal(new DateTime(2026, 12, 22, 14, 34, 0, DateTimeKind.Utc), exported.Metadata.DatabaseNameChanged);
+        Assert.Equal(new DateTime(2026, 12, 22, 14, 35, 0, DateTimeKind.Utc), exported.Metadata.DatabaseDescriptionChanged);
+        Assert.Equal(new DateTime(2026, 12, 22, 14, 36, 0, DateTimeKind.Utc), exported.Metadata.SettingsChanged);
         Assert.Equal("Synthetic KeePass database description Ω", exported.Metadata.Description);
         Assert.Equal("SQLitePass synthetic export", exported.Metadata.Generator);
         Assert.Equal(new DateTime(2026, 12, 22, 14, 30, 0, DateTimeKind.Utc), exported.Metadata.MasterKeyChanged);
@@ -434,6 +440,9 @@ public sealed class KdbxExportTests
             Assert.Equal("Synthetic KeePass database name Ω", imported.DatabaseName);
             Assert.Equal(42, imported.MaintenanceHistoryDays);
             Assert.Equal("#334455", imported.DatabaseColor);
+            Assert.Equal(new DateTime(2026, 12, 22, 14, 34, 0, DateTimeKind.Utc), imported.DatabaseNameChanged);
+            Assert.Equal(new DateTime(2026, 12, 22, 14, 35, 0, DateTimeKind.Utc), imported.DatabaseDescriptionChanged);
+            Assert.Equal(new DateTime(2026, 12, 22, 14, 36, 0, DateTimeKind.Utc), imported.SettingsChanged);
             Assert.Equal(customIcon.Uuid, Assert.Single(imported.CustomIcons).Uuid);
             Assert.Equal(100, imported.HistoryMaxItems);
             Assert.Equal(8L * 1024 * 1024 + 123, imported.HistoryMaxSize);
