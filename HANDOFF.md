@@ -4,7 +4,7 @@
 
 ### Current branch and batch
 
-- Branch `codex/autotype-cmd` continues from clean `main` commit `6f2b9b0`; the batch is implemented locally and still needs Release gates, commit, PR and post-merge verification.
+- PR #142 from `codex/autotype-cmd` passed Verify #764, Semgrep #329 and CodeQL #339, was marked ready and squash-merged into `main` as `12192ab2728e458c5d36caf39aec9f41bbc0a737` (`feat: support KeePass Auto-Type CMD`). The remote and local feature branches were deleted; local `main` is synchronized with `origin/main` before this handoff-only update.
 - KeePass `{CMD}` is a deferred Core step. The safe subset accepts only an absolute executable and direct `M=C`; `M=S`, `V`, documents, relative paths and unknown options are rejected.
 - Local settings expose a bounded allowlist of up to 32 absolute executable paths in both Avalonia and legacy WPF. Each client asks for explicit confirmation and runs with `UseShellExecute=false`.
 - `O`, `W` and `WS` are validated; captured stdout is bounded to 65,536 characters, waiting is cancellable with a 30-second timeout, and the original target is rechecked before/after command execution. Temporary command fields are cleared with Auto-Type steps.
@@ -13,10 +13,9 @@
 
 ### Next gates and open risks
 
-1. The pre-commit Release gates are complete: shared and legacy WPF builds passed with 0 warnings/errors, the Release suite passed **574/574**, the UI verifier rendered **1,560** cases in `artifacts/verification/autotype-cmd-final-20261223`, and `git diff --check` passed.
-2. Commit/push the cohesive batch, open a draft PR, wait for Verify/Semgrep/CodeQL, mark ready, squash-merge and delete the feature branch.
-3. Run post-merge Release gates and update this handoff with the final merge SHA and exact results.
-4. KeePass-real interoperability, native screen-reader/DPI/accessibility, Wayland and browser credential delivery remain external/design-gated. The UI verifier is intentionally headless and does not provide an interactive client window.
+1. Post-merge gates passed: shared and legacy WPF Release builds passed with 0 warnings/errors, the Release suite passed **574/574**, the verifier rendered **1,560** cases in `artifacts/verification/autotype-cmd-postmerge-20261223`, and `git diff --check` passed before this handoff-only edit.
+2. No further PR is needed for this batch. Keep `main` synchronized after pushing this documentation-only handoff update.
+3. KeePass-real interoperability, native screen-reader/DPI/accessibility, Wayland and browser credential delivery remain external/design-gated. The UI verifier is intentionally headless and does not provide an interactive client window.
 
 ## Session update — 23 December 2026 (post-merge verification for Auto-Type PASSWORD_ENC)
 
