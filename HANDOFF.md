@@ -1,5 +1,18 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (Dashlane CSV adapter merged)
+
+### Current branch and batch
+
+- PR #170 from `codex/dashlane-csv-adapter` passed both duplicate Verify workflows (Linux/Windows), Analyze C#, Semgrep/OSS and Assemble, was marked ready and squash-merged into `main` as `d1955ad` (`Add Dashlane CSV import adapter`). The remote feature branch was deleted and local `main` is synchronized with `origin/main`.
+- This Phase 2 batch adds `VaultImportFormat.DashlaneCsv`, a bounded `DashlaneCsvImportAdapter` in the reusable registry, file routing and localized WPF/Avalonia commands. The documented `name`, `username`, `password`, `url`, `note` and `collections` fields map explicitly; `otpSecret`, item type and unsupported source columns remain protected custom fields. SQLite Format 2 and authenticated atomic import/write contracts are unchanged.
+- Updated `docs/EXTERNAL_IMPORT_ADAPTERS.md`, README, CHANGELOG, parity/catalog/roadmap and `scripts/Verify-ReleaseArtifacts.ps1`. The atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, without complexity or impact weights.
+
+### Verification and next steps
+
+- Targeted external-adapter tests pass **7/7**; full Debug and Release suites pass **600/600**; shared and Legacy WPF Release builds pass with 0 warnings/errors; the UI verifier rendered **1,560 in-memory layout cases** without showing windows or sending desktop input; `git diff --check` passes. Required PR CI passed both duplicate Verify workflows, Analyze C#, Semgrep/OSS and Assemble; CodeQL and release attestation were skipped as accepted checks.
+- Next: create a fresh `codex/` branch from synchronized `main` and select the next implementable Phase 0–3 gap. The external adapter item remains partial: the headerless tab-delimited 1PW/1Password Pro profile, other documented formats and source-product/KeePass-real round trips remain open. Native accessibility, browser transport and external desktop interoperability must not be marked complete without their required evidence.
+
 ## Session update — 23 December 2026 (modern 1Password CSV mapping merged)
 
 ### Current branch and batch
