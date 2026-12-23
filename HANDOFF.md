@@ -1,5 +1,19 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (KDBX entry usage dates in progress)
+
+### Current branch and batch
+
+- `main` is synchronized at `2c2bb64` after the merged attachment-protection batch; no SQLitePass feature PRs are open. Dependabot PRs #25, #26 and #105 are unrelated and remain untouched. The feature branch is `codex/kdbx-entry-usage-dates`.
+- Added optional `UsageCount` and `LocationChangedAt` to `PwEntry`, with non-negative validation in authenticated writes and KDBX import, plus KDBX export mapping. Existing Format 2 payloads deserialize with `0`/`null`; no schema migration or UI change is required.
+- Updated KDBX import/export tests and the contract/parity/catalog/README/CHANGELOG documentation. Focused KDBX tests and full Debug/Release gates remain to be run before opening the PR.
+
+### Next gates
+
+1. Run targeted KDBX tests, full Debug/Release suites and both Release builds; verify negative-count rejection and source-date round-trip.
+2. Open one focused PR only after local verification, then wait for all Verify/Semgrep checks before merge. CodeQL may retain the known neutral configuration warning.
+3. Keep the Phase 2 residual-properties row partial: attachment-specific dates, the KDBX 3 attachment flag limitation and KeePass-real multi-version interoperability remain open.
+
 ## Session update — 23 December 2026 (KDBX attachment protection flags merged)
 
 ### Current branch and batch

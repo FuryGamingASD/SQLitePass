@@ -182,6 +182,11 @@ public sealed class KdbxExportTests
             await Assert.ThrowsAsync<InvalidDataException>(() => session.Storage.SaveEntryAsync(entry, session.Crypto));
             Assert.False(session.Storage.IsReadOnly);
             Assert.Empty(await session.Storage.LoadEntriesAsync(null, session.Crypto));
+            entry.ForegroundColor = string.Empty;
+            entry.UsageCount = -1;
+            await Assert.ThrowsAsync<InvalidDataException>(() => session.Storage.SaveEntryAsync(entry, session.Crypto));
+            Assert.False(session.Storage.IsReadOnly);
+            Assert.Empty(await session.Storage.LoadEntriesAsync(null, session.Crypto));
         }
         finally { entry.ClearSecrets(); }
     }
@@ -255,6 +260,8 @@ public sealed class KdbxExportTests
             Tags = "synthetic;roundtrip",
             ForegroundColor = "#102030",
             BackgroundColor = "#E0D0C0",
+            UsageCount = 7,
+            LocationChangedAt = new DateTime(2026, 12, 20, 10, 30, 0, DateTimeKind.Utc),
             CustomIconUuid = customIcon.Uuid,
             IconIndex = 4,
             AutoTypeSequence = "{USERNAME}{TAB}+~{S:pin}{TAB}{PASSWORD}{ENTER}",
@@ -307,6 +314,8 @@ public sealed class KdbxExportTests
         Assert.Equal("synthetic;roundtrip", validExportedEntry.Tags);
         Assert.Equal("#102030", validExportedEntry.ForegroundColor);
         Assert.Equal("#E0D0C0", validExportedEntry.BackgroundColor);
+        Assert.Equal(7, validExportedEntry.Times.UsageCount);
+        Assert.Equal(new DateTime(2026, 12, 20, 10, 30, 0, DateTimeKind.Utc), validExportedEntry.Times.LocationChanged);
         Assert.Equal(customIcon.Uuid, validExportedEntry.CustomIconUuid);
         Assert.Equal("{USERNAME}{TAB}{+}{~}{S:pin}{TAB}{PASSWORD}{ENTER}", validExportedEntry.AutoType.DefaultSequence);
         Assert.Equal("Sign in*Browser", Assert.Single(validExportedEntry.AutoType.Associations).Window);

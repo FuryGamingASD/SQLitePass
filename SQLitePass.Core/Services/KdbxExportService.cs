@@ -270,7 +270,8 @@ public static class KdbxExportService
                 LastAccessTime = Utc(source.LastAccessAt),
                 ExpiryTime = Utc(source.ExpiryDate ?? source.UpdatedAt),
                 Expires = source.ExpiryDate.HasValue,
-                LocationChanged = Utc(source.UpdatedAt)
+                UsageCount = source.UsageCount,
+                LocationChanged = Utc(source.LocationChangedAt ?? source.UpdatedAt)
             },
             AutoType = new AutoType
             {

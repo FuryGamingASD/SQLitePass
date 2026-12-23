@@ -321,7 +321,6 @@ public static class KdbxImportService
                         IsStandardField(field.Key) && field.Value.Protected));
                     AddUnsupported("KdbxUnsupportedKeePassReferences", entry.Strings.Values.Count(value => value.Value.Contains("{REF:", StringComparison.OrdinalIgnoreCase)));
                     AddUnsupported("KdbxUnsupportedHistoryBeyondLimit", Math.Max(0, entry.History.Count - 50));
-                    AddUnsupported("KdbxUnsupportedUsageAndMoveDates", entry.Times.UsageCount != 0 || entry.Times.LocationChanged != default ? 1 : 0);
                 }
 
                 foreach (var child in group.Groups)
@@ -416,6 +415,8 @@ public static class KdbxImportService
             throw new InvalidDataException("L’URL alternativo KeePass supera il limite consentito.");
         PwEntry.ValidateColor(source.ForegroundColor, "Il colore di primo piano KeePass");
         PwEntry.ValidateColor(source.BackgroundColor, "Il colore di sfondo KeePass");
+        if (source.Times.UsageCount < 0)
+            throw new InvalidDataException("Il contatore di utilizzo KeePass non può essere negativo.");
         var entry = new PwEntry
         {
             Id = Guid.NewGuid(),
@@ -445,6 +446,8 @@ public static class KdbxImportService
             CreatedAt = Utc(source.Times.CreationTime),
             UpdatedAt = Utc(source.Times.LastModificationTime),
             LastAccessAt = Utc(source.Times.LastAccessTime),
+            UsageCount = source.Times.UsageCount,
+            LocationChangedAt = source.Times.LocationChanged == default ? null : Utc(source.Times.LocationChanged),
             ExpiryDate = source.Times.Expires ? Utc(source.Times.ExpiryTime) : null,
         };
 
