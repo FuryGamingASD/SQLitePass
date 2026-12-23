@@ -2,9 +2,11 @@
 
 SQLitePass is a local password manager for Windows x64 and Linux x64 built with .NET 10, Avalonia and SQLite.
 
+**23 December 2026 — KDBX 3 protected binary reader.** The bounded KDBX 3 reader now decrypts KeePass-protected metadata binaries before processing protected strings, preserving the protection flag and existing decompression budget. The real KeePass 2.62 KDBX 3.1 fixture now covers a protected attachment and history, and the full Debug suite remains **603/603 tests**.
+
 **23 December 2026 — Bitwarden JSON import hardening.** The bounded unencrypted JSON importer now reconstructs nested folders, rejects duplicate/cyclic/missing-parent folder graphs, and preserves additional URIs, source type, card/identity properties and original JSON as protected custom fields. The full Debug suite passes **603/603 tests**.
 
-**23 December 2026 — KeePass 2.62 producer fixtures.** The checked-in encrypted KDBX fixtures are generated with the installed KeePass 2.62 writer. KDBX 4.0 covers synthetic group metadata, tags, Auto-Type, a protected attachment and history; KDBX 3.1 covers group metadata, tags and Auto-Type, while its richer binary/history payload remains covered by the independent bounded fixture. The full Debug suite remains **601/601 tests**.
+**23 December 2026 — KeePass 2.62 producer fixtures.** The checked-in encrypted KDBX fixtures are generated with the installed KeePass 2.62 writer. KDBX 4.0 and KDBX 3.1 cover synthetic group metadata, tags, Auto-Type, a protected attachment and history. The full Debug suite remains **603/603 tests**.
 
 **23 December 2026 — Keeper CSV import adapter.** WPF and Avalonia now expose a bounded Keeper CSV adapter beside the existing KeePass, browser, Bitwarden, LastPass, 1Password and Dashlane importers. Keeper `Folder`, `Title`, `Login`, `Password`, `Website Address` and `Notes` columns are mapped explicitly; shared-folder and custom source data remain protected custom fields. The full Debug suite passes **601/601 tests**. [External import adapters](docs/EXTERNAL_IMPORT_ADAPTERS.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)
 

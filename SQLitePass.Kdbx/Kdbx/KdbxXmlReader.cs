@@ -106,9 +106,10 @@ public class KdbxXmlReader {
 
 	// ── Binary pool (KDBX 3.x) ───────────────────────────────────────────────
 	// <Meta><Binaries><Binary ID="N" Compressed="True/False">base64data</Binary></Binaries></Meta>
-	// V3 has no in-memory protection flag for binaries → IsProtected = false.
+	// V3 may mark binary-pool values as Protected; those bytes use the same
+	// protected stream as protected strings and must be processed in metadata order.
 
-	private static List<(bool IsProtected, byte[] Data)> ParseMetaBinaries(XElement? metaEl) {
+	private List<(bool IsProtected, byte[] Data)> ParseMetaBinaries(XElement? metaEl) {
 		var pool = new List<(bool IsProtected, byte[] Data)>();
 		var binariesEl = metaEl?.Element("Binaries");
 		if (binariesEl == null) return pool;
@@ -123,6 +124,13 @@ public class KdbxXmlReader {
 				byte[] data = Convert.FromBase64String(el.Value);
 				bool retained = false;
 				try {
+					bool protectedBinary = el.Attribute("Protected")?.Value
+						.Equals("True", StringComparison.OrdinalIgnoreCase) ?? false;
+					if (protectedBinary) {
+						byte[] cipher = data;
+						try { data = _ps.Process(cipher); }
+						finally { CryptographicOperations.ZeroMemory(cipher); }
+					}
 					bool compressed = el.Attribute("Compressed")?.Value
 						.Equals("True", StringComparison.OrdinalIgnoreCase) ?? false;
 					if (compressed) {
@@ -139,7 +147,7 @@ public class KdbxXmlReader {
 						totalBytes -= pool[id].Data.Length;
 						CryptographicOperations.ZeroMemory(pool[id].Data);
 					}
-					pool[id] = (false, data);
+					pool[id] = (protectedBinary, data);
 					retained = true;
 					totalBytes += data.Length;
 				} finally {
