@@ -1,5 +1,18 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (external import adapters in review)
+
+### Current branch and batch
+
+- Working branch: `codex/external-import-adapters`, based on synchronized `main`. This cohesive Phase 2 batch adds the public `IExternalImportAdapter` contract and `ExternalImportAdapterRegistry`, with bounded LastPass CSV and 1Password CSV adapters. `VaultImportFormat` and both desktop menus are extended additively; KeePass/KDBX/XML/SQLite Format 2 contracts are unchanged.
+- Standard fields and group paths are mapped explicitly. Unknown source columns become protected custom fields, duplicate or incomplete headers are rejected before creating entries, and the existing UI confirmation plus authenticated atomic import remains the write boundary. No secrets were added to fixtures, logs or documentation.
+- Added `docs/EXTERNAL_IMPORT_ADAPTERS.md`, localized WPF/Avalonia commands in all five catalogs, Core adapter tests and the required parity/catalog/roadmap/README/CHANGELOG/release-test-count updates. The atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, with no complexity or impact weights; the adapter item moved from missing to partial.
+
+### Verification and next steps
+
+- External adapter tests pass **5/5**; full Debug suite passes **598/598**; shared and Legacy WPF Release builds pass with 0 warnings/errors; Release suite passes **598/598**; the UI verifier rendered **1,560 in-memory cases** and reported no windows shown or desktop input sent; `git diff --check` passes. A deliberately parallel pair of Release builds briefly contended on shared output files; the Legacy WPF build was rerun sequentially and passed.
+- Next: review the diff, commit and push this batch, open a draft PR, wait for both duplicate Verify workflows plus Analyze/Semgrep/Assemble, then mark ready and squash-merge. After merge, update this handoff with the merge SHA. Keep external KeePass/source-product round trips, native accessibility, other documented import formats and browser transport explicitly open.
+
 ## Session update — 23 December 2026 (configurable KeePass CSV export fields merged)
 
 ### Current branch and batch

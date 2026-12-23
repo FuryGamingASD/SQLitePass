@@ -2,6 +2,8 @@
 
 SQLitePass is a local password manager for Windows x64 and Linux x64 built with .NET 10, Avalonia and SQLite.
 
+**23 December 2026 — Reusable external import adapters.** WPF and Avalonia now expose bounded LastPass CSV and 1Password CSV adapters beside the existing KeePass, browser and Bitwarden importers. Standard fields and group paths are mapped explicitly; unknown columns remain protected custom fields, and malformed or ambiguous headers are rejected before the existing atomic vault import. The full Debug suite passes **598/598 tests**. [External import adapters](docs/EXTERNAL_IMPORT_ADAPTERS.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)
+
 **23 December 2026 — Configurable KeePass CSV export fields.** WPF and Avalonia now let users choose whether the KeePass-compatible CSV includes the group path, URL and notes columns; Title, Username and Password remain required. The Core and file export APIs keep the legacy all-column default, use atomic staging and preserve the existing plaintext-export warning. The full Debug suite passes **593/593 tests**. [Data protection and export limits](docs/DATA_PROTECTION.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)
 
 **23 December 2026 — Batch group-name editing.** WPF and Avalonia can now explicitly rename all selected non-system groups. Names are trimmed and bounded by the Core before the existing revision-checked atomic save; the full Debug suite remains **591/591 tests**.

@@ -1,0 +1,20 @@
+# Adapter per import esterni
+
+SQLitePass mantiene i formati del vault e i parser KeePass esistenti separati dagli import di altri prodotti. Gli adapter sono registrati in `ExternalImportAdapterRegistry` e producono soltanto `PwEntry` temporanei; il salvataggio successivo continua a passare da `ImportEntriesAsync`, con transazione, controllo delle revisioni, limiti e pulizia dei segreti già esistenti.
+
+## Formati disponibili
+
+| Adapter | Campi standard | Percorso gruppo | Dati non mappati |
+| --- | --- | --- | --- |
+| LastPass CSV | `name`, `username`, `password`, `url`, `extra` | `grouping` | custom fields protetti |
+| 1Password CSV | `title`, `username`, `password`, `website`, `notes` | `vault` | custom fields protetti |
+
+Le intestazioni sono confrontate senza distinzione tra maiuscole e minuscole e con spazi normalizzati. `username` e `password` sono obbligatori; il titolo può essere ricavato dall’host dell’URL o dal nome utente. Intestazioni duplicate, righe con un numero di colonne errato e formati incompleti vengono rifiutati prima di creare il piano di importazione.
+
+Gli adapter riusano il parser CSV bounded: massimo 32 MiB, 100.000 record, 256 colonne e 1 MiB per cella. Le colonne non riconosciute vengono conservate come campi custom protetti, così l’import non scarta silenziosamente dati del prodotto sorgente. Allegati, storico, TOTP e tipi non rappresentati dal CSV non possono essere ricostruiti.
+
+## Limiti e sicurezza
+
+I file CSV contengono credenziali in chiaro. L’interfaccia mostra un riepilogo e chiede conferma prima della scrittura; dopo l’operazione i record temporanei vengono cancellati dal flusso UI. Il registry non apre file, non avvia processi e non modifica il vault: riceve testo già letto dal confine di importazione e restituisce dati transitori da validare e salvare.
+
+L’adapter registry è estendibile per altri formati documentati, ma ogni nuovo formato deve aggiungere mapping espliciti, limiti, fixture sintetiche, test di input ambiguo e una nota sulle perdite controllate. La verifica con il prodotto sorgente reale resta un gate di interoperabilità separato.

@@ -5,7 +5,7 @@ using SQLitePass.Core.Models;
 
 namespace SQLitePass.Core.Services;
 
-public enum VaultImportFormat { KeePassCsv, KeePassXml, KeePassXml1, BitwardenJson, BrowserCsv, GenericCsv }
+public enum VaultImportFormat { KeePassCsv, KeePassXml, KeePassXml1, BitwardenJson, BrowserCsv, GenericCsv, LastPassCsv, OnePasswordCsv }
 
 public static partial class ImportExportService
 {
@@ -89,6 +89,8 @@ public static partial class ImportExportService
                     VaultImportFormat.BitwardenJson => ImportFromBitwardenJson(content, destination),
                     VaultImportFormat.BrowserCsv => ImportFromBrowserCsv(content, destination),
                     VaultImportFormat.GenericCsv => throw new ArgumentException("L’import CSV generico richiede opzioni e associazioni delle colonne.", nameof(format)),
+                    VaultImportFormat.LastPassCsv or VaultImportFormat.OnePasswordCsv =>
+                        ExternalImportAdapterRegistry.Get(format).Import(content, destination),
                     _ => throw new ArgumentOutOfRangeException(nameof(format))
                 };
             token.ThrowIfCancellationRequested();

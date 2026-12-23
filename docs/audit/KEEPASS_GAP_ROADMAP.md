@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-23 | Reusable external import adapters | WPF and Avalonia expose bounded LastPass CSV and 1Password CSV adapters through `ExternalImportAdapterRegistry`. Standard fields and group paths are mapped explicitly, unknown columns become protected custom fields, and duplicate/incomplete headers fail before the existing atomic vault import. The Debug suite passes 598/598 and Format 2 is unchanged. | Other documented formats, source-product round trips and KeePass-real interoperability remain open. |
+
 | 2026-12-23 | Batch group-name editing | WPF and Avalonia can explicitly rename selected non-system groups. The Core trims and bounds the name before the existing revision-checked atomic batch save; the Debug suite remains 591/591 and Format 2 is unchanged. | Other group maintenance properties, KeePass-real interoperability and native/accessibility gates remain open. |
 
 | 2026-12-23 | Configurable KeePass CSV export fields | WPF and Avalonia now let users include or omit the optional Group, URL and Notes columns while Title, Username and Password remain required. Core/file APIs retain the all-column default, atomic staging and plaintext warning; tests cover reduced-column output and import of required fields. The Debug suite passes 593/593 and Format 2 is unchanged. | Attachments, history, custom fields and KeePass-real interoperability remain outside this CSV contract. |

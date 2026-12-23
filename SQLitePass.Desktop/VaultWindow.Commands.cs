@@ -27,6 +27,8 @@ public sealed partial class VaultWindow
         ImportKeePassXml1.Header = Text("MenuImportKeePassXml1");
         ImportBitwarden.Header = Text("MenuImportBitwardenJson");
         ImportBrowser.Header = Text("MenuImportBrowserCsv");
+        ImportLastPass.Header = Text("MenuImportLastPassCsv");
+        ImportOnePassword.Header = Text("MenuImportOnePasswordCsv");
         ExportCsv.Header = Text("MenuExportCsv");
         ExportKeePassXml.Header = Text("MenuExportKeePassXml");
         ExportKeePassXml1.Header = Text("MenuExportKeePassXml1");
@@ -97,7 +99,7 @@ public sealed partial class VaultWindow
         AutoTypeEntry.IsEnabled = ToolbarAutoType.IsEnabled = _autoTypeAvailable && !_machinePolicy.DisableAutoType && oneEntry && !_query.OnlyRecycleBin;
         OpenUrlCommand.IsEnabled = ToolbarOpenUrl.IsEnabled = oneEntry && !string.IsNullOrWhiteSpace(selected?.Url) && !_query.OnlyRecycleBin;
         PreviewEstimateQuality.IsEnabled = PreviewReveal.IsEnabled = oneEntry && selected?.HasPassword == true && !_query.OnlyRecycleBin;
-        ImportKeePass.IsEnabled = ImportGenericCsv.IsEnabled = ImportKeePassXml.IsEnabled = ImportKeePassXml1.IsEnabled = ImportBitwarden.IsEnabled = ImportBrowser.IsEnabled = writable;
+        ImportKeePass.IsEnabled = ImportGenericCsv.IsEnabled = ImportKeePassXml.IsEnabled = ImportKeePassXml1.IsEnabled = ImportBitwarden.IsEnabled = ImportBrowser.IsEnabled = ImportLastPass.IsEnabled = ImportOnePassword.IsEnabled = writable;
         ExportCsv.IsEnabled = ExportKeePassXml.IsEnabled = ExportKeePassXml1.IsEnabled = ExportKdbx.IsEnabled = PrintReportCommand.IsEnabled = ExportReportCommand.IsEnabled = _session != null && !_machinePolicy.DisableExport;
         bool editableFolder = writable && folder is { IsRoot: false, IsRecycleBin: false };
         CreateFolder.IsEnabled = NewFolderCommand.IsEnabled = SidebarAddFolder.IsEnabled = writable && !_query.OnlyRecycleBin;

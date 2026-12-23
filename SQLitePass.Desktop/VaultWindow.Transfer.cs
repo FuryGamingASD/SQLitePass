@@ -30,6 +30,12 @@ public sealed partial class VaultWindow
     private async void ImportBrowser_Click(object? sender, RoutedEventArgs e) =>
         await ImportVaultFileAsync(VaultImportFormat.BrowserCsv, PickImportPathAsync);
 
+    private async void ImportLastPass_Click(object? sender, RoutedEventArgs e) =>
+        await ImportVaultFileAsync(VaultImportFormat.LastPassCsv, PickImportPathAsync);
+
+    private async void ImportOnePassword_Click(object? sender, RoutedEventArgs e) =>
+        await ImportVaultFileAsync(VaultImportFormat.OnePasswordCsv, PickImportPathAsync);
+
     internal Task ImportVaultFileAsync(VaultImportFormat format, Func<VaultImportFormat, Task<string?>> chooseSource) => RunOperationAsync(async token =>
     {
         if (_session is not { } session || session.Storage.IsReadOnly) return;
@@ -84,6 +90,8 @@ public sealed partial class VaultWindow
                 VaultImportFormat.GenericCsv => "GenericCsvImportNote",
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlNote",
                 VaultImportFormat.KeePassXml1 => "ImportKeePassXml1Note",
+                VaultImportFormat.LastPassCsv => "ImportLastPassNote",
+                VaultImportFormat.OnePasswordCsv => "ImportOnePasswordNote",
                 _ => "ImportBrowserCsvNote"
             });
             if (format == VaultImportFormat.BitwardenJson)
@@ -127,6 +135,8 @@ public sealed partial class VaultWindow
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlTitle",
                 VaultImportFormat.KeePassXml1 => "ImportKeePassXml1Title",
                 VaultImportFormat.BitwardenJson => "ImportBitwardenTitle",
+                VaultImportFormat.LastPassCsv => "ImportLastPassTitle",
+                VaultImportFormat.OnePasswordCsv => "ImportOnePasswordTitle",
                 _ => "ImportBrowserTitle"
             }),
             FileTypeFilter = [format switch
