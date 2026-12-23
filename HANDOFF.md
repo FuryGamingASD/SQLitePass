@@ -1,18 +1,18 @@
 # SQLitePass — handoff for a fresh Codex session
 
-## Session update — 23 December 2026 (KDBX entry colors in progress)
+## Session update — 23 December 2026 (KDBX entry colors merged)
 
 ### Current branch and batch
 
-- `main` is synchronized at `24cae07` before this batch; no SQLitePass draft PRs are open. Dependabot PRs #25, #26 and #105 are unrelated open dependency updates and were left untouched.
-- Added optional `ForegroundColor` and `BackgroundColor` fields to `PwEntry`, with bounded `#RRGGBB` validation in authenticated writes and KDBX import/export. Existing Format 2 payloads deserialize with empty defaults; no schema migration or UI change is required.
-- Updated KDBX import/export tests and the data-contract/parity/catalog/README/CHANGELOG/milestone documentation. The focused KDBX tests pass **23/23**; full Debug/Release gates are still required before opening the PR.
+- PR #146 from `codex/kdbx-entry-colors` passed Verify on Windows/Linux and Semgrep, was marked ready and squash-merged into `main` as `9ba9d6c099e554df757f10be6a2b30d3566b19c2` (`feat: preserve KeePass entry colors in KDBX`). The remote and local feature branches were deleted; `main` is synchronized with `origin/main`. Dependabot PRs #25, #26 and #105 are unrelated open dependency updates and were left untouched.
+- Added optional `ForegroundColor` and `BackgroundColor` fields to `PwEntry`, with bounded `#RRGGBB` validation in authenticated writes and KDBX import/export. Existing Format 2 payloads deserialize with empty defaults; no schema migration or UI change is required. The obsolete unsupported-color report increment was removed because colors are now preserved.
+- Updated KDBX import/export tests and the data-contract/parity/catalog/README/CHANGELOG/milestone documentation. Focused KDBX tests pass **24/24**; the full Debug and Release suites pass **577/577**.
 
 ### Next gates
 
-1. Run the full Debug suite, Release shared/Legacy builds and Release suite, then open a focused PR if all pass.
-2. Keep the KDBX residual-properties row partial: this batch covers entry colors only; other KeePass properties and real KeePass multi-version interoperability remain open.
-3. The UI verifier remains intentionally headless/in-memory and does not provide an interactive client window.
+1. Post-merge gates passed: shared and Legacy WPF Release builds completed with 0 warnings/errors, the Release suite passed **577/577**, and `git diff --check` passed before this handoff-only update.
+2. Keep the KDBX residual-properties row partial: this batch covers entry colors only; other KeePass properties and real KeePass multi-version interoperability remain open. The next implementable batch should target another explicit residual property or contract with round-trip evidence, without claiming the external KeePass gate complete.
+3. CodeQL again completed with `neutral` because GitHub reported the pre-existing missing C# configuration (`/language:csharp`); no alert was reported in changed files. The UI verifier remains intentionally headless/in-memory and does not provide an interactive client window.
 
 ## Session update — 23 December 2026 (additional Auto-Type environment placeholders merged)
 
