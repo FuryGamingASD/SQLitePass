@@ -160,6 +160,8 @@ public sealed class KdbxExportTests
         var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
         var entry = new PwEntry { GroupId = groups.Single(group => group.Name == "General").Id,
             Title = "KDBX 3 export", Password = "synthetic-kdbx3-secret" };
+        entry.Attachments.Add(new PwAttachment { FileName = "protected.bin", Data = [0x00, 0x11, 0xFF], IsProtected = true });
+        entry.Attachments.Add(new PwAttachment { FileName = "plain.bin", Data = [0x22, 0x33, 0x44] });
         try { await session.Storage.SaveEntryAsync(entry, session.Crypto); }
         finally { entry.ClearSecrets(); }
 
@@ -177,7 +179,12 @@ public sealed class KdbxExportTests
         using var exported = new KdbxDatabase(destination, "KDBX 3 export password");
         exported.Open();
         Assert.Equal("3.1", exported.Version.ToString());
-        Assert.Equal("synthetic-kdbx3-secret", exported.FindEntry("KDBX 3 export")!.Password);
+        var exportedEntry = exported.FindEntry("KDBX 3 export")!;
+        Assert.Equal("synthetic-kdbx3-secret", exportedEntry.Password);
+        Assert.Equal(new byte[] { 0x00, 0x11, 0xFF }, exportedEntry.Binaries.Single(binary => binary.Name == "protected.bin").Data);
+        Assert.True(exportedEntry.Binaries.Single(binary => binary.Name == "protected.bin").IsProtected);
+        Assert.Equal(new byte[] { 0x22, 0x33, 0x44 }, exportedEntry.Binaries.Single(binary => binary.Name == "plain.bin").Data);
+        Assert.False(exportedEntry.Binaries.Single(binary => binary.Name == "plain.bin").IsProtected);
         using var imported = await KdbxImportService.ReadAsync(destination, "KDBX 3 export password");
         Assert.Equal("KDBX 3 export", Assert.Single(imported.Entries).Title);
         Assert.DoesNotContain(imported.Report.UnsupportedData,

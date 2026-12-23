@@ -85,12 +85,33 @@ public class KdbxXmlWriter {
 		if (!_isV4 && _binaryPool.Count > 0) {
 			var binariesEl = new XElement("Binaries");
 			for (int i = 0; i < _binaryPool.Count; i++) {
-				byte[] compressed = CompressGzip(_binaryPool[i].Data);
-				binariesEl.Add(new XElement("Binary",
-					new XAttribute("ID",         i),
-					new XAttribute("Compressed", "True"),
-					Convert.ToBase64String(compressed)
-				));
+				var (isProtected, data) = _binaryPool[i];
+				byte[] payload;
+				if (isProtected) {
+					// KeePass KDBX 3 protects metadata binaries with the same
+					// stateful stream used by protected strings. Keep this before
+					// entry serialization so the reader consumes the same sequence.
+					payload = _ps.Process(data);
+					try {
+						binariesEl.Add(new XElement("Binary",
+							new XAttribute("ID",        i),
+							new XAttribute("Protected", "True"),
+							Convert.ToBase64String(payload)
+						));
+					}
+					finally { System.Security.Cryptography.CryptographicOperations.ZeroMemory(payload); }
+				}
+				else {
+					payload = CompressGzip(data);
+					try {
+						binariesEl.Add(new XElement("Binary",
+							new XAttribute("ID",         i),
+							new XAttribute("Compressed", "True"),
+							Convert.ToBase64String(payload)
+						));
+					}
+					finally { System.Security.Cryptography.CryptographicOperations.ZeroMemory(payload); }
+				}
 			}
 			el.Add(binariesEl);
 		}

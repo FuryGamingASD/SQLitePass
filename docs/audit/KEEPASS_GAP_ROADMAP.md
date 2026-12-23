@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-23 | KDBX 3 protected binary writer | L’export KDBX 3.1 serializza `Protected="True"` e cifra i binary protetti nel protected stream prima delle stringhe; i binary plain restano compressi. Il test riapre e reimporta entrambi i tipi verificando bytes e flag; la suite Debug resta 603/603. | Aggiungere prove con altre versioni/produttori KeePass e completare i round-trip reali; proprietà residue restano parziali. |
+
 | 2026-12-23 | KDBX 3 protected metadata binary reader | Il reader bounded decifra i binary protetti in `<Meta><Binaries>` prima delle stringhe protette, conserva il flag `Protected` e rispetta il budget di decompressione. La fixture KeePass 2.62 KDBX 3.1 ora include allegato e storico e la regressione verifica password, payload, flag e storico; la suite Debug resta 603/603. | Aggiungere altre versioni/produttori KeePass e completare i round-trip reali; proprietà residue restano parziali. |
 
 | 2026-12-23 | Hardening import Bitwarden JSON | L’import non cifrato ricostruisce cartelle annidate bounded, rifiuta cicli/genitori mancanti, conserva URI aggiuntive, tipo sorgente e proprietà carta/identità come custom fields protetti e mantiene il JSON originale. La suite Debug passa 603/603 e Format 2 è invariato. | Altri formati documentati, round-trip con prodotti reali e report completo delle proprietà non modellate restano aperti. |
