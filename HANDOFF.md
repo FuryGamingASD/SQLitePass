@@ -1,18 +1,18 @@
 # SQLitePass — handoff for a fresh Codex session
 
-## Session update — 23 December 2026 (KDBX standard-field protection in progress)
+## Session update — 23 December 2026 (KDBX standard-field protection merged)
 
 ### Current branch and batch
 
-- `main` is synchronized at `2a64cb1` after PR #149; the active branch is `codex/kdbx-standard-field-protection`. This batch carries KeePass `Protected` markers for `Title`, `UserName`, `Password`, `URL` and `Notes` through an optional `PwEntry.StandardFieldProtection` value and KDBX import/export.
-- Existing Format 2 payloads remain compatible: when the optional value is absent, export retains the legacy password-protected default. No schema migration or UI change is required; native SQLitePass encryption remains independent of the KeePass marker.
-- Tests and docs have been extended, but the focused test, full suite, builds, PR and post-merge gates remain to be run.
+- PR #150 from `codex/kdbx-standard-field-protection` passed Verify on Windows/Linux and Semgrep, was marked ready and squash-merged into `main` as `3508c48296d083075200ef0a6dcf41bce411da9f` (`Preserve KDBX standard field protection markers`). The remote and local feature branches were deleted; `main` is synchronized with `origin/main`. Dependabot PRs #25, #26 and #105 remain unrelated and untouched.
+- KeePass `Protected` markers for `Title`, `UserName`, `Password`, `URL` and `Notes` now travel through optional `PwEntry.StandardFieldProtection` data and KDBX import/export. Existing Format 2 payloads remain compatible: when the optional value is absent, export retains the legacy password-protected default. Unknown bits are rejected as input validation; no schema migration or UI change is required, and native SQLitePass encryption remains independent.
+- Focused KDBX tests pass **24/24**, full Debug/Release suites pass **577/577**, and the contract/parity/catalog/README/CHANGELOG documentation was updated.
 
 ### Next gates
 
-1. Run targeted KDBX tests and the full Debug/Release verification; confirm mixed standard-field markers and invalid-flag validation.
-2. Open one focused PR only after local verification, then wait for Verify/Semgrep and document the known neutral CodeQL configuration warning.
-3. Keep Phase 2 partial: binary-specific dates, other KeePass properties, KDBX 3 attachment-flag limitation and KeePass-real interoperability remain open.
+1. Post-merge gates passed: shared and Legacy WPF Release builds completed with 0 warnings/errors, the Release suite passed **577/577**, and `git diff --check` passed.
+2. Keep Phase 2 partial: binary-specific dates, other KeePass properties, KDBX 3 attachment-flag limitation and KeePass-real interoperability remain open. The next implementable batch should target another explicit residual property or contract with round-trip evidence.
+3. CodeQL again completed with `neutral` because GitHub reported the pre-existing missing C# configuration (`/language:csharp`); no alert was reported in changed files. The UI verifier remains intentionally headless/in-memory and does not provide an interactive client window.
 
 ## Session update — 23 December 2026 (KDBX group dates merged)
 
