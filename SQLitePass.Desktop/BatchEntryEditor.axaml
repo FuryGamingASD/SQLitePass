@@ -23,6 +23,10 @@
                          ScrollViewer.VerticalScrollBarVisibility="Auto" IsUndoEnabled="False" />
                 <CheckBox x:Name="ApplyTags" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
                 <TextBox x:Name="TagsValue" IsEnabled="False" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyForegroundColor" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
+                <TextBox x:Name="ForegroundColorValue" IsEnabled="False" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyBackgroundColor" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
+                <TextBox x:Name="BackgroundColorValue" IsEnabled="False" IsUndoEnabled="False" />
                 <CheckBox x:Name="ApplyIcon" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />
                 <ComboBox x:Name="IconIndexValue" IsEnabled="False" AutomationProperties.Name="{DynamicResource BatchIconValue}" />
                 <CheckBox x:Name="ApplyCustomIcon" Margin="0,7,0,0" IsCheckedChanged="ApplyField_Changed" />

@@ -35,6 +35,8 @@ internal sealed partial class BatchEntryEditor : Window
         ApplyOverrideUrl.Content = FieldCaption("LblOverrideUrl");
         ApplyNotes.Content = FieldCaption("LblNotes");
         ApplyTags.Content = FieldCaption("LblTags");
+        ApplyForegroundColor.Content = text("BatchApplyForegroundColor", []);
+        ApplyBackgroundColor.Content = text("BatchApplyBackgroundColor", []);
         ApplyIcon.Content = text("BatchApplyIcon", []);
         ApplyCustomIcon.Content = text("BatchApplyCustomIcon", []);
         ApplyAutoTypeEnabled.Content = text("BatchSetAutoTypeEnabled", []);
@@ -67,7 +69,8 @@ internal sealed partial class BatchEntryEditor : Window
         {
             (TitleValue, "LblTitle"), (UserNameValue, "LblUserName"), (PasswordValue, "LblPassword"),
             (UrlValue, "LblUrl"), (OverrideUrlValue, "LblOverrideUrl"), (NotesValue, "LblNotes"),
-            (TagsValue, "LblTags"), (AutoTypeSequenceValue, "AutoTypeSequence")
+            (TagsValue, "LblTags"), (ForegroundColorValue, "BatchForegroundColorValue"),
+            (BackgroundColorValue, "BatchBackgroundColorValue"), (AutoTypeSequenceValue, "AutoTypeSequence")
         })
             AutomationProperties.SetName(field, text(key, []).TrimEnd(':', ' ', '：'));
         PasswordValue.AddHandler(TextBox.CopyingToClipboardEvent, SuppressPasswordClipboard);
@@ -93,6 +96,8 @@ internal sealed partial class BatchEntryEditor : Window
             nameof(ApplyOverrideUrl) => OverrideUrlValue,
             nameof(ApplyNotes) => NotesValue,
             nameof(ApplyTags) => TagsValue,
+            nameof(ApplyForegroundColor) => ForegroundColorValue,
+            nameof(ApplyBackgroundColor) => BackgroundColorValue,
             nameof(ApplyIcon) => IconIndexValue,
             nameof(ApplyCustomIcon) => CustomIconValue,
             nameof(ApplyAutoTypeEnabled) => AutoTypeEnabledValue,
@@ -125,6 +130,7 @@ internal sealed partial class BatchEntryEditor : Window
         ExpiryEnabledValue.IsEnabled = applyExpiry;
         ExpiryDateValue.IsEnabled = applyExpiry && ExpiryEnabledValue.IsChecked == true;
         bool anyFieldSelected = new[] { ApplyTitle, ApplyUserName, ApplyPassword, ApplyUrl, ApplyNotes, ApplyTags,
+            ApplyForegroundColor, ApplyBackgroundColor,
             ApplyOverrideUrl, ApplyIcon, ApplyCustomIcon, ApplyAutoTypeEnabled, ApplyAutoTypeSequence, ApplyAutoTypeTwoChannel,
             ApplyAutoTypeModifiers, ApplyAutoTypeEnterAlias, ApplyAutoTypeAssociations, ApplyExpiry, ApplyCustomField }.Any(item => item.IsChecked == true);
         bool expiryDateValid = !applyExpiry || ExpiryEnabledValue.IsChecked != true || ExpiryDateValue.SelectedDate.HasValue;
@@ -142,6 +148,8 @@ internal sealed partial class BatchEntryEditor : Window
             OverrideUrl = ApplyOverrideUrl.IsChecked == true ? OverrideUrlValue.Text : null,
             Notes = ApplyNotes.IsChecked == true ? NotesValue.Text : null,
             Tags = ApplyTags.IsChecked == true ? TagsValue.Text : null,
+            ForegroundColor = ApplyForegroundColor.IsChecked == true ? ForegroundColorValue.Text : null,
+            BackgroundColor = ApplyBackgroundColor.IsChecked == true ? BackgroundColorValue.Text : null,
             IconIndex = ApplyIcon.IsChecked == true && IconIndexValue.SelectedItem is int icon ? icon : null,
             CustomIconUuid = ApplyCustomIcon.IsChecked == true ? (CustomIconValue.SelectedItem as CustomIconChoice)?.Uuid ?? Guid.Empty : null,
             AutoTypeEnabled = ApplyAutoTypeEnabled.IsChecked == true ? AutoTypeEnabledValue.IsChecked == true : null,
@@ -199,7 +207,8 @@ internal sealed partial class BatchEntryEditor : Window
 
     private void ClearControls()
     {
-        TitleValue.Text = UserNameValue.Text = PasswordValue.Text = UrlValue.Text = OverrideUrlValue.Text = NotesValue.Text = TagsValue.Text = AutoTypeSequenceValue.Text = string.Empty;
+        TitleValue.Text = UserNameValue.Text = PasswordValue.Text = UrlValue.Text = OverrideUrlValue.Text = NotesValue.Text = TagsValue.Text =
+            ForegroundColorValue.Text = BackgroundColorValue.Text = AutoTypeSequenceValue.Text = string.Empty;
         IconIndexValue.SelectedIndex = 0;
         CustomIconValue.SelectedIndex = 0;
         _associationDraft = [];
