@@ -40,6 +40,8 @@ public sealed record EntryBatchEditPatch
     public string? ForegroundColor { get; init; }
     /// <summary>Sets the KeePass background color; an empty string clears it.</summary>
     public string? BackgroundColor { get; init; }
+    /// <summary>Sets the KeePass per-entry protection markers for the five standard fields.</summary>
+    public PwStandardFieldProtection? StandardFieldProtection { get; init; }
     public int? IconIndex { get; init; }
     /// <summary>Sets the shared custom icon UUID; <see cref="Guid.Empty"/> clears it.</summary>
     public Guid? CustomIconUuid { get; init; }
@@ -55,6 +57,7 @@ public sealed record EntryBatchEditPatch
 
     public bool HasChanges => Title != null || UserName != null || Password != null || Url != null ||
         OverrideUrl != null || Notes != null || Tags != null || ForegroundColor != null || BackgroundColor != null ||
+        StandardFieldProtection.HasValue ||
         IconIndex.HasValue || CustomIconUuid.HasValue || AutoTypeEnabled.HasValue ||
         AutoTypeSequence != null || AutoTypeTwoChannel.HasValue || AutoTypeUseKeePassModifiers.HasValue ||
         AutoTypeUseKeePassEnterAlias.HasValue || AutoTypeAssociations != null ||
@@ -87,6 +90,8 @@ public static class EntryBatchEdit
             PwEntry.ValidateColor(patch.ForegroundColor, nameof(patch.ForegroundColor));
         if (patch.BackgroundColor != null)
             PwEntry.ValidateColor(patch.BackgroundColor, nameof(patch.BackgroundColor));
+        if (patch.StandardFieldProtection is { } protection && (protection & ~PwStandardFieldProtection.All) != 0)
+            throw new InvalidDataException("I flag di protezione dei campi standard non sono validi.");
         if (patch.AutoTypeAssociations != null)
             AutoTypeService.ValidateWindowAssociations(selected, patch.AutoTypeAssociations);
 
@@ -134,6 +139,7 @@ public static class EntryBatchEdit
                     patch.Tags != null && !string.Equals(entry.Tags, patch.Tags, StringComparison.Ordinal) ||
                     patch.ForegroundColor != null && !string.Equals(entry.ForegroundColor, patch.ForegroundColor, StringComparison.Ordinal) ||
                     patch.BackgroundColor != null && !string.Equals(entry.BackgroundColor, patch.BackgroundColor, StringComparison.Ordinal) ||
+                    patch.StandardFieldProtection.HasValue && entry.StandardFieldProtection != patch.StandardFieldProtection.Value ||
                     patch.IconIndex.HasValue && entry.IconIndex != patch.IconIndex.Value ||
                     patch.CustomIconUuid.HasValue && entry.CustomIconUuid != patch.CustomIconUuid.Value ||
                     patch.AutoTypeEnabled.HasValue && entry.AutoTypeEnabled != patch.AutoTypeEnabled.Value ||
@@ -166,6 +172,7 @@ public static class EntryBatchEdit
             if (patch.Tags != null) entry.Tags = patch.Tags;
             if (patch.ForegroundColor != null) entry.ForegroundColor = patch.ForegroundColor;
             if (patch.BackgroundColor != null) entry.BackgroundColor = patch.BackgroundColor;
+            if (patch.StandardFieldProtection.HasValue) entry.StandardFieldProtection = patch.StandardFieldProtection.Value;
             if (patch.IconIndex.HasValue) entry.IconIndex = patch.IconIndex.Value;
             if (patch.CustomIconUuid.HasValue) entry.CustomIconUuid = patch.CustomIconUuid.Value;
             if (patch.AutoTypeEnabled.HasValue) entry.AutoTypeEnabled = patch.AutoTypeEnabled.Value;

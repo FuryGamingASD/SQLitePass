@@ -37,6 +37,12 @@ internal sealed partial class BatchEntryEditor : Window
         ApplyTags.Content = FieldCaption("LblTags");
         ApplyForegroundColor.Content = text("BatchApplyForegroundColor", []);
         ApplyBackgroundColor.Content = text("BatchApplyBackgroundColor", []);
+        ApplyStandardFieldProtection.Content = text("BatchApplyStandardFieldProtection", []);
+        ProtectTitleValue.Content = text("BatchProtectTitle", []);
+        ProtectUserNameValue.Content = text("BatchProtectUserName", []);
+        ProtectPasswordValue.Content = text("BatchProtectPassword", []);
+        ProtectUrlValue.Content = text("BatchProtectUrl", []);
+        ProtectNotesValue.Content = text("BatchProtectNotes", []);
         ApplyIcon.Content = text("BatchApplyIcon", []);
         ApplyCustomIcon.Content = text("BatchApplyCustomIcon", []);
         ApplyAutoTypeEnabled.Content = text("BatchSetAutoTypeEnabled", []);
@@ -98,6 +104,7 @@ internal sealed partial class BatchEntryEditor : Window
             nameof(ApplyTags) => TagsValue,
             nameof(ApplyForegroundColor) => ForegroundColorValue,
             nameof(ApplyBackgroundColor) => BackgroundColorValue,
+            nameof(ApplyStandardFieldProtection) => StandardFieldProtectionEditor,
             nameof(ApplyIcon) => IconIndexValue,
             nameof(ApplyCustomIcon) => CustomIconValue,
             nameof(ApplyAutoTypeEnabled) => AutoTypeEnabledValue,
@@ -130,7 +137,7 @@ internal sealed partial class BatchEntryEditor : Window
         ExpiryEnabledValue.IsEnabled = applyExpiry;
         ExpiryDateValue.IsEnabled = applyExpiry && ExpiryEnabledValue.IsChecked == true;
         bool anyFieldSelected = new[] { ApplyTitle, ApplyUserName, ApplyPassword, ApplyUrl, ApplyNotes, ApplyTags,
-            ApplyForegroundColor, ApplyBackgroundColor,
+            ApplyForegroundColor, ApplyBackgroundColor, ApplyStandardFieldProtection,
             ApplyOverrideUrl, ApplyIcon, ApplyCustomIcon, ApplyAutoTypeEnabled, ApplyAutoTypeSequence, ApplyAutoTypeTwoChannel,
             ApplyAutoTypeModifiers, ApplyAutoTypeEnterAlias, ApplyAutoTypeAssociations, ApplyExpiry, ApplyCustomField }.Any(item => item.IsChecked == true);
         bool expiryDateValid = !applyExpiry || ExpiryEnabledValue.IsChecked != true || ExpiryDateValue.SelectedDate.HasValue;
@@ -150,6 +157,7 @@ internal sealed partial class BatchEntryEditor : Window
             Tags = ApplyTags.IsChecked == true ? TagsValue.Text : null,
             ForegroundColor = ApplyForegroundColor.IsChecked == true ? ForegroundColorValue.Text : null,
             BackgroundColor = ApplyBackgroundColor.IsChecked == true ? BackgroundColorValue.Text : null,
+            StandardFieldProtection = ApplyStandardFieldProtection.IsChecked == true ? ReadStandardFieldProtection() : null,
             IconIndex = ApplyIcon.IsChecked == true && IconIndexValue.SelectedItem is int icon ? icon : null,
             CustomIconUuid = ApplyCustomIcon.IsChecked == true ? (CustomIconValue.SelectedItem as CustomIconChoice)?.Uuid ?? Guid.Empty : null,
             AutoTypeEnabled = ApplyAutoTypeEnabled.IsChecked == true ? AutoTypeEnabledValue.IsChecked == true : null,
@@ -209,6 +217,8 @@ internal sealed partial class BatchEntryEditor : Window
     {
         TitleValue.Text = UserNameValue.Text = PasswordValue.Text = UrlValue.Text = OverrideUrlValue.Text = NotesValue.Text = TagsValue.Text =
             ForegroundColorValue.Text = BackgroundColorValue.Text = AutoTypeSequenceValue.Text = string.Empty;
+        ProtectTitleValue.IsChecked = ProtectUserNameValue.IsChecked = ProtectPasswordValue.IsChecked =
+            ProtectUrlValue.IsChecked = ProtectNotesValue.IsChecked = false;
         IconIndexValue.SelectedIndex = 0;
         CustomIconValue.SelectedIndex = 0;
         _associationDraft = [];
@@ -218,4 +228,11 @@ internal sealed partial class BatchEntryEditor : Window
 
     private static List<AutoTypeWindowAssociation> CloneAssociations(IEnumerable<AutoTypeWindowAssociation> source) =>
         source.Select(association => new AutoTypeWindowAssociation { Window = association.Window, Sequence = association.Sequence }).ToList();
+
+    private PwStandardFieldProtection ReadStandardFieldProtection() =>
+        (ProtectTitleValue.IsChecked == true ? PwStandardFieldProtection.Title : PwStandardFieldProtection.None) |
+        (ProtectUserNameValue.IsChecked == true ? PwStandardFieldProtection.UserName : PwStandardFieldProtection.None) |
+        (ProtectPasswordValue.IsChecked == true ? PwStandardFieldProtection.Password : PwStandardFieldProtection.None) |
+        (ProtectUrlValue.IsChecked == true ? PwStandardFieldProtection.Url : PwStandardFieldProtection.None) |
+        (ProtectNotesValue.IsChecked == true ? PwStandardFieldProtection.Notes : PwStandardFieldProtection.None);
 }

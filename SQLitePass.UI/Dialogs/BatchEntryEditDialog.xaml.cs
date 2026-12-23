@@ -34,6 +34,12 @@ public partial class BatchEntryEditDialog : Window
         ApplyTags.Content = FieldCaption("LblTags");
         ApplyForegroundColor.Content = LocalizationManager.GetString("BatchApplyForegroundColor");
         ApplyBackgroundColor.Content = LocalizationManager.GetString("BatchApplyBackgroundColor");
+        ApplyStandardFieldProtection.Content = LocalizationManager.GetString("BatchApplyStandardFieldProtection");
+        ProtectTitleValue.Content = LocalizationManager.GetString("BatchProtectTitle");
+        ProtectUserNameValue.Content = LocalizationManager.GetString("BatchProtectUserName");
+        ProtectPasswordValue.Content = LocalizationManager.GetString("BatchProtectPassword");
+        ProtectUrlValue.Content = LocalizationManager.GetString("BatchProtectUrl");
+        ProtectNotesValue.Content = LocalizationManager.GetString("BatchProtectNotes");
         ApplyIcon.Content = LocalizationManager.GetString("BatchApplyIcon");
         ApplyCustomIcon.Content = LocalizationManager.GetString("BatchApplyCustomIcon");
         ApplyAutoTypeEnabled.Content = LocalizationManager.GetString("BatchSetAutoTypeEnabled");
@@ -80,6 +86,7 @@ public partial class BatchEntryEditDialog : Window
             nameof(ApplyTags) => TagsValue,
             nameof(ApplyForegroundColor) => ForegroundColorValue,
             nameof(ApplyBackgroundColor) => BackgroundColorValue,
+            nameof(ApplyStandardFieldProtection) => StandardFieldProtectionEditor,
             nameof(ApplyIcon) => IconIndexValue,
             nameof(ApplyCustomIcon) => CustomIconValue,
             nameof(ApplyAutoTypeEnabled) => AutoTypeEnabledValue,
@@ -113,7 +120,7 @@ public partial class BatchEntryEditDialog : Window
         ExpiryEnabledValue.IsEnabled = applyExpiry;
         ExpiryDateValue.IsEnabled = applyExpiry && ExpiryEnabledValue.IsChecked == true;
         bool anyFieldSelected = new[] { ApplyTitle, ApplyUserName, ApplyPassword, ApplyUrl, ApplyOverrideUrl, ApplyNotes, ApplyTags,
-            ApplyForegroundColor, ApplyBackgroundColor,
+            ApplyForegroundColor, ApplyBackgroundColor, ApplyStandardFieldProtection,
             ApplyIcon, ApplyCustomIcon, ApplyAutoTypeEnabled, ApplyAutoTypeSequence, ApplyAutoTypeTwoChannel, ApplyAutoTypeModifiers,
             ApplyAutoTypeEnterAlias, ApplyAutoTypeAssociations, ApplyExpiry, ApplyCustomField }.Any(item => item.IsChecked == true);
         bool expiryDateValid = !applyExpiry || ExpiryEnabledValue.IsChecked != true || ExpiryDateValue.SelectedDate.HasValue;
@@ -133,6 +140,7 @@ public partial class BatchEntryEditDialog : Window
             Tags = ApplyTags.IsChecked == true ? TagsValue.Text : null,
             ForegroundColor = ApplyForegroundColor.IsChecked == true ? ForegroundColorValue.Text : null,
             BackgroundColor = ApplyBackgroundColor.IsChecked == true ? BackgroundColorValue.Text : null,
+            StandardFieldProtection = ApplyStandardFieldProtection.IsChecked == true ? ReadStandardFieldProtection() : null,
             IconIndex = ApplyIcon.IsChecked == true && IconIndexValue.SelectedItem is int icon ? icon : null,
             CustomIconUuid = ApplyCustomIcon.IsChecked == true ? (CustomIconValue.SelectedItem as CustomIconChoice)?.Uuid ?? Guid.Empty : null,
             AutoTypeEnabled = ApplyAutoTypeEnabled.IsChecked == true ? AutoTypeEnabledValue.IsChecked == true : null,
@@ -198,6 +206,8 @@ public partial class BatchEntryEditDialog : Window
         ExpiryDateValue.SelectedDate = null;
         TitleValue.Clear(); UserNameValue.Clear(); UrlValue.Clear(); OverrideUrlValue.Clear(); NotesValue.Clear(); TagsValue.Clear();
         ForegroundColorValue.Clear(); BackgroundColorValue.Clear(); AutoTypeSequenceValue.Clear();
+        ProtectTitleValue.IsChecked = ProtectUserNameValue.IsChecked = ProtectPasswordValue.IsChecked =
+            ProtectUrlValue.IsChecked = ProtectNotesValue.IsChecked = false;
         IconIndexValue.SelectedIndex = 0;
         CustomIconValue.SelectedIndex = 0;
         _associationDraft = [];
@@ -205,4 +215,11 @@ public partial class BatchEntryEditDialog : Window
 
     private static List<AutoTypeWindowAssociation> CloneAssociations(IEnumerable<AutoTypeWindowAssociation> source) =>
         source.Select(association => new AutoTypeWindowAssociation { Window = association.Window, Sequence = association.Sequence }).ToList();
+
+    private PwStandardFieldProtection ReadStandardFieldProtection() =>
+        (ProtectTitleValue.IsChecked == true ? PwStandardFieldProtection.Title : PwStandardFieldProtection.None) |
+        (ProtectUserNameValue.IsChecked == true ? PwStandardFieldProtection.UserName : PwStandardFieldProtection.None) |
+        (ProtectPasswordValue.IsChecked == true ? PwStandardFieldProtection.Password : PwStandardFieldProtection.None) |
+        (ProtectUrlValue.IsChecked == true ? PwStandardFieldProtection.Url : PwStandardFieldProtection.None) |
+        (ProtectNotesValue.IsChecked == true ? PwStandardFieldProtection.Notes : PwStandardFieldProtection.None);
 }

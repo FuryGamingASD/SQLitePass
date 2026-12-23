@@ -33,6 +33,14 @@
                 <TextBox x:Name="ForegroundColorValue" AutomationProperties.Name="{DynamicResource BatchForegroundColorValue}" IsEnabled="False" Margin="22,0,0,7" IsUndoEnabled="False" />
                 <CheckBox x:Name="ApplyBackgroundColor" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
                 <TextBox x:Name="BackgroundColorValue" AutomationProperties.Name="{DynamicResource BatchBackgroundColorValue}" IsEnabled="False" Margin="22,0,0,7" IsUndoEnabled="False" />
+                <CheckBox x:Name="ApplyStandardFieldProtection" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
+                <StackPanel x:Name="StandardFieldProtectionEditor" IsEnabled="False" Margin="22,0,0,7">
+                    <CheckBox x:Name="ProtectTitleValue" Margin="0,0,0,3" />
+                    <CheckBox x:Name="ProtectUserNameValue" Margin="0,0,0,3" />
+                    <CheckBox x:Name="ProtectPasswordValue" Margin="0,0,0,3" />
+                    <CheckBox x:Name="ProtectUrlValue" Margin="0,0,0,3" />
+                    <CheckBox x:Name="ProtectNotesValue" />
+                </StackPanel>
                 <CheckBox x:Name="ApplyIcon" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
                 <ComboBox x:Name="IconIndexValue" IsEnabled="False" Margin="22,0,0,7" AutomationProperties.Name="{DynamicResource BatchIconValue}" />
                 <CheckBox x:Name="ApplyCustomIcon" Margin="0,5" Checked="ApplyField_Changed" Unchecked="ApplyField_Changed" />
