@@ -6,12 +6,15 @@ SQLitePass mantiene i formati del vault e i parser KeePass esistenti separati da
 
 | Adapter | Campi standard | Percorso gruppo | Dati non mappati |
 | --- | --- | --- | --- |
+| Bitwarden JSON | `name`, `login.username`, `login.password`, prima URI | `folders` annidate via `folderId` | JSON originale, tipo, URI aggiuntivi, carte/identità e custom fields protetti |
 | LastPass CSV | `name`, `username`, `password`, `url`, `extra` | `grouping` | custom fields protetti |
 | 1Password CSV | `title`, `username`, `password`, `website`, `notes`, `tags` | `vault` | custom fields protetti |
 | Dashlane CSV | `name`, `username`, `password`, `url`, `note` | `collections` | custom fields protetti |
 | Keeper CSV | `Title`, `Login`, `Password`, `Website Address`, `Notes` | `Folder` | custom fields protetti |
 
 Le intestazioni sono confrontate senza distinzione tra maiuscole e minuscole e con spazi normalizzati. `username` e `password` sono obbligatori; il titolo può essere ricavato dall’host dell’URL o dal nome utente. L’export CSV moderno di 1Password espone anche `tags`, che viene trasferito nel campo tag nativo; `one-time password`, stato preferito/archiviato e altri campi senza equivalente vengono mantenuti come custom fields protetti. Il template CSV Dashlane usa `name`, `username`, `password`, `url`, `note` e `collections`; `otpSecret`, il tipo dell’elemento e le altre colonne senza equivalente restano protetti. Il CSV Keeper usa `Folder`, `Title`, `Login`, `Password`, `Website Address`, `Notes`, `Shared Folder` e colonne custom; il percorso `Folder` viene trasferito al contesto gruppo e le colonne non mappate restano protette. Intestazioni duplicate, righe con un numero di colonne errato, nomi di colonna oltre 256 caratteri e formati incompleti vengono rifiutati prima di creare il piano di importazione.
+
+L’import Bitwarden accetta solo JSON non cifrato bounded. Ricostruisce percorsi di cartelle fino a 32 livelli, rifiuta duplicati, cicli e genitori mancanti, mantiene la prima URI come URL nativo e conserva le URI ulteriori, il tipo sorgente, i campi carta/identità e il JSON originale in campi custom protetti. I tipi non rappresentati restano disponibili per revisione e non vengono promossi a credenziali native.
 
 Gli adapter riusano il parser CSV bounded: massimo 32 MiB, 100.000 record, 256 colonne e 1 MiB per cella. Le colonne non riconosciute vengono conservate come campi custom protetti, così l’import non scarta silenziosamente dati del prodotto sorgente. Allegati, storico e tipi non rappresentati dal CSV non possono essere ricostruiti. Il vecchio export tab-delimited senza intestazioni di 1PW/1Password Pro resta separato: KeePass richiede l’ordine originale dei campi, ma la documentazione pubblica non definisce un ordine stabile sufficiente per un mapping sicuro; non viene quindi auto-rilevato né interpretato per supposizione.
 

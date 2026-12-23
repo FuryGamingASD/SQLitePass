@@ -6,8 +6,8 @@ param(
     [string]$UiResultsDirectory = 'ui-editing',
     [string]$VulnerabilityResults = 'editing-nuget-vulnerabilities.json',
       # Keep aligned with the regression suite; the exact count also detects test discovery drift.
-      # The current 601 includes the Keeper CSV adapter.
-[ValidateRange(1, 100000)][int]$ExpectedTests = 601,
+      # The current 603 includes the Bitwarden JSON import hardening batch.
+[ValidateRange(1, 100000)][int]$ExpectedTests = 603,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1380,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )
