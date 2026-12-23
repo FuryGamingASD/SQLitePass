@@ -4,7 +4,7 @@
 
 ### Current branch and batch
 
-- Working branch: `codex/kdbx3-rich-reader`, based on synchronized `main` at `176d60c`.
+- PR #174 from `codex/kdbx3-rich-reader` passed both duplicate Verify workflows (Linux/Windows), Analyze C#, Semgrep/OSS and Assemble, was marked ready and squash-merged into `main` as `55ad0f9` (`Fix KeePass KDBX3 protected binary import`). The remote feature branch was deleted and local `main` is synchronized with `origin/main`.
 - The bounded KDBX 3 reader now honors KeePass `Protected="True"` on `<Meta><Binaries>`: it decrypts the binary-pool bytes through the existing protected stream before decompression, retains `IsProtected`, preserves the existing 128 MiB aggregate limit and keeps cleanup/error paths bounded. This fixes protected attachments desynchronizing subsequent protected strings and history entries.
 - The checked-in KeePass 2.62 KDBX 3.1 producer fixture was regenerated with the optional `-IncludeRichPayload` switch and now contains a protected synthetic attachment plus one history revision. `ImportsKeePass262ProducerKdbx3Fixture` verifies the recovered attachment name/data/flag and history password. No real credentials or SQLite Format 2 changes were introduced.
 - Files changed: `SQLitePass.Kdbx/Kdbx/KdbxXmlReader.cs`, `SQLitePass.Tests/KdbxImportTests.cs`, the KDBX 3.1 binary fixture and producer script/fixture guide, `README.md`, `CHANGELOG.md`, `docs/audit/KEEPASS_PARITY.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_GAP_ROADMAP.md`, and `scripts/Verify-ReleaseArtifacts.ps1`.
@@ -13,7 +13,7 @@
 ### Verification and next steps
 
 - Targeted producer test: **1/1**. Full Debug suite: **603/603**. Shared Release build: 0 warnings/errors. Legacy WPF Release build: 0 warnings/errors. Release suite: **603/603**. `git diff --check`: passed. UI verifier intentionally not rerun: no desktop layout, rendering or platform hook changed.
-- Before handoff, commit and push this branch, open a draft PR, wait for required CI/analysis checks, mark it ready and squash-merge only after green checks. Then delete the remote feature branch, synchronize `main`, update this section with the merge commit and select the next implementable Phase 0–3 gap. Leave Dependabot PRs #25, #26 and #105 untouched.
+- Next: create a fresh `codex/` branch from synchronized `main` and select the next implementable Phase 0–3 gap, prioritizing real KeePass export round-trip evidence or the remaining bounded group-property batch. Leave Dependabot PRs #25, #26 and #105 untouched.
 
 ## Session update — 23 December 2026 (Bitwarden JSON hardening merged)
 
