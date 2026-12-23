@@ -1,5 +1,18 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (KeePass 2.62 producer fixtures merged)
+
+### Current branch and batch
+
+- PR #172 from `codex/keepass-producer-fixtures` passed both duplicate Verify workflows (Linux/Windows), Analyze C#, Semgrep/OSS and Assemble, was marked ready and squash-merged into `main` as `1a3bdb0` (`Expand KeePass 2.62 producer fixtures (#172)`). The remote feature branch was deleted and local `main` is synchronized with `origin/main`.
+- This Phase 0 batch regenerates the encrypted KeePass 2.62 producer fixtures with the installed KeePass writer. KDBX 4.0 now contains synthetic group notes/defaults, tags, Auto-Type, one protected attachment and one history revision; KDBX 3.1 contains group properties, tags and Auto-Type. The richer KDBX 3 binary/history payload remains on the independent synthetic fixture because the bounded KDBX 3 reader rejects it without a safe degradation path.
+- Added producer-field assertions and updated the fixture reproduction note, README, CHANGELOG, parity/catalog/roadmap. No real credentials were used, SQLite Format 2 is unchanged, and the atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, without complexity or impact weights.
+
+### Verification and next steps
+
+- Targeted producer tests pass **2/2**; full Debug and Release suites pass **601/601**; shared and Legacy WPF Release builds pass with 0 warnings/errors; `git diff --check` passes. The UI verifier was not rerun because this batch changed only encrypted fixtures, test assertions and documentation, not desktop layouts or platform hooks. Required PR CI passed both duplicate Verify workflows, Analyze C#, Semgrep/OSS and Assemble; CodeQL and release attestation were skipped as accepted checks.
+- Next: create a fresh `codex/` branch from synchronized `main` and select the next implementable Phase 0–3 gap. The real KeePass multi-version round-trip, KDBX 3 rich binary/history reader boundary, remaining group properties, other documented import formats, native accessibility, browser transport and external desktop interoperability remain explicitly open.
+
 ## Session update — 23 December 2026 (Keeper CSV adapter merged)
 
 ### Current branch and batch
