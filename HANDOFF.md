@@ -1,5 +1,14 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session close — 24 December 2026 (KDBX maintenance metadata in progress)
+
+- Batch branch: `codex/kdbx-maintenance-metadata`, based on synchronized `main` at `98e7c9c`. The open PR list was checked first; only Dependabot #25, #26 and #105 remain open and were not touched.
+- The KDBX boundary now carries KeePass `MaintenanceHistoryDays` and database `Color` through optional authenticated Format 2 metadata and KDBX 3/4 XML. Maintenance days must be non-negative; color must be empty or `#RRGGBB`. Existing callers and old Format 2 payloads remain compatible, and no SQLite schema migration or UI change is required.
+- Import/export tests cover the values after independent reopen and reimport; invalid maintenance days and colors are rejected before mutation. The atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, without complexity or impact weights.
+- Files changed in this batch: `SQLitePass.Kdbx/Models/Metadata.cs`, `SQLitePass.Kdbx/Kdbx/KdbxXmlReader.cs`, `SQLitePass.Kdbx/Kdbx/KdbxXmlWriter.cs`, `SQLitePass.Core/Models/VaultMetadata.cs`, `SQLitePass.Core/Database/SqliteStorageProvider.cs`, `SQLitePass.Core/Services/KdbxImportPlan.cs`, `SQLitePass.Core/Services/KdbxImportService.cs`, `SQLitePass.Core/Services/KdbxExportService.cs`, `SQLitePass.Tests/KdbxImportTests.cs`, `SQLitePass.Tests/KdbxExportTests.cs`, `README.md`, `CHANGELOG.md`, `docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_GAP_ROADMAP.md`, `docs/audit/KEEPASS_PARITY.md` and `scripts/Verify-ReleaseArtifacts.ps1`.
+- Verification: targeted KDBX tests **26/26**, full Debug suite **603/603**, full Release suite **603/603**, shared Release build **0 warnings/errors**, Legacy WPF Release build **0 warnings/errors**, `git diff --check` passed. UI verifier was not run because no desktop layout, rendering or platform hook changed; its headless nature is documented and does not certify real client interaction.
+- Next: review the final diff, commit this cohesive batch, push and open a draft PR; wait for required CI checks, mark ready only when green, squash-merge, delete the feature branch and synchronize `main`. Then select the next implementable Phase 0–3 gap; external KeePass multi-version round trips, native accessibility/clipboard/Auto-Type matrices, other documented adapters and browser transport remain open.
+
 ## Session close — 24 December 2026 (KDBX chronology metadata merged)
 
 - PR #176 (`codex/kdbx-metadata-chronology`) passed the required duplicate Linux/Windows Verify workflows, Analyze C#, Semgrep/OSS and Assemble checks; CodeQL and release attestation were skipped as accepted checks. It was marked ready and squash-merged into `main` as `cde9a4d` (`Preserve KeePass KDBX chronology metadata`). The remote feature branch was deleted, and local `main` is synchronized with `origin/main`.

@@ -45,6 +45,10 @@ namespace SQLitePass.Core.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? KeePassGenerator { get; set; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? KeePassMaintenanceHistoryDays { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? KeePassDatabaseColor { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DateTime? KeePassMasterKeyChanged { get; set; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? KeePassMasterKeyChangeRec { get; set; }
@@ -92,10 +96,13 @@ namespace SQLitePass.Core.Models
         }
 
         public static void ValidateKeePassDatabaseProvenance(string? generator, DateTime? masterKeyChanged, int? masterKeyChangeRec,
-            int? masterKeyChangeForce = null)
+            int? masterKeyChangeForce = null, int? maintenanceHistoryDays = null, string? databaseColor = null)
         {
             if (generator?.Length > 1024)
                 throw new ArgumentOutOfRangeException(nameof(generator), "Il Generator KeePass supera 1.024 unità UTF-16.");
+            if (maintenanceHistoryDays is < 0)
+                throw new ArgumentOutOfRangeException(nameof(maintenanceHistoryDays), "MaintenanceHistoryDays KeePass non può essere negativo.");
+            PwEntry.ValidateColor(databaseColor, nameof(databaseColor));
             if (masterKeyChangeRec is < -1)
                 throw new ArgumentOutOfRangeException(nameof(masterKeyChangeRec), "MasterKeyChangeRec non può essere inferiore a -1.");
             if (masterKeyChangeForce is < -1)

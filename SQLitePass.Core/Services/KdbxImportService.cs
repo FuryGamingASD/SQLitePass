@@ -84,8 +84,11 @@ public static class KdbxImportService
             staging.Metadata.KeePassMemoryProtection = plan.MemoryProtection;
             await staging.Storage.SaveKeePassDatabaseProvenanceAsync(plan.Generator, plan.MasterKeyChanged,
                 plan.MasterKeyChangeRec, cancellationToken, plan.MasterKeyChangeForce,
-                plan.DefaultUserNameChanged, plan.RecycleBinChanged, plan.EntryTemplatesGroupChanged).ConfigureAwait(false);
+                plan.DefaultUserNameChanged, plan.RecycleBinChanged, plan.EntryTemplatesGroupChanged,
+                plan.MaintenanceHistoryDays, plan.DatabaseColor).ConfigureAwait(false);
             staging.Metadata.KeePassGenerator = plan.Generator;
+            staging.Metadata.KeePassMaintenanceHistoryDays = plan.MaintenanceHistoryDays;
+            staging.Metadata.KeePassDatabaseColor = plan.DatabaseColor;
             staging.Metadata.KeePassMasterKeyChanged = plan.MasterKeyChanged;
             staging.Metadata.KeePassMasterKeyChangeRec = plan.MasterKeyChangeRec;
             staging.Metadata.KeePassMasterKeyChangeForce = plan.MasterKeyChangeForce;
@@ -236,6 +239,13 @@ public static class KdbxImportService
             catch (ArgumentOutOfRangeException error)
             {
                 throw new InvalidDataException("I limiti della cronologia KDBX non sono validi.", error);
+            }
+            try { VaultMetadata.ValidateKeePassDatabaseProvenance(database.Metadata.Generator, database.Metadata.MasterKeyChanged,
+                database.Metadata.MasterKeyChangeRec, database.Metadata.MasterKeyChangeForce,
+                database.Metadata.MaintenanceHistoryDays, database.Metadata.Color); }
+            catch (ArgumentOutOfRangeException error)
+            {
+                throw new InvalidDataException("I metadata colore/manutenzione KDBX non sono validi.", error);
             }
             var unsupported = new Dictionary<string, int?>(StringComparer.Ordinal);
             var groupSegments = new List<string>();
@@ -389,6 +399,8 @@ public static class KdbxImportService
                     .Concat(string.IsNullOrEmpty(database.Metadata.Name) ? Array.Empty<string>() : ["KdbxPreservedDatabaseName"])
                     .Concat(string.IsNullOrEmpty(database.Metadata.DefaultUserName) ? Array.Empty<string>() : ["KdbxPreservedDefaultUserName"])
                     .Concat(string.IsNullOrEmpty(database.Metadata.Description) ? Array.Empty<string>() : ["KdbxPreservedDatabaseDescription"])
+                    .Concat(database.Metadata.MaintenanceHistoryDays == 365 ? Array.Empty<string>() : ["KdbxPreservedMaintenanceHistoryDays"])
+                    .Concat(string.IsNullOrEmpty(database.Metadata.Color) ? Array.Empty<string>() : ["KdbxPreservedDatabaseColor"])
                     .Concat(customIcons.Length == 0 ? Array.Empty<string>() : ["KdbxPreservedCustomIcons"])
                     .Concat(["KdbxPreservedHistoryRetention"])
                     .ToArray(),
@@ -404,7 +416,9 @@ public static class KdbxImportService
                 database.Metadata.MasterKeyChangeForce == 0 ? null : database.Metadata.MasterKeyChangeForce,
                 UtcOrNull(database.Metadata.DefaultUserNameChanged ?? default),
                 UtcOrNull(database.Metadata.RecycleBinChanged ?? default),
-                UtcOrNull(database.Metadata.EntryTemplatesGroupChanged ?? default));
+                UtcOrNull(database.Metadata.EntryTemplatesGroupChanged ?? default),
+                database.Metadata.MaintenanceHistoryDays,
+                string.IsNullOrEmpty(database.Metadata.Color) ? null : database.Metadata.Color);
         }
         catch
         {

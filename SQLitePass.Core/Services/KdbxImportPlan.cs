@@ -18,7 +18,8 @@ public sealed class KdbxImportPlan : IDisposable
         IReadOnlyList<PwCustomIcon>? customIcons = null, PwStandardFieldProtection? memoryProtection = null,
         string? generator = null, DateTime? masterKeyChanged = null, int? masterKeyChangeRec = null,
         int? masterKeyChangeForce = null, DateTime? defaultUserNameChanged = null,
-        DateTime? recycleBinChanged = null, DateTime? entryTemplatesGroupChanged = null)
+        DateTime? recycleBinChanged = null, DateTime? entryTemplatesGroupChanged = null,
+        int? maintenanceHistoryDays = null, string? databaseColor = null)
     {
         _entries = entries;
         _customIcons = customIcons?.ToList() ?? [];
@@ -36,6 +37,8 @@ public sealed class KdbxImportPlan : IDisposable
         MemoryProtection = memoryProtection;
         Generator = generator;
         MasterKeyChanged = masterKeyChanged;
+        MaintenanceHistoryDays = maintenanceHistoryDays;
+        DatabaseColor = databaseColor;
         MasterKeyChangeRec = masterKeyChangeRec;
         MasterKeyChangeForce = masterKeyChangeForce;
         DefaultUserNameChanged = defaultUserNameChanged;
@@ -59,6 +62,8 @@ public sealed class KdbxImportPlan : IDisposable
     internal PwStandardFieldProtection? MemoryProtection { get; }
     internal string? Generator { get; }
     internal DateTime? MasterKeyChanged { get; }
+    internal int? MaintenanceHistoryDays { get; }
+    internal string? DatabaseColor { get; }
     internal int? MasterKeyChangeRec { get; }
     internal int? MasterKeyChangeForce { get; }
     internal DateTime? DefaultUserNameChanged { get; }
