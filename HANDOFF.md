@@ -1,18 +1,18 @@
 # SQLitePass — handoff for a fresh Codex session
 
-## Session update — 23 December 2026 (KDBX attachment protection flags in progress)
+## Session update — 23 December 2026 (KDBX attachment protection flags merged)
 
 ### Current branch and batch
 
-- `main` was clean and synchronized at `e340baa`; no SQLitePass feature PRs were open. Dependabot PRs #25, #26 and #105 are unrelated and remain untouched. The feature branch is `codex/kdbx-attachment-protection`.
-- The next Phase 2 residual-property batch preserves KDBX `EntryBinary.IsProtected` as optional `PwAttachment.IsProtected` data, removes the obsolete unsupported-flag count, and makes the KDBX binary pool distinguish equal bytes with different protection flags. Existing Format 2 payloads deserialize with `false`; no schema migration or UI change is required.
-- Tests and audit documentation are being updated; the full Debug/Release gates and PR checks remain to be run.
+- PR #147 from `codex/kdbx-attachment-protection` passed Verify on Windows/Linux and Semgrep, was marked ready and squash-merged into `main` as `05621e9b55371118e2b3295fa59e992339f8cf21` (`feat: preserve KDBX attachment protection flags`). The remote and local feature branches were deleted; `main` is synchronized with `origin/main`. Dependabot PRs #25, #26 and #105 are unrelated and remain untouched.
+- The Phase 2 residual-property batch preserves KDBX `EntryBinary.IsProtected` as optional `PwAttachment.IsProtected` data, removes the obsolete unsupported-flag count, and makes the KDBX binary pool distinguish equal bytes with different protection flags. Existing Format 2 payloads deserialize with `false`; no schema migration or UI change is required.
+- Focused KDBX tests pass **24/24** and the full Debug/Release suites pass **577/577**. The contract matrix, parity/catalog/README/CHANGELOG and this handoff were updated; `ExpectedTests` remains 577 because the batch extended existing coverage without adding a test case.
 
 ### Next gates
 
-1. Run targeted KDBX tests, full Debug/Release suites and both Release builds; inspect the binary-pool duplicate-flag coverage.
-2. Open one focused PR only after local verification, then wait for all Verify/Semgrep checks before merge. CodeQL may retain the known neutral configuration warning.
-3. Keep the Phase 2 residual-properties row partial: binary-specific dates and KeePass-real multi-version interoperability remain open.
+1. Post-merge gates passed: shared and Legacy WPF Release builds completed with 0 warnings/errors, the Release suite passed **577/577**, and `git diff --check` passed before this handoff-only update.
+2. Keep the Phase 2 residual-properties row partial: binary-specific dates, the KDBX 3 limitation and KeePass-real multi-version interoperability remain open. The next implementable batch should target another explicit residual property or contract with round-trip evidence.
+3. CodeQL again completed with `neutral` because GitHub reported the pre-existing missing C# configuration (`/language:csharp`); no alert was reported in changed files. The UI verifier remains intentionally headless/in-memory and does not provide an interactive client window.
 
 ## Session update — 23 December 2026 (KDBX entry colors merged)
 
