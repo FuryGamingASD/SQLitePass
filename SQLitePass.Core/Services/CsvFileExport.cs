@@ -8,13 +8,15 @@ public static partial class ImportExportService
     // Own a stable snapshot of the supplied entries until this task completes.
     // Stream rows off the UI thread and replace the destination only after flush/cancellation checks.
     public static Task ExportToKeePassCsvFileAsync(string path, IEnumerable<PwEntry> entries,
-        IDictionary<Guid, string> groupNames, CancellationToken cancellationToken = default, IProgress<int>? progress = null) =>
-        Task.Run(() => WriteCsvFile(path, entries, groupNames, cancellationToken, progress), cancellationToken);
+        IDictionary<Guid, string> groupNames, CancellationToken cancellationToken = default,
+        IProgress<int>? progress = null, KeePassCsvExportOptions? options = null) =>
+        Task.Run(() => WriteCsvFile(path, entries, groupNames, options, cancellationToken, progress), cancellationToken);
 
     // Called only on a worker, including when the records are streamed from a SQLite read transaction.
     internal static void WriteCsvFile(string path, IEnumerable<PwEntry> entries, IDictionary<Guid, string> groupNames,
-        CancellationToken cancellationToken, IProgress<int>? progress)
+        KeePassCsvExportOptions? options, CancellationToken cancellationToken, IProgress<int>? progress)
         {
+            options ??= new KeePassCsvExportOptions();
             cancellationToken.ThrowIfCancellationRequested();
             string destination = Path.GetFullPath(path);
             // Checking content also catches an existing vault reached through a drive/path alias.
@@ -26,13 +28,19 @@ public static partial class ImportExportService
                 {
                     using (var writer = new StreamWriter(stream, new UTF8Encoding(false), 65536, leaveOpen: true))
                     {
-                        writer.WriteLine("\"Group\",\"Title\",\"Username\",\"Password\",\"URL\",\"Notes\"");
+                        string[] headers = [.. (options.IncludeGroupPath ? new[] { "Group" } : []), "Title", "Username", "Password",
+                            .. (options.IncludeUrl ? new[] { "URL" } : []), .. (options.IncludeNotes ? new[] { "Notes" } : [])];
+                        writer.WriteLine(string.Join(',', headers.Select(EscapeCsvQuoted)));
                         int count = 0;
                         foreach (var entry in entries)
                         {
                             cancellationToken.ThrowIfCancellationRequested();
-                            string group = groupNames.TryGetValue(entry.GroupId, out var name) ? name : "General";
-                            string row = $"\"{EscapeCsv(group)}\",\"{EscapeCsv(entry.Title)}\",\"{EscapeCsv(entry.UserName)}\",\"{EscapeCsv(entry.Password)}\",\"{EscapeCsv(entry.Url)}\",\"{EscapeCsv(entry.Notes)}\"";
+                            var values = new List<string>(headers.Length);
+                            if (options.IncludeGroupPath) values.Add(groupNames.TryGetValue(entry.GroupId, out var name) ? name : "General");
+                            values.Add(entry.Title); values.Add(entry.UserName); values.Add(entry.Password);
+                            if (options.IncludeUrl) values.Add(entry.Url);
+                            if (options.IncludeNotes) values.Add(entry.Notes);
+                            string row = string.Join(',', values.Select(EscapeCsvQuoted));
                             writer.WriteLine(row);
                             count++; if (count == 1 || count % 100 == 0) progress?.Report(count);
                         }
@@ -49,4 +57,5 @@ public static partial class ImportExportService
             }
             finally { if (File.Exists(temporary)) File.Delete(temporary); }
         }
+
 }

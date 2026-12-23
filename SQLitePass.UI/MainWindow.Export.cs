@@ -116,6 +116,9 @@ public partial class MainWindow
         int generation = _sessionGeneration;
         if (MessageBox.Show(this, LocalizationManager.GetString("ExportWarning"), LocalizationManager.GetString("ExportTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes ||
             _isLocked || generation != _sessionGeneration) return;
+        var optionsDialog = new CsvExportOptionsDialog { Owner = this };
+        if (optionsDialog.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
+        KeePassCsvExportOptions exportOptions = optionsDialog.Options;
         var file = new SaveFileDialog { Title = LocalizationManager.GetString("ExportTitle"), Filter = "CSV (*.csv)|*.csv", DefaultExt = ".csv", AddExtension = true, FileName = "SQLitePass_Export.csv" };
         if (file.ShowDialog(this) != true || _isLocked || generation != _sessionGeneration) return;
         using var cancellation = new CancellationTokenSource(); _exportCancellation = cancellation;
@@ -133,7 +136,7 @@ public partial class MainWindow
             {
                 if (!_isLocked && generation == _sessionGeneration && !cancellation.IsCancellationRequested) progressWindow.ReportExport(count);
             });
-            await storage.ExportCsvAsync(destination, crypto, cancellation.Token, progress);
+            await storage.ExportCsvAsync(destination, crypto, cancellation.Token, progress, exportOptions);
             if (!_isLocked && generation == _sessionGeneration)
                 MessageBox.Show(this, LocalizationManager.GetString("ExportCompleted"), LocalizationManager.GetString("ExportTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
         }

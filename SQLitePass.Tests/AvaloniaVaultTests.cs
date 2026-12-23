@@ -933,7 +933,13 @@ public sealed partial class AvaloniaVaultTests
 
                     await ConfirmAsync(window, window.ExportVaultFileAsync(() => Task.FromResult<string?>(export)), false, timeout.Token);
                     Assert.False(File.Exists(export));
-                    await ConfirmAsync(window, window.ExportVaultFileAsync(() => Task.FromResult<string?>(export)), true, timeout.Token);
+                    var acceptedCsvExport = window.ExportVaultFileAsync(() => Task.FromResult<string?>(export));
+                    var csvConfirm = await FindDialogAsync<Window>(window, acceptedCsvExport, timeout.Token);
+                    csvConfirm.GetLogicalDescendants().OfType<Button>().Single(button => Equals(button.Content, "OK"))
+                        .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    var csvOptions = await FindDialogAsync<CsvExportOptionsWindow>(window, acceptedCsvExport, timeout.Token);
+                    csvOptions.FindControl<Button>("Apply")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    await acceptedCsvExport;
                     var decoded = await ImportExportService.ImportFromFileAsync(export, VaultImportFormat.KeePassCsv, Guid.NewGuid(), timeout.Token);
                     try
                     {
@@ -1215,6 +1221,27 @@ public sealed partial class AvaloniaVaultTests
             }, timeout.Token);
         }
         finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
+    public async Task CsvExportOptionsDialogReturnsOnlySelectedOptionalColumns()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            var owner = new Window(); owner.Show();
+            var dialog = new CsvExportOptionsWindow(key => key);
+            Task<bool> operation = dialog.ShowDialog<bool>(owner);
+            dialog.FindControl<CheckBox>("IncludeGroup")!.IsChecked = false;
+            dialog.FindControl<CheckBox>("IncludeNotes")!.IsChecked = false;
+            dialog.FindControl<Button>("Apply")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.True(await operation.WaitAsync(timeout.Token));
+            Assert.False(dialog.Options.IncludeGroupPath);
+            Assert.True(dialog.Options.IncludeUrl);
+            Assert.False(dialog.Options.IncludeNotes);
+            owner.Close();
+        }, timeout.Token);
     }
 
     private static async Task<T> FindDialogAsync<T>(Window owner, Task operation, CancellationToken token) where T : Window
