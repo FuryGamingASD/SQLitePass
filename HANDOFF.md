@@ -1,15 +1,16 @@
 # SQLitePass — handoff for a fresh Codex session
 
-## Session update — 23 December 2026 (group expanded-state batch in progress)
+## Session update — 23 December 2026 (group expanded-state batch merged)
 
 ### Current branch and batch
 
-- Branch `codex/batch-group-expanded-state` extends the existing group batch editor with explicit `IsExpanded` application for selected non-system groups in Avalonia and WPF. The Core validates the property before the existing revision-checked atomic save; no SQLite Format 2 migration is introduced.
-- Targeted group/Core and Avalonia dialog tests pass **2/2**; the full Debug and Release suites pass **590/590**. Shared and Legacy WPF Release builds pass with 0 warnings/errors, the UI verifier renders **1,560 in-memory cases** without showing windows or sending desktop input, and `git diff --check` passes. The atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, without complexity/impact weights.
+- PR #164 from `codex/batch-group-expanded-state` passed all required checks and was squash-merged into `main` as `477e4f4` (`Add group expanded-state batch editing`). The feature branch is no longer needed; `main` is synchronized with `origin/main`.
+- The merged batch extends the existing group batch editor with explicit `IsExpanded` application for selected non-system groups in Avalonia and WPF. The Core validates the property before the existing revision-checked atomic save; no SQLite Format 2 migration is introduced.
+- Targeted group/Core and Avalonia dialog tests pass **2/2**; the full Debug and Release suites pass **590/590**. Shared and Legacy WPF Release builds pass with 0 warnings/errors, the UI verifier renders **1,560 in-memory cases** without showing windows or sending desktop input, and PR CI passed both duplicate Verify workflows plus Analyze C#, Semgrep and Assemble. The atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, without complexity/impact weights.
 
 ### Next steps
 
-Commit and push the cohesive batch, open the normal draft PR, wait for required CI, then ready/squash-merge and record the result here. Other group maintenance properties, KeePass-real interoperability and native/accessibility gates remain open.
+Select the next implementable Phase 0–3 gap and keep the normal cohesive batch → draft PR → CI → ready → squash-merge flow. Other group maintenance properties, KeePass-real interoperability and native/accessibility gates remain open.
 
 ## Session update — 23 December 2026 (browser path Auto-Type placeholders merged)
 
