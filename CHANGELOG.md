@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- WPF and Avalonia group batch editing now applies the KeePass-compatible expanded/collapsed state to selected non-system groups. The explicit property is validated before the existing revision-checked atomic save; no SQLite Format 2 migration is required and the regression suite remains **590/590**.
+
 - Auto-Type sequences and window filters now support KeePass browser path placeholders `{EDGE}`, `{FIREFOX}`, `{GOOGLECHROME}`, `{INTERNETEXPLORER}`, `{OPERA}` and `{SAFARI}`. Resolution is limited to known local executable paths and PATH entries, returns empty text when unavailable, and never starts a process or delivers credentials. The SQLite Format 2 contract is unchanged; the regression suite is **590/590**. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
 
 - Auto-Type sequences and window filters now support KeePass `{GROUP_SEL}`, `{GROUP_SEL_PATH}` and `{GROUP_SEL_NOTES}`. SQLitePass resolves them from the authenticated direct-group context of the selected entry, without a second vault scan or process access; the SQLite Format 2 contract is unchanged. The regression suite is **589/589**. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).

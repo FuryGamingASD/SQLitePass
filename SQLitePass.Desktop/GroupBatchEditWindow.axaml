@@ -2,9 +2,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:automation="using:Avalonia.Automation"
         x:Class="SQLitePass.Desktop.GroupBatchEditWindow"
-        Width="620" Height="720" CanResize="False" WindowStartupLocation="CenterOwner"
+        Width="620" Height="760" CanResize="False" WindowStartupLocation="CenterOwner"
         Background="{DynamicResource AppBg}">
-  <Grid Margin="24" RowDefinitions="Auto,Auto,180,Auto,Auto,Auto,Auto,Auto,Auto,*,Auto" RowSpacing="6">
+  <Grid Margin="24" RowDefinitions="Auto,Auto,180,Auto,Auto,Auto,Auto,Auto,Auto,Auto,*,Auto" RowSpacing="6">
     <TextBlock x:Name="Description" TextWrapping="Wrap" />
     <TextBlock x:Name="SelectionLabel" Grid.Row="1" FontWeight="SemiBold" />
     <ListBox x:Name="GroupList" Grid.Row="2" AutomationProperties.Name="{DynamicResource GroupBatchEditList}" />
@@ -32,8 +32,12 @@
       <CheckBox x:Name="NotesApply" VerticalAlignment="Top" />
       <TextBox x:Name="Notes" Width="400" Height="72" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="1048576" AutomationProperties.LabeledBy="{Binding #NotesApply}" />
     </StackPanel>
-    <TextBlock x:Name="Validation" Grid.Row="9" TextWrapping="Wrap" Foreground="{DynamicResource DangerText}" IsVisible="False" Margin="0,6,0,0" />
-    <StackPanel Grid.Row="10" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,10,0,0">
+    <StackPanel Grid.Row="9" Orientation="Horizontal" Spacing="12">
+      <CheckBox x:Name="IsExpandedApply" VerticalAlignment="Center" />
+      <ComboBox x:Name="IsExpanded" Width="260" AutomationProperties.LabeledBy="{Binding #IsExpandedApply}" />
+    </StackPanel>
+    <TextBlock x:Name="Validation" Grid.Row="10" TextWrapping="Wrap" Foreground="{DynamicResource DangerText}" IsVisible="False" Margin="0,6,0,0" />
+    <StackPanel Grid.Row="11" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,10,0,0">
       <Button x:Name="Cancel" MinWidth="100" IsCancel="True" />
       <Button x:Name="Apply" MinWidth="130" IsDefault="True" Click="Apply_Click" />
     </StackPanel>

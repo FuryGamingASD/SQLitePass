@@ -28,6 +28,8 @@ public sealed partial class GroupBatchEditWindow : Window
         IconIndex.Text = "48";
         AutoTypeRule.ItemsSource = SearchRule.ItemsSource = GroupRuleOptions(text);
         AutoTypeRule.SelectedIndex = SearchRule.SelectedIndex = 0;
+        IsExpanded.ItemsSource = new[] { text("GroupRuleEnabled", []), text("GroupRuleDisabled", []) };
+        IsExpanded.SelectedIndex = 0;
         CustomIcon.ItemsSource = CustomIconChoice.CreateChoices(customIcons, text("CustomIconNone", []));
         CustomIcon.SelectedIndex = 0;
         IconIndexApply.Content = text("GroupBatchEditIconIndex", []);
@@ -36,6 +38,7 @@ public sealed partial class GroupBatchEditWindow : Window
         AutoTypeRuleApply.Content = text("GroupBatchEditAutoTypeRule", []);
         SearchRuleApply.Content = text("GroupBatchEditSearchRule", []);
         NotesApply.Content = text("GroupBatchEditNotes", []);
+        IsExpandedApply.Content = text("GroupBatchEditExpanded", []);
         Cancel.Content = text("Cancel", []);
         Apply.Content = text("GroupBatchEditApply", []);
         AutomationProperties.SetName(GroupList, text("GroupBatchEditList", []));
@@ -74,7 +77,8 @@ public sealed partial class GroupBatchEditWindow : Window
                 DefaultAutoTypeApply.IsChecked == true, string.IsNullOrWhiteSpace(DefaultAutoType.Text) ? null : DefaultAutoType.Text,
                 AutoTypeRuleApply.IsChecked == true, RuleValue(AutoTypeRule.SelectedIndex),
                 SearchRuleApply.IsChecked == true, RuleValue(SearchRule.SelectedIndex),
-                NotesApply.IsChecked == true, Notes.Text ?? string.Empty);
+                NotesApply.IsChecked == true, Notes.Text ?? string.Empty,
+                IsExpandedApply.IsChecked == true, IsExpanded.SelectedIndex == 0);
             Options.Validate();
             Close(true);
         }

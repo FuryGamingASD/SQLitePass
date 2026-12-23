@@ -383,6 +383,7 @@
   "GroupBatchEditAutoTypeRule": "Regla de Auto-Type",
   "GroupBatchEditSearchRule": "Regla de búsqueda",
   "GroupBatchEditNotes": "Notas del grupo",
+  "GroupBatchEditExpanded": "Estado expandido",
   "GroupBatchEditApply": "Aplicar a grupos",
   "GroupBatchEditSelect": "Selecciona al menos un grupo.",
   "GroupBatchEditInvalidIcon": "Introduce un índice de icono estándar entre 0 y 68.",

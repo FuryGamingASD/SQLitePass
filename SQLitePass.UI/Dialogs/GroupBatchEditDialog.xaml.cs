@@ -24,6 +24,8 @@ public partial class GroupBatchEditDialog : Window
         CmbAutoTypeRule.ItemsSource = rules;
         CmbSearchRule.ItemsSource = rules;
         CmbAutoTypeRule.SelectedIndex = CmbSearchRule.SelectedIndex = 0;
+        CmbIsExpanded.ItemsSource = new[] { LocalizationManager.GetString("GroupRuleEnabled"), LocalizationManager.GetString("GroupRuleDisabled") };
+        CmbIsExpanded.SelectedIndex = 0;
         CmbCustomIcon.ItemsSource = CustomIconChoice.CreateChoices(customIcons, LocalizationManager.GetString("CustomIconNone"));
         CmbCustomIcon.SelectedIndex = 0;
         AutomationProperties.SetName(GroupList, LocalizationManager.GetString("GroupBatchEditList"));
@@ -63,7 +65,8 @@ public partial class GroupBatchEditDialog : Window
                 ChkDefaultAutoType.IsChecked == true, string.IsNullOrWhiteSpace(TxtDefaultAutoType.Text) ? null : TxtDefaultAutoType.Text,
                 ChkAutoTypeRule.IsChecked == true, RuleValue(CmbAutoTypeRule.SelectedIndex),
                 ChkSearchRule.IsChecked == true, RuleValue(CmbSearchRule.SelectedIndex),
-                ChkNotes.IsChecked == true, TxtNotes.Text);
+                ChkNotes.IsChecked == true, TxtNotes.Text,
+                ChkIsExpanded.IsChecked == true, CmbIsExpanded.SelectedIndex == 0);
             Options.Validate();
             if (IsVisible) DialogResult = true;
             else Close();
