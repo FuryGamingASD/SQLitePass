@@ -1,5 +1,7 @@
 # Changelog
 
+- Add a bounded Dashlane CSV adapter to both desktop clients. The documented `name`, `username`, `password`, `url`, `note` and `collections` fields are mapped explicitly; `otpSecret`, item type and other unsupported columns remain protected custom fields. The full suite passes **600/600** tests. See [external import adapters](docs/EXTERNAL_IMPORT_ADAPTERS.md).
+
 - Extend the reusable bounded external-import adapter registry for LastPass CSV and modern 1Password CSV. The native 1Password `tags` column is mapped, while OTP, favorite/archived state and other unsupported columns remain protected custom fields; oversized custom headers and ambiguous/incomplete CSV headers fail before vault mutation. The full suite passes **599/599** tests. The legacy headerless 1PW/1Password Pro tab export remains explicitly unsupported because its public specification does not define a stable field order. See [external import adapters](docs/EXTERNAL_IMPORT_ADAPTERS.md).
 
 ## [Unreleased]

@@ -19,6 +19,7 @@ public partial class MainWindow
     private async void MenuImportBrowserCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.BrowserCsv);
     private async void MenuImportLastPassCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.LastPassCsv);
     private async void MenuImportOnePasswordCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.OnePasswordCsv);
+    private async void MenuImportDashlaneCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.DashlaneCsv);
 
     private async Task ImportFileAsync(VaultImportFormat format)
     {
@@ -34,6 +35,7 @@ public partial class MainWindow
                 VaultImportFormat.BitwardenJson => "ImportBitwardenTitle",
                 VaultImportFormat.LastPassCsv => "ImportLastPassTitle",
                 VaultImportFormat.OnePasswordCsv => "ImportOnePasswordTitle",
+                VaultImportFormat.DashlaneCsv => "ImportDashlaneTitle",
                 _ => "ImportBrowserTitle"
             }),
             Filter = format switch
@@ -94,6 +96,7 @@ public partial class MainWindow
                 VaultImportFormat.KeePassXml1 => "ImportKeePassXml1Note",
                 VaultImportFormat.LastPassCsv => "ImportLastPassNote",
                 VaultImportFormat.OnePasswordCsv => "ImportOnePasswordNote",
+                VaultImportFormat.DashlaneCsv => "ImportDashlaneNote",
                 VaultImportFormat.GenericCsv => "GenericCsvImportNote",
                 _ => "ImportCsvNote"
             });

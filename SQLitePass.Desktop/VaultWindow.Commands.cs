@@ -29,6 +29,7 @@ public sealed partial class VaultWindow
         ImportBrowser.Header = Text("MenuImportBrowserCsv");
         ImportLastPass.Header = Text("MenuImportLastPassCsv");
         ImportOnePassword.Header = Text("MenuImportOnePasswordCsv");
+        ImportDashlane.Header = Text("MenuImportDashlaneCsv");
         ExportCsv.Header = Text("MenuExportCsv");
         ExportKeePassXml.Header = Text("MenuExportKeePassXml");
         ExportKeePassXml1.Header = Text("MenuExportKeePassXml1");

@@ -16,7 +16,8 @@ public static class ExternalImportAdapterRegistry
         new Dictionary<VaultImportFormat, IExternalImportAdapter>
         {
             [VaultImportFormat.LastPassCsv] = new LastPassCsvImportAdapter(),
-            [VaultImportFormat.OnePasswordCsv] = new OnePasswordCsvImportAdapter()
+            [VaultImportFormat.OnePasswordCsv] = new OnePasswordCsvImportAdapter(),
+            [VaultImportFormat.DashlaneCsv] = new DashlaneCsvImportAdapter()
         };
 
     public static IReadOnlyCollection<VaultImportFormat> SupportedFormats => Adapters.Keys.ToArray();
@@ -177,4 +178,22 @@ internal sealed class OnePasswordCsvImportAdapter : CsvExternalImportAdapter
     };
 
     public override VaultImportFormat Format => VaultImportFormat.OnePasswordCsv;
+}
+
+internal sealed class DashlaneCsvImportAdapter : CsvExternalImportAdapter
+{
+    protected override IReadOnlyList<string[]> RequiredColumns => [["Username"], ["Password"]];
+
+    protected override IReadOnlyDictionary<string, string[]> FieldAliases => new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Title"] = ["name", "title"],
+        ["Username"] = ["username", "login_user", "user", "login email"],
+        ["Password"] = ["password", "login_password", "pwd", "pass"],
+        ["Url"] = ["url", "login_uri", "website", "web address"],
+        ["Notes"] = ["note", "notes", "comments", "comment"],
+        ["Group"] = ["collections", "collection", "folder", "category"],
+        ["Tags"] = ["tags", "tag"]
+    };
+
+    public override VaultImportFormat Format => VaultImportFormat.DashlaneCsv;
 }
