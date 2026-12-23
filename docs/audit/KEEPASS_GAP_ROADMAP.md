@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-23 | Persistent advanced-search profiles | WPF e Avalonia salvano, caricano ed eliminano profili nominati nelle impostazioni locali. Il profilo include testo/opzioni di ricerca, tag, scadenza e ordinamento; normalizzazione bounded, deduplicazione case-insensitive e validazione della sintassi impediscono impostazioni malformate. Test Core coprono persistenza e rifiuto degli input; la suite Debug passa 578/578 e il vault/Format 2 restano invariati. | Restano XPath, ricerca nello storico/allegati, interoperabilità KeePass reale e la matrice UI/nativa esterna. |
+
 | 2026-12-23 | KeePass Auto-Type CMD | `{CMD}` aggiunge un contratto bounded per processi diretti: allowlist locale di massimo 32 percorsi assoluti, conferma UI, `M=C` senza shell, opzioni `O/W/WS`, timeout di 30 secondi, output massimo di 65.536 caratteri, cancellazione e ricontrollo del target. I test coprono policy e pulizia; la suite passa 574/574 e non cambia Format 2. | Restano le forme KeePass con shell, verbi elevati e documenti, oltre a interop reale e verifiche native/UI esterne. |
 
 | 2026-12-23 | KeePass Auto-Type PASSWORD_ENC | `{PASSWORD_ENC}` è uno step differito: i client Windows usano DPAPI `CurrentUser` con entropia `A5 74 2E EC` e restituiscono Base64 compatibile con KeePass; il plaintext resta fuori dall’input e dal vault. Test Core coprono differimento, adapter assente, pulizia e output bounded; la suite passa 571/571 e non cambia Format 2. | Resta `{CMD}`, oltre a interoperabilità KeePass reale e verifiche native/UI esterne. |

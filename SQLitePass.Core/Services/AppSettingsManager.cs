@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using Microsoft.Win32;
+using SQLitePass.Core.Models;
 
 namespace SQLitePass.Core.Services
 {
@@ -16,6 +17,7 @@ namespace SQLitePass.Core.Services
         public Dictionary<string, WindowSizePreference> WindowSizes { get; set; } = new();
         public Dictionary<string, double[]> EntryColumnWidths { get; set; } = new();
         public List<PasswordGeneratorProfile> PasswordGeneratorProfiles { get; set; } = new();
+        public List<SearchProfile> SearchProfiles { get; set; } = new();
         public string UrlSchemeOverrides { get; set; } = string.Empty;
         public List<string> AutoTypeCommandAllowlist { get; set; } = new();
         public bool EnableDiagnosticLogging { get; set; }
@@ -86,6 +88,31 @@ namespace SQLitePass.Core.Services
             if (string.IsNullOrWhiteSpace(name)) return false;
             bool removed = false;
             Store.Update(settings => removed = settings.PasswordGeneratorProfiles.RemoveAll(profile =>
+                string.Equals(profile.Name, name.Trim(), StringComparison.OrdinalIgnoreCase)) > 0);
+            return removed;
+        }
+
+        public static IReadOnlyList<SearchProfile> GetSearchProfiles() =>
+            Store.Load().SearchProfiles.Select(profile => profile.Copy()).ToArray();
+
+        public static void SaveSearchProfile(SearchProfile profile)
+        {
+            if (!SearchProfile.TryNormalize(profile, out var normalized))
+                throw new ArgumentException("Il profilo di ricerca non è valido.", nameof(profile));
+
+            Store.Update(settings =>
+            {
+                settings.SearchProfiles.RemoveAll(existing =>
+                    string.Equals(existing.Name, normalized.Name, StringComparison.OrdinalIgnoreCase));
+                settings.SearchProfiles.Add(normalized.Copy());
+            });
+        }
+
+        public static bool DeleteSearchProfile(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return false;
+            bool removed = false;
+            Store.Update(settings => removed = settings.SearchProfiles.RemoveAll(profile =>
                 string.Equals(profile.Name, name.Trim(), StringComparison.OrdinalIgnoreCase)) > 0);
             return removed;
         }

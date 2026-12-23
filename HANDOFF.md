@@ -1,5 +1,19 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (persistent advanced-search profiles in progress)
+
+### Current branch and batch
+
+- Branch `codex/search-profiles` is based on `main` at `f648294`. This batch closes the concrete Phase 1 residual “search profiles”: WPF and Avalonia now save, load and delete named profiles from the filter toolbar. Profiles contain search text/options, tag, expiry and sorting, and remain local application settings rather than vault/KDBX data.
+- Core normalization bounds names to 64 UTF-16 units, search text to 4,096, tags to 256 and the collection to 50 profiles; names are case-insensitively deduplicated and invalid legacy settings are dropped. Regex/input validation happens before persistence, with no SQLite schema change.
+- The targeted settings/search tests pass **48/48** and the full Debug suite passes **578/578**. Release builds, Legacy WPF build, UI verifier and PR/CI gates are still pending before this batch can be merged.
+
+### Next gates
+
+1. Run shared and Legacy WPF Release builds, Release tests, the unique-output UI verifier and `git diff --check`.
+2. Commit/push the cohesive batch, open a draft PR, wait for Windows/Linux Verify and Semgrep, then ready/squash-merge and sync `main`.
+3. Keep Phase 1 partial after merge: XPath, history/attachment-content search and external accessibility remain open; the UI verifier is headless/in-memory and does not prove that a real desktop client window is interactively usable.
+
 ## Session update — 23 December 2026 (KDBX database provenance merged)
 
 ### Current branch and batch

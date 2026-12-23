@@ -16,4 +16,10 @@ Password, note del gruppo contenitore diretto e valori dei campi personalizzati 
 
 La scansione usa le pagine e la verifica d’integrità esistenti. I valori personalizzati usati per cercare vengono rimossi dalle righe restituite. Le password cercate vengono rimosse dalla griglia dopo il confronto, salvo il temporaneo necessario all’ordinamento per password. I cursori sono legati alla query e allo snapshot autenticato mediante un codice di autenticazione con chiave effimera di processo. Una modifica al vault o alla query invalida il cursore.
 
-Il limite è di 4.096 unità UTF-16 e 64 termini semplici. La ricerca comprende le voci correnti, senza storico, contenuto degli allegati o espressioni XPath. I profili di ricerca persistenti restano da implementare. La ricerca sulle note di gruppo usa il comportamento diretto documentato da KeePass, `//Group[contains(Notes, ...)]/Entry`. Il comportamento di riferimento è documentato nella [guida KeePass](https://keepass.info/help/base/search.html).
+## Profili persistenti
+
+WPF e Avalonia consentono di salvare, caricare e rimuovere profili nominati dalla barra dei filtri. Un profilo include testo, opzioni di ricerca avanzata, tag, scadenza, ordinamento e direzione. I profili sono preferenze locali dell’applicazione, non dati del vault e non vengono esportati in KDBX/XML. Il testo salvato può contenere termini sensibili: viene mantenuto solo nelle impostazioni locali dell’utente e non deve essere considerato un archivio segreto.
+
+Il nome è limitato a 64 unità UTF-16, il testo di ricerca a 4.096 e il tag a 256; sono conservati al massimo 50 profili. Nomi duplicati non distinguono maiuscole e minuscole e il salvataggio sostituisce il profilo esistente. Profili malformati presenti nelle vecchie impostazioni vengono ignorati, mentre espressioni regolari e opzioni non valide vengono rifiutate prima della persistenza.
+
+Il limite è di 4.096 unità UTF-16 e 64 termini semplici. La ricerca comprende le voci correnti, senza storico, contenuto degli allegati o espressioni XPath. Restano da implementare XPath e la ricerca nello storico o nel contenuto degli allegati. La ricerca sulle note di gruppo usa il comportamento diretto documentato da KeePass, `//Group[contains(Notes, ...)]/Entry`. Il comportamento di riferimento è documentato nella [guida KeePass](https://keepass.info/help/base/search.html).

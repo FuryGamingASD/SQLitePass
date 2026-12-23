@@ -541,6 +541,11 @@
                                 <TextBlock x:Name="TxtEntryScope" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextSecondary}" FontWeight="SemiBold"/>
                             </DockPanel>
                             <WrapPanel>
+                                <ComboBox x:Name="CmbSearchProfiles" Width="150" IsEditable="True" Margin="0,0,6,0"
+                                          SelectionChanged="SearchProfile_Changed" AutomationProperties.Name="{DynamicResource SearchProfileLabel}"
+                                          ToolTip="{DynamicResource SearchProfileHint}" />
+                                <Button Content="{DynamicResource SearchProfileSave}" Click="SaveSearchProfile_Click" Margin="0,0,6,0" />
+                                <Button Content="{DynamicResource SearchProfileDelete}" Click="DeleteSearchProfile_Click" Margin="0,0,8,0" />
                                 <Button Content="{DynamicResource AdvancedSearchTitle}" Click="AdvancedSearch_Click" Margin="0,0,8,0"/>
                                 <TextBlock Text="{DynamicResource ExpiryFilterLabel}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource TextSecondary}"/>
                                 <ComboBox x:Name="CmbExpiryFilter" SelectedIndex="0" SelectedValuePath="Tag" SelectionChanged="EntryFilter_Changed" MinWidth="145" Margin="0,0,12,0" AutomationProperties.Name="{DynamicResource ExpiryFilterLabel}">
