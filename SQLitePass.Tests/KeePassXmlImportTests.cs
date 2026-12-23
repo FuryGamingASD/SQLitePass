@@ -352,6 +352,30 @@ public partial class VaultSecurityTests
     }
 
     [Fact]
+    public void KeePassXmlImportPreservesStandardProtectionMarkersAndRejectsMalformedMarkers()
+    {
+        string marked = KeePassXml("""
+            <Group><Name>Root</Name><Entry>
+              <String><Key>Title</Key><Value ProtectInMemory="True">synthetic-title</Value></String>
+              <String><Key>UserName</Key><Value>synthetic-user</Value></String>
+              <String><Key>Password</Key><Value ProtectInMemory="False">synthetic-password</Value></String>
+            </Entry></Group>
+            """);
+        List<PwEntry> imported = ImportExportService.ImportFromKeePassXml(marked, Guid.NewGuid());
+        try
+        {
+            Assert.Equal(PwStandardFieldProtection.Title, Assert.Single(imported).StandardFieldProtection);
+        }
+        finally
+        {
+            foreach (PwEntry entry in imported) entry.ClearSecrets();
+        }
+
+        string malformed = KeePassXml("<Group><Name>Root</Name><Entry><String><Key>Title</Key><Value ProtectInMemory=\"maybe\">synthetic-title</Value></String></Entry></Group>");
+        Assert.Throws<InvalidDataException>(() => ImportExportService.ImportFromKeePassXml(malformed, Guid.NewGuid()));
+    }
+
+    [Fact]
     public void KeePassXmlImportRejectsDtd()
     {
         string xml = "<!DOCTYPE KeePassFile [<!ENTITY x SYSTEM 'file:///secret'>]><KeePassFile><Root><Group><Name>&x;</Name></Group></Root></KeePassFile>";

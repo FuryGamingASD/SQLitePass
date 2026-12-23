@@ -39,6 +39,10 @@ public sealed class KeePassXmlExportTests
         session.Metadata.Description = "Synthetic plaintext XML database description Ω";
         await session.Storage.SaveVaultNameAsync("Synthetic XML database name Ω");
         session.Metadata.VaultName = "Synthetic XML database name Ω";
+        await session.Storage.SaveKeePassMemoryProtectionAsync(
+            PwStandardFieldProtection.Title | PwStandardFieldProtection.Password | PwStandardFieldProtection.Url);
+        session.Metadata.KeePassMemoryProtection =
+            PwStandardFieldProtection.Title | PwStandardFieldProtection.Password | PwStandardFieldProtection.Url;
         List<PwGroup> groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
         PwGroup root = groups.Single(group => group.IsRoot);
         root.Notes = "synthetic XML root group notes";
@@ -79,7 +83,8 @@ public sealed class KeePassXmlExportTests
             LastAccessAt = new DateTime(2025, 2, 4, 5, 6, 7, DateTimeKind.Utc),
             ExpiryDate = new DateTime(2026, 3, 4, 5, 6, 7, DateTimeKind.Utc),
             AutoTypeSequence = "{USERNAME}{TAB}+~{PASSWORD}{ENTER}",
-            AutoTypeDataTransferObfuscation = 1
+            AutoTypeDataTransferObfuscation = 1,
+            StandardFieldProtection = PwStandardFieldProtection.Title | PwStandardFieldProtection.Url
         };
         entry.CustomFields.Add(new PwCustomField { Key = "RecoveryCode", Value = "synthetic-recovery", IsProtected = true });
         entry.AutoTypeAssociations.Add(new() { Window = "*Sign in*", Sequence = "{PASSWORD}{ENTER}" });
@@ -102,7 +107,15 @@ public sealed class KeePassXmlExportTests
         string xml = await File.ReadAllTextAsync(destination, new UTF8Encoding(false, true));
         Assert.Contains("synthetic-xml-secret", xml, StringComparison.Ordinal);
         Assert.DoesNotContain("Protected=\"True\"", xml, StringComparison.Ordinal);
-        Assert.Contains("ProtectInMemory=\"True\"", xml, StringComparison.Ordinal);
+        var exportedStrings = System.Xml.Linq.XDocument.Parse(xml).Descendants("Entry").First(entryNode =>
+            entryNode.Element("String")?.Element("Value")?.Value == "XML export Ω")
+            .Elements("String").ToDictionary(node => node.Element("Key")!.Value,
+                node => node.Element("Value")!.Attribute("ProtectInMemory")?.Value ?? "False", StringComparer.OrdinalIgnoreCase);
+        Assert.Equal("True", exportedStrings["Title"]);
+        Assert.Equal("False", exportedStrings["UserName"]);
+        Assert.Equal("False", exportedStrings["Password"]);
+        Assert.Equal("True", exportedStrings["URL"]);
+        Assert.Equal("False", exportedStrings["Notes"]);
         Assert.Contains("<EnableAutoType>False</EnableAutoType>", xml, StringComparison.Ordinal);
         Assert.Contains("<EnableSearching>True</EnableSearching>", xml, StringComparison.Ordinal);
         Assert.Contains("<DataTransferObfuscation>1</DataTransferObfuscation>", xml, StringComparison.Ordinal);
@@ -111,6 +124,12 @@ public sealed class KeePassXmlExportTests
         Assert.Contains("<Notes>synthetic XML group notes</Notes>", xml, StringComparison.Ordinal);
         Assert.Contains("<HistoryMaxItems>100</HistoryMaxItems>", xml, StringComparison.Ordinal);
         Assert.Contains("<HistoryMaxSize>8388731</HistoryMaxSize>", xml, StringComparison.Ordinal);
+        var memoryProtection = System.Xml.Linq.XDocument.Parse(xml).Descendants("MemoryProtection").Single();
+        Assert.Equal("True", memoryProtection.Element("ProtectTitle")!.Value);
+        Assert.Equal("False", memoryProtection.Element("ProtectUserName")!.Value);
+        Assert.Equal("True", memoryProtection.Element("ProtectPassword")!.Value);
+        Assert.Equal("True", memoryProtection.Element("ProtectURL")!.Value);
+        Assert.Equal("False", memoryProtection.Element("ProtectNotes")!.Value);
         Assert.Contains("<DatabaseName>Synthetic XML database name Ω</DatabaseName>", xml, StringComparison.Ordinal);
         Assert.Contains("<DatabaseDescription>Synthetic plaintext XML database description Ω</DatabaseDescription>", xml, StringComparison.Ordinal);
         Assert.Contains("<CustomIcons>", xml, StringComparison.Ordinal);
@@ -154,6 +173,7 @@ public sealed class KeePassXmlExportTests
             Assert.Equal("XML history 54", roundTrip.History.Last().Title);
             Assert.Equal("synthetic-xml-secret", roundTrip.History.Last().Password);
             Assert.Equal(new DateTime(2026, 3, 4, 5, 6, 7, DateTimeKind.Utc), roundTrip.ExpiryDate);
+            Assert.Equal(PwStandardFieldProtection.Title | PwStandardFieldProtection.Url, roundTrip.StandardFieldProtection);
         }
         finally
         {

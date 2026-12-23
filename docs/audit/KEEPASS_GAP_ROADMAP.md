@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-23 | KeePass XML standard-field protection | XML import/export preserves per-entry `ProtectInMemory` on Title, UserName, Password, URL and Notes; the export `MemoryProtection` block follows optional vault metadata, and absent per-entry markers retain the legacy Password-only default. Tests cover round-trip and malformed boolean rejection; the Debug suite passes 582/582 and SQLite Format 2 is unchanged. | Real KeePass opening across versions, unsupported properties and native/accessibility checks remain external. |
+
 | 2026-12-23 | Advanced search history and attachments | La ricerca avanzata WPF/Avalonia include opt-in per nomi allegati, contenuto UTF-8 bounded ai primi 4 MiB per allegato e titolo/nome utente/password/URL/note delle revisioni. Le proiezioni cifrate includono collezioni solo quando richieste e i dati vengono azzerati prima del risultato; test Core coprono default-off, ricerca e pulizia. La suite Debug passa 579/579 e il vault/Format 2 restano invariati. | Resta XPath, oltre a interoperabilità KeePass reale e matrice UI/nativa esterna. |
 
 | 2026-12-23 | Advanced search XPath | La ricerca WPF/Avalonia valuta XPath 1.0 su un contesto XML KeePass sintetico bounded per voce e gruppo diretto, con campi standard/custom, allegati, storico, `Times`, tag e note. Non esistono resolver esterni o estensioni `kp:*`; gli errori restano input validation e la proiezione completa viene cancellata prima del risultato. La suite Debug passa 581/581 e il vault/Format 2 restano invariati. | Restano interoperabilità KeePass reale, placeholder interattivi/accessibilità e matrice UI/nativa esterna. |

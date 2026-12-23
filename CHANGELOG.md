@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- KeePass XML import/export now preserves per-entry `ProtectInMemory` markers for the five standard fields and emits the configured global `MemoryProtection` defaults. Missing markers retain the legacy Password-only export behavior; malformed boolean markers are rejected as input, and no SQLite Format 2 migration is required. The regression suite is **582/582**.
+
 - Add KeePass-shaped bounded XPath 1.0 advanced search to WPF and Avalonia. Expressions run against the current entry and direct group in an in-memory synthetic XML context with no external resolver or `kp:*` extension; syntax and document-size limits fail as input validation. Sensitive projection data is cleared before results leave the authenticated read transaction. No SQLite schema migration is required; the full suite passes 581 tests. See [advanced-search usage and limits](docs/ADVANCED_SEARCH.md).
 
 - Extend advanced search with explicit attachment-name, bounded UTF-8 attachment-content and entry-history fields in WPF and Avalonia. Search-only attachment/history data is projected only when selected, cleared before results leave the authenticated read transaction, and never changes the vault schema or Format 2 payload. Release verification now covers 579 tests. See [advanced-search usage and limits](docs/ADVANCED_SEARCH.md).

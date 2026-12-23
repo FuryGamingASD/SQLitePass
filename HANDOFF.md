@@ -1,5 +1,19 @@
 # SQLitePass — handoff for a fresh Codex session
 
+## Session update — 23 December 2026 (KeePass XML standard-field protection)
+
+### Current branch and batch
+
+- Branch `codex/xml-standard-protection` implements the next concrete Phase 2 XML boundary item: KeePass `ProtectInMemory` markers on the five standard entry fields are imported into `PwEntry.StandardFieldProtection` and exported per entry. The XML metadata `MemoryProtection` block now follows `VaultMetadata.KeePassMemoryProtection`, retaining Password-only behavior when no metadata is configured.
+- The SQLitePass Format 2 schema and API contracts remain unchanged. No credentials were added to fixtures; all test values are synthetic. Invalid standard-field boolean markers are treated as XML input validation, while absent markers remain backward-compatible.
+- Files changed in the code batch: `SQLitePass.Core/Services/KeePassXmlImport.cs`, `SQLitePass.Core/Services/KeePassXmlExportService.cs`, `SQLitePass.Tests/KeePassXmlExportTests.cs`, `SQLitePass.Tests/KeePassXmlImportTests.cs`. Documentation/audit files and `scripts/Verify-ReleaseArtifacts.ps1` are updated in the same batch.
+
+### Verification and next steps
+
+- Targeted XML tests pass **5/5** after the added marker-validation regression. The expected full suite is **582/582**; run the full Debug suite, both Release builds and the Release test suite before opening the draft PR. `git diff --check` must pass.
+- After local verification, push the branch, open a draft PR, wait for Windows/Linux, Analyze C#, Semgrep and assemble checks, then mark ready and squash-merge. CodeQL may remain neutral for the repository's known missing C# configuration only if no changed-file alert appears.
+- After merge, delete the feature branch, synchronize `main`, rerun the Release gates sequentially, and append the merge SHA and results here. The next priority remains another explicit implementable catalog/parity item; real KeePass multi-version opening, native Auto-Type and accessibility remain external gates and do not justify marking the phases complete.
+
 ## Session update — 23 December 2026 (bounded XPath advanced search merged)
 
 ### Current branch and batch
