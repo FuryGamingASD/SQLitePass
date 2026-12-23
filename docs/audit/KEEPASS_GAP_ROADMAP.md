@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-23 | KeePass browser path Auto-Type placeholders | Auto-Type sequences and window filters resolve `{EDGE}`, `{FIREFOX}`, `{GOOGLECHROME}`, `{INTERNETEXPLORER}`, `{OPERA}` and `{SAFARI}` from bounded local executable paths or known PATH entries. Missing browsers expand to empty text; no shell, process launch, browser extension or credential delivery is added. The Debug suite passes 590/590. | Other KeePass tokens, unsafe/non-direct CMD variants, browser fill transport and native/KeePass-real gates remain open. |
+
 | 2026-12-23 | KeePass selected-group Auto-Type placeholders | Auto-Type sequences and window filters now expand `{GROUP_SEL}`, `{GROUP_SEL_PATH}` and `{GROUP_SEL_NOTES}` from the authenticated direct-group context of the selected entry. The feature adds no vault scan, process access or Format 2 field; the Debug suite passes 589/589. | Other KeePass tokens, unsafe/non-direct CMD variants, native gates and KeePass-real interoperability remain open. |
 
 | 2026-12-23 | KDBX export profiles | The Core KDBX export contract now supports additive KDBX 3.1 AES-KDF/Salsa20 profiles and explicit KDBX 4.1 cipher/KDF settings while retaining the historical ChaCha20/Argon2id default. Unsafe ranges and incompatible format/KDF combinations are rejected before output; KDBX 3.1 export/import round-trip tests pass and the Debug suite reaches 588/588. | KeePass-real multi-version verification and other unmodeled properties remain open. |

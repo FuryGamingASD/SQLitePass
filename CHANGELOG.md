@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Auto-Type sequences and window filters now support KeePass browser path placeholders `{EDGE}`, `{FIREFOX}`, `{GOOGLECHROME}`, `{INTERNETEXPLORER}`, `{OPERA}` and `{SAFARI}`. Resolution is limited to known local executable paths and PATH entries, returns empty text when unavailable, and never starts a process or delivers credentials. The SQLite Format 2 contract is unchanged; the regression suite is **590/590**. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
+
 - Auto-Type sequences and window filters now support KeePass `{GROUP_SEL}`, `{GROUP_SEL_PATH}` and `{GROUP_SEL_NOTES}`. SQLitePass resolves them from the authenticated direct-group context of the selected entry, without a second vault scan or process access; the SQLite Format 2 contract is unchanged. The regression suite is **589/589**. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
 
 - The Core KDBX export contract now accepts additive export profiles for KDBX 3.1 with AES-KDF and KeePass-compatible Salsa20 protected streams, plus explicit KDBX 4.1 cipher/KDF settings. The historical KDBX 4.1 ChaCha20/Argon2id profile remains the default; unsafe ranges and incompatible KDF/format combinations fail before output. The regression suite is **588/588**. See [data protection](docs/DATA_PROTECTION.md).

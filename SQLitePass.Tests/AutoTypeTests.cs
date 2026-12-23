@@ -460,6 +460,28 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public void KeePassBrowserPathPlaceholdersUseOnlyBoundedLocalResolution()
+    {
+        var entry = new PwEntry
+        {
+            AutoTypeSequence = "{EDGE}|{FIREFOX}|{GOOGLECHROME}|{INTERNETEXPLORER}|{OPERA}|{SAFARI}"
+        };
+
+        string[] values = string.Concat(AutoTypeService.Parse(entry).Select(step => step.Text)).Split('|');
+
+        Assert.Equal(6, values.Length);
+        foreach (string value in values)
+        {
+            if (value.Length == 0) continue;
+            Assert.True(Path.IsPathFullyQualified(value));
+            Assert.True(File.Exists(value));
+            Assert.InRange(value.Length, 1, 4096);
+        }
+        Assert.Equal(values[0], AutoTypeService.ExpandWindowPattern(
+            "{EDGE}", entry, null, null, null, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch));
+    }
+
+    [Fact]
     public void KeePassDatabasePlaceholdersUseTransientAuthenticatedContextOnly()
     {
         string databasePath = Path.Combine("C:\\Vaults", "Personal.vault.db");
