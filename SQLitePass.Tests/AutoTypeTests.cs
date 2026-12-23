@@ -1125,6 +1125,53 @@ public class AutoTypeTests
     }
 
     [Fact]
+    public async Task PasswordEncIsDeferredToTheWindowsAdapterAndNeverUsesPlaintextOutput()
+    {
+        var input = new FakeInput();
+        string? adapterInput = null;
+        var entry = new PwEntry { Password = "synthetic-password", AutoTypeSequence = "prefix{PASSWORD_ENC}suffix" };
+
+        await AutoTypeService.ExecuteAutoTypeAsync(entry, new(123), 0, input: input,
+            encryptPassword: (password, _) =>
+            {
+                adapterInput = password;
+                return Task.FromResult<string?>("synthetic-dpapi-base64");
+            });
+
+        Assert.Equal("synthetic-password", adapterInput);
+        Assert.Equal("prefixsynthetic-dpapi-base64suffix", new string(input.Characters.ToArray()));
+        Assert.DoesNotContain("synthetic-password", input.PreparedTexts);
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
+    public async Task PasswordEncFailsClosedWithoutAnAdapterAndClearsDeferredSteps()
+    {
+        var input = new FakeInput();
+
+        await Assert.ThrowsAsync<AutoTypePasswordEncryptionException>(() => AutoTypeService.ExecuteAutoTypeAsync(
+            new PwEntry { Password = "synthetic-password", AutoTypeSequence = "prefix{PASSWORD_ENC}" }, new(123), 0, input: input));
+
+        Assert.Equal("prefix", new string(input.Characters.ToArray()));
+        AssertAutoTypeStepsCleared(input);
+    }
+
+    [Fact]
+    public async Task WindowsPasswordEncryptionReturnsAUserBoundBase64PayloadOnlyOnWindows()
+    {
+        string? encrypted = await SQLitePass.UI.Services.WindowsPasswordEncryption.EncryptAsync("synthetic-password", CancellationToken.None);
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Null(encrypted);
+            return;
+        }
+
+        Assert.NotNull(encrypted);
+        Assert.NotEqual("synthetic-password", encrypted);
+        Assert.NotEmpty(Convert.FromBase64String(encrypted));
+    }
+
+    [Fact]
     public void KeePassClearFieldRejectsMalformedCommandsAndModifierGroups()
     {
         Assert.Throws<InvalidDataException>(() => AutoTypeService.ValidateSequence(new PwEntry

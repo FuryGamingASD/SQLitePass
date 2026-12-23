@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using SQLitePass.Core.Database;
 using SQLitePass.Core.Services;
 using SQLitePass.Desktop.Services;
+using SQLitePass.UI.Services;
 
 namespace SQLitePass.Desktop;
 
@@ -160,7 +161,7 @@ public sealed partial class VaultWindow
                         bool copied = await clipboard.CopyAsync(text, TimeSpan.FromSeconds(seconds), clipboardToken);
                         clipboardToken.ThrowIfCancellationRequested();
                         return copied;
-                    });
+                    }, encryptPassword: WindowsPasswordEncryption.EncryptAsync);
                 StatusText.Text = "";
             }
             finally
@@ -170,7 +171,7 @@ public sealed partial class VaultWindow
             }
         }
         catch (Exception ex) when ((ex is OperationCanceledException && !token.IsCancellationRequested) ||
-            ex is Win32Exception or ArgumentException or TimeoutException or AutoTypeLayoutException or AutoTypeClipboardException)
+            ex is Win32Exception or ArgumentException or TimeoutException or AutoTypeLayoutException or AutoTypeClipboardException or AutoTypePasswordEncryptionException)
         {
             StatusText.Text = Text(ex is AutoTypeLayoutException ? "AutoTypeUnsupportedLayout" : "AutoTypeStopped");
         }

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add KeePass Auto-Type `{PASSWORD_ENC}` as a deferred sequence step. Windows UI adapters produce KeePass-compatible current-user DPAPI/Base64 output with the fixed domain-separation tag; the value stays transient, plaintext is never typed, and unsupported systems/adapters fail closed. Release verification covers 571 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
+
 - Add KeePass Auto-Type clipboard placeholders `{CLIPBOARD}` and `{CLIPBOARD-SET:/Text/}` for sequences. Reads are deferred and fail closed when no adapter is available; writes use the existing WPF/Avalonia timed-clear clipboard policy, never enter the typed output and are cleared from transient Core steps. Release verification covers 568 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).
 
 - Add KeePass Auto-Type `{PICKFIELD}`. Avalonia and legacy WPF present standard and custom field labels without exposing their values to the picker; Core validates the returned field ID, clears the transient value and re-checks the original target window/process before typing resumes. Release verification covers 566 tests. See [Auto-Type syntax and limits](docs/AUTOTYPE_ASSOCIATIONS.md).

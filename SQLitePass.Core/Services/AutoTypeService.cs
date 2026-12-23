@@ -116,6 +116,11 @@ public sealed class AutoTypeClipboardException : InvalidOperationException
     public AutoTypeClipboardException(string message) : base(message) { }
 }
 
+public sealed class AutoTypePasswordEncryptionException : InvalidOperationException
+{
+    public AutoTypePasswordEncryptionException(string message) : base(message) { }
+}
+
 [Flags]
 public enum AutoTypeModifiers { None = 0, Shift = 1, Control = 2, Alt = 4 }
 
@@ -167,6 +172,7 @@ public sealed record AutoTypeStep
     internal bool IsPickField { get; init; }
     internal bool IsClipboardGet { get; init; }
     internal bool IsClipboardSet { get; init; }
+    internal bool GenerateEncryptedPasswordOnExecution { get; init; }
 
     internal string ClipboardText => _clipboardText;
     internal void SetClipboardText(string text) => _clipboardText = text;
@@ -958,6 +964,8 @@ public static class AutoTypeService
                     validateOnly, referenceResolver, state, depth: 0, out string referenced)) AddStep(new(Text: referenced));
                 else if (token.Equals("{USERNAME}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: entry.UserName));
                 else if (token.Equals("{PASSWORD}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: entry.Password));
+                else if (token.Equals("{PASSWORD_ENC}", StringComparison.OrdinalIgnoreCase))
+                    AddStep(new AutoTypeStep { GenerateEncryptedPasswordOnExecution = true });
                 else if (token.Equals("{TITLE}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: entry.Title));
                 else if (token.Equals("{URL}", StringComparison.OrdinalIgnoreCase)) AddStep(new(Text: entry.Url));
                 else if (token.Equals("{UUID}", StringComparison.OrdinalIgnoreCase))
@@ -1599,10 +1607,11 @@ public static class AutoTypeService
         Func<AutoTypePickCharsRequest, CancellationToken, Task<AutoTypePickCharsResult?>>? pickChars = null,
         Func<AutoTypePickFieldRequest, CancellationToken, Task<string?>>? pickField = null,
         Func<CancellationToken, Task<string?>>? readClipboard = null,
-        Func<string, CancellationToken, Task<bool>>? writeClipboard = null) =>
+        Func<string, CancellationToken, Task<bool>>? writeClipboard = null,
+        Func<string, CancellationToken, Task<string?>>? encryptPassword = null) =>
         ExecuteAutoTypeCoreAsync(entry, targetWindow, initialDelayMs, cancellationToken, input, expectedTitle,
             expectedProcessId, generateHmacOtp, inheritedGroupSequence, groupNotes, null, null, null, pickChars, pickField,
-            readClipboard, writeClipboard);
+            readClipboard, writeClipboard, encryptPassword);
 
     public static Task ExecuteAutoTypeAsync(AutoTypeEntryContext context, IntPtr targetWindow, int initialDelayMs = 500,
         CancellationToken cancellationToken = default, IAutoTypeInput? input = null, string? expectedTitle = null,
@@ -1611,12 +1620,14 @@ public static class AutoTypeService
         Func<AutoTypePickCharsRequest, CancellationToken, Task<AutoTypePickCharsResult?>>? pickChars = null,
         Func<AutoTypePickFieldRequest, CancellationToken, Task<string?>>? pickField = null,
         Func<CancellationToken, Task<string?>>? readClipboard = null,
-        Func<string, CancellationToken, Task<bool>>? writeClipboard = null)
+        Func<string, CancellationToken, Task<bool>>? writeClipboard = null,
+        Func<string, CancellationToken, Task<string?>>? encryptPassword = null)
     {
         ArgumentNullException.ThrowIfNull(context);
         return ExecuteAutoTypeCoreAsync(context.Entry, targetWindow, initialDelayMs, cancellationToken, input,
             expectedTitle, expectedProcessId, generateHmacOtp, inheritedGroupSequence,
-            context.GroupNotes, context.GroupName, context.GroupPath, null, pickChars, pickField, readClipboard, writeClipboard);
+            context.GroupNotes, context.GroupName, context.GroupPath, null, pickChars, pickField, readClipboard, writeClipboard,
+            encryptPassword);
     }
 
     public static Task ExecuteAutoTypeAsync(AutoTypeExecutionPlan plan, IntPtr targetWindow, int initialDelayMs = 500,
@@ -1625,12 +1636,14 @@ public static class AutoTypeService
         Func<AutoTypePickCharsRequest, CancellationToken, Task<AutoTypePickCharsResult?>>? pickChars = null,
         Func<AutoTypePickFieldRequest, CancellationToken, Task<string?>>? pickField = null,
         Func<CancellationToken, Task<string?>>? readClipboard = null,
-        Func<string, CancellationToken, Task<bool>>? writeClipboard = null)
+        Func<string, CancellationToken, Task<bool>>? writeClipboard = null,
+        Func<string, CancellationToken, Task<string?>>? encryptPassword = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
         return ExecuteAutoTypeCoreAsync(plan.Entry, targetWindow, initialDelayMs, cancellationToken, input,
             expectedTitle, expectedProcessId, generateHmacOtp, inheritedGroupSequence: null,
-            groupNotes: null, groupName: null, groupPath: null, plan.Steps, pickChars, pickField, readClipboard, writeClipboard);
+            groupNotes: null, groupName: null, groupPath: null, plan.Steps, pickChars, pickField, readClipboard, writeClipboard,
+            encryptPassword);
     }
 
     private static async Task ExecuteAutoTypeCoreAsync(PwEntry? entry, IntPtr targetWindow, int initialDelayMs,
@@ -1641,7 +1654,8 @@ public static class AutoTypeService
         Func<AutoTypePickCharsRequest, CancellationToken, Task<AutoTypePickCharsResult?>>? pickChars,
         Func<AutoTypePickFieldRequest, CancellationToken, Task<string?>>? pickField,
         Func<CancellationToken, Task<string?>>? readClipboard,
-        Func<string, CancellationToken, Task<bool>>? writeClipboard)
+        Func<string, CancellationToken, Task<bool>>? writeClipboard,
+        Func<string, CancellationToken, Task<string?>>? encryptPassword)
     {
         ArgumentNullException.ThrowIfNull(entry);
         if (targetWindow == IntPtr.Zero) throw new InvalidOperationException("Selezionare esplicitamente una finestra destinataria.");
@@ -1825,6 +1839,18 @@ public static class AutoTypeService
                     if (clipboardText == null)
                         throw new AutoTypeClipboardException("CLIPBOARD non è disponibile.");
                     step.SetSensitiveText(clipboardText);
+                    input.Prepare(steps);
+                    VerifyTarget();
+                }
+                if (step.GenerateEncryptedPasswordOnExecution)
+                {
+                    if (encryptPassword == null)
+                        throw new AutoTypePasswordEncryptionException("PASSWORD_ENC richiede un adapter DPAPI Windows.");
+                    VerifyTarget();
+                    string? encryptedPassword = await encryptPassword(entry.Password, cancellationToken).ConfigureAwait(false);
+                    if (encryptedPassword == null)
+                        throw new AutoTypePasswordEncryptionException("PASSWORD_ENC non è disponibile per questo utente o sistema.");
+                    step.SetSensitiveText(encryptedPassword);
                     input.Prepare(steps);
                     VerifyTarget();
                 }
