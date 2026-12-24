@@ -6,7 +6,8 @@ public sealed record VaultImportGroup
     public VaultImportGroup(IReadOnlyList<string> Path, string? DefaultAutoTypeSequence = null,
         bool? EnableAutoType = null, bool? EnableSearching = null, string? Notes = null,
         Guid CustomIconUuid = default, DateTime? CreatedAt = null, DateTime? UpdatedAt = null,
-        int IconIndex = 0, bool IsExpanded = true, string Tags = "")
+        int IconIndex = 0, bool IsExpanded = true, string Tags = "", DateTime? LastAccessAt = null,
+        DateTime? ExpiryDate = null, int UsageCount = 0, DateTime? LocationChangedAt = null)
     {
         this.Path = Path;
         this.DefaultAutoTypeSequence = DefaultAutoTypeSequence;
@@ -19,6 +20,10 @@ public sealed record VaultImportGroup
         this.IconIndex = IconIndex;
         this.IsExpanded = IsExpanded;
         this.Tags = Tags ?? string.Empty;
+        this.LastAccessAt = LastAccessAt;
+        this.ExpiryDate = ExpiryDate;
+        this.UsageCount = UsageCount;
+        this.LocationChangedAt = LocationChangedAt;
     }
 
     public IReadOnlyList<string> Path { get; init; }
@@ -32,6 +37,10 @@ public sealed record VaultImportGroup
     public int IconIndex { get; init; }
     public bool IsExpanded { get; init; }
     public string Tags { get; private set; }
+    public DateTime? LastAccessAt { get; init; }
+    public DateTime? ExpiryDate { get; init; }
+    public int UsageCount { get; init; }
+    public DateTime? LocationChangedAt { get; init; }
 
     public void Deconstruct(out IReadOnlyList<string> Path, out string? DefaultAutoTypeSequence,
         out bool? EnableAutoType, out bool? EnableSearching)

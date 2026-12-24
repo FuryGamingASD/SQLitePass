@@ -181,6 +181,10 @@ public sealed class KdbxImportTests
         Assert.Equal("accounts;private", importedAccounts.Tags);
         Assert.Equal(new DateTime(2026, 12, 18, 8, 15, 0, DateTimeKind.Utc), importedAccounts.CreatedAt);
         Assert.Equal(new DateTime(2026, 12, 19, 9, 20, 0, DateTimeKind.Utc), importedAccounts.UpdatedAt);
+        Assert.Equal(new DateTime(2026, 12, 19, 10, 21, 0, DateTimeKind.Utc), importedAccounts.LastAccessAt);
+        Assert.Equal(new DateTime(2027, 12, 19, 9, 20, 0, DateTimeKind.Utc), importedAccounts.ExpiryDate);
+        Assert.Equal(11, importedAccounts.UsageCount);
+        Assert.Equal(new DateTime(2026, 12, 19, 11, 22, 0, DateTimeKind.Utc), importedAccounts.LocationChangedAt);
         Assert.False(importedAccounts.EnableAutoType);
         Assert.True(importedAccounts.EnableSearching);
         Assert.Equal(13, importedAccounts.IconIndex);
@@ -582,7 +586,12 @@ public sealed class KdbxImportTests
             Times = new Times
             {
                 CreationTime = new DateTime(2026, 12, 18, 8, 15, 0, DateTimeKind.Utc),
-                LastModificationTime = new DateTime(2026, 12, 19, 9, 20, 0, DateTimeKind.Utc)
+                LastModificationTime = new DateTime(2026, 12, 19, 9, 20, 0, DateTimeKind.Utc),
+                LastAccessTime = new DateTime(2026, 12, 19, 10, 21, 0, DateTimeKind.Utc),
+                Expires = true,
+                ExpiryTime = new DateTime(2027, 12, 19, 9, 20, 0, DateTimeKind.Utc),
+                UsageCount = 11,
+                LocationChanged = new DateTime(2026, 12, 19, 11, 22, 0, DateTimeKind.Utc)
             }
         };
         var unicode = new KdbxGroup { Name = "Ω" };

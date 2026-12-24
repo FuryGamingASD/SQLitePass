@@ -365,7 +365,11 @@ public sealed class KdbxExportTests
         var nested = new PwGroup { ParentId = general.Id, Name = "Accounts Ω", IconIndex = 42, SortOrder = 3,
             DefaultAutoTypeSequence = "{USERNAME}{ENTER}", EnableAutoType = false, EnableSearching = true,
             Notes = "synthetic exported group notes", Tags = "accounts;export",
-            CreatedAt = new DateTime(2026, 12, 18, 8, 15, 0, DateTimeKind.Utc) };
+            CreatedAt = new DateTime(2026, 12, 18, 8, 15, 0, DateTimeKind.Utc),
+            LastAccessAt = new DateTime(2026, 12, 19, 10, 21, 0, DateTimeKind.Utc),
+            ExpiryDate = new DateTime(2027, 12, 19, 9, 20, 0, DateTimeKind.Utc),
+            UsageCount = 11,
+            LocationChangedAt = new DateTime(2026, 12, 19, 11, 22, 0, DateTimeKind.Utc) };
         var customIcon = new PwCustomIcon { Name = "Synthetic export icon", Data = [0x89, 0x50, 0x4E, 0x47] };
         await session.Storage.SaveCustomIconsAsync([customIcon]);
         session.Metadata.CustomIcons.Add(customIcon.DeepClone());
@@ -507,6 +511,11 @@ public sealed class KdbxExportTests
         Assert.Equal("synthetic exported group notes", exported.FindGroup("Accounts Ω")!.Notes);
         Assert.Equal("accounts;export", exported.FindGroup("Accounts Ω")!.Tags);
         Assert.Equal(new DateTime(2026, 12, 18, 8, 15, 0, DateTimeKind.Utc), exported.FindGroup("Accounts Ω")!.Times.CreationTime);
+        Assert.Equal(new DateTime(2026, 12, 19, 10, 21, 0, DateTimeKind.Utc), exported.FindGroup("Accounts Ω")!.Times.LastAccessTime);
+        Assert.True(exported.FindGroup("Accounts Ω")!.Times.Expires);
+        Assert.Equal(new DateTime(2027, 12, 19, 9, 20, 0, DateTimeKind.Utc), exported.FindGroup("Accounts Ω")!.Times.ExpiryTime);
+        Assert.Equal(11, exported.FindGroup("Accounts Ω")!.Times.UsageCount);
+        Assert.Equal(new DateTime(2026, 12, 19, 11, 22, 0, DateTimeKind.Utc), exported.FindGroup("Accounts Ω")!.Times.LocationChanged);
         Assert.False(exported.FindGroup("Accounts Ω")!.EnableAutoType);
         Assert.True(exported.FindGroup("Accounts Ω")!.EnableSearching);
         Assert.Contains(exported.FindGroup("Accounts Ω")!.Entries, entry => entry.Uuid == validExportedEntry.Uuid);

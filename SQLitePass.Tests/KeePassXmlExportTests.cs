@@ -63,7 +63,10 @@ public sealed class KeePassXmlExportTests
         customIcon.Clear();
         var nested = new PwGroup { ParentId = general.Id, Name = "Accounts Ω", IconIndex = 42, SortOrder = 3,
             DefaultAutoTypeSequence = "{USERNAME}{ENTER}", EnableAutoType = false, EnableSearching = true,
-            Notes = "synthetic XML group notes", Tags = "accounts;xml", CustomIconUuid = customIconUuid };
+            Notes = "synthetic XML group notes", Tags = "accounts;xml", CustomIconUuid = customIconUuid,
+            LastAccessAt = new DateTime(2025, 2, 4, 5, 6, 7, DateTimeKind.Utc),
+            ExpiryDate = new DateTime(2026, 3, 4, 5, 6, 7, DateTimeKind.Utc),
+            UsageCount = 9, LocationChangedAt = new DateTime(2025, 2, 5, 6, 7, 8, DateTimeKind.Utc) };
         await session.Storage.SaveGroupAsync(nested, session.Crypto);
 
         byte[] attachment = Encoding.UTF8.GetBytes("synthetic XML attachment");
@@ -150,6 +153,11 @@ public sealed class KeePassXmlExportTests
             Assert.Equal("synthetic XML group notes", importPlan.Groups.Single(group => group.Path[^1] == "Accounts Ω").Notes);
             Assert.Equal("accounts;xml", importPlan.Groups.Single(group => group.Path[^1] == "Accounts Ω").Tags);
             Assert.Equal(customIconUuid, importPlan.Groups.Single(group => group.Path[^1] == "Accounts Ω").CustomIconUuid);
+            var importedGroup = importPlan.Groups.Single(group => group.Path[^1] == "Accounts Ω");
+            Assert.Equal(new DateTime(2025, 2, 4, 5, 6, 7, DateTimeKind.Utc), importedGroup.LastAccessAt);
+            Assert.Equal(new DateTime(2026, 3, 4, 5, 6, 7, DateTimeKind.Utc), importedGroup.ExpiryDate);
+            Assert.Equal(9, importedGroup.UsageCount);
+            Assert.Equal(new DateTime(2025, 2, 5, 6, 7, 8, DateTimeKind.Utc), importedGroup.LocationChangedAt);
         }
 
         List<PwEntry> imported = await ImportExportService.ImportFromFileAsync(destination, VaultImportFormat.KeePassXml, Guid.NewGuid());

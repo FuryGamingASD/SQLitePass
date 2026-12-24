@@ -35,7 +35,8 @@ namespace SQLitePass.Core.Models
             Name = Name, Notes = Notes, Tags = Tags, IconIndex = IconIndex, IsExpanded = IsExpanded, IsSelected = IsSelected, SortOrder = SortOrder,
             DefaultAutoTypeSequence = DefaultAutoTypeSequence,
             EnableAutoType = EnableAutoType, EnableSearching = EnableSearching,
-            CreatedAt = CreatedAt, UpdatedAt = UpdatedAt
+            CreatedAt = CreatedAt, UpdatedAt = UpdatedAt, LastAccessAt = LastAccessAt,
+            ExpiryDate = ExpiryDate, UsageCount = UsageCount, LocationChangedAt = LocationChangedAt
         };
 
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -122,6 +123,22 @@ namespace SQLitePass.Core.Models
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+        /// <summary>KeePass group access timestamp, when supplied by an interchange format.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public DateTime? LastAccessAt { get; set; }
+
+        /// <summary>KeePass group expiry timestamp; null means the group does not expire.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public DateTime? ExpiryDate { get; set; }
+
+        /// <summary>KeePass group usage count retained for interchange; SQLitePass does not increment it implicitly.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public int UsageCount { get; set; }
+
+        /// <summary>KeePass group move/location timestamp, when supplied by the source format.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public DateTime? LocationChangedAt { get; set; }
 
         // Tree navigation
         [System.Text.Json.Serialization.JsonIgnore]

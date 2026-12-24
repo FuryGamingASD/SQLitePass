@@ -1,5 +1,7 @@
 # Changelog
 
+- Preserve KeePass group secondary times and usage metadata: KDBX/XML now round-trip `LastAccessTime`, `ExpiryTime`/`Expires`, `UsageCount` and `LocationChanged` through additive Format 2 fields. Negative usage counts fail closed and existing destination groups are not silently overwritten; the full suite remains **606/606** tests.
+
 - Align KDBX import reporting with the supported Auto-Type reference contract: string values containing valid KeePass `{REF:...}` placeholders are preserved without the obsolete `KdbxUnsupportedKeePassReferences` loss report. Malformed, cyclic or unresolved references still fail during bounded Auto-Type preparation; the full suite remains **606/606** tests.
 
 - WPF and Avalonia now allow editing bounded group tags in the single-group and batch editors. Core validation rejects oversized/control-character input before the existing atomic revision-checked save, while unselected batch groups/properties remain unchanged. The full Debug suite passes **606/606** tests; no SQLite Format 2 migration is required. See [group notes and tags](docs/GROUP_NOTES.md).

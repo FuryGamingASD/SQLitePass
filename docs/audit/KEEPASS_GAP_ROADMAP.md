@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-24 | Date secondarie e contatore d’uso dei gruppi | Il payload Format 2 conserva opzionalmente `LastAccessTime`, `ExpiryTime`/`Expires`, `UsageCount` e `LocationChanged` dei gruppi importati; KDBX/XML li esportano nuovamente e i contatori negativi vengono rifiutati. Test mirati KDBX/XML passano **27/27**; la suite Debug resta **606/606**. | Restano altre proprietà KeePass non modellate, round-trip con KeePass reale su più versioni e gate nativi. |
+
 | 2026-12-24 | KDBX REF report alignment | KDBX import preserves KeePass `{REF:...}` field values and no longer emits the obsolete unsupported-data report; bounded Auto-Type resolution and its authenticated-snapshot/error policy remain unchanged. The Debug suite remains **606/606**. | Real KeePass multi-version round trips and native verification remain open. |
 
 | 2026-12-24 | Editing tag dei gruppi | Gli editor singoli e batch WPF/Avalonia consentono di impostare i tag dei gruppi; `GroupBatchEdit` valida lunghezza e caratteri di controllo prima del salvataggio atomico con revisione. Test Core/storage/UI/localizzazione passano e la suite Debug è **606/606**. | Interoperabilità KeePass reale multi-versione, altre proprietà non modellate e matrice nativa restano aperte. |

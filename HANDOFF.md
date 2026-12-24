@@ -1,5 +1,13 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 24 December 2026 (KDBX group secondary times in progress)
+
+- Branch corrente: `codex/kdbx-group-secondary-times`, derivato da `main` dopo il merge del PR #185. Phase 4 non è iniziata; le sole PR aperte restano Dependabot #25, #26 e #105 e non sono state toccate.
+- Il batch estende il payload Format 2 in modo additivo con `PwGroup.LastAccessAt`, `ExpiryDate`, `UsageCount` e `LocationChangedAt`. KDBX e XML importano/esportano `LastAccessTime`, `ExpiryTime`/`Expires`, `UsageCount` e `LocationChanged`; i contatori negativi vengono rifiutati e i gruppi già esistenti non vengono sovrascritti silenziosamente.
+- File toccati: modelli Core/storage/import, servizi KDBX/XML, test KDBX/XML, `README.md`, `CHANGELOG.md`, matrice dati, catalogo, roadmap, parity e `HANDOFF.md`.
+- Verifica completata: test mirati KDBX/XML **27/27**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **606/606**; `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror` → **0 warning/0 errori**; `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror` → **0 warning/0 errori**; suite Release → **606/606**; `git diff --check` → passato. UI verifier non richiesto: nessun layout, rendering o hook desktop è cambiato.
+- Conteggio atomico invariato: **48 = 15 complete, 26 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Prossimi passi: commit, PR draft, CI completa, merge solo dopo check verdi, sincronizzazione `main` e chiusura dell’handoff; poi scegliere il successivo item implementabile delle fasi 0–3.
+
 # Session close — 24 December 2026 (KDBX REF report alignment merged)
 
 - PR #185 (`codex/kdbx-reference-report`) è stata resa pronta dopo la riesecuzione dei check e squash-mergiata in `main` come `c113372d24e700fac0482c221b476dc1f767c9bc` (`Align KDBX reference reporting (#185)`). La prima esecuzione aveva incontrato una cancellazione intermittente nel test Avalonia `SharedDesktopRejectsBadCredentialsAndClearsThePageOnLock`; la riesecuzione è passata. Il ramo remoto è stato eliminato e `main` locale è sincronizzato con `origin/main`.
