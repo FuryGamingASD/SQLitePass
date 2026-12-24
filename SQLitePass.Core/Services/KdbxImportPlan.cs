@@ -10,6 +10,7 @@ public sealed class KdbxImportPlan : IDisposable
     private string _rootGroupNotes;
     private string _rootGroupTags;
     private string _recycleBinNotes;
+    private Dictionary<string, string> _rootGroupCustomData;
 
     internal KdbxImportPlan(List<PwEntry> entries, KdbxImportReport report, IReadOnlyList<string>? templatesPath = null,
         string defaultUserName = "", string rootDefaultAutoTypeSequence = "", bool? rootEnableAutoType = null,
@@ -29,7 +30,8 @@ public sealed class KdbxImportPlan : IDisposable
         DateTime? rootGroupCreatedAt = null, DateTime? rootGroupUpdatedAt = null,
         DateTime? rootGroupLastAccessAt = null, DateTime? rootGroupExpiryDate = null,
         int? rootGroupUsageCount = null, DateTime? rootGroupLocationChangedAt = null,
-        bool? recycleBinEnabled = null, IReadOnlyList<PwEntry>? recycleBinEntries = null)
+        bool? recycleBinEnabled = null, IReadOnlyList<PwEntry>? recycleBinEntries = null,
+        IReadOnlyDictionary<string, string>? rootGroupCustomData = null)
     {
         _entries = entries;
         _recycleBinEntries = recycleBinEntries?.ToList() ?? [];
@@ -72,6 +74,8 @@ public sealed class KdbxImportPlan : IDisposable
         _rootGroupNotes = rootGroupNotes;
         _rootGroupTags = rootGroupTags ?? string.Empty;
         _recycleBinNotes = recycleBinNotes;
+        _rootGroupCustomData = rootGroupCustomData is null ? new(StringComparer.Ordinal) :
+            new Dictionary<string, string>(rootGroupCustomData, StringComparer.Ordinal);
     }
 
     public KdbxImportReport Report { get; }
@@ -112,6 +116,7 @@ public sealed class KdbxImportPlan : IDisposable
     internal string RootGroupNotes => _rootGroupNotes;
     internal string RootGroupTags => _rootGroupTags;
     internal string RecycleBinNotes => _recycleBinNotes;
+    internal IReadOnlyDictionary<string, string> RootGroupCustomData => _rootGroupCustomData;
 
     internal IReadOnlyList<PwEntry> Entries => _entries ?? throw new ObjectDisposedException(nameof(KdbxImportPlan));
     internal IReadOnlyList<PwEntry> RecycleBinEntries => _recycleBinEntries ?? throw new ObjectDisposedException(nameof(KdbxImportPlan));
@@ -141,5 +146,6 @@ public sealed class KdbxImportPlan : IDisposable
         _rootGroupNotes = string.Empty;
         _rootGroupTags = string.Empty;
         _recycleBinNotes = string.Empty;
+        _rootGroupCustomData.Clear();
     }
 }

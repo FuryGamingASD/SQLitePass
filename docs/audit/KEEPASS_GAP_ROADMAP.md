@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-24 | KeePass group CustomData | Il payload Format 2 e i boundary KDBX 3/4 e XML conservano `CustomData` bounded per i gruppi radice e attivi; l’import trasferisce i dati ai gruppi creati e la scrittura autenticata li valida prima della transazione. Test mirati esistenti **32/32**, suite Debug **614/614**, nessuna migrazione SQLite. | Restano CustomData di altri oggetti KeePass, proprietà non modellate, round-trip reali multi-versione e gate esterni. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |
+
 | 2026-12-24 | KeePass entry CustomData | Il payload Format 2 e i boundary KDBX 3/4 e XML conservano coppie `CustomData` bounded per voce; chiavi duplicate/vuote, caratteri di controllo e valori oltre 16 KiB vengono rifiutati prima della materializzazione. Test mirati KDBX/XML passano **32/32**, la suite Debug passa **614/614** e non serve una migrazione SQLite. | Restano CustomData di altri oggetti KeePass, proprietà non modellate e round-trip reali multi-versione. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |
 
 | 2026-12-24 | Preservazione voci cancellate KDBX | Le voci nel Cestino KeePass vengono importate nel Cestino protetto del nuovo vault SQLitePass, restano inattive e vengono appiattite senza ricreare gruppi figli. Il report usa `KdbxPreservedRecycleBinEntries`; test mirati KDBX 15/15. | Restano altre proprietà KDBX non modellate, round-trip reali multi-versione e limiti dichiarati per i dati oltre il boundary. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |

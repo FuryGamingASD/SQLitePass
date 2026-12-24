@@ -8,7 +8,7 @@ public sealed record VaultImportGroup
         Guid CustomIconUuid = default, DateTime? CreatedAt = null, DateTime? UpdatedAt = null,
         int IconIndex = 0, bool IsExpanded = true, string Tags = "", DateTime? LastAccessAt = null,
         DateTime? ExpiryDate = null, int UsageCount = 0, DateTime? LocationChangedAt = null,
-        int? SortOrder = null)
+        int? SortOrder = null, IReadOnlyDictionary<string, string>? CustomData = null)
     {
         this.Path = Path;
         this.DefaultAutoTypeSequence = DefaultAutoTypeSequence;
@@ -26,6 +26,8 @@ public sealed record VaultImportGroup
         this.UsageCount = UsageCount;
         this.LocationChangedAt = LocationChangedAt;
         this.SortOrder = SortOrder;
+        this.CustomData = CustomData is null ? new Dictionary<string, string>(StringComparer.Ordinal) :
+            new Dictionary<string, string>(CustomData, StringComparer.Ordinal);
     }
 
     public IReadOnlyList<string> Path { get; init; }
@@ -44,6 +46,7 @@ public sealed record VaultImportGroup
     public int UsageCount { get; init; }
     public DateTime? LocationChangedAt { get; init; }
     public int? SortOrder { get; init; }
+    public Dictionary<string, string> CustomData { get; init; }
 
     public void Deconstruct(out IReadOnlyList<string> Path, out string? DefaultAutoTypeSequence,
         out bool? EnableAutoType, out bool? EnableSearching)
@@ -56,4 +59,5 @@ public sealed record VaultImportGroup
 
     public void ClearNotes() => Notes = string.Empty;
     public void ClearTags() => Tags = string.Empty;
+    public void ClearCustomData() => CustomData.Clear();
 }

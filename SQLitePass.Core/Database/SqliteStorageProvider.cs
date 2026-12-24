@@ -934,6 +934,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
             throw new InvalidDataException($"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
         if ((group.Tags?.Length ?? 0) > PwGroup.MaximumTagsLength || (group.Tags ?? string.Empty).Any(char.IsControl))
             throw new InvalidDataException("I tag del gruppo non sono validi.");
+        KeePassCustomData.Validate(group.CustomData, nameof(group.CustomData));
         if (group.UsageCount < 0)
             throw new InvalidDataException("Il contatore di utilizzo KeePass del gruppo non può essere negativo.");
         var copy = JsonSerializer.Deserialize<PwGroup>(JsonSerializer.Serialize(group, EntrySerialization.Options), EntrySerialization.Options)!;

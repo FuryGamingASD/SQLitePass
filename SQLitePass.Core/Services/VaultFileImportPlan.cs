@@ -9,12 +9,14 @@ public sealed class VaultFileImportPlan : IDisposable
     private KeePassXmlImportMetadata? _sourceMetadata;
     private string _rootGroupNotes;
     private string _rootGroupTags;
+    private Dictionary<string, string> _rootGroupCustomData;
 
     internal VaultFileImportPlan(List<PwEntry> entries, IReadOnlyList<string>? templatesGroupPath = null,
         bool templatesGroupReferenceUnsupported = false, bool? rootEnableAutoType = null, bool? rootEnableSearching = null,
         IReadOnlyList<VaultImportGroup>? groups = null, string rootGroupNotes = "",
         IReadOnlyList<PwCustomIcon>? customIcons = null, string rootGroupTags = "",
-        KeePassXmlImportMetadata? sourceMetadata = null)
+        KeePassXmlImportMetadata? sourceMetadata = null,
+        IReadOnlyDictionary<string, string>? rootGroupCustomData = null)
     {
         _entries = entries;
         _customIcons = customIcons?.ToList() ?? [];
@@ -25,6 +27,8 @@ public sealed class VaultFileImportPlan : IDisposable
         Groups = groups ?? [];
         _rootGroupNotes = rootGroupNotes;
         _rootGroupTags = rootGroupTags ?? string.Empty;
+        _rootGroupCustomData = rootGroupCustomData is null ? new(StringComparer.Ordinal) :
+            new Dictionary<string, string>(rootGroupCustomData, StringComparer.Ordinal);
         _sourceMetadata = sourceMetadata;
     }
 
@@ -37,6 +41,7 @@ public sealed class VaultFileImportPlan : IDisposable
     public IReadOnlyList<VaultImportGroup> Groups { get; }
     public string RootGroupNotes => _rootGroupNotes;
     public string RootGroupTags => _rootGroupTags;
+    public IReadOnlyDictionary<string, string> RootGroupCustomData => _rootGroupCustomData;
     public KeePassXmlImportMetadata? SourceMetadata => _sourceMetadata;
 
     public List<PwEntry> TakeEntries() =>
@@ -61,9 +66,10 @@ public sealed class VaultFileImportPlan : IDisposable
             foreach (PwCustomIcon icon in icons) icon.Clear();
             icons.Clear();
         }
-        foreach (VaultImportGroup group in Groups) { group.ClearNotes(); group.ClearTags(); }
+        foreach (VaultImportGroup group in Groups) { group.ClearNotes(); group.ClearTags(); group.ClearCustomData(); }
         _rootGroupNotes = string.Empty;
         _rootGroupTags = string.Empty;
+        _rootGroupCustomData.Clear();
         var sourceMetadata = Interlocked.Exchange(ref _sourceMetadata, null);
         sourceMetadata?.Dispose();
     }

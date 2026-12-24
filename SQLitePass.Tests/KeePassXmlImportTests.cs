@@ -223,6 +223,7 @@ public partial class VaultSecurityTests
               <Group>
                 <UUID>{{Uuid(Guid.NewGuid())}}</UUID><Name>Accounts</Name><DefaultAutoTypeSequence>&#123;USERNAME&#125;&#123;ENTER&#125;</DefaultAutoTypeSequence>
                 <EnableAutoType>False</EnableAutoType><EnableSearching>True</EnableSearching>
+                <CustomData><Item><Key>com.example.group</Key><Value>synthetic XML group custom value</Value></Item></CustomData>
                 <Times><CreationTime>2025-01-01T01:02:03Z</CreationTime><LastModificationTime>2025-01-01T02:03:04Z</LastModificationTime><LastAccessTime>2025-01-01T03:04:05Z</LastAccessTime><Expires>True</Expires><ExpiryTime>2026-01-01T03:04:05Z</ExpiryTime><UsageCount>9</UsageCount><LocationChanged>2025-01-01T04:05:06Z</LocationChanged></Times>
                 <Entry>
                   <UUID>{{Uuid(Guid.NewGuid())}}</UUID><IconID>12</IconID><Tags>work; shared</Tags>
@@ -300,6 +301,7 @@ public partial class VaultSecurityTests
             Assert.True(entry.CustomFields.Single().IsProtected);
             Assert.Equal("synthetic XML custom value Ω", entry.CustomData["com.example.synthetic"]);
             Assert.Equal("7", entry.CustomData["priority"]);
+            Assert.Equal("synthetic XML group custom value", importPlan.Groups.Single().CustomData["com.example.group"]);
             Assert.Equal("recovery.txt", Assert.Single(entry.Attachments).FileName);
             Assert.Equal(attachment, entry.Attachments.Single().Data);
             Assert.Equal("Old title", Assert.Single(entry.History).Title);
@@ -314,6 +316,7 @@ public partial class VaultSecurityTests
             Assert.False(page.Groups.Single(group => group.Id == stored.GroupId).EnableAutoType);
             Assert.True(page.Groups.Single(group => group.Id == stored.GroupId).EnableSearching);
             var storedGroup = page.Groups.Single(group => group.Id == stored.GroupId);
+            Assert.Equal("synthetic XML group custom value", storedGroup.CustomData["com.example.group"]);
             Assert.Equal(new DateTime(2025, 1, 1, 3, 4, 5, DateTimeKind.Utc), storedGroup.LastAccessAt);
             Assert.Equal(new DateTime(2026, 1, 1, 3, 4, 5, DateTimeKind.Utc), storedGroup.ExpiryDate);
             Assert.Equal(9, storedGroup.UsageCount);

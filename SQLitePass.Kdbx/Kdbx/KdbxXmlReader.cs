@@ -192,6 +192,7 @@ public class KdbxXmlReader {
 			EnableSearching = ParseBoolNullable(el.Element("EnableSearching")?.Value),
 			Times           = ParseTimes(el.Element("Times")),
 		};
+		ParseCustomData(el.Element("CustomData"), group.CustomData);
 
 		// Iterate children in document order so ProtectedStream position stays consistent
 		foreach (var child in el.Elements()) {

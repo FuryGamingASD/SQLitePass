@@ -226,6 +226,19 @@ public static class KeePassXmlExportService
                 ? (group.EnableAutoType.Value ? "True" : "False") : "Null");
             writer.WriteElementString("EnableSearching", group.EnableSearching.HasValue
                 ? (group.EnableSearching.Value ? "True" : "False") : "Null");
+            KeePassCustomData.Validate(group.CustomData, nameof(group.CustomData));
+            if (group.CustomData.Count > 0)
+            {
+                writer.WriteStartElement("CustomData");
+                foreach (var (key, value) in group.CustomData)
+                {
+                    writer.WriteStartElement("Item");
+                    writer.WriteElementString("Key", key);
+                    writer.WriteElementString("Value", value);
+                    writer.WriteEndElement();
+                }
+                writer.WriteEndElement();
+            }
 
             if (entriesByGroup.TryGetValue(group.Id, out PwEntry[]? entries))
             {

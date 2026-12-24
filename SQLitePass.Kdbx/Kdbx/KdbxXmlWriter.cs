@@ -163,6 +163,12 @@ public class KdbxXmlWriter {
 			el.Add(new XElement("EnableSearching", group.EnableSearching.Value ? "True" : "False"));
 		if (_db.Version >= new DgNet.Keepass.Version(4, 1) && !string.IsNullOrEmpty(group.Tags))
 			el.Add(new XElement("Tags", group.Tags));
+		if (group.CustomData.Count > 0) {
+			var customData = new XElement("CustomData");
+			foreach (var (key, value) in group.CustomData)
+				customData.Add(new XElement("Item", new XElement("Key", key), new XElement("Value", value)));
+			el.Add(customData);
+		}
 
 		foreach (var entry in group.Entries)
 			el.Add(WriteEntry(entry));

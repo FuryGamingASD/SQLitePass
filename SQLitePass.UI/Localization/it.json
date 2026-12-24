@@ -50,6 +50,7 @@
   "ImportRootGroupRulesNotApplied": "Le regole esplicite del gruppo radice sorgente non si applicano durante l’unione con un vault esistente. Le regole dei sottogruppi importati vengono mantenute.",
   "ImportRootGroupNotesNotApplied": "Le note del gruppo radice sorgente non vengono applicate durante l’unione con un vault esistente.",
   "ImportRootGroupTagsNotApplied": "I tag del gruppo radice sorgente non vengono applicati durante l’unione con un vault esistente.",
+  "ImportRootGroupCustomDataNotApplied": "Il CustomData del gruppo radice sorgente non viene applicato durante l’unione con un vault esistente.",
   "ImportTemplatesUnsupported": "L’UUID del gruppo modelli KeePass è duplicato, non indica un gruppo attivo o indica la radice o il cestino. Il resto dei dati verrà importato senza modificare il gruppo modelli.",
   "KdbxPreservedTemplatesGroup": "Gruppo dei modelli di voce",
   "KdbxUnsupportedTemplatesGroup": "Il gruppo modelli indicato è la radice, il cestino o un gruppo non disponibile.",

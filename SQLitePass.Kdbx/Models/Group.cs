@@ -22,6 +22,7 @@ public class Group {
 	public bool   IsExpanded      { get; set; } = true;
 	public bool?  EnableAutoType  { get; set; }
 	public bool?  EnableSearching { get; set; }
+	public Dictionary<string, string> CustomData { get; set; } = new();
 	public Times  Times           { get; set; } = Times.Create();
 
 	private readonly List<Entry> _entries = [];
@@ -112,6 +113,7 @@ public class Group {
 			IsExpanded      = this.IsExpanded,
 			EnableAutoType  = this.EnableAutoType,
 			EnableSearching = this.EnableSearching,
+			CustomData      = new Dictionary<string, string>(this.CustomData),
 			Times           = this.Times.Clone(),
 		};
 		foreach (var entry in this.Entries)

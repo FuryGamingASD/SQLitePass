@@ -31,6 +31,7 @@ public sealed partial class SqliteStorageProvider
                         importedGroup.Tags.Length > PwGroup.MaximumTagsLength || importedGroup.Tags.Any(char.IsControl) ||
                         importedGroup.IconIndex is < 0 or > 68 || importedGroup.SortOrder is < 0)
                         throw new InvalidDataException("Un percorso o una proprietà di gruppo importata non è valida.");
+                    KeePassCustomData.Validate(importedGroup.CustomData, nameof(importedGroup.CustomData));
                 }
             }
             int createdCount = 0;
@@ -89,7 +90,8 @@ public sealed partial class SqliteStorageProvider
                     IReadOnlyList<bool>? sourceExpandedStates, IReadOnlyList<string?>? sourceTags,
                     IReadOnlyList<DateTime?>? sourceLastAccessAt, IReadOnlyList<DateTime?>? sourceExpiryDates,
                     IReadOnlyList<int>? sourceUsageCounts, IReadOnlyList<DateTime?>? sourceLocationChangedAt,
-                    IReadOnlyList<int?>? sourceSortOrders, int sourceSequenceOffset, bool applyExistingGroupNotes = false)
+                    IReadOnlyList<int?>? sourceSortOrders, IReadOnlyDictionary<string, string>? sourceCustomData,
+                    int sourceSequenceOffset, bool applyExistingGroupNotes = false)
                     {
                         if (names.Count > 63) throw new InvalidDataException("Percorso delle cartelle troppo profondo.");
                         Guid parent = target.Id;
@@ -178,6 +180,8 @@ public sealed partial class SqliteStorageProvider
                                     LocationChangedAt = sourceLocationChanged,
                                     SortOrder = sourceSortOrder ?? 0
                                 };
+                                if (sourceCustomData != null && sourceIndex == names.Count - 1)
+                                    foreach (var (key, value) in sourceCustomData) group.CustomData.Add(key, value);
                                 WriteGroup(c, tx, group, key, metadata, preserveUpdatedAt: sourceUpdated.HasValue);
                                 group.Revision++;
                                 groups.Add(group);
@@ -231,7 +235,7 @@ public sealed partial class SqliteStorageProvider
                             EnsureGroupPath(importedGroup.Path, sequences, autoTypeRules, searchRules, notes,
                             iconUuids, createdAt, updatedAt, iconIndexes, expandedStates,
                             tags, lastAccessAt, expiryDates, usageCounts, locationChangedAt, sortOrders,
-                            sourceSequenceOffset: 0, applyExistingGroupNotes: applyExistingGroupNotes);
+                            importedGroup.CustomData, sourceSequenceOffset: 0, applyExistingGroupNotes: applyExistingGroupNotes);
                         }
                     }
 
@@ -252,7 +256,7 @@ public sealed partial class SqliteStorageProvider
                         sourceAutoTypeRules, sourceSearchRules, sourceNotes: null, sourceIconUuids: null,
                         sourceCreatedAt: null, sourceUpdatedAt: null, sourceIconIndexes: null,
                         sourceExpandedStates: null, sourceTags: null, sourceLastAccessAt: null, sourceExpiryDates: null,
-                        sourceUsageCounts: null, sourceLocationChangedAt: null, sourceSortOrders: null, sourceSequenceOffset);
+                        sourceUsageCounts: null, sourceLocationChangedAt: null, sourceSortOrders: null, sourceCustomData: null, sourceSequenceOffset);
                         var copy = entry.DeepClone();
                         try
                         {

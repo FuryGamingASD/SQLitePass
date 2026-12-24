@@ -179,6 +179,9 @@ public sealed class KdbxExportTests
         try
         {
             await Assert.ThrowsAsync<InvalidDataException>(() => session.Storage.SaveEntryAsync(entry, session.Crypto));
+            var invalidGroup = new PwGroup { ParentId = entry.GroupId, Name = "Invalid group" };
+            invalidGroup.CustomData["invalid\nkey"] = "synthetic value";
+            await Assert.ThrowsAsync<InvalidDataException>(() => session.Storage.SaveGroupAsync(invalidGroup, session.Crypto));
             Assert.False(File.Exists(System.IO.Path.Combine(scratch.Path, "invalid.kdbx")));
         }
         finally { entry.ClearSecrets(); }
@@ -378,6 +381,7 @@ public sealed class KdbxExportTests
         var root = groups.Single(group => group.IsRoot);
         root.Notes = "synthetic exported root notes";
         root.Tags = "root;export";
+        root.CustomData["com.example.root"] = "synthetic exported root custom value";
         root.EnableSearching = false;
         root.CreatedAt = new DateTime(2026, 12, 17, 7, 14, 0, DateTimeKind.Utc);
         root.UpdatedAt = new DateTime(2026, 12, 18, 8, 14, 0, DateTimeKind.Utc);
@@ -397,6 +401,7 @@ public sealed class KdbxExportTests
             ExpiryDate = new DateTime(2027, 12, 19, 9, 20, 0, DateTimeKind.Utc),
             UsageCount = 11,
             LocationChangedAt = new DateTime(2026, 12, 19, 11, 22, 0, DateTimeKind.Utc) };
+        nested.CustomData["com.example.group"] = "synthetic exported group custom value";
         var customIcon = new PwCustomIcon { Name = "Synthetic export icon", Data = [0x89, 0x50, 0x4E, 0x47] };
         await session.Storage.SaveCustomIconsAsync([customIcon]);
         session.Metadata.CustomIcons.Add(customIcon.DeepClone());
@@ -469,6 +474,10 @@ public sealed class KdbxExportTests
         Assert.True(exported.Metadata.ProtectPassword);
         Assert.True(exported.Metadata.ProtectUrl);
         Assert.False(exported.Metadata.ProtectNotes);
+        Assert.Equal("synthetic exported root custom value", exported.RootGroup.CustomData["com.example.root"]);
+        Assert.Equal("synthetic exported group custom value",
+            exported.RootGroup.Groups.Single(group => group.Name == "General").Groups.Single(group => group.Name == "Accounts Ω")
+                .CustomData["com.example.group"]);
         Assert.Equal(100, exported.Metadata.HistoryMaxItems);
         Assert.Equal(8L * 1024 * 1024 + 123, exported.Metadata.HistoryMaxSize);
         Assert.Equal(customIcon.Uuid, Assert.Single(exported.Metadata.CustomIcons).Uuid);

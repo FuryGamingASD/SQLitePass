@@ -50,6 +50,7 @@
   "ImportRootGroupRulesNotApplied": "Explizite Regeln der Quell-Stammgruppe werden beim Zusammenführen mit einem vorhandenen Vault nicht übernommen. Regeln importierter Untergruppen bleiben erhalten.",
   "ImportRootGroupNotesNotApplied": "Notizen der Quell-Stammgruppe werden beim Zusammenführen mit einem vorhandenen Vault nicht übernommen.",
   "ImportRootGroupTagsNotApplied": "Schlagwörter der Quell-Stammgruppe werden beim Zusammenführen mit einem vorhandenen Vault nicht übernommen.",
+  "ImportRootGroupCustomDataNotApplied": "CustomData der Quell-Stammgruppe werden beim Zusammenführen mit einem vorhandenen Vault nicht übernommen.",
   "ImportTemplatesUnsupported": "Die KeePass-UUID der Vorlagengruppe ist doppelt, bezeichnet keine aktive Gruppe oder verweist auf die Wurzel oder den Papierkorb. Andere Daten werden importiert, ohne die Vorlagengruppe zu ändern.",
   "KdbxPreservedTemplatesGroup": "Vorlagengruppe",
   "KdbxUnsupportedTemplatesGroup": "Die Vorlagengruppe ist die Wurzel, der Papierkorb oder eine nicht verfügbare Gruppe.",

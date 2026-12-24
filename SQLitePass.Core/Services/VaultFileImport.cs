@@ -33,6 +33,7 @@ public static partial class ImportExportService
         List<PwCustomIcon>? customIcons = null;
         KeePassXmlImportMetadata? sourceMetadata = null;
         string rootGroupTags = string.Empty;
+        IReadOnlyDictionary<string, string>? rootGroupCustomData = null;
         try
         {
             stream.ReadExactly(bytes);
@@ -80,11 +81,12 @@ public static partial class ImportExportService
                 rootEnableSearching = xmlPlan.RootEnableSearching;
                 rootGroupNotes = xmlPlan.RootGroupNotes;
                 rootGroupTags = xmlPlan.RootGroupTags;
+                rootGroupCustomData = new Dictionary<string, string>(xmlPlan.RootGroupCustomData, StringComparer.Ordinal);
                 groups = xmlPlan.Groups.Select(group => new VaultImportGroup(group.Path.ToArray(),
                     group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes,
                     group.CustomIconUuid, group.CreatedAt, group.UpdatedAt, group.IconIndex, group.IsExpanded,
                     group.Tags, group.LastAccessAt, group.ExpiryDate, group.UsageCount, group.LocationChangedAt,
-                    group.SortOrder)).ToArray();
+                    group.SortOrder, group.CustomData)).ToArray();
             }
             else if (format == VaultImportFormat.KeePassXml1)
                 items = ImportFromKeePassXml1(content, destination, token);
@@ -102,17 +104,18 @@ public static partial class ImportExportService
             token.ThrowIfCancellationRequested();
             return new VaultFileImportPlan(items, templatesGroupPath, templatesGroupReferenceUnsupported,
                 rootEnableAutoType, rootEnableSearching, groups, rootGroupNotes, customIcons, rootGroupTags,
-                sourceMetadata);
+                sourceMetadata, rootGroupCustomData);
         }
         catch
         {
             if (items != null) foreach (var entry in items) entry.ClearSecrets();
-            if (groups != null) foreach (VaultImportGroup group in groups) group.ClearNotes();
+            if (groups != null) foreach (VaultImportGroup group in groups) { group.ClearNotes(); group.ClearTags(); group.ClearCustomData(); }
             if (customIcons != null) foreach (PwCustomIcon icon in customIcons) icon.Clear();
             customIcons?.Clear();
             sourceMetadata?.Dispose();
             rootGroupNotes = string.Empty;
             rootGroupTags = string.Empty;
+            rootGroupCustomData = null;
             throw;
         }
         finally { CryptographicOperations.ZeroMemory(bytes); }
