@@ -6,6 +6,7 @@ namespace SQLitePass.Core.Services;
 
 public enum GenericCsvEncoding { Utf8, Utf16LittleEndian, Utf16BigEndian, Windows1252 }
 public enum GenericCsvField { Ignore, Title, UserName, Password, Url, Notes, Group, Custom }
+public enum GenericCsvProfile { None, OnePasswordProTsv }
 
 public sealed record GenericCsvOptions(
     GenericCsvEncoding Encoding = GenericCsvEncoding.Utf8,
@@ -21,6 +22,24 @@ public sealed record GenericCsvSelection(GenericCsvOptions Options, IReadOnlyLis
 
 public static partial class ImportExportService
 {
+    /// <summary>
+    /// Applies the documented low-level 1PW/1Password Pro export settings.
+    /// Field meanings remain an explicit user mapping because the source format
+    /// requires the original field order and does not publish a stable order.
+    /// </summary>
+    public static GenericCsvOptions ApplyGenericCsvProfile(GenericCsvOptions detected, GenericCsvProfile profile) => profile switch
+    {
+        GenericCsvProfile.None => detected,
+        GenericCsvProfile.OnePasswordProTsv => detected with
+        {
+            Separator = '\t',
+            Qualifier = '"',
+            BackslashEscapes = false,
+            HasHeader = false
+        },
+        _ => throw new ArgumentOutOfRangeException(nameof(profile))
+    };
+
     public static Task<GenericCsvOptions> SuggestGenericCsvOptionsAsync(string path, CancellationToken token = default) => Task.Run(() =>
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);

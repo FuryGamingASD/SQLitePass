@@ -18,6 +18,9 @@ public sealed partial class VaultWindow
     private async void ImportGenericCsv_Click(object? sender, RoutedEventArgs e) =>
         await ImportVaultFileAsync(VaultImportFormat.GenericCsv, PickImportPathAsync);
 
+    private async void ImportOnePasswordPro_Click(object? sender, RoutedEventArgs e) =>
+        await ImportVaultFileAsync(VaultImportFormat.OnePasswordProTsv, PickImportPathAsync);
+
     private async void ImportKeePassXml_Click(object? sender, RoutedEventArgs e) =>
         await ImportVaultFileAsync(VaultImportFormat.KeePassXml, PickImportPathAsync);
 
@@ -60,9 +63,10 @@ public sealed partial class VaultWindow
         string rootGroupTags = string.Empty;
         bool templatesGroupReferenceUnsupported = false;
         bool rootGroupBehaviorNotApplied = false;
-        if (format == VaultImportFormat.GenericCsv)
+        if (format is VaultImportFormat.GenericCsv or VaultImportFormat.OnePasswordProTsv)
         {
-            var dialog = new GenericCsvDialog(source, key => Text(key));
+            GenericCsvProfile profile = format == VaultImportFormat.OnePasswordProTsv ? GenericCsvProfile.OnePasswordProTsv : GenericCsvProfile.None;
+            var dialog = new GenericCsvDialog(source, key => Text(key), profile);
             ProtectDialog(dialog);
             GenericCsvSelection? selection = await dialog.ShowDialog<GenericCsvSelection?>(this);
             token.ThrowIfCancellationRequested();
@@ -98,6 +102,7 @@ public sealed partial class VaultWindow
                 VaultImportFormat.BitwardenJson => "ImportBitwardenNote",
                 VaultImportFormat.KeePassCsv => "ImportKeePassCsvNote",
                 VaultImportFormat.GenericCsv => "GenericCsvImportNote",
+                VaultImportFormat.OnePasswordProTsv => "OnePasswordProImportNote",
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlNote",
                 VaultImportFormat.KeePassXml1 => "ImportKeePassXml1Note",
                 VaultImportFormat.LastPassCsv => "ImportLastPassNote",
@@ -146,6 +151,7 @@ public sealed partial class VaultWindow
             {
                 VaultImportFormat.KeePassCsv => "ImportKeePassTitle",
                 VaultImportFormat.GenericCsv => "GenericCsvTitle",
+                VaultImportFormat.OnePasswordProTsv => "OnePasswordProTitle",
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlTitle",
                 VaultImportFormat.KeePassXml1 => "ImportKeePassXml1Title",
                 VaultImportFormat.BitwardenJson => "ImportBitwardenTitle",

@@ -13,6 +13,7 @@ public partial class MainWindow
     private CancellationTokenSource? _importCancellation;
     private async void MenuImportCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.KeePassCsv);
     private async void MenuImportGenericCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.GenericCsv);
+    private async void MenuImportOnePasswordPro_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.OnePasswordProTsv);
     private async void MenuImportKeePassXml_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.KeePassXml);
     private async void MenuImportKeePassXml1_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.KeePassXml1);
     private async void MenuImportBitwardenJson_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.BitwardenJson);
@@ -31,6 +32,7 @@ public partial class MainWindow
             {
                 VaultImportFormat.KeePassCsv => "ImportKeePassTitle",
                 VaultImportFormat.GenericCsv => "GenericCsvTitle",
+                VaultImportFormat.OnePasswordProTsv => "OnePasswordProTitle",
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlTitle",
                 VaultImportFormat.KeePassXml1 => "ImportKeePassXml1Title",
                 VaultImportFormat.BitwardenJson => "ImportBitwardenTitle",
@@ -50,9 +52,10 @@ public partial class MainWindow
         };
         if (dialog.ShowDialog(this) != true || _isLocked) return;
         GenericCsvSelection? selection = null;
-        if (format == VaultImportFormat.GenericCsv)
+        if (format is VaultImportFormat.GenericCsv or VaultImportFormat.OnePasswordProTsv)
         {
-            var configuration = new GenericCsvDialog(dialog.FileName) { Owner = this };
+            GenericCsvProfile profile = format == VaultImportFormat.OnePasswordProTsv ? GenericCsvProfile.OnePasswordProTsv : GenericCsvProfile.None;
+            var configuration = new GenericCsvDialog(dialog.FileName, profile) { Owner = this };
             if (configuration.ShowDialog() != true || _isLocked || _isLocking) return;
             selection = configuration.Result;
             if (selection is null) return;
@@ -107,6 +110,7 @@ public partial class MainWindow
                 VaultImportFormat.DashlaneCsv => "ImportDashlaneNote",
                 VaultImportFormat.KeeperCsv => "ImportKeeperNote",
                 VaultImportFormat.GenericCsv => "GenericCsvImportNote",
+                VaultImportFormat.OnePasswordProTsv => "OnePasswordProImportNote",
                 _ => "ImportCsvNote"
             });
             if (format == VaultImportFormat.BitwardenJson)

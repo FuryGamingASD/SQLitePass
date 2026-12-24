@@ -1,5 +1,7 @@
 # SQLitePass
 
+**24 December 2026 — 1PW / 1Password Pro TSV import profile.** WPF and Avalonia now expose an explicit profile for the legacy tab-delimited, headerless export. It fixes tab separation, quoted fields and no header, while requiring an explicit column mapping because KeePass documents the source order as exporter-defined. The profile does not guess field meanings or store secrets in settings. Targeted generic-CSV tests pass **7/7** and the full Debug suite passes **612/612**.
+
 SQLitePass is a local password manager for Windows x64 and Linux x64 built with .NET 10, Avalonia and SQLite.
 
 **24 December 2026 — KeePass group batch expiry.** WPF and Avalonia can explicitly set or clear the existing bounded `PwGroup.ExpiryDate` for selected non-system groups. The Core applies only selected properties through the existing revision-checked atomic save; the full Debug suite remains **610/610 tests**. [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-1--modello-di-dominio-e-produttività)
