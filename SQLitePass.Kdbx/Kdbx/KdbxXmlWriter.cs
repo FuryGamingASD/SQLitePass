@@ -210,6 +210,12 @@ public class KdbxXmlWriter {
 				valEl
 			));
 		}
+		if (entry.CustomData.Count > 0) {
+			var customData = new XElement("CustomData");
+			foreach (var (key, value) in entry.CustomData)
+				customData.Add(new XElement("Item", new XElement("Key", key), new XElement("Value", value)));
+			el.Add(customData);
+		}
 
 		// Binaries — write pool index as <Value Ref="N"/>
 		foreach (var bin in entry.Binaries) {

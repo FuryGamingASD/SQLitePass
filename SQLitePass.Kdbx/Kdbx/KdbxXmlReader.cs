@@ -243,6 +243,7 @@ public class KdbxXmlReader {
 
 			entry.Strings[key] = new EntryString { Value = value, Protected = isProtected };
 		}
+		ParseCustomData(el.Element("CustomData"), entry.CustomData);
 
 		// Binaries — resolve pool index from <Value Ref="N"/>
 		foreach (var binEl in el.Elements("Binary")) {
@@ -268,6 +269,19 @@ public class KdbxXmlReader {
 		}
 
 		return entry;
+	}
+
+	private static void ParseCustomData(XElement? element, Dictionary<string, string> destination) {
+		if (element == null) return;
+		if (element.Elements("Item").Count() > 256)
+			throw new InvalidDataException("KDBX entry CustomData exceeds the supported item limit.");
+		foreach (var item in element.Elements("Item")) {
+			string key = item.Element("Key")?.Value ?? "";
+			string value = item.Element("Value")?.Value ?? "";
+			if (string.IsNullOrWhiteSpace(key) || key.Length > 256 || key.Any(char.IsControl) ||
+				value.Length > 16 * 1024 || value.Any(char.IsControl) || !destination.TryAdd(key, value))
+				throw new InvalidDataException("KDBX entry CustomData contains an invalid or duplicate item.");
+		}
 	}
 
 	// ── AutoType ──────────────────────────────────────────────────────────────

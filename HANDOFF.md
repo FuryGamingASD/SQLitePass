@@ -1,5 +1,14 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 24 December 2026 (KeePass entry CustomData in progress)
+
+- Branch corrente: `codex/keepass-custom-data`, derivato da `main` pulita dopo il merge #200 (`e07901a`). Le sole PR aperte restano Dependabot #25, #26 e #105, intatte; Phase 4 non è iniziata.
+- Batch fase 2: `PwEntry.CustomData` è ora un dizionario additivo nel payload autenticato Format 2. KDBX 3/4 e KeePass XML leggono/scrivono `CustomData/Item/Key|Value`; il contratto è bounded a 256 elementi, chiavi da 256 caratteri e valori da 16 KiB, con rifiuto fail-closed di duplicati, chiavi vuote e caratteri di controllo. La validazione è applicata anche a `SaveEntryAsync` prima della transazione.
+- File applicativi aggiornati: `PwEntry`, `KeePassCustomData`, reader/writer KDBX, import/export KDBX/XML, `SqliteStorageProvider` e test KDBX/XML. Documentazione aggiornata: README, CHANGELOG, matrice dati, parity, catalogo, roadmap, milestone report e script `Verify-ReleaseArtifacts.ps1` (`ExpectedTests=614`). Nessuna migrazione SQLite, rottura API o modifica UI/rendering.
+- Conteggio atomico: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. La voce interoperabilità resta parziale: CustomData di altri oggetti KeePass, altre proprietà non modellate e round-trip reali multi-versione sono ancora aperti.
+- Verifica completata: mirati KDBX/XML **32/32**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **614/614**; build Release shared e Legacy WPF con `--warnaserror` → 0 warning/0 errori; suite Release → **614/614**; `git diff --check` passato. UI verifier non richiesto perché non sono cambiati layout, rendering o hook desktop.
+- Prossimi passi: controllo diff finale, commit/push, PR draft, attendere tutti i check CI, rendere ready e squash-mergiare solo con CI verde; poi aggiornare questo handoff con PR/commit e sincronizzare `main`. Se il batch viene unito, selezionare un altro gap implementabile delle fasi 0–3; non avviare Phase 4.
+
 # Session close — 24 December 2026 (KDBX RecycleBinEnabled merged)
 
 - PR #199 (`codex/kdbx-recycle-bin-enabled`) ha superato tutti i check richiesti dopo il retry del solo job Windows flakey, è stata resa ready e squash-mergiata in `main` come `e655cfa` (`Preserve KeePass recycle-bin enabled metadata`). Il branch remoto funzionale è stato eliminato e `main` locale è sincronizzata. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte; Phase 4 non è iniziata.

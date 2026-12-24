@@ -312,6 +312,7 @@ public static class KdbxImportService
             var groupSearchRules = new List<bool?>();
             bool groupTagsSupported = database.Version >= new DgNet.Keepass.Version(4, 1);
             bool preservedGroupTags = false;
+            bool preservedEntryCustomData = false;
             var customIcons = database.Metadata.CustomIcons.Select(ConvertCustomIcon).ToArray();
             PwCustomIcon.ValidateCollection(customIcons);
             var customIconIds = customIcons.Select(icon => icon.Uuid).ToHashSet();
@@ -391,6 +392,7 @@ public static class KdbxImportService
                 foreach (var entry in group.Entries)
                 {
                     token.ThrowIfCancellationRequested();
+                    preservedEntryCustomData |= entry.CustomData.Count > 0;
                     if (inRecycleBin)
                     {
                         if (entries.Count + recycleBinEntries.Count >= MaximumEntries)
@@ -509,6 +511,7 @@ public static class KdbxImportService
                     .Concat(lastSelectedEntryUuid != null ? ["KdbxPreservedLastSelectedEntry"] : Array.Empty<string>())
                     .Concat(lastTopVisibleEntryUuid != null ? ["KdbxPreservedLastTopVisibleEntry"] : Array.Empty<string>())
                     .Concat(customIcons.Length == 0 ? Array.Empty<string>() : ["KdbxPreservedCustomIcons"])
+                    .Concat(preservedEntryCustomData ? ["KdbxPreservedEntryCustomData"] : Array.Empty<string>())
                     .Concat(["KdbxPreservedHistoryRetention"])
                     .ToArray(),
                 unsupportedItems);
@@ -607,6 +610,8 @@ public static class KdbxImportService
             if (IsStandardField(key)) continue;
             entry.CustomFields.Add(new PwCustomField { EntryId = entry.Id, Key = key, Value = field.Value, IsProtected = field.Protected });
         }
+        KeePassCustomData.Validate(source.CustomData, "KDBX entry CustomData");
+        foreach (var (key, value) in source.CustomData) entry.CustomData.Add(key, value);
 
         foreach (var binary in source.Binaries)
         {

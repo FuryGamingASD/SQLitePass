@@ -6,8 +6,8 @@ param(
     [string]$UiResultsDirectory = 'ui-editing',
     [string]$VulnerabilityResults = 'editing-nuget-vulnerabilities.json',
       # Keep aligned with the regression suite; the exact count also detects test discovery drift.
-      # The current 612 includes multi-field clipboard actions, the 1PW/1Password Pro TSV profile and Bitwarden hardening, KDBX 3 reader/writer, KDBX chronology, maintenance, timestamp, navigation, XML metadata import/export, group presentation/validation, group batch expiry, KDBX 4.1 group tags and CSV custom-field round-trip.
-[ValidateRange(1, 100000)][int]$ExpectedTests = 612,
+      # The current 614 includes multi-field clipboard actions, the 1PW/1Password Pro TSV profile and Bitwarden hardening, KDBX 3 reader/writer, KDBX chronology, maintenance, timestamp, navigation, XML metadata import/export, group presentation/validation, group batch expiry, KDBX 4.1 group tags, CSV custom-field round-trip and KeePass entry CustomData round-trips.
+[ValidateRange(1, 100000)][int]$ExpectedTests = 614,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1380,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )

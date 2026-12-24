@@ -264,6 +264,19 @@ public static class KeePassXmlExportService
             WriteString(writer, "Notes", entry.Notes, StandardFieldProtected(entry, PwStandardFieldProtection.Notes, legacyDefault: false));
             foreach (PwCustomField field in entry.CustomFields)
                 WriteString(writer, field.Key, field.Value, field.IsProtected);
+            KeePassCustomData.Validate(entry.CustomData, nameof(entry.CustomData));
+            if (entry.CustomData.Count > 0)
+            {
+                writer.WriteStartElement("CustomData");
+                foreach (var (key, value) in entry.CustomData)
+                {
+                    writer.WriteStartElement("Item");
+                    writer.WriteElementString("Key", key);
+                    writer.WriteElementString("Value", value);
+                    writer.WriteEndElement();
+                }
+                writer.WriteEndElement();
+            }
             WriteAutoType(writer, entry, inheritedGroupSequence);
             WriteAttachments(writer, entry.Attachments, ref attachmentBytes);
 

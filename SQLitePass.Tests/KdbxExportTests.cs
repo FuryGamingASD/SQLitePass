@@ -163,6 +163,27 @@ public sealed class KdbxExportTests
         finally { entry.ClearSecrets(); }
     }
 
+    [Fact]
+    public async Task RejectsInvalidEntryCustomDataBeforeKdbxOutput()
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic invalid CustomData test");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        var entry = new PwEntry
+        {
+            GroupId = (await session.Storage.LoadAllGroupsAsync(session.Crypto)).Single(group => group.Name == "General").Id,
+            Title = "CustomData validation"
+        };
+        entry.CustomData["invalid\nkey"] = "synthetic value";
+        try
+        {
+            await Assert.ThrowsAsync<InvalidDataException>(() => session.Storage.SaveEntryAsync(entry, session.Crypto));
+            Assert.False(File.Exists(System.IO.Path.Combine(scratch.Path, "invalid.kdbx")));
+        }
+        finally { entry.ClearSecrets(); }
+    }
+
     private sealed class Scratch : IDisposable
     {
         public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "SQLitePass-kdbx-export-" + Guid.NewGuid().ToString("N"));

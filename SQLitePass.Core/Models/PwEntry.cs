@@ -210,6 +210,8 @@ namespace SQLitePass.Core.Models
         }
 
         public ObservableCollection<PwCustomField> CustomFields { get; } = new();
+        /// <summary>KeePass entry CustomData, bounded and exchanged without treating it as a custom field.</summary>
+        public Dictionary<string, string> CustomData { get; } = new(StringComparer.Ordinal);
         public List<AutoTypeWindowAssociation> AutoTypeAssociations { get; set; } = [];
         public ObservableCollection<PwAttachment> Attachments { get; } = new();
         public ObservableCollection<PwEntryHistory> History { get; } = new();
@@ -271,6 +273,7 @@ namespace SQLitePass.Core.Models
             if (!HasLoadedDetails) throw new InvalidOperationException("Caricare i dettagli completi prima del salvataggio.");
             var copy = CreateOverview(); copy.HasLoadedDetails = true;
             foreach (var field in CustomFields) copy.CustomFields.Add(field);
+            foreach (var pair in CustomData) copy.CustomData.Add(pair.Key, pair.Value);
             copy.AutoTypeAssociations = AutoTypeAssociations;
             foreach (var file in Attachments) copy.Attachments.Add(file);
             foreach (var history in History)
@@ -296,6 +299,7 @@ namespace SQLitePass.Core.Models
             foreach (var association in AutoTypeAssociations) association.Window = association.Sequence = string.Empty;
             AutoTypeAssociations.Clear();
             foreach (var field in CustomFields) field.Value = string.Empty;
+            CustomData.Clear();
             foreach (var file in Attachments) System.Security.Cryptography.CryptographicOperations.ZeroMemory(file.Data);
             foreach (var history in History) history.ClearSensitiveValues();
             CustomFields.Clear(); Attachments.Clear(); History.Clear(); SourceDatabasePath = null;

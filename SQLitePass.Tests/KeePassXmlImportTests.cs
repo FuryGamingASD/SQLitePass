@@ -233,6 +233,7 @@ public partial class VaultSecurityTests
                   <String><Key>URL</Key><Value>https://example.test</Value></String>
                   <String><Key>Notes</Key><Value>primary</Value></String>
                   <String><Key>RecoveryCode</Key><Value ProtectInMemory="True">secret-code</Value></String>
+                  <CustomData><Item><Key>com.example.synthetic</Key><Value>synthetic XML custom value Ω</Value></Item><Item><Key>priority</Key><Value>7</Value></Item></CustomData>
                   <AutoType><Enabled>True</Enabled><DefaultSequence>{USERNAME}{TAB}{PASSWORD}</DefaultSequence><DataTransferObfuscation>1</DataTransferObfuscation></AutoType>
                   <Binary><Key>recovery.txt</Key><Value Ref="7" /></Binary>
                   <History><Entry><String><Key>Title</Key><Value>Old title</Value></String><String><Key>Password</Key><Value>old-password</Value></String><Times><LastModificationTime>2024-12-01T00:00:00Z</LastModificationTime></Times></Entry></History>
@@ -297,6 +298,8 @@ public partial class VaultSecurityTests
             Assert.Equal(new bool?[] { true }, entry.SourceGroupSearchRules);
             Assert.Equal("secret-code", Assert.Single(entry.CustomFields).Value);
             Assert.True(entry.CustomFields.Single().IsProtected);
+            Assert.Equal("synthetic XML custom value Ω", entry.CustomData["com.example.synthetic"]);
+            Assert.Equal("7", entry.CustomData["priority"]);
             Assert.Equal("recovery.txt", Assert.Single(entry.Attachments).FileName);
             Assert.Equal(attachment, entry.Attachments.Single().Data);
             Assert.Equal("Old title", Assert.Single(entry.History).Title);
@@ -526,6 +529,16 @@ public partial class VaultSecurityTests
             CryptographicOperations.ZeroMemory(source);
             CryptographicOperations.ZeroMemory(compressed);
         }
+    }
+
+    [Fact]
+    public void KeePassXmlImportRejectsDuplicateEntryCustomData()
+    {
+        string xml = KeePassXml("<Group><Name>Root</Name><Entry>" +
+            "<String><Key>Title</Key><Value>synthetic</Value></String>" +
+            "<CustomData><Item><Key>duplicate</Key><Value>one</Value></Item><Item><Key>duplicate</Key><Value>two</Value></Item></CustomData>" +
+            "</Entry></Group>");
+        Assert.Throws<InvalidDataException>(() => ImportExportService.ImportFromKeePassXml(xml, Guid.NewGuid()));
     }
 
     private static string KeePassXml(string rootContent, string metaContent = "") =>

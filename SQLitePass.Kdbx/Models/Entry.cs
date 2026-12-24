@@ -21,6 +21,7 @@ public class Entry {
 	public string Tags            { get; set; } = "";
 	public Times  Times           { get; set; } = Times.Create();
 	public Dictionary<string, EntryString> Strings  { get; set; } = new();
+	public Dictionary<string, string> CustomData { get; set; } = new();
 	public List<EntryBinary>               Binaries { get; set; } = [];
 	public AutoType                        AutoType { get; set; } = new();
 	public List<Entry>                     History  { get; set; } = [];
@@ -107,6 +108,8 @@ public class Entry {
 		};
 		foreach (var (k, v) in this.Strings)
 			copy.Strings[k] = new EntryString { Value = v.Value, Protected = v.Protected };
+		foreach (var (k, v) in this.CustomData)
+			copy.CustomData[k] = v;
 		foreach (var b in this.Binaries)
 			copy.Binaries.Add(new EntryBinary { Name = b.Name, Data = b.Data[..], IsProtected = b.IsProtected });
 		// History is intentionally not copied — snapshots must not nest.

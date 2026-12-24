@@ -153,6 +153,7 @@ public static class KdbxExportService
         {
             PwEntry.ValidateColor(entry.ForegroundColor, nameof(entry.ForegroundColor));
             PwEntry.ValidateColor(entry.BackgroundColor, nameof(entry.BackgroundColor));
+            KeePassCustomData.Validate(entry.CustomData, nameof(entry.CustomData));
             AddEntryEstimate(ref estimatedBytes, entry, includeHistory: true);
             CheckEstimate(estimatedBytes);
         }
@@ -167,6 +168,8 @@ public static class KdbxExportService
         AddEstimate(ref total, 1024 + textBytes * 4L);
         foreach (var field in entry.CustomFields)
             AddEstimate(ref total, 128 + ((long)TextBytes(field.Key) + TextBytes(field.Value)) * 4L);
+        foreach (var (key, value) in entry.CustomData)
+            AddEstimate(ref total, 128 + ((long)TextBytes(key) + TextBytes(value)) * 4L);
         foreach (var attachment in entry.Attachments)
             AddEstimate(ref total, 128 + ((attachment.Data.LongLength + 2) / 3) * 4);
         if (!includeHistory) return;
@@ -358,6 +361,8 @@ public static class KdbxExportService
                     throw new InvalidDataException("Una voce contiene un nome di campo personalizzato vuoto o duplicato.");
                 destination.Strings.Add(field.Key, new EntryString { Value = field.Value, Protected = field.IsProtected });
             }
+            KeePassCustomData.Validate(source.CustomData, nameof(source.CustomData));
+            foreach (var (key, value) in source.CustomData) destination.CustomData.Add(key, value);
 
             foreach (var attachment in source.Attachments)
                 destination.Binaries.Add(new EntryBinary
@@ -448,6 +453,7 @@ public static class KdbxExportService
     {
         foreach (var field in entry.Strings.Values) field.Value = string.Empty;
         entry.Strings.Clear();
+        entry.CustomData.Clear();
         foreach (var binary in entry.Binaries)
         {
             CryptographicOperations.ZeroMemory(binary.Data);
