@@ -63,6 +63,7 @@ public static partial class ImportExportService
         Guid? recycleBinId = ReadUuid(meta is null ? null : SingleChild(meta, "RecycleBinUUID", required: false));
         Guid? templatesGroupId = ReadUuid(meta is null ? null : SingleChild(meta, "EntryTemplatesGroup", required: false));
         if (templatesGroupId == Guid.Empty) templatesGroupId = null;
+        KeePassXmlImportMetadata? sourceMetadata = ReadMetadata(meta, recycleBinId, templatesGroupId);
         IReadOnlyList<string>? templatesGroupPath = null;
         bool templatesGroupReferenceUnsupported = false;
         string? sourceRootAutoTypeSequence = null;
@@ -86,7 +87,8 @@ public static partial class ImportExportService
             WalkGroup(sourceRootGroup, [], [], [], [], depth: 0, root: true, isRecycleBin: false, sortOrder: 0);
             if (templatesGroupId.HasValue && templatesGroupPath == null) templatesGroupReferenceUnsupported = true;
             return new VaultFileImportPlan(entries, templatesGroupPath, templatesGroupReferenceUnsupported,
-                sourceRootEnableAutoType, sourceRootEnableSearching, groups, sourceRootNotes, customIcons, sourceRootTags);
+                sourceRootEnableAutoType, sourceRootEnableSearching, groups, sourceRootNotes, customIcons, sourceRootTags,
+                sourceMetadata);
         }
         catch
         {
@@ -97,6 +99,8 @@ public static partial class ImportExportService
             customIcons.Clear();
             sourceRootNotes = string.Empty;
             sourceRootTags = string.Empty;
+            sourceMetadata?.Dispose();
+            sourceMetadata = null;
             throw;
         }
         finally
@@ -447,6 +451,79 @@ public static partial class ImportExportService
             throw;
         }
     }
+
+    private static KeePassXmlImportMetadata? ReadMetadata(XElement? meta, Guid? recycleBinUuid, Guid? templatesGroupUuid)
+    {
+        if (meta is null) return null;
+        string generator = ReadBoundedText(meta, "Generator", 1024, string.Empty);
+        string databaseName = ReadBoundedText(meta, "DatabaseName", VaultMetadata.MaximumVaultNameLength, string.Empty);
+        string databaseDescription = ReadBoundedText(meta, "DatabaseDescription", VaultMetadata.MaximumDescriptionLength, string.Empty);
+        string defaultUserName = ReadBoundedText(meta, "DefaultUserName", 1024, string.Empty);
+        int maintenanceHistoryDays = ReadInteger(meta, "MaintenanceHistoryDays", 365);
+        string databaseColor = ReadBoundedText(meta, "Color", PwEntry.MaximumColorLength, string.Empty);
+        try
+        {
+            PwEntry.ValidateColor(databaseColor, nameof(databaseColor));
+            VaultMetadata.ValidateHistoryRetention(
+                ReadInteger(meta, "HistoryMaxItems", VaultMetadata.DefaultHistoryMaxItems),
+                ReadLong(meta, "HistoryMaxSize", VaultMetadata.DefaultHistoryMaxSize));
+            VaultMetadata.ValidateKeePassDatabaseProvenance(generator,
+                ReadDate(meta, "MasterKeyChanged"),
+                NormalizeKeePassCounter(ReadInteger(meta, "MasterKeyChangeRec", -1)),
+                NormalizeKeePassCounter(ReadInteger(meta, "MasterKeyChangeForce", -1)),
+                maintenanceHistoryDays, databaseColor);
+        }
+        catch (ArgumentOutOfRangeException error)
+        {
+            throw new InvalidDataException("I metadata globali dell’XML KeePass non sono validi.", error);
+        }
+
+        return new KeePassXmlImportMetadata(
+            generator, databaseName, databaseDescription, defaultUserName, maintenanceHistoryDays, databaseColor,
+            ReadMemoryProtection(meta),
+            ReadInteger(meta, "HistoryMaxItems", VaultMetadata.DefaultHistoryMaxItems),
+            ReadLong(meta, "HistoryMaxSize", VaultMetadata.DefaultHistoryMaxSize),
+            ReadBoolean(meta, "RecycleBinEnabled", recycleBinUuid.HasValue), recycleBinUuid, templatesGroupUuid,
+            ReadDate(meta, "SettingsChanged"), ReadDate(meta, "DatabaseNameChanged"),
+            ReadDate(meta, "DatabaseDescriptionChanged"), ReadDate(meta, "DefaultUserNameChanged"),
+            ReadDate(meta, "MasterKeyChanged"), ReadInteger(meta, "MasterKeyChangeRec", -1),
+            ReadInteger(meta, "MasterKeyChangeForce", -1), ReadDate(meta, "RecycleBinChanged"),
+            ReadDate(meta, "EntryTemplatesGroupChanged"), ReadUuid(SingleChild(meta, "LastSelectedGroup", false)),
+            ReadUuid(SingleChild(meta, "LastTopVisibleGroup", false)), ReadUuid(SingleChild(meta, "LastSelectedEntry", false)),
+            ReadUuid(SingleChild(meta, "LastTopVisibleEntry", false)));
+    }
+
+    private static PwStandardFieldProtection? ReadMemoryProtection(XElement meta)
+    {
+        XElement? protection = SingleChild(meta, "MemoryProtection", required: false);
+        if (protection is null) return null;
+        PwStandardFieldProtection result = PwStandardFieldProtection.None;
+        if (ReadBoolean(protection, "ProtectTitle", false)) result |= PwStandardFieldProtection.Title;
+        if (ReadBoolean(protection, "ProtectUserName", false)) result |= PwStandardFieldProtection.UserName;
+        if (ReadBoolean(protection, "ProtectPassword", false)) result |= PwStandardFieldProtection.Password;
+        if (ReadBoolean(protection, "ProtectURL", false)) result |= PwStandardFieldProtection.Url;
+        if (ReadBoolean(protection, "ProtectNotes", false)) result |= PwStandardFieldProtection.Notes;
+        return result;
+    }
+
+    private static string ReadBoundedText(XElement parent, string name, int maximumLength, string defaultValue)
+    {
+        string value = ReadText(parent, name, required: false) ?? defaultValue;
+        if (value.Length > maximumLength)
+            throw new InvalidDataException($"L’elemento XML KeePass {name} supera il limite di {maximumLength} caratteri.");
+        return value;
+    }
+
+    private static long ReadLong(XElement? parent, string name, long defaultValue)
+    {
+        string? text = ReadText(parent, name, required: false);
+        if (text is null) return defaultValue;
+        if (!long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out long value))
+            throw new InvalidDataException($"L’XML KeePass contiene un intero {name} non valido.");
+        return value;
+    }
+
+    private static int? NormalizeKeePassCounter(int value) => value == -1 ? null : value;
 
     private static long ReadAttachments(XElement entryElement, PwEntry entry, IReadOnlyDictionary<string, byte[]> binaryPool,
         CancellationToken token, long remainingCapacity)

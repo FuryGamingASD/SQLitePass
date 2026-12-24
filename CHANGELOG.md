@@ -1,8 +1,8 @@
 # Changelog
 
-- KeePass XML export now preserves the authenticated vault metadata already modeled by SQLitePass: database-change timestamps, maintenance history/color, master-key chronology, recycle-bin/template references and selected/top-visible group/entry UUIDs. Invalid navigation references to excluded XML data fail closed; the full Debug suite remains **609/609**.
+- KeePass XML import now exposes bounded source `Meta` data for review without overwriting destination-global metadata; invalid global values fail before entry materialization. XML export preserves the same modeled metadata, and the full Debug suite remains **610/610**.
 
-- KeePass CSV export now has an explicit opt-in SQLitePass extension column, `SQLitePassCustomFields`, preserving bounded custom-field values and protection markers on reimport. Existing CSV output remains byte-compatible by default; malformed, duplicate, reserved or oversized payloads fail before mutation. WPF and Avalonia expose the option, and the full Debug suite target is **609/609**.
+- KeePass CSV export now has an explicit opt-in SQLitePass extension column, `SQLitePassCustomFields`, preserving bounded custom-field values and protection markers on reimport. Existing CSV output remains byte-compatible by default; malformed, duplicate, reserved or oversized payloads fail before mutation. WPF and Avalonia expose the option, and the full Debug suite target is **610/610**.
 
 - Complete KeePass XML group presentation round-trip for `IsExpanded`; absent XML values retain the backward-compatible expanded default. Targeted XML tests pass **4/4** and the full suite target remains **606/606**.
 

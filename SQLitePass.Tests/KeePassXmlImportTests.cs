@@ -60,6 +60,14 @@ public partial class VaultSecurityTests
     }
 
     [Fact]
+    public void KeePassXmlImportRejectsInvalidGlobalMetadataBeforeMaterializingEntries()
+    {
+        string xml = KeePassXml("<Group><Name>Root</Name><Entry><String><Key>Title</Key><Value>synthetic entry</Value></String></Entry></Group>",
+            "<DatabaseName>synthetic source</DatabaseName><Color>not-a-color</Color>");
+        Assert.Throws<InvalidDataException>(() => ImportExportService.ImportKeePassXmlWithMetadata(xml, Guid.NewGuid()));
+    }
+
+    [Fact]
     public async Task KeePassXmlImportPreservesEmptyGroupsAndMergesExistingPathsSafely()
     {
         using var vault = await TestVault.Create();
@@ -232,9 +240,45 @@ public partial class VaultSecurityTests
               </Group>
               <Group><UUID>{{Uuid(vault.Trash.Id)}}</UUID><Name>Recycle Bin</Name><Entry><String><Key>Title</Key><Value>deleted item</Value></String></Entry></Group>
             </Group>
-            """, $"<RecycleBinUUID>{Uuid(vault.Trash.Id)}</RecycleBinUUID><Binaries><Binary ID=\"7\" Compressed=\"True\">{Convert.ToBase64String(compressedAttachment)}</Binary></Binaries>");
+            """, $"<Generator>KeePass 2.61.1 synthetic</Generator>" +
+            "<DatabaseName>Synthetic XML source</DatabaseName><DatabaseDescription>synthetic description</DatabaseDescription>" +
+            "<DefaultUserName>synthetic-user</DefaultUserName><MaintenanceHistoryDays>42</MaintenanceHistoryDays><Color>#334455</Color>" +
+            "<SettingsChanged>2026-12-20T10:06:00Z</SettingsChanged><DatabaseNameChanged>2026-12-20T10:04:00Z</DatabaseNameChanged>" +
+            "<DatabaseDescriptionChanged>2026-12-20T10:05:00Z</DatabaseDescriptionChanged><DefaultUserNameChanged>2026-12-20T10:01:00Z</DefaultUserNameChanged>" +
+            "<MasterKeyChanged>2026-12-20T10:00:00Z</MasterKeyChanged><MasterKeyChangeRec>42</MasterKeyChangeRec><MasterKeyChangeForce>84</MasterKeyChangeForce>" +
+            "<RecycleBinEnabled>True</RecycleBinEnabled>" +
+            $"<RecycleBinUUID>{Uuid(vault.Trash.Id)}</RecycleBinUUID>" +
+            "<RecycleBinChanged>2026-12-20T10:02:00Z</RecycleBinChanged><EntryTemplatesGroup>AAAAAAAAAAAAAAAAAAAAAA==</EntryTemplatesGroup>" +
+            "<EntryTemplatesGroupChanged>2026-12-20T10:03:00Z</EntryTemplatesGroupChanged>" +
+            "<HistoryMaxItems>100</HistoryMaxItems><HistoryMaxSize>8388731</HistoryMaxSize>" +
+            "<MemoryProtection><ProtectTitle>True</ProtectTitle><ProtectUserName>False</ProtectUserName><ProtectPassword>True</ProtectPassword><ProtectURL>True</ProtectURL><ProtectNotes>False</ProtectNotes></MemoryProtection>" +
+            "<LastSelectedGroup>AQAAAAAAAAAAAAAAAAAAAA==</LastSelectedGroup><LastTopVisibleGroup>AgAAAAAAAAAAAAAAAAAAAA==</LastTopVisibleGroup>" +
+            "<LastSelectedEntry>AwAAAAAAAAAAAAAAAAAAAA==</LastSelectedEntry><LastTopVisibleEntry>BAAAAAAAAAAAAAAAAAAAAA==</LastTopVisibleEntry>" +
+            $"<Binaries><Binary ID=\"7\" Compressed=\"True\">{Convert.ToBase64String(compressedAttachment)}</Binary></Binaries>");
 
         using var importPlan = ImportExportService.ImportKeePassXmlWithMetadata(xml, vault.Root.Id);
+        Assert.NotNull(importPlan.SourceMetadata);
+        KeePassXmlImportMetadata sourceMetadata = importPlan.SourceMetadata!;
+        Assert.Equal("KeePass 2.61.1 synthetic", sourceMetadata.Generator);
+        Assert.Equal("Synthetic XML source", sourceMetadata.DatabaseName);
+        Assert.Equal("synthetic description", sourceMetadata.DatabaseDescription);
+        Assert.Equal("synthetic-user", sourceMetadata.DefaultUserName);
+        Assert.Equal(42, sourceMetadata.MaintenanceHistoryDays);
+        Assert.Equal("#334455", sourceMetadata.DatabaseColor);
+        Assert.Equal(PwStandardFieldProtection.Title | PwStandardFieldProtection.Password | PwStandardFieldProtection.Url,
+            sourceMetadata.MemoryProtection);
+        Assert.Equal(100, sourceMetadata.HistoryMaxItems);
+        Assert.Equal(8388731, sourceMetadata.HistoryMaxSize);
+        Assert.True(sourceMetadata.RecycleBinEnabled);
+        Assert.Equal(vault.Trash.Id, sourceMetadata.RecycleBinUuid);
+        Assert.Null(sourceMetadata.EntryTemplatesGroupUuid);
+        Assert.Equal(new DateTime(2026, 12, 20, 10, 6, 0, DateTimeKind.Utc), sourceMetadata.SettingsChanged);
+        Assert.Equal(42, sourceMetadata.MasterKeyChangeRec);
+        Assert.Equal(84, sourceMetadata.MasterKeyChangeForce);
+        Assert.Equal(Guid.Parse("01000000-0000-0000-0000-000000000000"), sourceMetadata.LastSelectedGroupUuid);
+        Assert.Equal(Guid.Parse("02000000-0000-0000-0000-000000000000"), sourceMetadata.LastTopVisibleGroupUuid);
+        Assert.Equal(Guid.Parse("03000000-0000-0000-0000-000000000000"), sourceMetadata.LastSelectedEntryUuid);
+        Assert.Equal(Guid.Parse("04000000-0000-0000-0000-000000000000"), sourceMetadata.LastTopVisibleEntryUuid);
         List<PwEntry> imported = importPlan.Entries.ToList();
         try
         {
