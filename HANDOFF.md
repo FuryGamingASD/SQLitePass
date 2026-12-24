@@ -1,5 +1,14 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session close — 24 December 2026 (1PW / 1Password Pro TSV profile merged)
+
+- PR #195 (`codex/onepassword-pro-headerless-import`) ha superato tutti i check richiesti, è stata resa ready e squash-mergiata in `main` come `2c736e6` (`Add 1Password Pro TSV import profile`). Il branch remoto funzionale è stato eliminato e `main` locale è sincronizzata. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte. Phase 4 non è iniziata.
+- Decisione: il nuovo profilo `VaultImportFormat.OnePasswordProTsv`/`GenericCsvProfile.OnePasswordProTsv` applica tabulazione, qualificatore `"`, nessuna intestazione e nessun escape backslash in WPF/Avalonia. L’ordine dei campi non viene indovinato: ogni colonna è mappata esplicitamente dall’utente nello stesso parser CSV bounded, con fingerprint e cleanup dei segreti invariati.
+- Verifica: test mirati **7/7**; suite Debug e Release **612/612**; build Release shared e Legacy WPF con `--warnaserror` → 0 warning/0 errori; UI verifier `onepassword-pro-tsv-20261224-612` → **1.560 casi**; `git diff --check` passato; CI #195 verde per Analyze C#, Linux/Windows duplicati, Semgrep e Assemble; CodeQL/attestazione `skipping` come previsto.
+- Il verifier resta headless: certifica layout/contratti in memoria, non l’interazione con una finestra desktop reale. Fixture/prove con prodotti sorgente, audit KeePass reale e matrice nativa di accessibilità restano manuali/esterni.
+- Conteggio atomico invariato: **48 = 15 complete, 26 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Fasi 0–3 restano in lavorazione sulle voci residue; Phase 4 resta esplicitamente non avviata.
+- Prossimo blocco: controllare le PR aperte senza toccare Dependabot e selezionare un altro gap implementabile nelle fasi 0–3. Non aprire lavoro di sincronizzazione multi-vault della fase 4.
+
 # Session update — 24 December 2026 (1PW / 1Password Pro TSV profile in progress)
 
 - Branch corrente: `codex/onepassword-pro-headerless-import`, derivato da `main` pulita e sincronizzata. Phase 4 non è iniziata; le sole PR aperte prima di questo batch sono Dependabot #25, #26 e #105 e non sono state toccate.
