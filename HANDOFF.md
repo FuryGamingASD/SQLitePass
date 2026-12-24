@@ -1,13 +1,13 @@
 # SQLitePass — handoff for a fresh Codex session
 
-# Session update — 24 December 2026 (KDBX RecycleBinEnabled in progress)
+# Session close — 24 December 2026 (KDBX RecycleBinEnabled merged)
 
-- Branch corrente: `codex/kdbx-recycle-bin-enabled`, derivato da `main` pulita e sincronizzata dopo il merge del report KDBX. Phase 4 non è iniziata; le sole PR aperte note restano Dependabot #25, #26 e #105, intatte.
-- Batch fase 2: preservare `RecycleBinEnabled` durante l’import KDBX di un nuovo vault e nell’export. La nuova proprietà `VaultMetadata.KeePassRecycleBinEnabled` è opzionale e additiva; `null` conserva il comportamento storico basato su `RecycleBinGroupId`, mentre `false` azzera anche `RecycleBinUuid` in export.
-- File applicativi aggiornati: `VaultMetadata`, `KdbxImportPlan`, `KdbxImportService`, `KdbxExportService`, `SqliteStorageProvider`, regressioni KDBX e cinque localizzazioni per il report. Documentazione aggiornata: README, CHANGELOG, matrice dati, parity, catalogo, roadmap, milestone report e questo handoff.
-- Il conteggio atomico resta **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi: la voce KDBX resta parziale per altre proprietà non modellate e round-trip reali multi-versione. Nessuna migrazione SQLite/schema e nessuna modifica UI/rendering.
-- Verifica già eseguita: test KDBX mirati **27/27**. Da completare: suite Debug, build Release shared/Legacy WPF con `--warnaserror`, suite Release, `git diff --check`, commit/push, PR draft, CI verde, merge e aggiornamento di chiusura con numero PR/commit.
-- Prossimo passo dopo il merge: selezionare un altro gap implementabile nelle fasi 0–3; non avviare Phase 4 e non toccare le PR Dependabot.
+- PR #199 (`codex/kdbx-recycle-bin-enabled`) ha superato tutti i check richiesti dopo il retry del solo job Windows flakey, è stata resa ready e squash-mergiata in `main` come `e655cfa` (`Preserve KeePass recycle-bin enabled metadata`). Il branch remoto funzionale è stato eliminato e `main` locale è sincronizzata. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte; Phase 4 non è iniziata.
+- Batch fase 2: l’import KDBX di un nuovo vault conserva `RecycleBinEnabled` nella proprietà opzionale autenticata `VaultMetadata.KeePassRecycleBinEnabled`; l’export la riemette. `null` mantiene il fallback storico basato su `RecycleBinGroupId`, mentre `false` emette `RecycleBinEnabled=False` e azzera `RecycleBinUuid`.
+- File applicativi aggiornati: `VaultMetadata`, `KdbxImportPlan`, `KdbxImportService`, `KdbxExportService`, `SqliteStorageProvider`, regressioni KDBX e cinque localizzazioni per il report. Documentazione aggiornata: README, CHANGELOG, matrice dati, parity, catalogo, roadmap, milestone report e questo handoff. Nessuna migrazione SQLite/schema e nessuna modifica UI/rendering.
+- Il conteggio atomico resta **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi: la voce KDBX resta parziale per altre proprietà non modellate e round-trip reali multi-versione.
+- Verifica locale: test KDBX mirati **27/27**, suite Debug **612/612**, build Release shared e Legacy WPF con `--warnaserror` → 0 warning/0 errori, suite Release **612/612** e `git diff --check` passati. UI verifier non richiesto perché il batch non modifica layout, rendering o hook desktop. CI PR #199 verde; CodeQL/attestazione `skipping` come previsto.
+- Prossimo blocco: selezionare e chiudere un altro gap implementabile nelle fasi 0–3 da `KEEPASS_PARITY.md`/`KEEPASS_FEATURE_CATALOG.md`, senza toccare le PR Dependabot e senza avviare Phase 4.
 
 # Session close — 24 December 2026 (KDBX report precision merged)
 
