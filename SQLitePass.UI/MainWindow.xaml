@@ -660,6 +660,9 @@
                             <!-- Items enabled only when an entry is selected -->
                             <MenuItem x:Name="CmCopyUser" Header="{DynamicResource TbCopyUser}" Click="BtnCopyUsername_Click"/>
                             <MenuItem x:Name="CmCopyPassword" Header="{DynamicResource TbCopyPassword}" Click="BtnCopyPassword_Click"/>
+                            <MenuItem x:Name="CmCopyTitle" Header="{DynamicResource TbCopyTitle}" Click="BtnCopyTitle_Click"/>
+                            <MenuItem x:Name="CmCopyUrl" Header="{DynamicResource TbCopyUrl}" Click="BtnCopyUrl_Click"/>
+                            <MenuItem x:Name="CmCopyNotes" Header="{DynamicResource TbCopyNotes}" Click="BtnCopyNotes_Click"/>
                             <MenuItem x:Name="CmOpenUrl" Header="{DynamicResource TbOpenUrl}" Click="BtnOpenUrl_Click"/>
                             <MenuItem x:Name="CmAutoType" Header="{DynamicResource TbAutoType}" Click="BtnAutoType_Click"/>
                             <Separator x:Name="CmSep2"/>

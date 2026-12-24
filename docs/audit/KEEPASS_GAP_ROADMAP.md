@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-24 | Clipboard multi-campo dei client desktop | WPF e Avalonia espongono dal menu contestuale la copia temporizzata di titolo, nome utente, password, URL e note. Le nuove azioni riusano il lease clipboard fail-closed e le protezioni native esistenti, senza salvare valori nelle impostazioni o nel vault; test Avalonia verificano i cinque campi e la pulizia esplicita. | Restano i flussi separati OTP/generatore/Auto-Type, ulteriori azioni KeePass, audit nativi multi-desktop e verifica con KeePass reale. |
+
 | 2026-12-24 | Profilo import 1PW / 1Password Pro TSV | WPF e Avalonia espongono un profilo bounded per il vecchio export tab-delimited senza intestazioni. Il profilo imposta tabulazione, qualificatore tra virgolette, assenza di header e nessun escape backslash; la mappatura dei campi resta esplicita perché l’ordine originale non è stabile nella documentazione KeePass. Test mirati CSV passano **7/7**, la suite Debug passa **612/612** e Format 2 resta invariato. | Restano fixture e prove con i prodotti sorgente, altri formati documentati e verifica KeePass reale. |
 
 | 2026-12-24 | Scadenza batch dei gruppi | WPF e Avalonia consentono di impostare o rimuovere esplicitamente `PwGroup.ExpiryDate` sui gruppi selezionati; il Core applica solo le proprietà selezionate tramite salvataggio atomico con controllo delle revisioni. Test mirati Core/Avalonia passano **2/2** e la suite Debug resta **610/610**. | Restano altre proprietà batch, round-trip con KeePass reale multi-versione e gate nativi. |

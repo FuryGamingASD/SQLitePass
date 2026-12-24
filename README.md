@@ -1,5 +1,7 @@
 # SQLitePass
 
+**24 December 2026 — Multi-field clipboard actions.** WPF and Avalonia now expose timed, fail-closed copy actions for the selected entry's title, username, password, URL and notes. The actions reuse the existing native clipboard privacy and ownership lease; OTP, generator and Auto-Type clipboard flows remain separate. The UI test uses synthetic values only. [Desktop clipboard behavior](docs/CROSS_PLATFORM.md#desktop-clipboard) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-1--modello-di-dominio-e-produttività)
+
 **24 December 2026 — 1PW / 1Password Pro TSV import profile.** WPF and Avalonia now expose an explicit profile for the legacy tab-delimited, headerless export. It fixes tab separation, quoted fields and no header, while requiring an explicit column mapping because KeePass documents the source order as exporter-defined. The profile does not guess field meanings or store secrets in settings. Targeted generic-CSV tests pass **7/7** and the full Debug suite passes **612/612**.
 
 SQLitePass is a local password manager for Windows x64 and Linux x64 built with .NET 10, Avalonia and SQLite.

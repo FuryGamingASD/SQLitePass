@@ -65,6 +65,9 @@ public sealed partial class VaultWindow
         OpenUrlCommand.Header = Text("TbOpenUrl");
         CopyUser.Header = Text("TbCopyUser");
         CopyPassword.Header = Text("TbCopyPassword");
+        CopyTitle.Header = Text("TbCopyTitle");
+        CopyUrl.Header = Text("TbCopyUrl");
+        CopyNotes.Header = Text("TbCopyNotes");
         ShowTimeOtp.Header = Text("ShowTimeOtp");
         CopyTimeOtp.Header = Text("CopyTimeOtp");
         ShowHmacOtp.Header = Text("ShowHmacOtp");
@@ -94,6 +97,9 @@ public sealed partial class VaultWindow
         bool canCopy = _clipboard != null && oneEntry && !_query.OnlyRecycleBin;
         CopyUser.IsEnabled = ToolbarCopyUser.IsEnabled = canCopy && !string.IsNullOrEmpty(selected?.UserName);
         CopyPassword.IsEnabled = ToolbarCopyPassword.IsEnabled = PreviewCopyPassword.IsEnabled = canCopy && selected!.HasPassword;
+        CopyTitle.IsEnabled = canCopy && !string.IsNullOrEmpty(selected?.Title);
+        CopyUrl.IsEnabled = canCopy && !string.IsNullOrEmpty(selected?.Url);
+        CopyNotes.IsEnabled = canCopy && !string.IsNullOrEmpty(selected?.Notes);
         ShowTimeOtp.IsEnabled = _session != null && oneEntry && !_query.OnlyRecycleBin;
         CopyTimeOtp.IsEnabled = canCopy;
         bool canGenerateHmacOtp = _session is { Storage.IsReadOnly: false } && oneEntry && !_query.OnlyRecycleBin;

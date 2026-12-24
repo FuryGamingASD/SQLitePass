@@ -1,5 +1,7 @@
 # Parità funzionale di SQLitePass dalla 1.0.0 alla 1.2.0
 
+Aggiornamento del 24 dicembre 2026: il menu contestuale della voce nei client WPF e Avalonia consente ora di copiare titolo, nome utente, password, URL e note con la stessa pulizia temporizzata e lo stesso lease fail-closed della clipboard protetta. OTP, generatore e Auto-Type restano flussi separati; la verifica UI usa valori sintetici e non dimostra l’interazione con una finestra desktop reale.
+
 Aggiornamento del 23 dicembre 2026: il payload SQLitePass e il boundary KDBX conservano `ForegroundColor` e `BackgroundColor` delle voci, con accettazione limitata a valori vuoti o `#RRGGBB`; test di import/export coprono il round-trip e non viene introdotta una migrazione.
 
 Aggiornamento del 23 dicembre 2026: Auto-Type amplia i placeholder locali con `{ENV_APPDATA}`, `{ENV_LOCALAPPDATA}`, `{ENV_PROGRAMFILES}`, `{ENV_USERPROFILE}` e `{ENV_WINDIR}`. I valori sono letti dal solo contesto locale bounded, diventano testo vuoto quando assenti e non leggono il vault né avviano processi; la suite di riferimento passa 576/576 test.

@@ -395,11 +395,17 @@ namespace SQLitePass.UI
 
             CmCopyUser.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.UserName);
             CmCopyPassword.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.Password);
+            CmCopyTitle.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.Title);
+            CmCopyUrl.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.Url);
+            CmCopyNotes.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.Notes);
             CmOpenUrl.IsEnabled = singleSelection && !inTrash && !string.IsNullOrWhiteSpace(_selectedEntry?.Url);
             CmAutoType.IsEnabled = singleSelection && !inTrash && (!string.IsNullOrWhiteSpace(_selectedEntry?.UserName) || !string.IsNullOrWhiteSpace(_selectedEntry?.Password));
 
             CmCopyUser.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
             CmCopyPassword.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
+            CmCopyTitle.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
+            CmCopyUrl.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
+            CmCopyNotes.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
             CmOpenUrl.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
             CmAutoType.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
             CmSep1.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
@@ -1184,6 +1190,18 @@ namespace SQLitePass.UI
             {
                 _clipboardCoordinator.CopyWithAutoClear(_selectedEntry.Password, LocalizationManager.GetString("ColPassword"));
             }
+        }
+
+        private void BtnCopyTitle_Click(object sender, RoutedEventArgs e) => CopyEntryField(_selectedEntry?.Title, "TbCopyTitle");
+
+        private void BtnCopyUrl_Click(object sender, RoutedEventArgs e) => CopyEntryField(_selectedEntry?.Url, "TbCopyUrl");
+
+        private void BtnCopyNotes_Click(object sender, RoutedEventArgs e) => CopyEntryField(_selectedEntry?.Notes, "TbCopyNotes");
+
+        private void CopyEntryField(string? value, string descriptionKey)
+        {
+            if (_isLocked || _isLocking || DgEntries.SelectedItems.Count != 1 || string.IsNullOrEmpty(value)) return;
+            _clipboardCoordinator.CopyWithAutoClear(value, LocalizationManager.GetString(descriptionKey));
         }
 
         private void BtnClearClipboard_Click(object sender, RoutedEventArgs e)
