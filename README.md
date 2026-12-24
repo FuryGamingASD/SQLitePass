@@ -2,6 +2,8 @@
 
 **24 December 2026 — KeePass real-interoperability verifier.** Added a reproducible Windows PowerShell 5.1 harness backed by the installed KeePassLib and a .NET verifier companion. It checks KeePass 2.x KDBX opening of SQLitePass exports and bounded KeePass KDBX import into SQLitePass for groups, protected passwords, attachments, history, recycle-bin entries, tags, dates and Auto-Type without printing secrets. The local matrix was exercised with KeePass **2.61.1.0** and synthetic data; additional KeePass versions remain an external gate.
 
+**24 December 2026 — WPF entry-column preferences.** WPF now restores and debounces per-vault persistence of the six entry-grid column weights, matching the existing Avalonia behavior. Values are normalized and stored only in local application settings; the Debug suite passes **618/618**.
+
 The phase-0 round-trip criterion is now closed in both directions: the harness has opened a SQLitePass export with KeePass 2.61.1.0 and imported a KeePass 2.62 fixture back through SQLitePass Core. The broader phase-2 multi-version KeePass gate remains explicitly open.
 
 **24 December 2026 — KeePass DeletedObjects.** KeePass deletion tombstones are now preserved as bounded, non-secret authenticated Format 2 metadata and round-trip through KDBX 3/4. KeePass XML export emits the root-level `DeletedObjects` section and XML import exposes the tombstones for review. Duplicate UUIDs, empty UUIDs, invalid dates and over-limit collections are rejected before storage or output; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
