@@ -92,6 +92,9 @@ public partial class VaultSecurityTests
             Assert.Empty(plan.Entries);
             Assert.Equal(3, plan.Groups.Count);
             Assert.Equal("synthetic source root notes", plan.RootGroupNotes);
+            Assert.Equal(0, plan.Groups.Single(group => group.Path.SequenceEqual(["Container"])).SortOrder);
+            Assert.Equal(0, plan.Groups.Single(group => group.Path.SequenceEqual(["Container", "Nested empty"])).SortOrder);
+            Assert.Equal(1, plan.Groups.Single(group => group.Path.SequenceEqual(["Standalone empty"])).SortOrder);
             var result = await vault.Storage.ImportEntriesAsync(plan.Entries, vault.Root.Id, vault.Crypto,
                 sourceGroups: plan.Groups);
 

@@ -1,5 +1,12 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 24 December 2026 (KeePass group order in progress)
+
+- Branch corrente: `codex/kdbx-group-sort-order`, derivato da `main` dopo il merge del PR #187. Phase 4 non è iniziata; le sole PR aperte restano Dependabot #25, #26 e #105 e non sono state toccate.
+- Il batch aggiunge `VaultImportGroup.SortOrder` opzionale e valida gli ordini non negativi. KDBX/XML assegnano l’indice di fratello ai gruppi importati; il merge non modifica gruppi già esistenti e l’export continua a usare l’ordine autenticato del gruppo.
+- Test mirati KDBX/XML import: **15/15**. Build/test completi e Release, documentazione finale, commit, PR/CI/merge e chiusura dell’handoff restano da eseguire.
+- Conteggio atomico invariato: **48 = 15 complete, 26 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Prossimo passo: completare i gate del batch e poi scegliere un altro item implementabile delle fasi 0–3; non avviare Phase 4.
+
 # Session close — 24 December 2026 (root group times merged)
 
 - PR #187 (`codex/kdbx-root-group-times`) ha superato tutti i check richiesti ed è stata squash-mergiata in `main` come `23208d2c009ac84c9cbf2142e82226fb63705457` (`Preserve root group times across imports`). Il ramo remoto è stato eliminato e `main` locale è sincronizzata. Phase 4 non è iniziata; le sole PR aperte restano Dependabot #25, #26 e #105, intatte.

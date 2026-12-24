@@ -28,7 +28,7 @@ public sealed partial class SqliteStorageProvider
                         importedGroup.DefaultAutoTypeSequence?.Length > 4096 ||
                         importedGroup.Notes.Length > PwGroup.MaximumNotesLength ||
                         importedGroup.Tags.Length > PwGroup.MaximumTagsLength || importedGroup.Tags.Any(char.IsControl) ||
-                        importedGroup.IconIndex is < 0 or > 68)
+                        importedGroup.IconIndex is < 0 or > 68 || importedGroup.SortOrder is < 0)
                         throw new InvalidDataException("Un percorso o una proprietà di gruppo importata non è valida.");
                 }
             }
@@ -87,7 +87,7 @@ public sealed partial class SqliteStorageProvider
                     IReadOnlyList<bool>? sourceExpandedStates, IReadOnlyList<string?>? sourceTags,
                     IReadOnlyList<DateTime?>? sourceLastAccessAt, IReadOnlyList<DateTime?>? sourceExpiryDates,
                     IReadOnlyList<int>? sourceUsageCounts, IReadOnlyList<DateTime?>? sourceLocationChangedAt,
-                    int sourceSequenceOffset, bool applyExistingGroupNotes = false)
+                    IReadOnlyList<int?>? sourceSortOrders, int sourceSequenceOffset, bool applyExistingGroupNotes = false)
                     {
                         if (names.Count > 63) throw new InvalidDataException("Percorso delle cartelle troppo profondo.");
                         Guid parent = target.Id;
@@ -125,6 +125,8 @@ public sealed partial class SqliteStorageProvider
                                 ? sourceUsageCounts[sourceIndex] : 0;
                             DateTime? sourceLocationChanged = sourceLocationChangedAt != null && sourceIndex < sourceLocationChangedAt.Count
                                 ? sourceLocationChangedAt[sourceIndex] : null;
+                            int? sourceSortOrder = sourceSortOrders != null && sourceIndex < sourceSortOrders.Count
+                                ? sourceSortOrders[sourceIndex] : null;
                             if (string.IsNullOrWhiteSpace(name) || name.Length > 256)
                                 throw new InvalidDataException("Nome cartella non valido o superiore a 256 caratteri.");
                             if (children.TryGetValue(parent, out var siblings) && siblings.TryGetValue(name, out var matches))
@@ -171,7 +173,8 @@ public sealed partial class SqliteStorageProvider
                                     LastAccessAt = sourceLastAccess,
                                     ExpiryDate = sourceExpiry,
                                     UsageCount = sourceUsageCount,
-                                    LocationChangedAt = sourceLocationChanged
+                                    LocationChangedAt = sourceLocationChanged,
+                                    SortOrder = sourceSortOrder ?? 0
                                 };
                                 WriteGroup(c, tx, group, key, metadata, preserveUpdatedAt: sourceUpdated.HasValue);
                                 group.Revision++;
@@ -204,6 +207,7 @@ public sealed partial class SqliteStorageProvider
                             DateTime?[] expiryDates = new DateTime?[importedGroup.Path.Count];
                             int[] usageCounts = new int[importedGroup.Path.Count];
                             DateTime?[] locationChangedAt = new DateTime?[importedGroup.Path.Count];
+                            int?[] sortOrders = new int?[importedGroup.Path.Count];
                             int[] iconIndexes = new int[importedGroup.Path.Count];
                             bool[] expandedStates = new bool[importedGroup.Path.Count];
                             string?[] tags = new string?[importedGroup.Path.Count];
@@ -218,12 +222,13 @@ public sealed partial class SqliteStorageProvider
                             expiryDates[^1] = importedGroup.ExpiryDate;
                             usageCounts[^1] = importedGroup.UsageCount;
                             locationChangedAt[^1] = importedGroup.LocationChangedAt;
+                            sortOrders[^1] = importedGroup.SortOrder;
                             iconIndexes[^1] = importedGroup.IconIndex;
                             expandedStates[^1] = importedGroup.IsExpanded;
                             tags[^1] = importedGroup.Tags;
                             EnsureGroupPath(importedGroup.Path, sequences, autoTypeRules, searchRules, notes,
                             iconUuids, createdAt, updatedAt, iconIndexes, expandedStates,
-                            tags, lastAccessAt, expiryDates, usageCounts, locationChangedAt,
+                            tags, lastAccessAt, expiryDates, usageCounts, locationChangedAt, sortOrders,
                             sourceSequenceOffset: 0, applyExistingGroupNotes: applyExistingGroupNotes);
                         }
                     }
@@ -245,7 +250,7 @@ public sealed partial class SqliteStorageProvider
                         sourceAutoTypeRules, sourceSearchRules, sourceNotes: null, sourceIconUuids: null,
                         sourceCreatedAt: null, sourceUpdatedAt: null, sourceIconIndexes: null,
                         sourceExpandedStates: null, sourceTags: null, sourceLastAccessAt: null, sourceExpiryDates: null,
-                        sourceUsageCounts: null, sourceLocationChangedAt: null, sourceSequenceOffset);
+                        sourceUsageCounts: null, sourceLocationChangedAt: null, sourceSortOrders: null, sourceSequenceOffset);
                         var copy = entry.DeepClone();
                         try
                         {

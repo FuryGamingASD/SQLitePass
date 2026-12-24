@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+Incremento del 24 dicembre 2026: l’import KDBX/XML trasferisce ora l’ordine bounded dei gruppi fratelli nel campo opzionale `VaultImportGroup.SortOrder`; i gruppi creati mantengono l’ordine di export e i gruppi già esistenti non vengono sovrascritti. Test mirati passano **15/15**; la suite Debug resta **606/606**.
+
 Incremento del 24 dicembre 2026: il gruppo radice KDBX conserva ora le date `CreationTime`, `LastModificationTime`, `LastAccessTime`, `ExpiryTime`/`Expires`, `UsageCount` e `LocationChanged` quando viene creato un nuovo vault SQLitePass. I piani XML trasferiscono gli stessi campi nei gruppi creati dalle UI, senza cambiare il comportamento dichiarato per note e tag radice durante il merge. Test mirati KDBX/XML passano **31/31**; la suite Debug resta **606/606**.
 
 Incremento del 24 dicembre 2026: il confine KDBX/XML conserva ora anche le date secondarie e il contatore d’uso dei gruppi (`LastAccessTime`, `ExpiryTime`/`Expires`, `UsageCount`, `LocationChanged`) nel payload Format 2 opzionale. I contatori negativi vengono rifiutati; import/export e test di riapertura coprono KDBX e XML senza cambiare il contratto UI. La suite Debug resta **606/606** e il conteggio atomico resta **48 = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
@@ -352,6 +354,8 @@ Il blocco corrente non è più la manutenzione custom-icon, la sostituzione batc
 ### Fase 1 — Modello di dominio e produttività
 
 Il blocco dei metadati gruppo conserva anche il `Times` del gruppo radice KDBX quando si crea un nuovo vault e mantiene le date secondarie nei `VaultImportGroup` copiati dai piani XML verso i trasferimenti desktop. Il merge continua a non applicare silenziosamente note/tag/regole del gruppo radice a un vault già esistente.
+
+L’importazione dei gruppi conserva inoltre l’ordine dei fratelli tramite `SortOrder` opzionale e bounded; il valore viene applicato solo ai gruppi creati.
 
 - [~] Completare tag, icone personalizzate, metadati dei gruppi e gestione della cronologia. Il catalogo custom-icon cifrato, lo scambio KDBX/XML 2.x, l’assegnazione nelle due UI, il rendering bounded e la manutenzione desktop autenticata con conferma/copia di recupero sono disponibili con limiti automatici per conteggio, dimensione e dimensioni di preview; la modifica singola e batch dei gruppi include `IsExpanded`, nome e tag, l’import/export KDBX/XML conserva indice icona standard, stato espanso, date secondarie, contatore d’uso e tag di gruppo bounded per i gruppi nuovi, e il filtro esatto eredita i tag dagli antenati. Restano altri metadati e la verifica reale multi-versione.
 - [~] Implementare template di voce e valori predefiniti per database e gruppo. Il gruppo modelli, lo scambio KDBX/XML e la creazione da modello sono disponibili. Nome e descrizione del database sono configurabili in entrambe le UI e passano attraverso KDBX; l’export XML include i metadata globali supportati. L’Auto-Type eredita i default configurati nei gruppi e viene conservato negli scambi KDBX/XML. I default radice sono configurabili nell’interfaccia e l’import XML conserva i gruppi vuoti. Restano altre opzioni di manutenzione.

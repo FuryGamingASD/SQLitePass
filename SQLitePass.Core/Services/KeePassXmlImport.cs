@@ -83,7 +83,7 @@ public static partial class ImportExportService
         {
             binaryPool = ReadBinaryPool(meta, cancellationToken);
             customIcons = ReadCustomIcons(meta, cancellationToken);
-            WalkGroup(sourceRootGroup, [], [], [], [], depth: 0, root: true, isRecycleBin: false);
+            WalkGroup(sourceRootGroup, [], [], [], [], depth: 0, root: true, isRecycleBin: false, sortOrder: 0);
             if (templatesGroupId.HasValue && templatesGroupPath == null) templatesGroupReferenceUnsupported = true;
             return new VaultFileImportPlan(entries, templatesGroupPath, templatesGroupReferenceUnsupported,
                 sourceRootEnableAutoType, sourceRootEnableSearching, groups, sourceRootNotes, customIcons, sourceRootTags);
@@ -106,7 +106,7 @@ public static partial class ImportExportService
 
         void WalkGroup(XElement group, IReadOnlyList<string> parentPath, IReadOnlyList<string?> parentSequences,
             IReadOnlyList<bool?> parentAutoTypeRules, IReadOnlyList<bool?> parentSearchRules,
-            int depth, bool root, bool isRecycleBin)
+            int depth, bool root, bool isRecycleBin, int sortOrder)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (depth > MaximumKeePassXmlDepth)
@@ -164,7 +164,7 @@ public static partial class ImportExportService
                     string.IsNullOrWhiteSpace(groupSequence) ? null : groupSequence, groupAutoType, groupSearching, groupNotes,
                     groupIconUuid, groupCreated, groupUpdated, Tags: groupTags,
                     LastAccessAt: groupAccessed, ExpiryDate: groupExpiry, UsageCount: groupUsage,
-                    LocationChangedAt: groupLocationChanged));
+                    LocationChangedAt: groupLocationChanged, SortOrder: sortOrder));
 
             var childNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (XElement entryElement in Children(group, "Entry"))
@@ -176,13 +176,13 @@ public static partial class ImportExportService
                 entries.Add(ReadEntry(entryElement, currentPath, currentSequences, currentAutoTypeRules, currentSearchRules,
                     sourceRootAutoTypeSequence, includeHistory: true));
             }
-            foreach (XElement child in Children(group, "Group"))
+            foreach (var (child, childIndex) in Children(group, "Group").Select((child, index) => (child, index)))
             {
                 string childName = ValidateGroupName(ReadText(child, "Name", required: true)!);
                 if (!childNames.Add(childName))
                     throw new InvalidDataException("Il file XML KeePass contiene gruppi omonimi allo stesso livello, non importabili senza unirli.");
                 WalkGroup(child, currentPath, currentSequences, currentAutoTypeRules, currentSearchRules,
-                    depth + 1, root: false, trash);
+                    depth + 1, root: false, trash, childIndex);
             }
         }
 
