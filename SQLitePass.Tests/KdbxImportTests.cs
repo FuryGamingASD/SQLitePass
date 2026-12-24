@@ -140,11 +140,15 @@ public sealed class KdbxImportTests
         Assert.Equal(sourceHash, SHA256.HashData(File.ReadAllBytes(source)));
 
         var snapshot = await session.Storage.LoadSnapshotAsync(session.Crypto);
+        Assert.Contains("KdbxPreservedLastSelectedEntry", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedLastTopVisibleEntry", plan.Report.PreservedData);
         Assert.Equal(new[] { "Accounts/Personal" },
             GroupPath(snapshot.Groups, session.Metadata.KeePassLastSelectedGroupId!.Value, session.Metadata.RootGroupId!.Value));
         Assert.Equal(new[] { "Accounts/Personal", "Ω" },
             GroupPath(snapshot.Groups, session.Metadata.KeePassLastTopVisibleGroupId!.Value, session.Metadata.RootGroupId!.Value));
         var imported = Assert.Single(snapshot.Entries);
+        Assert.Equal(imported.Id, session.Metadata.KeePassLastSelectedEntryId);
+        Assert.Equal(imported.Id, session.Metadata.KeePassLastTopVisibleEntryId);
         Assert.Equal("KDBX Ω entry", imported.Title);
         Assert.Equal("synthetic-password", imported.Password);
         Assert.Equal("https://example.invalid/kdbx", imported.Url);
@@ -621,6 +625,11 @@ public sealed class KdbxImportTests
                 });
             }
             unicode.AddEntry(entry);
+        }
+        if (unicode.Entries.Count > 0)
+        {
+            database.Metadata.LastSelectedEntryUuid = unicode.Entries[0].Uuid;
+            database.Metadata.LastTopVisibleEntryUuid = unicode.Entries[0].Uuid;
         }
 
         var recycleBin = new KdbxGroup

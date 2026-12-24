@@ -49,6 +49,8 @@ namespace SQLitePass.Core.Models
         [System.Text.Json.Serialization.JsonIgnore]
         public string? SourceDatabasePath { get; set; }
         [System.Text.Json.Serialization.JsonIgnore]
+        public Guid? SourceKeePassUuid { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore]
         public IReadOnlyList<string>? SourceGroupSegments { get; set; }
         [System.Text.Json.Serialization.JsonIgnore]
         public IReadOnlyList<string?>? SourceGroupDefaultAutoTypeSequences { get; set; }

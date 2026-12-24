@@ -117,8 +117,9 @@ public static class KdbxImportService
                 await staging.Storage.SaveGroupAsync(root, staging.Crypto).ConfigureAwait(false);
             }
 
+            VaultImportResult? importedEntries = null;
             if (plan.Entries.Count > 0 || plan.Groups.Count > 0)
-                await staging.Storage.ImportEntriesAsync(plan.Entries, targets[0].Id, staging.Crypto,
+                importedEntries = await staging.Storage.ImportEntriesAsync(plan.Entries, targets[0].Id, staging.Crypto,
                     cancellationToken, progress, sourceGroups: plan.Groups, applyExistingGroupNotes: true).ConfigureAwait(false);
             if (!string.IsNullOrEmpty(plan.RecycleBinNotes) && staging.Metadata.RecycleBinGroupId is Guid recycleId)
             {
@@ -154,12 +155,25 @@ public static class KdbxImportService
                 throw new InvalidDataException("Il gruppo KeePass selezionato non è stato importato in modo univoco.");
             if (plan.LastTopVisibleGroupPath != null && !lastTopVisibleGroupId.HasValue)
                 throw new InvalidDataException("Il gruppo KeePass visibile non è stato importato in modo univoco.");
+            Guid? lastSelectedEntryId = ResolveImportedEntryId(importedEntries, plan.LastSelectedEntryUuid);
+            Guid? lastTopVisibleEntryId = ResolveImportedEntryId(importedEntries, plan.LastTopVisibleEntryUuid);
+            if (plan.LastSelectedEntryUuid.HasValue && !lastSelectedEntryId.HasValue)
+                throw new InvalidDataException("La voce KeePass selezionata non è stata importata in modo univoco.");
+            if (plan.LastTopVisibleEntryUuid.HasValue && !lastTopVisibleEntryId.HasValue)
+                throw new InvalidDataException("La voce KeePass visibile non è stata importata in modo univoco.");
             if (lastSelectedGroupId.HasValue || lastTopVisibleGroupId.HasValue)
             {
                 await staging.Storage.SaveKeePassNavigationAsync(lastSelectedGroupId, lastTopVisibleGroupId,
                     cancellationToken).ConfigureAwait(false);
                 staging.Metadata.KeePassLastSelectedGroupId = lastSelectedGroupId;
                 staging.Metadata.KeePassLastTopVisibleGroupId = lastTopVisibleGroupId;
+            }
+            if (lastSelectedEntryId.HasValue || lastTopVisibleEntryId.HasValue)
+            {
+                await staging.Storage.SaveKeePassEntryNavigationAsync(lastSelectedEntryId, lastTopVisibleEntryId,
+                    cancellationToken).ConfigureAwait(false);
+                staging.Metadata.KeePassLastSelectedEntryId = lastSelectedEntryId;
+                staging.Metadata.KeePassLastTopVisibleEntryId = lastTopVisibleEntryId;
             }
             cancellationToken.ThrowIfCancellationRequested();
             if (!await staging.Storage.CheckDatabaseIntegrityAsync().ConfigureAwait(false))
@@ -383,10 +397,18 @@ public static class KdbxImportService
                 database.Metadata.LastSelectedGroupUuid, recycleBinId);
             IReadOnlyList<string>? lastTopVisibleGroupPath = FindActiveGroupPath(database.RootGroup,
                 database.Metadata.LastTopVisibleGroupUuid, recycleBinId);
+            Guid? lastSelectedEntryUuid = FindActiveEntryUuid(database.RootGroup,
+                database.Metadata.LastSelectedEntryUuid, recycleBinId);
+            Guid? lastTopVisibleEntryUuid = FindActiveEntryUuid(database.RootGroup,
+                database.Metadata.LastTopVisibleEntryUuid, recycleBinId);
             if (database.Metadata.LastSelectedGroupUuid != Guid.Empty && lastSelectedGroupPath == null)
                 AddUnsupported("KdbxUnsupportedNavigationGroup", 1);
             if (database.Metadata.LastTopVisibleGroupUuid != Guid.Empty && lastTopVisibleGroupPath == null)
                 AddUnsupported("KdbxUnsupportedNavigationGroup", 1);
+            if (database.Metadata.LastSelectedEntryUuid != Guid.Empty && lastSelectedEntryUuid == null)
+                AddUnsupported("KdbxUnsupportedNavigationEntry", 1);
+            if (database.Metadata.LastTopVisibleEntryUuid != Guid.Empty && lastTopVisibleEntryUuid == null)
+                AddUnsupported("KdbxUnsupportedNavigationEntry", 1);
             int historyRetentionPruned = 0;
             foreach (PwEntry entry in entries)
                 historyRetentionPruned = checked(historyRetentionPruned + EntryHistoryRetention.CountPruned(
@@ -434,6 +456,8 @@ public static class KdbxImportService
                     .Concat(database.Metadata.SettingsChanged.HasValue ? ["KdbxPreservedSettingsChanged"] : Array.Empty<string>())
                     .Concat(lastSelectedGroupPath != null ? ["KdbxPreservedLastSelectedGroup"] : Array.Empty<string>())
                     .Concat(lastTopVisibleGroupPath != null ? ["KdbxPreservedLastTopVisibleGroup"] : Array.Empty<string>())
+                    .Concat(lastSelectedEntryUuid != null ? ["KdbxPreservedLastSelectedEntry"] : Array.Empty<string>())
+                    .Concat(lastTopVisibleEntryUuid != null ? ["KdbxPreservedLastTopVisibleEntry"] : Array.Empty<string>())
                     .Concat(customIcons.Length == 0 ? Array.Empty<string>() : ["KdbxPreservedCustomIcons"])
                     .Concat(["KdbxPreservedHistoryRetention"])
                     .ToArray(),
@@ -455,7 +479,7 @@ public static class KdbxImportService
                 UtcOrNull(database.Metadata.DatabaseNameChanged ?? default),
                 UtcOrNull(database.Metadata.DatabaseDescriptionChanged ?? default),
                 UtcOrNull(database.Metadata.SettingsChanged ?? default),
-                lastSelectedGroupPath, lastTopVisibleGroupPath);
+                lastSelectedGroupPath, lastTopVisibleGroupPath, lastSelectedEntryUuid, lastTopVisibleEntryUuid);
         }
         catch
         {
@@ -488,6 +512,7 @@ public static class KdbxImportService
         var entry = new PwEntry
         {
             Id = Guid.NewGuid(),
+            SourceKeePassUuid = source.Uuid,
             GroupId = Guid.Empty,
             SourceGroupSegments = groupSegments.ToArray(),
             SourceGroupDefaultAutoTypeSequences = groupDefaultAutoTypeSequences.ToArray(),
@@ -610,6 +635,28 @@ public static class KdbxImportService
             currentId = matches[0].Id;
         }
         return currentId;
+    }
+
+    private static Guid? ResolveImportedEntryId(VaultImportResult? result, Guid? sourceUuid)
+    {
+        if (!sourceUuid.HasValue || sourceUuid.Value == Guid.Empty || result?.SourceEntryIds == null) return null;
+        return result.SourceEntryIds.TryGetValue(sourceUuid.Value, out Guid entryId) ? entryId : null;
+    }
+
+    private static Guid? FindActiveEntryUuid(KdbxGroup root, Guid targetUuid, Guid recycleBinId)
+    {
+        if (targetUuid == Guid.Empty) return null;
+        int matches = 0;
+        void Search(KdbxGroup group, bool underRecycleBin)
+        {
+            bool inRecycleBin = underRecycleBin || (recycleBinId != Guid.Empty && group.Uuid == recycleBinId);
+            if (inRecycleBin) return;
+            foreach (KdbxEntry entry in group.Entries)
+                if (entry.Uuid == targetUuid) matches++;
+            foreach (KdbxGroup child in group.Groups) Search(child, inRecycleBin);
+        }
+        Search(root, false);
+        return matches == 1 ? targetUuid : null;
     }
 
     private static PwStandardFieldProtection ReadMemoryProtection(DgNet.Keepass.Metadata source)
