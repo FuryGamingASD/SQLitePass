@@ -1,14 +1,14 @@
 # SQLitePass — handoff for a fresh Codex session
 
-# Session update — 24 December 2026 (KDBX 4.1 group tags batch)
+# Session close — 24 December 2026 (KDBX 4.1 group tags merged)
 
-- Branch corrente: `codex/kdbx-group-tags`, derivato da `main` sincronizzato a `de0e3c5`. Il batch resta in Phase 0–3; Phase 4 non è iniziata. Le sole PR preesistenti aperte sono Dependabot #25, #26 e #105 e non sono state toccate.
+- PR #183 (`codex/kdbx-group-tags`) è stata resa pronta dopo i check verdi e squash-mergiata in `main` come `9e2761b` (`Preserve KeePass 4.1 group tags`); il ramo remoto è stato eliminato e `main` locale è sincronizzato con `origin/main`. Il batch resta in Phase 0–3; Phase 4 non è iniziata. Le sole PR aperte restano Dependabot #25, #26 e #105 e non sono state toccate.
 - Decisione: aggiungere `PwGroup.Tags` come campo additivo nel payload JSON cifrato di Format 2, con limite di 4096 caratteri e rifiuto dei caratteri di controllo. KDBX 4.1 e KeePass XML conservano tag di radice/gruppo; KDBX 3.x rifiuta l’export se la proprietà andrebbe persa. I gruppi destinazione già esistenti non vengono sovrascritti silenziosamente.
 - Il filtro tag esatto ora include i tag ereditati dai gruppi antenati. L’import KDBX/XML usa piani disposable, pulisce i tag temporanei e produce `KdbxPreservedGroupTags`; il report `KdbxUnsupportedFolderTags` resta solo per un input KDBX pre-4.1 che esponga tag non supportati. Le UI avvisano quando i tag della radice XML non vengono applicati a un vault già esistente.
 - File toccati: modelli/storage/import-export Core, reader/writer e modello `SQLitePass.Kdbx`, import XML e trasferimenti WPF/Avalonia, localizzazioni, test KDBX/XML/filtro/localizzazione, `README.md`, `CHANGELOG.md`, matrice dati, catalogo, roadmap, parity e `scripts/Verify-ReleaseArtifacts.ps1`.
 - Comandi/esiti: `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **605/605**; `dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal` → **605/605**; `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror` → **0 warning/0 errori**; `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror` → **0 warning/0 errori**; `git diff --check` → passato. Test mirati KDBX/XML/filtro/localizzazione → **50/50**.
 - Il verifier UI non è stato eseguito: nessun layout/rendering/hook desktop è cambiato e il verifier è headless, quindi non dimostrerebbe l’interazione reale del client. Il conteggio atomico resta **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, senza pesi.
-- Prossimo: commit del batch, PR draft, attesa dei check CI, merge squash solo con CI verde, eliminazione del ramo e sincronizzazione di `main`; poi scegliere il prossimo item implementabile Phase 0–3. Restano editing UI dei tag gruppo, round-trip KeePass reale multi-versione, altre proprietà/adapter documentati e matrici native accessibility/clipboard/Auto-Type.
+- CI PR #183: entrambi i Verify Linux/Windows (inclusi i duplicate), Analyze C#, Semgrep/OSS e Assemble sono passati; CodeQL e attestazione release sono stati `skipping` come nei batch precedenti. Prossimo: creare un nuovo ramo `codex/` da `main` e scegliere il successivo item implementabile Phase 0–3. Restano editing UI dei tag gruppo, round-trip KeePass reale multi-versione, altre proprietà/adapter documentati e matrici native accessibility/clipboard/Auto-Type.
 
 # Session close — 24 December 2026 (KDBX group icon validation merged)
 
