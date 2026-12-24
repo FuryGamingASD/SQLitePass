@@ -1239,11 +1239,13 @@ public sealed partial class AvaloniaVaultTests
             Task<bool> operation = dialog.ShowDialog<bool>(owner);
             dialog.FindControl<CheckBox>("IncludeGroup")!.IsChecked = false;
             dialog.FindControl<CheckBox>("IncludeNotes")!.IsChecked = false;
+            dialog.FindControl<CheckBox>("IncludeCustomFields")!.IsChecked = true;
             dialog.FindControl<Button>("Apply")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.True(await operation.WaitAsync(timeout.Token));
             Assert.False(dialog.Options.IncludeGroupPath);
             Assert.True(dialog.Options.IncludeUrl);
             Assert.False(dialog.Options.IncludeNotes);
+            Assert.True(dialog.Options.IncludeCustomFields);
             owner.Close();
         }, timeout.Token);
     }

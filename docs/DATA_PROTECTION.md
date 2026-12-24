@@ -460,7 +460,7 @@ New vaults start with **General** and **Recycle Bin** groups. Their names follow
 
 CSV exports contain plaintext information.
 
-Before choosing the destination, the desktop clients offer optional columns for the KeePass-compatible CSV: **Group** (the group path), **URL** and **Notes**. **Title**, **Username** and **Password** are always exported so the file remains importable with the required KeePass fields. The Core and file-export APIs preserve the legacy behavior of including all six columns when no options are supplied. The selected columns do not add attachments, history or custom fields.
+Before choosing the destination, the desktop clients offer optional columns for the KeePass-compatible CSV: **Group** (the group path), **URL**, **Notes** and a SQLitePass-only **custom fields** extension. **Title**, **Username** and **Password** are always exported so the file remains importable with the required KeePass fields. The Core and file-export APIs preserve the legacy behavior when no options are supplied. The extension stores a bounded JSON array in `SQLitePassCustomFields`, including field names, values and protection markers; other CSV consumers may ignore that column.
 
 Exported data includes:
 
@@ -469,6 +469,7 @@ Exported data includes:
 - Passwords
 - URLs
 - Notes
+- Custom fields, only when the SQLitePass extension column is explicitly enabled
 
 
 
@@ -480,7 +481,7 @@ CSV exports do not preserve:
 
 - Attachments
 - History
-- Custom fields
+- Custom fields when the SQLitePass extension column is disabled
 - Full vault integrity protections
 
 CSV exports should be used for migration purposes only.

@@ -29,7 +29,8 @@ public static partial class ImportExportService
                     using (var writer = new StreamWriter(stream, new UTF8Encoding(false), 65536, leaveOpen: true))
                     {
                         string[] headers = [.. (options.IncludeGroupPath ? new[] { "Group" } : []), "Title", "Username", "Password",
-                            .. (options.IncludeUrl ? new[] { "URL" } : []), .. (options.IncludeNotes ? new[] { "Notes" } : [])];
+                            .. (options.IncludeUrl ? new[] { "URL" } : []), .. (options.IncludeNotes ? new[] { "Notes" } : []),
+                            .. (options.IncludeCustomFields ? new[] { KeePassCsvCustomFieldCodec.ColumnName } : [])];
                         writer.WriteLine(string.Join(',', headers.Select(EscapeCsvQuoted)));
                         int count = 0;
                         foreach (var entry in entries)
@@ -40,6 +41,7 @@ public static partial class ImportExportService
                             values.Add(entry.Title); values.Add(entry.UserName); values.Add(entry.Password);
                             if (options.IncludeUrl) values.Add(entry.Url);
                             if (options.IncludeNotes) values.Add(entry.Notes);
+                            if (options.IncludeCustomFields) values.Add(KeePassCsvCustomFieldCodec.Encode(entry));
                             string row = string.Join(',', values.Select(EscapeCsvQuoted));
                             writer.WriteLine(row);
                             count++; if (count == 1 || count % 100 == 0) progress?.Report(count);
