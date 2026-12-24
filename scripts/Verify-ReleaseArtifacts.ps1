@@ -6,7 +6,7 @@ param(
     [string]$UiResultsDirectory = 'ui-editing',
     [string]$VulnerabilityResults = 'editing-nuget-vulnerabilities.json',
       # Keep aligned with the regression suite; the exact count also detects test discovery drift.
-      # The current 610 includes Bitwarden hardening, KDBX 3 reader/writer, KDBX chronology, maintenance, timestamp, navigation, XML metadata import/export, group presentation/validation, KDBX 4.1 group tags and CSV custom-field round-trip.
+      # The current 610 includes Bitwarden hardening, KDBX 3 reader/writer, KDBX chronology, maintenance, timestamp, navigation, XML metadata import/export, group presentation/validation, group batch expiry, KDBX 4.1 group tags and CSV custom-field round-trip.
 [ValidateRange(1, 100000)][int]$ExpectedTests = 610,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1380,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105

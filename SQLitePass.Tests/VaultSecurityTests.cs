@@ -30,7 +30,8 @@ public partial class VaultSecurityTests
             ApplyEnableSearching: true, EnableSearching: null,
             ApplyIsExpanded: true, IsExpanded: false,
             ApplyName: true, Name: " Renamed group ",
-            ApplyTags: true, Tags: "finance;work");
+            ApplyTags: true, Tags: "finance;work",
+            ApplyExpiryDate: true, ExpiryDate: new DateTime(2027, 6, 15, 18, 30, 0));
         PwGroup updated = edit.ApplyTo(source);
 
         Assert.Equal(source.IconIndex, updated.IconIndex);
@@ -42,6 +43,7 @@ public partial class VaultSecurityTests
         Assert.Equal("Renamed group", updated.Name);
         Assert.Equal(source.Notes, updated.Notes);
         Assert.Equal("finance;work", updated.Tags);
+        Assert.Equal(new DateTime(2027, 6, 15), updated.ExpiryDate);
         Assert.Equal(source.Revision, updated.Revision);
         Assert.Throws<ArgumentOutOfRangeException>(() => new GroupBatchEdit(ApplyIconIndex: true, IconIndex: 69,
             ApplyNotes: true).Validate());
@@ -53,6 +55,9 @@ public partial class VaultSecurityTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new GroupBatchEdit(ApplyTags: true,
             Tags: "invalid\u0001tag").Validate());
         Assert.Throws<ArgumentException>(() => new GroupBatchEdit().Validate());
+
+        var clearExpiry = new GroupBatchEdit(ApplyExpiryDate: true).ApplyTo(source);
+        Assert.Null(clearExpiry.ExpiryDate);
     }
 
     private sealed class TestVault : IDisposable

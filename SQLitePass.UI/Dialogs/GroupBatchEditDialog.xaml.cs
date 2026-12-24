@@ -30,6 +30,9 @@ public partial class GroupBatchEditDialog : Window
         CmbCustomIcon.SelectedIndex = 0;
         ChkGroupName.Content = LocalizationManager.GetString("GroupBatchEditName");
         ChkTags.Content = LocalizationManager.GetString("GroupBatchEditTags");
+        ChkExpiry.Content = LocalizationManager.GetString("GroupBatchEditExpiry");
+        ChkExpiryEnabled.Content = LocalizationManager.GetString("GroupBatchEditExpiryEnabled");
+        DpExpiry.SelectedDate = DateTime.Today.AddMonths(3);
         AutomationProperties.SetName(GroupList, LocalizationManager.GetString("GroupBatchEditList"));
         AutomationProperties.SetName(TxtIconIndex, LocalizationManager.GetString("GroupBatchEditIconIndex"));
 
@@ -58,6 +61,12 @@ public partial class GroupBatchEditDialog : Window
             TxtIconIndex.Focus();
             return;
         }
+        if (ChkExpiry.IsChecked == true && ChkExpiryEnabled.IsChecked == true && !DpExpiry.SelectedDate.HasValue)
+        {
+            ShowValidation("GroupBatchEditInvalidExpiry");
+            DpExpiry.Focus();
+            return;
+        }
 
         try
         {
@@ -70,7 +79,8 @@ public partial class GroupBatchEditDialog : Window
                 ChkNotes.IsChecked == true, TxtNotes.Text,
                 ChkIsExpanded.IsChecked == true, CmbIsExpanded.SelectedIndex == 0,
                 ChkGroupName.IsChecked == true, TxtGroupName.Text.Trim(),
-                ChkTags.IsChecked == true, TxtTags.Text.Trim());
+                ChkTags.IsChecked == true, TxtTags.Text.Trim(),
+                ChkExpiry.IsChecked == true, ChkExpiryEnabled.IsChecked == true ? DpExpiry.SelectedDate?.Date : null);
             Options.Validate();
             if (IsVisible) DialogResult = true;
             else Close();
@@ -85,4 +95,11 @@ public partial class GroupBatchEditDialog : Window
     }
 
     private static bool? RuleValue(int index) => index switch { 1 => true, 2 => false, _ => null };
+
+    private void Expiry_Changed(object sender, RoutedEventArgs e)
+    {
+        bool apply = ChkExpiry.IsChecked == true;
+        ChkExpiryEnabled.IsEnabled = apply;
+        DpExpiry.IsEnabled = apply && ChkExpiryEnabled.IsChecked == true;
+    }
 }

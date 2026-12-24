@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
-        Title="{DynamicResource GroupBatchEditTitle}" Width="620" Height="800"
+        Title="{DynamicResource GroupBatchEditTitle}" Width="620" Height="860"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize" Background="{DynamicResource AppBg}">
     <Grid Margin="24">
         <Grid.RowDefinitions>
@@ -10,7 +10,7 @@
             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <TextBlock x:Name="TxtDescription" TextWrapping="Wrap" Margin="0,0,0,8" Foreground="{DynamicResource TextPrimary}" />
         <TextBlock x:Name="TxtSelectionLabel" Grid.Row="1" Foreground="{DynamicResource TextPrimary}" />
@@ -51,8 +51,13 @@
             <CheckBox x:Name="ChkIsExpanded" VerticalAlignment="Center" />
             <ComboBox x:Name="CmbIsExpanded" Width="260" Margin="12,0,0,0" automation:AutomationProperties.LabeledBy="{Binding ElementName=ChkIsExpanded}" />
         </StackPanel>
-        <TextBlock x:Name="TxtValidation" Grid.Row="12" TextWrapping="Wrap" Foreground="{DynamicResource DangerText}" Visibility="Collapsed" Margin="0,8,0,0" />
-        <StackPanel Grid.Row="13" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+        <StackPanel Grid.Row="12" Orientation="Horizontal" Margin="0,4">
+            <CheckBox x:Name="ChkExpiry" VerticalAlignment="Center" Checked="Expiry_Changed" Unchecked="Expiry_Changed" />
+            <CheckBox x:Name="ChkExpiryEnabled" VerticalAlignment="Center" Margin="12,0,0,0" Checked="Expiry_Changed" Unchecked="Expiry_Changed" IsEnabled="False" />
+            <DatePicker x:Name="DpExpiry" Width="180" Margin="12,0,0,0" IsEnabled="False" automation:AutomationProperties.LabeledBy="{Binding ElementName=ChkExpiryEnabled}" />
+        </StackPanel>
+        <TextBlock x:Name="TxtValidation" Grid.Row="13" TextWrapping="Wrap" Foreground="{DynamicResource DangerText}" Visibility="Collapsed" Margin="0,8,0,0" />
+        <StackPanel Grid.Row="14" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
             <Button Content="{DynamicResource Cancel}" IsCancel="True" MinWidth="100" Margin="0,0,8,0" />
             <Button x:Name="BtnApply" Content="{DynamicResource GroupBatchEditApply}" IsDefault="True" MinWidth="130" Click="Apply_Click" />
         </StackPanel>

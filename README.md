@@ -2,7 +2,9 @@
 
 SQLitePass is a local password manager for Windows x64 and Linux x64 built with .NET 10, Avalonia and SQLite.
 
-**24 December 2026 — KeePass CSV custom-field extension.** WPF and Avalonia can opt in to a bounded `SQLitePassCustomFields` CSV column that round-trips custom-field names, values and protection markers. The default CSV remains unchanged; malformed or oversized extension payloads fail before vault mutation. The full Debug suite target is **610/610 tests**. [Data protection and export limits](docs/DATA_PROTECTION.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)
+**24 December 2026 — KeePass group batch expiry.** WPF and Avalonia can explicitly set or clear the existing bounded `PwGroup.ExpiryDate` for selected non-system groups. The Core applies only selected properties through the existing revision-checked atomic save; the full Debug suite remains **610/610 tests**. [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-1--modello-di-dominio-e-produttività)
+
+**24 December 2026 — KeePass CSV custom-field extension.** WPF and Avalonia can opt in to a bounded `SQLitePassCustomFields` CSV column that round-trips custom-field names, values and protection markers. The default CSV remains unchanged; malformed or oversized extension payloads fail before vault mutation. The full Debug suite target at that batch was **610/610 tests**. [Data protection and export limits](docs/DATA_PROTECTION.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)
 
 **24 December 2026 — KeePass XML database metadata.** XML import now exposes bounded source `Meta` data for review, while preserving the merge-only destination contract; XML export preserves the same modeled metadata from the authenticated Format 2 vault. Invalid global values fail before entry materialization, and the full Debug suite remains **610/610 tests**. [KeePass data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)
 

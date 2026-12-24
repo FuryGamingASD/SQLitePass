@@ -1,6 +1,8 @@
 # Changelog
 
-- KeePass XML import now exposes bounded source `Meta` data for review without overwriting destination-global metadata; invalid global values fail before entry materialization. XML export preserves the same modeled metadata, and the full Debug suite remains **610/610**.
+- WPF and Avalonia now allow setting or clearing the existing group expiry date in the batch group editor. The Core validates and applies only explicitly selected properties through the existing atomic, revision-checked save; the full Debug suite remains **610/610**.
+
+- KeePass XML import now exposes bounded source `Meta` data for review without overwriting destination-global metadata; invalid global values fail before entry materialization. XML export preserves the same modeled metadata, and the full Debug suite at that batch was **610/610**.
 
 - KeePass CSV export now has an explicit opt-in SQLitePass extension column, `SQLitePassCustomFields`, preserving bounded custom-field values and protection markers on reimport. Existing CSV output remains byte-compatible by default; malformed, duplicate, reserved or oversized payloads fail before mutation. WPF and Avalonia expose the option, and the full Debug suite target is **610/610**.
 

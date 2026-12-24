@@ -33,7 +33,7 @@ Le interfacce disattivano le azioni che hanno senso per una sola voce durante un
 
 ## Limiti attuali
 
-La modifica batch non include ancora il gruppo o altri oggetti non elencati sopra. WPF e Avalonia usano controlli espliciti **Applica** invece di precaricare un valore comune o presentare un indicatore dedicato per valori misti.
+La modifica batch dei gruppi è disponibile dal comando **Modifica proprietà dei gruppi**: per i gruppi non di sistema consente nome, tag, icona standard/personalizzata, regole Auto-Type/ricerca, note, stato espanso e scadenza. La scadenza può essere impostata alla stessa data per tutti i gruppi selezionati oppure rimossa; un campo non selezionato resta invariato. WPF e Avalonia usano controlli espliciti **Applica** invece di precaricare un valore comune o presentare un indicatore dedicato per valori misti.
 
 I test Core verificano l’impostazione e la rimozione della scadenza, l’assenza di snapshot per valori già uguali, aggiunta, sostituzione e rimozione dei campi personalizzati, protezioni individuali, snapshot, conservazione degli allegati, chiavi duplicate, rollback in caso di revisione obsoleta e persistenza dopo la chiusura e la riapertura del vault. Il test Avalonia copre la modifica della scadenza e dei campi personalizzati nel dialogo condiviso, mentre il round-trip storage verifica i valori salvati. Sono coperti anche selezione e modifica tra pagine, operazioni organizzative batch, password vuota e blocco della copia negli appunti. Il progetto WPF viene compilato dalla verifica Release.
 

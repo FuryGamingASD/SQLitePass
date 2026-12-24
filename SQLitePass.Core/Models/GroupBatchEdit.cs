@@ -19,7 +19,9 @@ public sealed record GroupBatchEdit(
     bool ApplyName = false,
     string Name = "",
     bool ApplyTags = false,
-    string Tags = "")
+    string Tags = "",
+    bool ApplyExpiryDate = false,
+    DateTime? ExpiryDate = null)
 {
     public const int MinimumIconIndex = 0;
     public const int MaximumIconIndex = 68;
@@ -27,7 +29,7 @@ public sealed record GroupBatchEdit(
     public void Validate()
     {
         if (!ApplyIconIndex && !ApplyCustomIcon && !ApplyDefaultAutoTypeSequence && !ApplyEnableAutoType &&
-            !ApplyEnableSearching && !ApplyNotes && !ApplyIsExpanded && !ApplyName && !ApplyTags)
+            !ApplyEnableSearching && !ApplyNotes && !ApplyIsExpanded && !ApplyName && !ApplyTags && !ApplyExpiryDate)
             throw new ArgumentException("Selezionare almeno una proprietà del gruppo da applicare.");
         if (ApplyIconIndex && IconIndex is < MinimumIconIndex or > MaximumIconIndex)
             throw new ArgumentOutOfRangeException(nameof(IconIndex), $"L'indice dell'icona deve essere compreso tra {MinimumIconIndex} e {MaximumIconIndex}.");
@@ -55,6 +57,7 @@ public sealed record GroupBatchEdit(
         if (ApplyIsExpanded) result.IsExpanded = IsExpanded == true;
         if (ApplyName) result.Name = Name.Trim();
         if (ApplyTags) result.Tags = Tags ?? string.Empty;
+        if (ApplyExpiryDate) result.ExpiryDate = ExpiryDate?.Date;
         return result;
     }
 }
