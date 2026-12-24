@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-24 | KeePass XML database metadata | L’export XML conserva timestamp database, manutenzione/colore, cronologia della master key, riferimenti Cestino/modelli e UUID di navigazione già presenti nel payload autenticato Format 2. Riferimenti a gruppi o voci esclusi dal file vengono rifiutati prima della scrittura. Test XML mirati passano **4/4**; la suite Debug resta **609/609**. | Restano round-trip con KeePass reale multi-versione, proprietà non modellate e gate nativi. |
+
 | 2026-12-24 | KeePass CSV custom-field extension | WPF and Avalonia expose an explicit opt-in `SQLitePassCustomFields` column. A bounded JSON payload preserves custom-field names, values and protection markers; default output remains unchanged, and malformed, duplicate, reserved or oversized payloads are rejected before materialization. Targeted CSV/UI tests pass 13/13; the Debug suite passes 609/609. | Attachments, history, standard KeePass CSV interoperability for the extension column and real KeePass verification remain open. |
 
 | 2026-12-24 | Stato espanso dei gruppi XML | L’import XML conserva `IsExpanded` dei gruppi creati e mantiene il default `true` per i file legacy privi dell’elemento. Test mirati XML passano **4/4**; la suite Debug resta **606/606**. | Restano altre proprietà KeePass non modellate, round-trip con KeePass reale su più versioni e gate nativi. |

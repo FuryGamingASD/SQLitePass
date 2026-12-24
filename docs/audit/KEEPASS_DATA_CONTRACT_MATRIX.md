@@ -4,6 +4,8 @@ Questa matrice è il contratto esplicito tra i modelli SQLitePass e gli oggetti 
 
 Le prove automatiche principali sono `KdbxImportTests` e `KdbxExportTests`. Le fixture sintetiche non contengono credenziali reali: usano valori con prefisso `synthetic-` e destinazioni `.invalid`.
 
+L’export XML KeePass usa lo stesso snapshot autenticato e conserva i metadata globali già presenti nel Format 2: timestamp di modifica, policy manutenzione/colore, cronologia della master key, riferimenti Cestino/gruppo modelli e navigazione. I riferimenti a dati esclusi dal file XML vengono validati prima della sostituzione atomica del destinatario; l’import XML in un vault esistente continua invece a non sovrascrivere i metadata globali del destinatario.
+
 ## `PwEntry` ↔ KDBX `Entry`
 
 | Campo SQLitePass | Campo KDBX | Stato | Perdita/limite | Evidenza |

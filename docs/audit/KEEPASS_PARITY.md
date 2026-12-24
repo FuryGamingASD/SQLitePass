@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+Incremento del 24 dicembre 2026: l’export XML KeePass conserva ora i metadata già presenti nel payload autenticato Format 2: timestamp di modifica del database, manutenzione/colore, cronologia della master key, riferimenti a Cestino e gruppo modelli e UUID di navigazione. I riferimenti a gruppi o voci esclusi dall’XML vengono rifiutati prima della scrittura. Il test XML mirato passa **4/4** e la suite Debug resta **609/609**; il conteggio atomico resta **48 = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
+
 Incremento del 24 dicembre 2026: l’export CSV KeePass supporta ora, con scelta esplicita nelle UI WPF/Avalonia, la colonna estesa `SQLitePassCustomFields`. Il payload JSON bounded conserva nomi, valori e marker di protezione dei campi personalizzati; CSV esistenti e output predefinito restano invariati, mentre JSON malformato, duplicati, nomi riservati o payload oltre 1 MiB vengono rifiutati prima della mutazione. Test mirati CSV/UI passano **13/13**; la suite Debug passa **609/609**. Allegati, cronologia e interoperabilità con KeePass reale restano aperti.
 
 Incremento del 24 dicembre 2026: l’import XML conserva `IsExpanded` dei gruppi creati e mantiene `true` per i file legacy privi dell’elemento, completando il round-trip di presentazione dei gruppi. Test mirati XML passano **4/4**; la suite Debug resta **606/606**.

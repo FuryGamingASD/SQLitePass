@@ -1,5 +1,14 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session close — 24 December 2026 (KeePass XML database metadata in progress)
+
+- Branch corrente: `codex/keepass-xml-database-metadata`, derivato da `main` dopo il merge della PR #191. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte. Phase 4 non è iniziata.
+- Batch fase 2: l’export XML KeePass conserva ora i metadata già presenti nel payload autenticato Format 2 — generator, timestamp di modifica database, manutenzione/colore, cronologia master key, riferimenti Cestino/gruppo modelli e UUID di navigazione. I riferimenti a gruppi o voci esclusi dal file XML vengono rifiutati prima della sostituzione atomica.
+- File toccati: `SQLitePass.Core/Services/KeePassXmlExportService.cs`, `SQLitePass.Tests/KeePassXmlExportTests.cs`, `README.md`, `CHANGELOG.md`, `docs/DATA_PROTECTION.md`, `docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_GAP_ROADMAP.md`, `docs/audit/KEEPASS_PARITY.md` e `scripts/Verify-ReleaseArtifacts.ps1`.
+- Verifica locale: test XML mirati **4/4**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **609/609**; `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror` → 0 warning/0 errori; `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror` → 0 warning/0 errori; suite Release → **609/609**; `git diff --check` passato. Il primo build parallelo aveva prodotto solo una collisione temporanea `CS2012`, risolta rilanciando la build Legacy in seriale.
+- Decisione: l’import XML in un vault esistente continua a non sovrascrivere metadata globali del destinatario; questo batch documenta e verifica l’export, senza migrazioni SQLite, modifiche UI o cambio del contratto CSV/KDBX. Il conteggio atomico resta **48 = 15 complete, 26 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
+- Prossimi passi: controllo diff finale, commit/push, apertura PR draft, attesa di tutti i check CI, `ready` e squash-merge solo con CI verde; poi aggiornare questo handoff con il commit/numero PR e scegliere un altro gap implementabile nelle fasi 0–3. Non avviare Phase 4.
+
 # Session close — 24 December 2026 (KeePass CSV custom fields merged)
 
 - PR #191 (`codex/keepass-csv-custom-fields`) ha superato tutti i check richiesti ed è stata squash-mergiata in `main` come `89cde11` (`Preserve custom fields in KeePass CSV export`). Il branch remoto funzionale è stato eliminato; `main` locale è sincronizzata. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte. Phase 4 non è iniziata.

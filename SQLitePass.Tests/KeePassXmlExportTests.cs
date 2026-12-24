@@ -90,6 +90,7 @@ public sealed class KeePassXmlExportTests
             AutoTypeDataTransferObfuscation = 1,
             StandardFieldProtection = PwStandardFieldProtection.Title | PwStandardFieldProtection.Url
         };
+        Guid entryId = entry.Id;
         entry.CustomFields.Add(new PwCustomField { Key = "RecoveryCode", Value = "synthetic-recovery", IsProtected = true });
         entry.AutoTypeAssociations.Add(new() { Window = "*Sign in*", Sequence = "{PASSWORD}{ENTER}" });
         entry.Attachments.Add(new PwAttachment { FileName = "recovery.txt", Data = attachment.ToArray(), FileSize = attachment.Length });
@@ -101,6 +102,22 @@ public sealed class KeePassXmlExportTests
         entry.Title = "XML export Ω";
         try { await session.Storage.SaveEntryAsync(entry, session.Crypto); }
         finally { entry.ClearSecrets(); }
+
+        await session.Storage.SaveKeePassDatabaseProvenanceAsync(
+            generator: "KeePass 2.61.1 synthetic",
+            masterKeyChanged: new DateTime(2026, 12, 20, 10, 0, 0, DateTimeKind.Utc),
+            masterKeyChangeRec: 42,
+            masterKeyChangeForce: 84,
+            defaultUserNameChanged: new DateTime(2026, 12, 20, 10, 1, 0, DateTimeKind.Utc),
+            recycleBinChanged: new DateTime(2026, 12, 20, 10, 2, 0, DateTimeKind.Utc),
+            entryTemplatesGroupChanged: new DateTime(2026, 12, 20, 10, 3, 0, DateTimeKind.Utc),
+            maintenanceHistoryDays: 365,
+            databaseColor: "#334455",
+            databaseNameChanged: new DateTime(2026, 12, 20, 10, 4, 0, DateTimeKind.Utc),
+            databaseDescriptionChanged: new DateTime(2026, 12, 20, 10, 5, 0, DateTimeKind.Utc),
+            settingsChanged: new DateTime(2026, 12, 20, 10, 6, 0, DateTimeKind.Utc));
+        await session.Storage.SaveKeePassNavigationAsync(nested.Id, nested.Id);
+        await session.Storage.SaveKeePassEntryNavigationAsync(entryId, entryId);
 
         var deleted = new PwEntry { GroupId = trash.Id, Title = "Trashed fixture", Password = "synthetic-trash-secret" };
         try { await session.Storage.SaveEntryAsync(deleted, session.Crypto); }
@@ -138,6 +155,24 @@ public sealed class KeePassXmlExportTests
         Assert.Equal("False", memoryProtection.Element("ProtectNotes")!.Value);
         Assert.Contains("<DatabaseName>Synthetic XML database name Ω</DatabaseName>", xml, StringComparison.Ordinal);
         Assert.Contains("<DatabaseDescription>Synthetic plaintext XML database description Ω</DatabaseDescription>", xml, StringComparison.Ordinal);
+        Assert.Contains("<Generator>KeePass 2.61.1 synthetic</Generator>", xml, StringComparison.Ordinal);
+        Assert.Contains("<SettingsChanged>2026-12-20T10:06:00Z</SettingsChanged>", xml, StringComparison.Ordinal);
+        Assert.Contains("<DatabaseNameChanged>2026-12-20T10:04:00Z</DatabaseNameChanged>", xml, StringComparison.Ordinal);
+        Assert.Contains("<DatabaseDescriptionChanged>2026-12-20T10:05:00Z</DatabaseDescriptionChanged>", xml, StringComparison.Ordinal);
+        Assert.Contains("<DefaultUserNameChanged>2026-12-20T10:01:00Z</DefaultUserNameChanged>", xml, StringComparison.Ordinal);
+        Assert.Contains("<MaintenanceHistoryDays>365</MaintenanceHistoryDays>", xml, StringComparison.Ordinal);
+        Assert.Contains("<Color>#334455</Color>", xml, StringComparison.Ordinal);
+        Assert.Contains("<MasterKeyChanged>2026-12-20T10:00:00Z</MasterKeyChanged>", xml, StringComparison.Ordinal);
+        Assert.Contains("<MasterKeyChangeRec>42</MasterKeyChangeRec>", xml, StringComparison.Ordinal);
+        Assert.Contains("<MasterKeyChangeForce>84</MasterKeyChangeForce>", xml, StringComparison.Ordinal);
+        Assert.Contains("<RecycleBinEnabled>True</RecycleBinEnabled>", xml, StringComparison.Ordinal);
+        Assert.Contains($"<RecycleBinUUID>{Uuid(trash.Id)}</RecycleBinUUID>", xml, StringComparison.Ordinal);
+        Assert.Contains("<RecycleBinChanged>2026-12-20T10:02:00Z</RecycleBinChanged>", xml, StringComparison.Ordinal);
+        Assert.Contains("<EntryTemplatesGroupChanged>2026-12-20T10:03:00Z</EntryTemplatesGroupChanged>", xml, StringComparison.Ordinal);
+        Assert.Contains($"<LastSelectedGroup>{Uuid(nested.Id)}</LastSelectedGroup>", xml, StringComparison.Ordinal);
+        Assert.Contains($"<LastTopVisibleGroup>{Uuid(nested.Id)}</LastTopVisibleGroup>", xml, StringComparison.Ordinal);
+        Assert.Contains($"<LastSelectedEntry>{Uuid(entryId)}</LastSelectedEntry>", xml, StringComparison.Ordinal);
+        Assert.Contains($"<LastTopVisibleEntry>{Uuid(entryId)}</LastTopVisibleEntry>", xml, StringComparison.Ordinal);
         Assert.Contains("<CustomIcons>", xml, StringComparison.Ordinal);
         Assert.Contains("<Name>Synthetic XML icon</Name>", xml, StringComparison.Ordinal);
         Assert.Contains($"<CustomIconUUID>{Uuid(customIconUuid)}</CustomIconUUID>", xml, StringComparison.Ordinal);

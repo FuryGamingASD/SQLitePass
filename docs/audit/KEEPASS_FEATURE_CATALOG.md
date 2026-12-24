@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Metadata database nell’export XML KeePass del 24 dicembre 2026.** L’export XML conserva i metadata KeePass già disponibili nel payload autenticato Format 2: timestamp di modifica, manutenzione/colore, cronologia della master key, riferimenti Cestino/modelli e navigazione. I riferimenti a dati esclusi dal file vengono rifiutati fail-closed. Test XML mirati passano **4/4**; la suite Debug resta **609/609**. Il conteggio atomico resta **48 voci = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
+
 **Estensione dei campi personalizzati CSV del 24 dicembre 2026.** L’export CSV KeePass consente ora di includere esplicitamente la colonna SQLitePass `SQLitePassCustomFields`, con JSON bounded per nomi, valori e marker di protezione. L’import la valida prima di materializzare la voce; il default e i CSV preesistenti restano invariati. WPF e Avalonia espongono l’opzione e i test mirati coprono round-trip, input malformato e dialogo. La suite Debug passa **609/609**; allegati, cronologia e verifica KeePass reale restano fuori dal contratto CSV.
 
 **Stato espanso dei gruppi XML del 24 dicembre 2026.** L’import KeePass XML conserva `IsExpanded` nei gruppi creati e mantiene `true` per gli export legacy che non lo specificano, completando il round-trip di presentazione. Test mirati passano **4/4**; la suite Debug resta **606/606**. Il conteggio atomico resta **48 voci = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
