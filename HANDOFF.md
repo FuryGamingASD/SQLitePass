@@ -1,5 +1,14 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session close — 24 December 2026 (KeePass CSV custom fields merged)
+
+- PR #191 (`codex/keepass-csv-custom-fields`) ha superato tutti i check richiesti ed è stata squash-mergiata in `main` come `89cde11` (`Preserve custom fields in KeePass CSV export`). Il branch remoto funzionale è stato eliminato; `main` locale è sincronizzata. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte. Phase 4 non è iniziata.
+- Decisione: `KeePassCsvExportOptions.IncludeCustomFields` è `false` per compatibilità; quando esplicito, l’export aggiunge `SQLitePassCustomFields`, un array JSON bounded con nome, valore e marker di protezione. L’import valida prima della materializzazione e rifiuta JSON malformato, elementi nulli, duplicati, nomi riservati o payload oltre 1 MiB. Il formato SQLitePass non cambia e gli altri CSV restano byte-compatibili.
+- File toccati: API/export/import CSV Core e codec, dialoghi WPF/Avalonia e localizzazioni, test CSV/UI, `README.md`, `CHANGELOG.md`, `docs/DATA_PROTECTION.md`, matrice dati, catalogo, roadmap, parity, `scripts/Verify-ReleaseArtifacts.ps1` e `HANDOFF.md`.
+- Verifica: test mirati CSV/UI **13/13**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **609/609**; build Release condivisa e Legacy WPF con `--warnaserror` → 0 warning/0 errori; suite Release → **609/609**; UI verifier `artifacts/verification/csv-custom-fields-20261224` → **1.560 casi**; `git diff --check` passato; CI #191 verde per Analyze C#, Linux/Windows duplicati, Semgrep e Assemble, con CodeQL/attestazione `skipping` come previsto.
+- Conteggio atomico invariato: **48 = 15 complete, 26 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. La voce CSV resta parziale per allegati, cronologia, estensione non standard KeePass e verifiche reali.
+- Prossimo blocco: scegliere il successivo gap implementabile nelle fasi 0–3, controllando prima le PR aperte. Non avviare Phase 4.
+
 # Session update — 24 December 2026 (KeePass CSV custom fields in progress)
 
 - Branch corrente: `codex/keepass-csv-custom-fields`, derivato dalla `main` sincronizzata dopo il merge #190. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte; Phase 4 non è iniziata.
