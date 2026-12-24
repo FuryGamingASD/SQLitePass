@@ -323,7 +323,7 @@ public static class KdbxImportService
                     : count;
             }
 
-            void Walk(KdbxGroup group, int depth, bool root, bool underRecycleBin)
+            void Walk(KdbxGroup group, int depth, bool root, bool underRecycleBin, int sourceSortOrder)
             {
                 token.ThrowIfCancellationRequested();
                 if (!root && depth > MaximumDepth)
@@ -363,7 +363,7 @@ public static class KdbxImportService
                         UtcOrNull(group.Times.CreationTime), UtcOrNull(group.Times.LastModificationTime),
                         Math.Max(0, group.IconId), group.IsExpanded, groupTags,
                         UtcOrNull(group.Times.LastAccessTime), group.Times.Expires ? UtcOrNull(group.Times.ExpiryTime) : null,
-                        group.Times.UsageCount, UtcOrNull(group.Times.LocationChanged)));
+                        group.Times.UsageCount, UtcOrNull(group.Times.LocationChanged), sourceSortOrder));
                     if (group.DefaultAutoTypeSequence.Length > 4096)
                         throw new InvalidDataException("La sequenza Auto-Type predefinita di un gruppo supera 4096 caratteri.");
                     preservedGroupAutoTypeDefaults |= !string.IsNullOrEmpty(group.DefaultAutoTypeSequence);
@@ -401,10 +401,10 @@ public static class KdbxImportService
                     AddUnsupported("KdbxUnsupportedHistoryBeyondLimit", Math.Max(0, entry.History.Count - 50));
                 }
 
-                foreach (var child in group.Groups)
+                foreach (var (child, childIndex) in group.Groups.Select((child, index) => (child, index)))
                 {
                     int childDepth = root ? 1 : depth + 1;
-                    Walk(child, childDepth, root: false, inRecycleBin);
+                    Walk(child, childDepth, root: false, inRecycleBin, childIndex);
                 }
 
                 if (!root && !inRecycleBin)
@@ -416,7 +416,7 @@ public static class KdbxImportService
                 }
             }
 
-            Walk(database.RootGroup, 0, root: true, underRecycleBin: false);
+            Walk(database.RootGroup, 0, root: true, underRecycleBin: false, sourceSortOrder: 0);
             IReadOnlyList<string>? lastSelectedGroupPath = FindActiveGroupPath(database.RootGroup,
                 database.Metadata.LastSelectedGroupUuid, recycleBinId);
             IReadOnlyList<string>? lastTopVisibleGroupPath = FindActiveGroupPath(database.RootGroup,

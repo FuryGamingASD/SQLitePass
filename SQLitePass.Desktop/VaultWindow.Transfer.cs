@@ -77,7 +77,8 @@ public sealed partial class VaultWindow
             sourceGroups = plan.Groups.Select(group => new VaultImportGroup(group.Path.ToArray(),
                 group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes,
                 group.CustomIconUuid, group.CreatedAt, group.UpdatedAt, group.IconIndex, group.IsExpanded,
-                group.Tags, group.LastAccessAt, group.ExpiryDate, group.UsageCount, group.LocationChangedAt)).ToArray();
+                group.Tags, group.LastAccessAt, group.ExpiryDate, group.UsageCount, group.LocationChangedAt,
+                group.SortOrder)).ToArray();
             sourceCustomIcons = plan.TakeCustomIcons();
             rootGroupNotes = plan.RootGroupNotes;
             rootGroupTags = plan.RootGroupTags;

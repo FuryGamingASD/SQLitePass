@@ -81,7 +81,8 @@ public static partial class ImportExportService
                 groups = xmlPlan.Groups.Select(group => new VaultImportGroup(group.Path.ToArray(),
                     group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes,
                     group.CustomIconUuid, group.CreatedAt, group.UpdatedAt, group.IconIndex, group.IsExpanded,
-                    group.Tags, group.LastAccessAt, group.ExpiryDate, group.UsageCount, group.LocationChangedAt)).ToArray();
+                    group.Tags, group.LastAccessAt, group.ExpiryDate, group.UsageCount, group.LocationChangedAt,
+                    group.SortOrder)).ToArray();
             }
             else if (format == VaultImportFormat.KeePassXml1)
                 items = ImportFromKeePassXml1(content, destination, token);

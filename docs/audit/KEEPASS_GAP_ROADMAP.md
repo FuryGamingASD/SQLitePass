@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-24 | Ordine dei gruppi KeePass | KDBX/XML importano l’ordine bounded dei gruppi fratelli nel campo opzionale `VaultImportGroup.SortOrder`; i gruppi creati da SQLitePass mantengono l’ordine usato dall’export e i gruppi destinazione già esistenti non vengono sovrascritti. Test mirati import passano **15/15**; la suite Debug resta **606/606**. | Restano altre proprietà KeePass non modellate, round-trip con KeePass reale su più versioni e gate nativi. |
+
 | 2026-12-24 | Date secondarie del gruppo radice e trasferimento XML | Il payload Format 2 conserva anche le date `Times` del gruppo radice KDBX durante la creazione di un nuovo vault; il piano XML trasferisce tutte le date secondarie, il contatore e lo stato temporale nei gruppi creati dal merge. `SaveGroupAsync` espone un parametro opzionale per preservare `UpdatedAt` senza rompere i chiamanti esistenti. Test mirati KDBX/XML passano **31/31**; la suite Debug resta **606/606**. | Restano altre proprietà KeePass non modellate, round-trip con KeePass reale su più versioni e gate nativi. |
 
 | 2026-12-24 | Date secondarie e contatore d’uso dei gruppi | Il payload Format 2 conserva opzionalmente `LastAccessTime`, `ExpiryTime`/`Expires`, `UsageCount` e `LocationChanged` dei gruppi importati; KDBX/XML li esportano nuovamente e i contatori negativi vengono rifiutati. Test mirati KDBX/XML passano **27/27**; la suite Debug resta **606/606**. | Restano altre proprietà KeePass non modellate, round-trip con KeePass reale su più versioni e gate nativi. |

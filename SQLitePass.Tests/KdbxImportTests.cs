@@ -191,6 +191,7 @@ public sealed class KdbxImportTests
         Assert.Equal(new DateTime(2027, 12, 19, 9, 20, 0, DateTimeKind.Utc), importedAccounts.ExpiryDate);
         Assert.Equal(11, importedAccounts.UsageCount);
         Assert.Equal(new DateTime(2026, 12, 19, 11, 22, 0, DateTimeKind.Utc), importedAccounts.LocationChangedAt);
+        Assert.Equal(0, importedAccounts.SortOrder);
         Assert.False(importedAccounts.EnableAutoType);
         Assert.True(importedAccounts.EnableSearching);
         Assert.Equal(13, importedAccounts.IconIndex);
