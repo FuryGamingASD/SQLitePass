@@ -52,6 +52,57 @@ public sealed partial class AttachmentFileTests
     }
 
     [Fact]
+    public void CsvExportRoundTripsCustomFieldsOnlyWhenTheSQLitePassExtensionIsEnabled()
+    {
+        Guid group = Guid.NewGuid();
+        var entry = new PwEntry { GroupId = group, Title = "title", UserName = "user", Password = "password" };
+        entry.CustomFields.Add(new PwCustomField { EntryId = entry.Id, Key = "RecoveryCode", Value = "synthetic-code", IsProtected = true });
+        entry.CustomFields.Add(new PwCustomField { EntryId = entry.Id, Key = "Label", Value = "secondary", IsProtected = false });
+        try
+        {
+            string csv = ImportExportService.ExportToKeePassCsv([entry], new Dictionary<Guid, string>(),
+                new KeePassCsvExportOptions(IncludeGroupPath: false, IncludeUrl: false, IncludeNotes: false,
+                    IncludeCustomFields: true));
+            Assert.Contains("SQLitePassCustomFields", csv, StringComparison.Ordinal);
+            var imported = Assert.Single(ImportExportService.ImportFromKeePassCsv(csv, group));
+            try
+            {
+                Assert.Equal("synthetic-code", imported.CustomFields.Single(field => field.Key == "RecoveryCode").Value);
+                Assert.True(imported.CustomFields.Single(field => field.Key == "RecoveryCode").IsProtected);
+                Assert.False(imported.CustomFields.Single(field => field.Key == "Label").IsProtected);
+            }
+            finally { imported.ClearSecrets(); }
+        }
+        finally { entry.ClearSecrets(); }
+    }
+
+    [Fact]
+    public void CsvImportRejectsMalformedSQLitePassCustomFieldExtension()
+    {
+        string csv = "\"Title\",\"Username\",\"Password\",\"SQLitePassCustomFields\"\n\"title\",\"user\",\"password\",\"not-json\"\n";
+        Assert.Throws<InvalidDataException>(() => ImportExportService.ImportFromKeePassCsv(csv, Guid.NewGuid()));
+    }
+
+    [Fact]
+    public async Task StreamingCsvExportIncludesTheBoundedCustomFieldExtension()
+    {
+        Guid group = Guid.NewGuid();
+        var entry = new PwEntry { GroupId = group, Title = "streamed", UserName = "user", Password = "password" };
+        entry.CustomFields.Add(new PwCustomField { EntryId = entry.Id, Key = "Token", Value = "synthetic-token", IsProtected = true });
+        try
+        {
+            string path = Path.Combine(_folder, "custom-fields.csv");
+            await ImportExportService.ExportToKeePassCsvFileAsync(path, [entry], new Dictionary<Guid, string>(),
+                options: new KeePassCsvExportOptions(IncludeGroupPath: false, IncludeUrl: false,
+                    IncludeNotes: false, IncludeCustomFields: true));
+            var imported = Assert.Single(ImportExportService.ImportFromKeePassCsv(await File.ReadAllTextAsync(path), group));
+            try { Assert.Equal("synthetic-token", Assert.Single(imported.CustomFields).Value); }
+            finally { imported.ClearSecrets(); }
+        }
+        finally { entry.ClearSecrets(); }
+    }
+
+    [Fact]
     public async Task CancellationDuringCsvWritingPreservesThePreviousDestination()
     {
         string path = Path.Combine(_folder, "export.csv"); await File.WriteAllTextAsync(path, "previous export");

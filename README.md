@@ -2,6 +2,8 @@
 
 SQLitePass is a local password manager for Windows x64 and Linux x64 built with .NET 10, Avalonia and SQLite.
 
+**24 December 2026 — KeePass CSV custom-field extension.** WPF and Avalonia can opt in to a bounded `SQLitePassCustomFields` CSV column that round-trips custom-field names, values and protection markers. The default CSV remains unchanged; malformed or oversized extension payloads fail before vault mutation. The full Debug suite target is **609/609 tests**. [Data protection and export limits](docs/DATA_PROTECTION.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)
+
 **24 December 2026 — KeePass XML group expanded state.** XML import now preserves `IsExpanded` from the KeePass group payload, completing the XML group presentation round-trip. The full Debug suite remains **606/606 tests**. [KeePass data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)
 
 **24 December 2026 — KeePass XML group icons.** XML import now reads and validates standard group icon indices from `Icon`/`IconID`, completing the XML group presentation round-trip. The full Debug suite remains **606/606 tests**. [KeePass data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)

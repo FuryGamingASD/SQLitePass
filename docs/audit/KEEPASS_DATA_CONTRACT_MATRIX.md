@@ -45,3 +45,9 @@ Le prove automatiche principali sono `KdbxImportTests` e `KdbxExportTests`. Le f
 SQLitePass non copia proprietà KeePass non modellate nel payload interno. L’importer accumula invece codici e conteggi `KdbxUnsupported*` nel report di staging; l’operazione può essere confermata dall’utente prima della creazione del vault. Dati corrotti, limiti superati, sintassi non valida e autenticazione fallita seguono percorsi di errore distinti: non vengono convertiti in una perdita normale e non modificano il vault destinazione.
 
 Questa matrice copre il contratto documentale e le fixture automatiche. La verifica di apertura con KeePass reale su più versioni resta una voce separata della Fase 2 e non viene dichiarata completa da questi test.
+
+## CSV KeePass ↔ SQLitePass
+
+| Campo SQLitePass | Colonna CSV | Stato | Perdita/limite | Evidenza |
+| --- | --- | --- | --- | --- |
+| `CustomFields` | `SQLitePassCustomFields` | Conservato con limiti | La colonna è un’estensione opt-in, contiene un array JSON bounded con nome, valore e marker di protezione, e può essere ignorata da altri importatori CSV. Payload malformati, duplicati, nomi riservati o oltre 1 MiB vengono rifiutati prima della materializzazione. | `CsvFileExportTests`, `AvaloniaVaultTests` |

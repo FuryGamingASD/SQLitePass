@@ -1,5 +1,14 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 24 December 2026 (KeePass CSV custom fields in progress)
+
+- Branch corrente: `codex/keepass-csv-custom-fields`, derivato dalla `main` sincronizzata dopo il merge #190. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte; Phase 4 non è iniziata.
+- Il prossimo blocco di fase 2 aggiunge l’estensione opt-in `SQLitePassCustomFields` al CSV KeePass: JSON bounded per nome, valore e marker di protezione dei custom field, import validato prima della materializzazione, default e output CSV esistenti invariati. WPF e Avalonia espongono la scelta; il formato SQLitePass non cambia.
+- File toccati: opzioni/API export CSV Core, codec custom-field, parser CSV, dialoghi WPF/Avalonia e localizzazioni, test CSV/UI, `README.md`, `CHANGELOG.md`, `docs/DATA_PROTECTION.md`, matrice dati, catalogo, roadmap, parity e `scripts/Verify-ReleaseArtifacts.ps1`.
+- Verifica già completata: test mirati CSV/UI **13/13**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **609/609**; build Release condivisa e Legacy WPF con `--warnaserror` → 0 warning/0 errori; suite Release → **609/609**; UI verifier `artifacts/verification/csv-custom-fields-20261224` → **1.560 casi**; `git diff --check` passato.
+- Decisioni: `IncludeCustomFields` è `false` per compatibilità; la colonna è esplicitamente SQLitePass-only e può essere ignorata da KeePass/altre importazioni CSV. Payload malformati, duplicati, nomi riservati, valori nulli o oltre 1 MiB vengono rifiutati prima della mutazione. Il conteggio atomico resta **48 = 15 complete, 26 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
+- Prossimi passi: completare controllo diff, commit e push, aprire PR draft verso `main`, attendere tutti i check CI, rendere ready e squash-mergiare solo con CI verde; poi aggiornare questo handoff post-merge e scegliere un altro gap implementabile nelle fasi 0–3. Non avviare Phase 4.
+
 # Session close — 24 December 2026 (KeePass XML expanded state merged)
 
 - PR #190 (`codex/kdbx-xml-group-expanded-state`) ha superato tutti i check richiesti ed è stata squash-mergiata in `main` come `5bc6ac3` (`Preserve XML group expanded state`). Il ramo remoto è stato eliminato e `main` locale è sincronizzata. Phase 4 non è iniziata; le sole PR aperte restano Dependabot #25, #26 e #105, intatte.

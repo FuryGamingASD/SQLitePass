@@ -1,5 +1,7 @@
 # Changelog
 
+- KeePass CSV export now has an explicit opt-in SQLitePass extension column, `SQLitePassCustomFields`, preserving bounded custom-field values and protection markers on reimport. Existing CSV output remains byte-compatible by default; malformed, duplicate, reserved or oversized payloads fail before mutation. WPF and Avalonia expose the option, and the full Debug suite target is **609/609**.
+
 - Complete KeePass XML group presentation round-trip for `IsExpanded`; absent XML values retain the backward-compatible expanded default. Targeted XML tests pass **4/4** and the full suite target remains **606/606**.
 
 - Complete KeePass XML group presentation round-trip for standard icon indices. `Icon` and the writer-compatible `IconID` are accepted only in the bounded 0–68 range; malformed values fail as import validation. Targeted XML tests pass **4/4** and the full suite target remains **606/606**.
