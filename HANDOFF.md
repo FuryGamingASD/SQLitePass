@@ -1,5 +1,14 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session close — 24 December 2026 (KeePass real-interoperability harness ready for review)
+
+- Batch fase 0/2 pronto sul branch `codex/keepass-real-interop-harness` (PR non ancora aperta): `scripts/Verify-KeePassRealInterop.ps1` apre KDBX tramite il `KeePassLib` dell’eseguibile KeePass installato; `SQLitePass.InteropVerifier` importa lo stesso KDBX con `KdbxImportService` e, in modalità `create-export`, genera un export SQLitePass sintetico per il percorso inverso.
+- Il controllo verifica strutturalmente gruppi, password protetta, allegati, storico, Cestino, tag, date e Auto-Type; riceve le password da parametro/stdin e non le stampa. L’accesso alle proprietà interne del piano è limitato all’assembly verifier tramite `InternalsVisibleTo` esplicito.
+- Evidenza locale: `dotnet build SQLitePass.InteropVerifier/SQLitePass.InteropVerifier.csproj --no-restore --verbosity minimal` → 0 warning/0 errori; il verifier su `real-keepass-2.62-fixture.kdbx` e sul KDBX generato da SQLitePass è passato con KeePass **2.61.1.0**, inclusi allegato, storico e Cestino nel percorso export sintetico. `git diff --check` passato.
+- File applicativi: `SQLitePass.InteropVerifier/`, `SQLitePass.Core/Properties/AssemblyInfo.cs`, `SQLitePass.slnx`, `scripts/Verify-KeePassRealInterop.ps1`. Documentazione: README, CHANGELOG, `docs/DATA_PROTECTION.md`, `SQLitePass.Tests/Fixtures/KDBX-PRODUCER-FIXTURE.md`, catalogo/parity/roadmap e `scripts/Verify-ReleaseArtifacts.ps1`.
+- Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Il verifier chiude solo il sotto-percorso automatizzabile per una versione; non chiude il gate multi-versione reale, né le proprietà KDBX/XML ancora non modellate. Phase 4 non è iniziata.
+- Prossimo passo: eseguire test/build completi, committare il batch, aprire draft PR, attendere tutti i check, poi aggiornare la matrice con le versioni KeePass effettivamente disponibili. Restano da chiudere sistematicamente le attività locali delle fasi 0–3 prima di considerare la fase 4 autorizzata.
+
 # Session close — 24 December 2026 (KeePass DeletedObjects batch ready for review)
 
 - Batch fase 2 completato sul branch `codex/keepass-deleted-objects` (PR non ancora aperta): i tombstone KeePass `Meta`/root `DeletedObjects` sono rappresentati da `KeePassDeletedObject`, validati con limite 100.000, UUID non vuoti, date presenti e unicità, e conservati nel payload autenticato Format 2 senza migrazione SQLite.

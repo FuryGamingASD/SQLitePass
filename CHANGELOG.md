@@ -1,5 +1,7 @@
 # Changelog
 
+- Added `scripts/Verify-KeePassRealInterop.ps1` and `SQLitePass.InteropVerifier` for reproducible real-KeePass boundary checks. The harness uses KeePass 2.x `KeePassLib` for the Windows-side open/export path and SQLitePass Core for the reverse import path, checks the rich payload contract without logging secrets, and records the installed KeePass version. The local run passed with KeePass **2.61.1.0** and synthetic data; more KeePass versions remain required before the parity gate can close.
+
 - Preserve bounded KeePass `DeletedObjects` tombstones in authenticated Format 2 metadata and KDBX 3/4. KeePass XML export now writes the root-level section and XML import exposes it for review; duplicate/invalid/oversized tombstones are rejected before materialization. No schema migration is required and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
 
 - Preserve bounded KeePass global `Meta/CustomData` key/value pairs in encrypted Format 2, KDBX 3/4 and KeePass XML. Import, export and authenticated storage writes share the duplicate/control-character/size limits; XML import exposes source metadata for review without overwriting an existing vault. Targeted KDBX/XML regressions pass **32/32** and the Debug suite remains **614/614**; no schema migration is required.
