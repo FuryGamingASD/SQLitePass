@@ -1,13 +1,14 @@
 # SQLitePass — handoff for a fresh Codex session
 
-# Session close — 24 December 2026 (KeePass metadata CustomData batch ready)
+# Session close — 24 December 2026 (KeePass metadata CustomData merged)
 
-- Sul branch `codex/keepass-metadata-custom-data` è stato completato il batch fase 2 per `VaultMetadata.KeePassCustomData`: payload autenticato Format 2 additivo, import/export KDBX 3/4 e import/export XML bounded. I metadata XML sorgente vengono mostrati per revisione e non sovrascrivono un vault esistente.
-- Contratto: massimo 256 coppie, chiavi da 256 caratteri, valori da 16 KiB; duplicati, chiavi vuote e caratteri di controllo sono rifiutati prima della materializzazione o della scrittura autenticata. L’API di provenienza esistente preserva i dati quando il nuovo parametro opzionale è omesso.
-- File applicativi aggiornati: `VaultMetadata`, storage, import/export KDBX/XML, modello metadata KDBX, piano metadata XML, nota UI d’import e regressioni KDBX/XML. Documentazione aggiornata: README, CHANGELOG, matrice dati, parity, catalogo, roadmap, milestone report, script release e questo handoff.
-- Conteggio atomico invariato e aggiornato esplicitamente: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Restano aperti altri oggetti/proprietà KeePass, round-trip reali multi-versione e gate esterni; Phase 4 non è iniziata.
-- Verifica locale: mirati KDBX/XML **32/32**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **614/614**; build Release shared e Legacy WPF con `--warnaserror` → 0 warning/0 errori; suite Release → **614/614**; `git diff --check` passato. UI verifier non richiesto: nessun layout, rendering o hook desktop è stato modificato.
-- Prossimi passi: commit e push di questo batch, aprire PR draft, attendere CI; se tutti i check sono verdi rendere ready, squash-mergiare, eliminare il branch e sincronizzare `main`. Poi selezionare un altro gap implementabile nelle fasi 0–3; le PR Dependabot #25, #26 e #105 restano intatte.
+- PR #203 (`codex/keepass-metadata-custom-data`) ha superato tutti i check richiesti, è stata resa ready e squash-mergiata in `main` come `049a7f7` (`Preserve KeePass metadata CustomData`). Il branch remoto funzionale è stato eliminato e `main` locale è sincronizzata. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte; Phase 4 non è iniziata.
+- Batch fase 2: `VaultMetadata.KeePassCustomData` conserva `Meta/CustomData` KeePass nel payload autenticato Format 2, nell’import/export KDBX 3/4 e nell’import/export XML. I metadata XML sorgente vengono mostrati per revisione e non sovrascrivono un vault esistente; l’API di provenienza esistente preserva i dati quando il parametro opzionale è omesso.
+- Contratto sicurezza/interoperabilità: massimo 256 coppie, chiavi da 256 caratteri, valori da 16 KiB; duplicati, chiavi vuote e caratteri di controllo vengono rifiutati prima della materializzazione o della scrittura autenticata. I dizionari temporanei vengono copiati nei piani e puliti dopo il trasferimento/fallimento.
+- File applicativi aggiornati: `VaultMetadata`, storage, import/export KDBX/XML, modello metadata KDBX, piano metadata XML, nota UI d’import e regressioni KDBX/XML. Documentazione aggiornata: README, CHANGELOG, matrice dati, parity, catalogo, roadmap, milestone report e script `Verify-ReleaseArtifacts.ps1` (`ExpectedTests=614`). Nessuna migrazione SQLite.
+- Conteggio atomico invariato e aggiornato esplicitamente: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Restano aperti altri oggetti/proprietà KeePass, round-trip reali multi-versione e gate esterni.
+- Verifica locale e CI: mirati KDBX/XML **32/32**; Debug **614/614**; build Release shared e Legacy WPF con `--warnaserror` → 0 warning/0 errori; suite Release **614/614**; `git diff --check`; CI PR #203 verde per Analyze C#, Linux, Windows, Semgrep e Assemble. CodeQL/attestazione `skipping`; UI verifier non richiesto perché non sono cambiati layout, rendering o hook desktop.
+- Prossimo blocco: selezionare e chiudere un altro gap implementabile nelle fasi 0–3 da `KEEPASS_PARITY.md`/`KEEPASS_FEATURE_CATALOG.md`, senza toccare le PR Dependabot e senza avviare Phase 4.
 
 # Session close — 24 December 2026 (KeePass group CustomData merged)
 
