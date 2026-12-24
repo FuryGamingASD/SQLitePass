@@ -81,7 +81,8 @@ public partial class MainWindow
                 templatesGroupSegments = plan.TemplatesGroupPath;
                 sourceGroups = plan.Groups.Select(group => new VaultImportGroup(group.Path.ToArray(),
                     group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes,
-                    group.CustomIconUuid, Tags: group.Tags)).ToArray();
+                    group.CustomIconUuid, group.CreatedAt, group.UpdatedAt, group.IconIndex, group.IsExpanded,
+                    group.Tags, group.LastAccessAt, group.ExpiryDate, group.UsageCount, group.LocationChangedAt)).ToArray();
                 sourceCustomIcons = plan.TakeCustomIcons();
                 rootGroupNotes = plan.RootGroupNotes;
                 rootGroupTags = plan.RootGroupTags;

@@ -106,7 +106,9 @@ public static class KdbxImportService
             if (targets.Length != 1) throw new InvalidDataException("Il vault temporaneo non contiene un gruppo di importazione univoco.");
 
             if (!string.IsNullOrEmpty(plan.RootGroupNotes) || plan.RootGroupTags.Length != 0 || !string.IsNullOrWhiteSpace(plan.RootDefaultAutoTypeSequence) ||
-                plan.RootEnableAutoType.HasValue || plan.RootEnableSearching.HasValue)
+                plan.RootEnableAutoType.HasValue || plan.RootEnableSearching.HasValue || plan.RootGroupCreatedAt.HasValue ||
+                plan.RootGroupUpdatedAt.HasValue || plan.RootGroupLastAccessAt.HasValue || plan.RootGroupExpiryDate.HasValue ||
+                plan.RootGroupUsageCount.HasValue || plan.RootGroupLocationChangedAt.HasValue)
             {
                 PwGroup root = groups.Single(group => group.Id == rootId).DeepClone();
                 root.Notes = plan.RootGroupNotes;
@@ -115,7 +117,13 @@ public static class KdbxImportService
                     ? null : plan.RootDefaultAutoTypeSequence;
                 root.EnableAutoType = plan.RootEnableAutoType;
                 root.EnableSearching = plan.RootEnableSearching;
-                await staging.Storage.SaveGroupAsync(root, staging.Crypto).ConfigureAwait(false);
+                root.CreatedAt = plan.RootGroupCreatedAt ?? root.CreatedAt;
+                root.UpdatedAt = plan.RootGroupUpdatedAt ?? root.UpdatedAt;
+                root.LastAccessAt = plan.RootGroupLastAccessAt;
+                root.ExpiryDate = plan.RootGroupExpiryDate;
+                root.UsageCount = plan.RootGroupUsageCount ?? root.UsageCount;
+                root.LocationChangedAt = plan.RootGroupLocationChangedAt;
+                await staging.Storage.SaveGroupAsync(root, staging.Crypto, preserveUpdatedAt: true).ConfigureAwait(false);
             }
 
             VaultImportResult? importedEntries = null;
@@ -495,7 +503,11 @@ public static class KdbxImportService
                 UtcOrNull(database.Metadata.DatabaseNameChanged ?? default),
                 UtcOrNull(database.Metadata.DatabaseDescriptionChanged ?? default),
                 UtcOrNull(database.Metadata.SettingsChanged ?? default),
-                lastSelectedGroupPath, lastTopVisibleGroupPath, lastSelectedEntryUuid, lastTopVisibleEntryUuid, rootGroupTags);
+                lastSelectedGroupPath, lastTopVisibleGroupPath, lastSelectedEntryUuid, lastTopVisibleEntryUuid, rootGroupTags,
+                UtcOrNull(database.RootGroup.Times.CreationTime), UtcOrNull(database.RootGroup.Times.LastModificationTime),
+                UtcOrNull(database.RootGroup.Times.LastAccessTime),
+                database.RootGroup.Times.Expires ? UtcOrNull(database.RootGroup.Times.ExpiryTime) : null,
+                database.RootGroup.Times.UsageCount, UtcOrNull(database.RootGroup.Times.LocationChanged));
         }
         catch
         {

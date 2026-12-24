@@ -174,6 +174,12 @@ public sealed class KdbxImportTests
         PwGroup rootGroup = snapshot.Groups.Single(group => group.Id == session.Metadata.RootGroupId);
         Assert.Equal("synthetic root group note", rootGroup.Notes);
         Assert.Equal("root-tag", rootGroup.Tags);
+        Assert.Equal(new DateTime(2026, 12, 17, 7, 14, 0, DateTimeKind.Utc), rootGroup.CreatedAt);
+        Assert.Equal(new DateTime(2026, 12, 18, 8, 14, 0, DateTimeKind.Utc), rootGroup.UpdatedAt);
+        Assert.Equal(new DateTime(2026, 12, 19, 9, 14, 0, DateTimeKind.Utc), rootGroup.LastAccessAt);
+        Assert.Equal(new DateTime(2027, 12, 18, 8, 14, 0, DateTimeKind.Utc), rootGroup.ExpiryDate);
+        Assert.Equal(17, rootGroup.UsageCount);
+        Assert.Equal(new DateTime(2026, 12, 19, 10, 14, 0, DateTimeKind.Utc), rootGroup.LocationChangedAt);
         Assert.Equal("{URL}{ENTER}", rootGroup.DefaultAutoTypeSequence);
         Assert.False(rootGroup.EnableSearching);
         PwGroup importedAccounts = snapshot.Groups.Single(group => group.Name == "Accounts/Personal");
@@ -603,6 +609,16 @@ public sealed class KdbxImportTests
         database.RootGroup.Notes = "synthetic root group note";
         database.RootGroup.Tags = "root-tag";
         database.RootGroup.EnableSearching = false;
+        database.RootGroup.Times = new Times
+        {
+            CreationTime = new DateTime(2026, 12, 17, 7, 14, 0, DateTimeKind.Utc),
+            LastModificationTime = new DateTime(2026, 12, 18, 8, 14, 0, DateTimeKind.Utc),
+            LastAccessTime = new DateTime(2026, 12, 19, 9, 14, 0, DateTimeKind.Utc),
+            Expires = true,
+            ExpiryTime = new DateTime(2027, 12, 18, 8, 14, 0, DateTimeKind.Utc),
+            UsageCount = 17,
+            LocationChanged = new DateTime(2026, 12, 19, 10, 14, 0, DateTimeKind.Utc)
+        };
 
         for (int i = 0; i < entryCount; i++)
         {
