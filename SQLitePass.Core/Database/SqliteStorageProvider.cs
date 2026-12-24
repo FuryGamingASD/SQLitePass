@@ -110,6 +110,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
         using var cmd = c.CreateCommand(); cmd.Transaction = tx; cmd.CommandText = "SELECT metadata FROM sp_metadata WHERE singleton=1";
         if (cmd.ExecuteScalar() is not string json) return null;
         var m = JsonSerializer.Deserialize<VaultMetadata>(json) ?? throw new InvalidDataException("Header vuoto.");
+        m.KeePassCustomData ??= new(StringComparer.Ordinal);
         if (m.FormatVersion != CurrentFormat) throw new InvalidDataException("Versione del vault non supportata. Aggiornare SQLitePass.");
         try { VaultMetadata.ValidateHistoryRetention(m.EffectiveHistoryMaxItems, m.EffectiveHistoryMaxSize); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I limiti della cronologia del vault non sono validi.", error); }
@@ -118,6 +119,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
         try { VaultMetadata.ValidateKeePassDatabaseProvenance(m.KeePassGenerator, m.KeePassMasterKeyChanged, m.KeePassMasterKeyChangeRec,
             m.KeePassMasterKeyChangeForce); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I metadata di provenienza KeePass non sono validi.", error); }
+        KeePassCustomData.Validate(m.KeePassCustomData, "I metadata CustomData KeePass");
         CryptoEngine.ValidateKdf(Convert.FromBase64String(m.SaltBase64), m.KdfIterations, m.KdfMemoryKb, m.KdfParallelism);
         return m;
     }
@@ -451,10 +453,11 @@ public sealed partial class SqliteStorageProvider : IDisposable
         DateTime? recycleBinChanged = null, DateTime? entryTemplatesGroupChanged = null,
         int? maintenanceHistoryDays = null, string? databaseColor = null,
         DateTime? databaseNameChanged = null, DateTime? databaseDescriptionChanged = null,
-        DateTime? settingsChanged = null)
+        DateTime? settingsChanged = null, IReadOnlyDictionary<string, string>? customData = null)
     {
         VaultMetadata.ValidateKeePassDatabaseProvenance(generator, masterKeyChanged, masterKeyChangeRec, masterKeyChangeForce,
             maintenanceHistoryDays, databaseColor);
+        KeePassCustomData.Validate(customData, "KeePass metadata CustomData");
         return WriteAsync((_, _, _, metadata) =>
         {
             metadata.KeePassGenerator = string.IsNullOrEmpty(generator) ? null : generator;
@@ -469,6 +472,11 @@ public sealed partial class SqliteStorageProvider : IDisposable
             metadata.KeePassDefaultUserNameChanged = defaultUserNameChanged;
             metadata.KeePassRecycleBinChanged = recycleBinChanged;
             metadata.KeePassEntryTemplatesGroupChanged = entryTemplatesGroupChanged;
+            if (customData != null)
+            {
+                metadata.KeePassCustomData.Clear();
+                foreach (var (key, value) in customData) metadata.KeePassCustomData.Add(key, value);
+            }
         }, cancellationToken);
     }
 

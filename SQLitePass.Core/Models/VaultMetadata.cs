@@ -77,6 +77,8 @@ namespace SQLitePass.Core.Models
         /// <summary>Optional KeePass recycle-bin switch preserved at the KDBX boundary.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? KeePassRecycleBinEnabled { get; set; }
+        /// <summary>Optional KeePass global Meta/CustomData preserved at the KDBX/XML boundary.</summary>
+        public Dictionary<string, string> KeePassCustomData { get; set; } = new(StringComparer.Ordinal);
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 

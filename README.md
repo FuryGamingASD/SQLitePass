@@ -1,5 +1,7 @@
 # SQLitePass
 
+**24 December 2026 — KeePass metadata CustomData.** The encrypted Format 2 payload and the KDBX/XML boundaries now preserve bounded KeePass global `Meta/CustomData` key/value pairs. Import, export and authenticated storage writes share the existing limits; XML import shows source metadata for review without overwriting an existing destination vault. Targeted KDBX/XML round-trip regressions pass **32/32**, the Debug suite remains **614/614**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
+
 **24 December 2026 — KeePass group CustomData.** The encrypted Format 2 payload and the KDBX/XML boundaries now preserve bounded KeePass group `CustomData` key/value pairs for root and active groups. Import, export and storage validation reject duplicate, empty/control-character and oversized items; the existing Debug suite remains **614/614**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
 
 **24 December 2026 — KeePass entry CustomData.** The encrypted Format 2 payload and the KDBX/XML boundaries now preserve bounded KeePass entry `CustomData` key/value pairs. Duplicate, control-character and oversized items are rejected before materialization; targeted KDBX/XML round-trip regressions pass **32/32**, the Debug suite passes **614/614**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.

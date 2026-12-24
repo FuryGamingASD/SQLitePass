@@ -113,6 +113,7 @@ public static class KdbxExportService
             snapshot.Metadata.KeePassMasterKeyChangeForce, snapshot.Metadata.KeePassMaintenanceHistoryDays,
             snapshot.Metadata.KeePassDatabaseColor); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I metadata di provenienza KeePass non sono validi.", error); }
+        KeePassCustomData.Validate(snapshot.Metadata.KeePassCustomData, "KeePass metadata CustomData");
         PwCustomIcon.ValidateCollection(snapshot.Metadata.CustomIcons);
         var customIconIds = snapshot.Metadata.CustomIcons.Select(icon => icon.Uuid).ToHashSet();
         foreach (var group in snapshot.Groups) ValidateCustomIconReference(group.CustomIconUuid, customIconIds);
@@ -150,6 +151,8 @@ public static class KdbxExportService
         }
         foreach (var icon in snapshot.Metadata.CustomIcons)
             AddEstimate(ref estimatedBytes, 256L + icon.Data.Length * 4L);
+        foreach (var (key, value) in snapshot.Metadata.KeePassCustomData)
+            AddEstimate(ref estimatedBytes, 128L + ((long)TextBytes(key) + TextBytes(value)) * 4L);
         foreach (var entry in snapshot.Entries)
         {
             PwEntry.ValidateColor(entry.ForegroundColor, nameof(entry.ForegroundColor));
@@ -225,6 +228,8 @@ public static class KdbxExportService
         database.Metadata.DefaultUserNameChanged = snapshot.Metadata.KeePassDefaultUserNameChanged;
         database.Metadata.RecycleBinChanged = snapshot.Metadata.KeePassRecycleBinChanged;
         database.Metadata.EntryTemplatesGroupChanged = snapshot.Metadata.KeePassEntryTemplatesGroupChanged;
+        foreach (var (key, value) in snapshot.Metadata.KeePassCustomData)
+            database.Metadata.CustomData.Add(key, value);
         database.Metadata.LastSelectedGroupUuid = snapshot.Metadata.KeePassLastSelectedGroupId ?? Guid.Empty;
         database.Metadata.LastTopVisibleGroupUuid = snapshot.Metadata.KeePassLastTopVisibleGroupId ?? Guid.Empty;
         database.Metadata.LastSelectedEntryUuid = snapshot.Metadata.KeePassLastSelectedEntryId ?? Guid.Empty;
@@ -447,6 +452,7 @@ public static class KdbxExportService
         {
             ClearGroup(database.RootGroup);
             database.Metadata.Name = database.Metadata.Description = database.Metadata.DefaultUserName = string.Empty;
+            database.Metadata.CustomData.Clear();
             foreach (var icon in database.Metadata.CustomIcons) CryptographicOperations.ZeroMemory(icon.Data);
             database.Metadata.CustomIcons.Clear();
         }

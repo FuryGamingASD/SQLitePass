@@ -182,6 +182,9 @@ public sealed class KdbxExportTests
             var invalidGroup = new PwGroup { ParentId = entry.GroupId, Name = "Invalid group" };
             invalidGroup.CustomData["invalid\nkey"] = "synthetic value";
             await Assert.ThrowsAsync<InvalidDataException>(() => session.Storage.SaveGroupAsync(invalidGroup, session.Crypto));
+            await Assert.ThrowsAsync<InvalidDataException>(() => session.Storage.SaveKeePassDatabaseProvenanceAsync(
+                "x", null, null, customData: new Dictionary<string, string> { ["invalid\nkey"] = "synthetic value" }));
+            Assert.False(session.Storage.IsReadOnly);
             Assert.False(File.Exists(System.IO.Path.Combine(scratch.Path, "invalid.kdbx")));
         }
         finally { entry.ClearSecrets(); }
@@ -374,7 +377,11 @@ public sealed class KdbxExportTests
             maintenanceHistoryDays: 42, databaseColor: "#334455",
             databaseNameChanged: new DateTime(2026, 12, 22, 14, 34, 0, DateTimeKind.Utc),
             databaseDescriptionChanged: new DateTime(2026, 12, 22, 14, 35, 0, DateTimeKind.Utc),
-            settingsChanged: new DateTime(2026, 12, 22, 14, 36, 0, DateTimeKind.Utc));
+            settingsChanged: new DateTime(2026, 12, 22, 14, 36, 0, DateTimeKind.Utc),
+            customData: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["com.example.metadata"] = "synthetic exported metadata custom value"
+            });
 
         var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
         var general = groups.Single(group => group.Name == "General");
@@ -455,6 +462,7 @@ public sealed class KdbxExportTests
         exported.Open();
         Assert.Equal("4.1", exported.Version.ToString());
         Assert.Equal("Synthetic KeePass database name Ω", exported.Metadata.Name);
+        Assert.Equal("synthetic exported metadata custom value", exported.Metadata.CustomData["com.example.metadata"]);
         Assert.Equal("synthetic-default-user", exported.Metadata.DefaultUserName);
         Assert.Equal(42, exported.Metadata.MaintenanceHistoryDays);
         Assert.Equal("#334455", exported.Metadata.Color);

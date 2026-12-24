@@ -376,21 +376,22 @@ public static partial class ImportExportService
             }
         }
 
-        static void ReadCustomData(XElement? customDataElement, Dictionary<string, string> destination)
+    }
+
+    private static void ReadCustomData(XElement? customDataElement, Dictionary<string, string> destination)
+    {
+        if (customDataElement is null) return;
+        XElement[] items = Children(customDataElement, "Item").ToArray();
+        if (items.Length > KeePassCustomData.MaximumItems)
+            throw new InvalidDataException("L’XML KeePass supera il limite di CustomData.");
+        foreach (XElement item in items)
         {
-            if (customDataElement is null) return;
-            XElement[] items = Children(customDataElement, "Item").ToArray();
-            if (items.Length > KeePassCustomData.MaximumItems)
-                throw new InvalidDataException("L’XML KeePass supera il limite di CustomData per voce.");
-            foreach (XElement item in items)
-            {
-                string key = ReadText(item, "Key", required: true)!;
-                string value = ReadText(item, "Value", required: true)!;
-                if (string.IsNullOrWhiteSpace(key) || key.Length > KeePassCustomData.MaximumKeyLength ||
-                    key.Any(char.IsControl) || value.Length > KeePassCustomData.MaximumValueLength ||
-                    value.Any(char.IsControl) || !destination.TryAdd(key, value))
-                    throw new InvalidDataException("L’XML KeePass contiene CustomData non valido o duplicato.");
-            }
+            string key = ReadText(item, "Key", required: true)!;
+            string value = ReadText(item, "Value", required: true)!;
+            if (string.IsNullOrWhiteSpace(key) || key.Length > KeePassCustomData.MaximumKeyLength ||
+                key.Any(char.IsControl) || value.Length > KeePassCustomData.MaximumValueLength ||
+                value.Any(char.IsControl) || !destination.TryAdd(key, value))
+                throw new InvalidDataException("L’XML KeePass contiene CustomData non valido o duplicato.");
         }
     }
 
@@ -484,6 +485,8 @@ public static partial class ImportExportService
         string databaseName = ReadBoundedText(meta, "DatabaseName", VaultMetadata.MaximumVaultNameLength, string.Empty);
         string databaseDescription = ReadBoundedText(meta, "DatabaseDescription", VaultMetadata.MaximumDescriptionLength, string.Empty);
         string defaultUserName = ReadBoundedText(meta, "DefaultUserName", 1024, string.Empty);
+        var customData = new Dictionary<string, string>(StringComparer.Ordinal);
+        ReadCustomData(SingleChild(meta, "CustomData", required: false), customData);
         int maintenanceHistoryDays = ReadInteger(meta, "MaintenanceHistoryDays", 365);
         string databaseColor = ReadBoundedText(meta, "Color", PwEntry.MaximumColorLength, string.Empty);
         try
@@ -515,7 +518,7 @@ public static partial class ImportExportService
             ReadInteger(meta, "MasterKeyChangeForce", -1), ReadDate(meta, "RecycleBinChanged"),
             ReadDate(meta, "EntryTemplatesGroupChanged"), ReadUuid(SingleChild(meta, "LastSelectedGroup", false)),
             ReadUuid(SingleChild(meta, "LastTopVisibleGroup", false)), ReadUuid(SingleChild(meta, "LastSelectedEntry", false)),
-            ReadUuid(SingleChild(meta, "LastTopVisibleEntry", false)));
+            ReadUuid(SingleChild(meta, "LastTopVisibleEntry", false)), customData);
     }
 
     private static PwStandardFieldProtection? ReadMemoryProtection(XElement meta)

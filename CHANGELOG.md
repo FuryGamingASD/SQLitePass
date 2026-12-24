@@ -1,5 +1,7 @@
 # Changelog
 
+- Preserve bounded KeePass global `Meta/CustomData` key/value pairs in encrypted Format 2, KDBX 3/4 and KeePass XML. Import, export and authenticated storage writes share the duplicate/control-character/size limits; XML import exposes source metadata for review without overwriting an existing vault. Targeted KDBX/XML regressions pass **32/32** and the Debug suite remains **614/614**; no schema migration is required.
+
 - Preserve bounded KeePass group `CustomData` key/value pairs for root and active groups in encrypted Format 2, KDBX 3/4 and KeePass XML. Import, export and authenticated storage writes validate the same duplicate/control-character/size limits as entry CustomData; existing tests remain **614/614** and no schema migration is required.
 
 - Preserve bounded KeePass entry `CustomData` key/value pairs in encrypted Format 2, KDBX 3/4 and KeePass XML. Duplicate keys, control characters and oversized values are rejected before materialization; existing vaults require no schema migration, targeted KDBX/XML regressions pass **32/32**, and the Debug suite passes **614/614**.
