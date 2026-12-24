@@ -4,6 +4,8 @@
 
 **24 December 2026 — WPF entry-column preferences.** WPF now restores and debounces per-vault persistence of the six entry-grid column weights, matching the existing Avalonia behavior. Values are normalized and stored only in local application settings; the Debug suite passes **618/618**.
 
+**24 December 2026 — Linux X11 global Auto-Type.** Avalonia now registers `Ctrl+Alt+A` on local X11 sessions with a dedicated bounded listener and deterministic cleanup; Wayland, remote displays and multi-vault search remain unsupported. The Debug suite passes **623/623**.
+
 The phase-0 round-trip criterion is now closed in both directions: the harness has opened a SQLitePass export with KeePass 2.61.1.0 and imported a KeePass 2.62 fixture back through SQLitePass Core. The broader phase-2 multi-version KeePass gate remains explicitly open.
 
 **24 December 2026 — KeePass DeletedObjects.** KeePass deletion tombstones are now preserved as bounded, non-secret authenticated Format 2 metadata and round-trip through KDBX 3/4. KeePass XML export emits the root-level `DeletedObjects` section and XML import exposes the tombstones for review. Duplicate UUIDs, empty UUIDs, invalid dates and over-limit collections are rejected before storage or output; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.

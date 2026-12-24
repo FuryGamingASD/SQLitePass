@@ -6,6 +6,8 @@
 
 - WPF now restores and saves the six entry-grid column widths per vault UUID, with finite-positive normalization, debounced local settings writes and a close-time flush. This completes the local column-preference behavior shared with Avalonia; the Debug suite passes **618/618** and the atomic catalog count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
 
+- Avalonia now registers global Auto-Type `Ctrl+Alt+A` on local Linux X11 sessions as well as Windows. The X11 listener accepts only the expected modifier state, rejects remote/absent displays, cleans up its grab deterministically and leaves entry-triggered Auto-Type as the fallback; targeted state tests pass **5/5**, the Debug suite passes **623/623**, and the atomic catalog count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
+
 - Preserve bounded KeePass `DeletedObjects` tombstones in authenticated Format 2 metadata and KDBX 3/4. KeePass XML export now writes the root-level section and XML import exposes it for review; duplicate/invalid/oversized tombstones are rejected before materialization. No schema migration is required and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
 
 - Preserve bounded KeePass global `Meta/CustomData` key/value pairs in encrypted Format 2, KDBX 3/4 and KeePass XML. Import, export and authenticated storage writes share the duplicate/control-character/size limits; XML import exposes source metadata for review without overwriting an existing vault. Targeted KDBX/XML regressions pass **32/32** and the Debug suite remains **614/614**; no schema migration is required.
