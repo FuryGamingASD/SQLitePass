@@ -1,5 +1,13 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session close — 24 December 2026 (KeePass group order merged)
+
+- PR #188 (`codex/kdbx-group-sort-order`) ha superato tutti i check richiesti ed è stata squash-mergiata in `main` come `2c7ddc7` (`Preserve KeePass group order during import`). Il ramo remoto è stato eliminato e `main` locale è sincronizzata. Phase 4 non è iniziata; le sole PR aperte restano Dependabot #25, #26 e #105, intatte.
+- Decisione: `VaultImportGroup.SortOrder` è un campo opzionale e backward-compatible; KDBX/XML assegnano l’indice di fratello ai gruppi importati, i nuovi gruppi mantengono l’ordine di export e i gruppi già esistenti non vengono modificati silenziosamente. Gli ordini negativi vengono rifiutati.
+- File toccati: modello/persistenza import Core, reader KDBX/XML, trasferimenti WPF/Avalonia, test import e documentazione (`README.md`, `CHANGELOG.md`, catalogo, matrice, roadmap, parity e `HANDOFF.md`).
+- Verifica: test mirati import **15/15**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **606/606**; build Release condivisa e Legacy WPF con `--warnaserror` → **0 warning/0 errori**; suite Release → **606/606**; `git diff --check` → passato. CI #188: duplicate Linux/Windows, Analyze C#, Semgrep e Assemble passati; CodeQL/attestazione `skipping` come previsto. UI verifier non richiesto: nessun layout, rendering o hook desktop è cambiato.
+- Conteggio atomico invariato: **48 = 15 complete, 26 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Prossimo blocco: selezionare un altro item implementabile delle fasi 0–3; non avviare Phase 4.
+
 # Session update — 24 December 2026 (KeePass group order in progress)
 
 - Branch corrente: `codex/kdbx-group-sort-order`, derivato da `main` dopo il merge del PR #187. Phase 4 non è iniziata; le sole PR aperte restano Dependabot #25, #26 e #105 e non sono state toccate.
