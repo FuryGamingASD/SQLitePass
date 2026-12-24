@@ -9,6 +9,15 @@
 - Verifica locale: test KDBX mirati **27/27**, suite Debug **612/612**, build Release shared e Legacy WPF con `--warnaserror` → 0 warning/0 errori, suite Release **612/612** e `git diff --check` passati. UI verifier non richiesto perché il batch non modifica layout, rendering o hook desktop. CI PR #199 verde; CodeQL/attestazione `skipping` come previsto.
 - Prossimo blocco: selezionare e chiudere un altro gap implementabile nelle fasi 0–3 da `KEEPASS_PARITY.md`/`KEEPASS_FEATURE_CATALOG.md`, senza toccare le PR Dependabot e senza avviare Phase 4.
 
+# Session update — 24 December 2026 (KDBX recycle-bin entries in progress)
+
+- Branch corrente: `codex/kdbx-recycle-bin-entries`, derivato da `main` dopo il merge di PR #199. Phase 4 non è iniziata; le sole PR aperte restano Dependabot #25, #26 e #105, intatte.
+- Batch fase 2: l’import KDBX trasferisce le voci cancellate nel Cestino protetto del nuovo vault SQLitePass. Le voci restano inattive; eventuali gruppi figli del Cestino KeePass vengono appiattiti intenzionalmente e non sono creati sotto il gruppo di sistema.
+- Decisione di compatibilità: `EntriesImported` continua a contare solo le voci attive per non cambiare il contratto del report; `RecycleBinEntriesSkipped` resta nel record pubblico ma vale zero quando le voci sono preservate. Il nuovo codice report è `KdbxPreservedRecycleBinEntries`.
+- File applicativi aggiornati: `KdbxImportPlan`, `KdbxImportService`, `VaultImport`, regressioni KDBX e cinque localizzazioni. Documentazione aggiornata: README, CHANGELOG, matrice dati, parity, catalogo, roadmap e questo handoff. Nessuna migrazione SQLite/schema e nessuna modifica UI/rendering.
+- Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi; la voce KDBX resta parziale per altre proprietà non modellate e round-trip reali multi-versione.
+- Verifica già eseguita: test KDBX import mirati **15/15**. Da completare: suite Debug, build Release shared/Legacy WPF con `--warnaserror`, suite Release, `git diff --check`, commit/push, PR draft, CI verde, merge e handoff di chiusura.
+
 # Session close — 24 December 2026 (KDBX report precision merged)
 
 - PR #198 (`codex/kdbx-report-precision`) ha superato tutti i check richiesti, è stata resa ready e squash-mergiata in `main` come `fde22b9` (`Tighten KDBX unsupported metadata reporting`). Il branch remoto funzionale è stato eliminato e `main` locale è sincronizzata. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte. Phase 4 non è iniziata.

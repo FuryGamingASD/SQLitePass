@@ -8,7 +8,8 @@ public sealed partial class SqliteStorageProvider
     public async Task<VaultImportResult> ImportEntriesAsync(IEnumerable<PwEntry> entries, Guid targetGroupId,
         CryptoEngine crypto, CancellationToken cancellationToken = default, IProgress<VaultImportProgress>? progress = null,
         IReadOnlyList<string>? templatesGroupSegments = null, IReadOnlyList<VaultImportGroup>? sourceGroups = null,
-        bool applyExistingGroupNotes = false, IReadOnlyList<PwCustomIcon>? sourceCustomIcons = null)
+        bool applyExistingGroupNotes = false, IReadOnlyList<PwCustomIcon>? sourceCustomIcons = null,
+        bool allowRecycleBinTarget = false)
     {
         CheckCrypto(crypto); var source = entries.ToList();
         var sourceIconCopies = sourceCustomIcons?.Select(icon => icon.DeepClone()).ToList() ?? [];
@@ -65,7 +66,8 @@ public sealed partial class SqliteStorageProvider
                     ValidateTree(groups, []); ValidateSystemGroups(groups, metadata);
                     var target = groups.FirstOrDefault(g => g.Id == targetGroupId)
                     ?? throw new InvalidDataException("Il gruppo di destinazione non esiste più. Aggiornare il vault e riprovare.");
-                    if (target.Id == metadata.RecycleBinGroupId) throw new InvalidDataException("Non è possibile importare nel cestino.");
+                    if (target.Id == metadata.RecycleBinGroupId && !allowRecycleBinTarget)
+                        throw new InvalidDataException("Non è possibile importare nel cestino.");
                     var groupsById = groups.ToDictionary(group => group.Id);
                     var children = new Dictionary<Guid, Dictionary<string, List<PwGroup>>>();
                     void Index(PwGroup group)

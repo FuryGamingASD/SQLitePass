@@ -43,7 +43,7 @@ public sealed class LocalizationTests
         string[] keys =
         [
             "KdbxPreservedActiveFolderHierarchy", "KdbxPreservedStandardEntryFields", "KdbxPreservedCustomFields",
-            "KdbxPreservedTagsIconsAndDates", "KdbxPreservedAttachments", "KdbxPreservedHistory", "KdbxPreservedRecycleBinEnabled",
+            "KdbxPreservedTagsIconsAndDates", "KdbxPreservedAttachments", "KdbxPreservedHistory", "KdbxPreservedRecycleBinEnabled", "KdbxPreservedRecycleBinEntries",
             "KdbxPreservedAutoType", "KdbxPreservedDestinationEncryption", "KdbxPreservedDefaultUserName", "KdbxPreservedDatabaseName", "KdbxPreservedDatabaseDescription", "KdbxPreservedGroupAutoTypeDefaults", "KdbxPreservedGroupNotes", "KdbxPreservedGroupTags", "KdbxUnsupportedGroupNotes",
             "ImportRootGroupNotesNotApplied", "ImportRootGroupTagsNotApplied", "LblGroupNotes", "LblGroupTags", "GroupBatchEditTags",
             "KdbxUnsupportedCustomIcons", "KdbxPreservedCustomIcons", "KdbxUnsupportedGroupDates",

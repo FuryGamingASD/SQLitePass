@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-24 | Preservazione voci cancellate KDBX | Le voci nel Cestino KeePass vengono importate nel Cestino protetto del nuovo vault SQLitePass, restano inattive e vengono appiattite senza ricreare gruppi figli. Il report usa `KdbxPreservedRecycleBinEntries`; test mirati KDBX 15/15. | Restano altre proprietà KDBX non modellate, round-trip reali multi-versione e limiti dichiarati per i dati oltre il boundary. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |
+
 | 2026-12-24 | Preservazione `RecycleBinEnabled` KDBX | L’import di un nuovo vault salva l’impostazione KeePass nel metadata opzionale autenticato Format 2; l’export la riemette e, quando è falsa, azzera `RecycleBinUuid`. I vault legacy mantengono il fallback basato sul gruppo Cestino; test KDBX mirati 27/27. | Restano altre proprietà KDBX non modellate e la verifica reale multi-versione. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |
 
 | 2026-12-24 | Precisione del report KDBX | Rimosso il codice generico `KdbxUnsupportedDatabaseMetadata` aggiunto sempre anche per metadata già modellati; il report ora distingue soltanto perdite effettive e il test d’import verifica l’assenza del falso positivo. | Restano proprietà KeePass non modellate, UUID sorgente rimappati, limiti intenzionali e round-trip reali multi-versione. |

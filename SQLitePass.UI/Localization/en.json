@@ -741,6 +741,7 @@
   "KdbxPreservedGroupAutoTypeDefaults": "Default Auto-Type sequences on groups, inherited by entries",
   "KdbxPreservedGroupNotes": "Notes on the root, active groups, and recycle bin",
   "KdbxPreservedRecycleBinEnabled": "KeePass recycle-bin enabled setting",
+  "KdbxPreservedRecycleBinEntries": "Deleted entries kept in the SQLitePass recycle bin",
   "KdbxPreservedGroupTags": "Tags on the root and active groups",
   "KdbxPreservedStandardEntryFields": "Title, username, password, URL, and notes",
   "KdbxUnsupportedRecycleBinEntries": "KeePass recycle bin: deleted entries are excluded and not activated in the new vault.",

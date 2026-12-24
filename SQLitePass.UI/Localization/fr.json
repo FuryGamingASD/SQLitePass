@@ -741,6 +741,7 @@
   "KdbxPreservedGroupAutoTypeDefaults": "Séquences Auto-Type par défaut des groupes, héritées par les entrées",
   "KdbxPreservedGroupNotes": "Notes de la racine, des groupes actifs et de la corbeille",
   "KdbxPreservedRecycleBinEnabled": "Paramètre d’activation de la corbeille KeePass",
+  "KdbxPreservedRecycleBinEntries": "Entrées supprimées conservées dans la corbeille SQLitePass",
   "KdbxPreservedGroupTags": "Étiquettes de la racine et des groupes actifs",
   "KdbxPreservedStandardEntryFields": "Titre, nom d’utilisateur, mot de passe, URL et notes",
   "KdbxUnsupportedRecycleBinEntries": "Corbeille KeePass : les entrées supprimées sont exclues et ne sont pas activées dans le nouveau coffre.",

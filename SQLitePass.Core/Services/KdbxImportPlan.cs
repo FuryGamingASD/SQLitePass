@@ -5,6 +5,7 @@ namespace SQLitePass.Core.Services;
 public sealed class KdbxImportPlan : IDisposable
 {
     private List<PwEntry>? _entries;
+    private List<PwEntry>? _recycleBinEntries;
     private List<PwCustomIcon>? _customIcons;
     private string _rootGroupNotes;
     private string _rootGroupTags;
@@ -28,9 +29,10 @@ public sealed class KdbxImportPlan : IDisposable
         DateTime? rootGroupCreatedAt = null, DateTime? rootGroupUpdatedAt = null,
         DateTime? rootGroupLastAccessAt = null, DateTime? rootGroupExpiryDate = null,
         int? rootGroupUsageCount = null, DateTime? rootGroupLocationChangedAt = null,
-        bool? recycleBinEnabled = null)
+        bool? recycleBinEnabled = null, IReadOnlyList<PwEntry>? recycleBinEntries = null)
     {
         _entries = entries;
+        _recycleBinEntries = recycleBinEntries?.ToList() ?? [];
         _customIcons = customIcons?.ToList() ?? [];
         Report = report;
         TemplatesPath = templatesPath;
@@ -112,6 +114,7 @@ public sealed class KdbxImportPlan : IDisposable
     internal string RecycleBinNotes => _recycleBinNotes;
 
     internal IReadOnlyList<PwEntry> Entries => _entries ?? throw new ObjectDisposedException(nameof(KdbxImportPlan));
+    internal IReadOnlyList<PwEntry> RecycleBinEntries => _recycleBinEntries ?? throw new ObjectDisposedException(nameof(KdbxImportPlan));
     internal IReadOnlyList<PwCustomIcon> CustomIcons => _customIcons ?? throw new ObjectDisposedException(nameof(KdbxImportPlan));
 
     public void Dispose()
@@ -121,6 +124,12 @@ public sealed class KdbxImportPlan : IDisposable
         {
             foreach (var entry in entries) entry.ClearSecrets();
             entries.Clear();
+        }
+        var recycleBinEntries = Interlocked.Exchange(ref _recycleBinEntries, null);
+        if (recycleBinEntries != null)
+        {
+            foreach (var entry in recycleBinEntries) entry.ClearSecrets();
+            recycleBinEntries.Clear();
         }
         var icons = Interlocked.Exchange(ref _customIcons, null);
         if (icons != null)
