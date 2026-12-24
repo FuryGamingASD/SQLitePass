@@ -22,7 +22,8 @@ public sealed class KdbxImportPlan : IDisposable
         int? maintenanceHistoryDays = null, string? databaseColor = null,
         DateTime? databaseNameChanged = null, DateTime? databaseDescriptionChanged = null,
         DateTime? settingsChanged = null, IReadOnlyList<string>? lastSelectedGroupPath = null,
-        IReadOnlyList<string>? lastTopVisibleGroupPath = null)
+        IReadOnlyList<string>? lastTopVisibleGroupPath = null, Guid? lastSelectedEntryUuid = null,
+        Guid? lastTopVisibleEntryUuid = null)
     {
         _entries = entries;
         _customIcons = customIcons?.ToList() ?? [];
@@ -47,6 +48,8 @@ public sealed class KdbxImportPlan : IDisposable
         SettingsChanged = settingsChanged;
         LastSelectedGroupPath = lastSelectedGroupPath;
         LastTopVisibleGroupPath = lastTopVisibleGroupPath;
+        LastSelectedEntryUuid = lastSelectedEntryUuid;
+        LastTopVisibleEntryUuid = lastTopVisibleEntryUuid;
         MasterKeyChangeRec = masterKeyChangeRec;
         MasterKeyChangeForce = masterKeyChangeForce;
         DefaultUserNameChanged = defaultUserNameChanged;
@@ -77,6 +80,8 @@ public sealed class KdbxImportPlan : IDisposable
     internal DateTime? SettingsChanged { get; }
     internal IReadOnlyList<string>? LastSelectedGroupPath { get; }
     internal IReadOnlyList<string>? LastTopVisibleGroupPath { get; }
+    internal Guid? LastSelectedEntryUuid { get; }
+    internal Guid? LastTopVisibleEntryUuid { get; }
     internal int? MasterKeyChangeRec { get; }
     internal int? MasterKeyChangeForce { get; }
     internal DateTime? DefaultUserNameChanged { get; }

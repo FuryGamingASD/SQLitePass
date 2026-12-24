@@ -430,6 +430,21 @@ public sealed partial class SqliteStorageProvider : IDisposable
         }, cancellationToken);
     }
 
+    public Task SaveKeePassEntryNavigationAsync(Guid? lastSelectedEntryId, Guid? lastTopVisibleEntryId,
+        CancellationToken cancellationToken = default)
+    {
+        return WriteAsync((c, tx, _, metadata) =>
+        {
+            var ids = EntryIdentities(c, tx).Select(entry => entry.Id).ToHashSet();
+            if (lastSelectedEntryId.HasValue && !ids.Contains(lastSelectedEntryId.Value))
+                throw new InvalidDataException("La voce KeePass selezionata non esiste nel vault.");
+            if (lastTopVisibleEntryId.HasValue && !ids.Contains(lastTopVisibleEntryId.Value))
+                throw new InvalidDataException("La voce KeePass visibile non esiste nel vault.");
+            metadata.KeePassLastSelectedEntryId = lastSelectedEntryId;
+            metadata.KeePassLastTopVisibleEntryId = lastTopVisibleEntryId;
+        }, cancellationToken);
+    }
+
     public Task SaveKeePassDatabaseProvenanceAsync(string? generator, DateTime? masterKeyChanged,
         int? masterKeyChangeRec, CancellationToken cancellationToken = default,
         int? masterKeyChangeForce = null, DateTime? defaultUserNameChanged = null,

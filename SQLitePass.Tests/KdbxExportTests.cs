@@ -141,15 +141,24 @@ public sealed class KdbxExportTests
         var general = groups.Single(group => group.Name == "General");
         var nested = new PwGroup { ParentId = general.Id, Name = "Navigation target" };
         await session.Storage.SaveGroupAsync(nested, session.Crypto);
-        await session.Storage.SaveKeePassNavigationAsync(nested.Id, general.Id);
+        var entry = new PwEntry { GroupId = general.Id, Title = "Navigation entry", Password = "synthetic-navigation-secret" };
+        try
+        {
+            await session.Storage.SaveEntryAsync(entry, session.Crypto);
+            await session.Storage.SaveKeePassNavigationAsync(nested.Id, general.Id);
+            await session.Storage.SaveKeePassEntryNavigationAsync(entry.Id, entry.Id);
 
-        string destination = System.IO.Path.Combine(scratch.Path, "navigation.kdbx");
-        await session.Storage.ExportKdbxAsync(destination, session.Crypto, "Synthetic navigation export password");
+            string destination = System.IO.Path.Combine(scratch.Path, "navigation.kdbx");
+            await session.Storage.ExportKdbxAsync(destination, session.Crypto, "Synthetic navigation export password");
 
-        using var exported = new KdbxDatabase(destination, "Synthetic navigation export password");
-        exported.Open();
-        Assert.Equal(nested.Id, exported.Metadata.LastSelectedGroupUuid);
-        Assert.Equal(general.Id, exported.Metadata.LastTopVisibleGroupUuid);
+            using var exported = new KdbxDatabase(destination, "Synthetic navigation export password");
+            exported.Open();
+            Assert.Equal(nested.Id, exported.Metadata.LastSelectedGroupUuid);
+            Assert.Equal(general.Id, exported.Metadata.LastTopVisibleGroupUuid);
+            Assert.Equal(entry.Id, exported.Metadata.LastSelectedEntryUuid);
+            Assert.Equal(entry.Id, exported.Metadata.LastTopVisibleEntryUuid);
+        }
+        finally { entry.ClearSecrets(); }
     }
 
     private sealed class Scratch : IDisposable

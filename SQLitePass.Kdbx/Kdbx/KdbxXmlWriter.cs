@@ -75,6 +75,10 @@ public class KdbxXmlWriter {
 			el.Add(new XElement("LastSelectedGroup", GuidToBase64(meta.LastSelectedGroupUuid)));
 		if (meta.LastTopVisibleGroupUuid != Guid.Empty)
 			el.Add(new XElement("LastTopVisibleGroup", GuidToBase64(meta.LastTopVisibleGroupUuid)));
+		if (meta.LastSelectedEntryUuid != Guid.Empty)
+			el.Add(new XElement("LastSelectedEntry", GuidToBase64(meta.LastSelectedEntryUuid)));
+		if (meta.LastTopVisibleEntryUuid != Guid.Empty)
+			el.Add(new XElement("LastTopVisibleEntry", GuidToBase64(meta.LastTopVisibleEntryUuid)));
 
 		if (meta.CustomIcons.Count > 0) {
 			var iconsEl = new XElement("CustomIcons");

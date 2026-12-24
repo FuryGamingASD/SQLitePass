@@ -83,6 +83,8 @@ public class KdbxXmlReader {
 			EntryTemplatesGroupChanged = ParseDateNullable(el.Element("EntryTemplatesGroupChanged")?.Value),
 			LastSelectedGroupUuid = ParseUuid(el.Element("LastSelectedGroup")?.Value),
 			LastTopVisibleGroupUuid = ParseUuid(el.Element("LastTopVisibleGroup")?.Value),
+			LastSelectedEntryUuid = ParseUuid(el.Element("LastSelectedEntry")?.Value),
+			LastTopVisibleEntryUuid = ParseUuid(el.Element("LastTopVisibleEntry")?.Value),
 			HistoryMaxItems   = ParseInt(el.Element("HistoryMaxItems")?.Value, 10),
 			HistoryMaxSize    = ParseLong(el.Element("HistoryMaxSize")?.Value, 6_291_456),
 			ProtectPassword   = ParseBool(

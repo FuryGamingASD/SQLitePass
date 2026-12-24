@@ -122,6 +122,11 @@ public static class KdbxExportService
             throw new InvalidDataException("Il gruppo KeePass selezionato non appartiene al vault esportato.");
         if (snapshot.Metadata.KeePassLastTopVisibleGroupId is Guid lastTopVisible && !groupIds.Contains(lastTopVisible))
             throw new InvalidDataException("Il gruppo KeePass visibile non appartiene al vault esportato.");
+        var entryIds = snapshot.Entries.Select(entry => entry.Id).ToHashSet();
+        if (snapshot.Metadata.KeePassLastSelectedEntryId is Guid selectedEntry && !entryIds.Contains(selectedEntry))
+            throw new InvalidDataException("La voce KeePass selezionata non appartiene al vault esportato.");
+        if (snapshot.Metadata.KeePassLastTopVisibleEntryId is Guid topVisibleEntry && !entryIds.Contains(topVisibleEntry))
+            throw new InvalidDataException("La voce KeePass visibile non appartiene al vault esportato.");
         if (snapshot.Entries.Count > MaximumEntries)
             throw new InvalidDataException("L’esportazione KDBX supporta al massimo 100.000 voci.");
         if (snapshot.Groups.Count is < 1 or > MaximumGroups + 1)
@@ -209,6 +214,8 @@ public static class KdbxExportService
         database.Metadata.EntryTemplatesGroupChanged = snapshot.Metadata.KeePassEntryTemplatesGroupChanged;
         database.Metadata.LastSelectedGroupUuid = snapshot.Metadata.KeePassLastSelectedGroupId ?? Guid.Empty;
         database.Metadata.LastTopVisibleGroupUuid = snapshot.Metadata.KeePassLastTopVisibleGroupId ?? Guid.Empty;
+        database.Metadata.LastSelectedEntryUuid = snapshot.Metadata.KeePassLastSelectedEntryId ?? Guid.Empty;
+        database.Metadata.LastTopVisibleEntryUuid = snapshot.Metadata.KeePassLastTopVisibleEntryId ?? Guid.Empty;
         PwStandardFieldProtection memoryProtection = snapshot.Metadata.KeePassMemoryProtection ?? PwStandardFieldProtection.Password;
         database.Metadata.ProtectTitle = memoryProtection.HasFlag(PwStandardFieldProtection.Title);
         database.Metadata.ProtectUserName = memoryProtection.HasFlag(PwStandardFieldProtection.UserName);

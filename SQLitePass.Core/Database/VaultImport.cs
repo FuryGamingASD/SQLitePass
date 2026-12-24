@@ -31,6 +31,7 @@ public sealed partial class SqliteStorageProvider
                 }
             }
             int createdCount = 0;
+            var sourceEntryIds = new Dictionary<Guid, Guid>();
             await WriteAsync((c, tx, key, metadata) =>
             {
                 var existingIcons = DecryptCustomIcons(metadata, key);
@@ -220,6 +221,8 @@ public sealed partial class SqliteStorageProvider
                                 if (destinationInheritedSequence == null) copy.AutoTypeSequence = sourceInheritedSequence;
                             }
                             WriteEntry(c, tx, copy, key, metadata);
+                            if (entry.SourceKeePassUuid is Guid sourceId && sourceId != Guid.Empty)
+                                sourceEntryIds[sourceId] = copy.Id;
                         }
                         finally { copy.ClearSecrets(); }
                         if ((index + 1) % 50 == 0 || index + 1 == source.Count) progress?.Report(new(index + 1, source.Count));
@@ -266,7 +269,7 @@ public sealed partial class SqliteStorageProvider
                     existingIcons.Clear(); mergedIcons.Clear();
                 }
             }, cancellationToken).ConfigureAwait(false);
-            return new(source.Count, createdCount);
+            return new(source.Count, createdCount, sourceEntryIds.Count == 0 ? null : sourceEntryIds);
         }
         finally
         {

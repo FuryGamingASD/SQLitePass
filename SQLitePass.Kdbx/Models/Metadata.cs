@@ -24,6 +24,8 @@ public class Metadata {
 	public DateTime?          EntryTemplatesGroupChanged { get; set; }
 	public Guid               LastSelectedGroupUuid { get; set; }
 	public Guid               LastTopVisibleGroupUuid { get; set; }
+	public Guid               LastSelectedEntryUuid { get; set; }
+	public Guid               LastTopVisibleEntryUuid { get; set; }
 	public int                HistoryMaxItems   { get; set; } = 10;
 	public long               HistoryMaxSize    { get; set; } = 6_291_456; // 6 MiB
 	public bool               ProtectPassword   { get; set; } = true;
