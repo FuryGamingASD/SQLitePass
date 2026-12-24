@@ -1,5 +1,7 @@
 # Changelog
 
+- Preserve KeePass KDBX `DatabaseNameChanged`, `DatabaseDescriptionChanged` and KDBX 4 `SettingsChanged` through optional authenticated Format 2 metadata. Import/export tests cover independent reopen and reimport; legacy payloads remain compatible and no schema or UI change is required. The full suite remains **603/603** tests.
+
 - Preserve the KDBX `MaintenanceHistoryDays` and database `Color` metadata values through optional authenticated Format 2 metadata and KDBX 3/4 import/export. Non-negative maintenance days and empty/`#RRGGBB` colors are validated before writes; KDBX round-trip tests cover preservation and invalid input. The full suite remains **603/603** tests and no schema migration or UI change is required.
 
 - Preserve four additional KeePass KDBX metadata values: `DefaultUserNameChanged`, `RecycleBinChanged`, `EntryTemplatesGroupChanged` and `MasterKeyChangeForce`. They are stored as optional authenticated Format 2 metadata, round-trip through KDBX 3/4, preserve the KeePass `-1` sentinel and reject invalid force values before writes. The full suite remains **603/603** tests; no schema migration or UI change is required.

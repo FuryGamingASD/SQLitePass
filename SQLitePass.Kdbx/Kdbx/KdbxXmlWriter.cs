@@ -61,6 +61,12 @@ public class KdbxXmlWriter {
 		);
 		if (meta.DefaultUserNameChanged.HasValue)
 			el.Add(new XElement("DefaultUserNameChanged", FormatDate(meta.DefaultUserNameChanged.Value)));
+		if (meta.DatabaseNameChanged.HasValue)
+			el.Add(new XElement("DatabaseNameChanged", FormatDate(meta.DatabaseNameChanged.Value)));
+		if (meta.DatabaseDescriptionChanged.HasValue)
+			el.Add(new XElement("DatabaseDescriptionChanged", FormatDate(meta.DatabaseDescriptionChanged.Value)));
+		if (meta.SettingsChanged.HasValue && _isV4)
+			el.Add(new XElement("SettingsChanged", FormatDate(meta.SettingsChanged.Value)));
 		if (meta.RecycleBinChanged.HasValue)
 			el.Add(new XElement("RecycleBinChanged", FormatDate(meta.RecycleBinChanged.Value)));
 		if (meta.EntryTemplatesGroupChanged.HasValue)

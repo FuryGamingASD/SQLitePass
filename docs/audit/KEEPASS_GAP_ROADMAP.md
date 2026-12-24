@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-24 | KDBX database change timestamps | Il boundary KDBX conserva `DatabaseNameChanged`, `DatabaseDescriptionChanged` e `SettingsChanged` (KDBX 4+) nel metadata Format 2 opzionale e autenticato. Test import/export e riapertura indipendente passano nella suite Debug **603/603**; KDBX 3 non emette `SettingsChanged`. | Restano altre proprietà KeePass non modellate, round-trip con KeePass reale su più versioni e gate nativi. |
+
 | 2026-12-24 | KDBX maintenance metadata | Il boundary KDBX conserva `MaintenanceHistoryDays` e il colore database `Color` nel metadata Format 2 opzionale e autenticato; giorni negativi e colori diversi da vuoto/`#RRGGBB` vengono rifiutati prima della scrittura. Test import/export e riapertura passano nella suite Debug **603/603**. | Restano altre proprietà KeePass non modellate, round-trip con KeePass reale su più versioni e gate nativi. |
 
 | 2026-12-23 | KDBX chronology metadata | Il boundary KDBX conserva `DefaultUserNameChanged`, `RecycleBinChanged`, `EntryTemplatesGroupChanged` e `MasterKeyChangeForce` nel metadata Format 2 opzionale e autenticato. Il sentinel `-1` è preservato e valori inferiori vengono rifiutati; test import/export/riapertura passano nella suite 603/603. | Restano altre proprietà KeePass non modellate, la matrice multi-versione e i round-trip con KeePass reale. |

@@ -187,6 +187,9 @@ public static class KdbxExportService
         database.Metadata.DefaultUserName = snapshot.Metadata.DefaultUserName;
         database.Metadata.MaintenanceHistoryDays = snapshot.Metadata.KeePassMaintenanceHistoryDays ?? 365;
         database.Metadata.Color = snapshot.Metadata.KeePassDatabaseColor ?? string.Empty;
+        database.Metadata.DatabaseNameChanged = snapshot.Metadata.KeePassDatabaseNameChanged;
+        database.Metadata.DatabaseDescriptionChanged = snapshot.Metadata.KeePassDatabaseDescriptionChanged;
+        database.Metadata.SettingsChanged = snapshot.Metadata.KeePassSettingsChanged;
         database.Metadata.RecycleBinEnabled = snapshot.Metadata.RecycleBinGroupId.HasValue;
         database.Metadata.RecycleBinUuid = snapshot.Metadata.RecycleBinGroupId ?? Guid.Empty;
         database.Metadata.EntryTemplatesGroupUuid = snapshot.Groups.SingleOrDefault(g => g.IsEntryTemplatesGroup)?.Id ?? Guid.Empty;

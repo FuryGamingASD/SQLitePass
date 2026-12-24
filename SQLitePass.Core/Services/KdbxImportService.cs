@@ -85,10 +85,14 @@ public static class KdbxImportService
             await staging.Storage.SaveKeePassDatabaseProvenanceAsync(plan.Generator, plan.MasterKeyChanged,
                 plan.MasterKeyChangeRec, cancellationToken, plan.MasterKeyChangeForce,
                 plan.DefaultUserNameChanged, plan.RecycleBinChanged, plan.EntryTemplatesGroupChanged,
-                plan.MaintenanceHistoryDays, plan.DatabaseColor).ConfigureAwait(false);
+                plan.MaintenanceHistoryDays, plan.DatabaseColor, plan.DatabaseNameChanged,
+                plan.DatabaseDescriptionChanged, plan.SettingsChanged).ConfigureAwait(false);
             staging.Metadata.KeePassGenerator = plan.Generator;
             staging.Metadata.KeePassMaintenanceHistoryDays = plan.MaintenanceHistoryDays;
             staging.Metadata.KeePassDatabaseColor = plan.DatabaseColor;
+            staging.Metadata.KeePassDatabaseNameChanged = plan.DatabaseNameChanged;
+            staging.Metadata.KeePassDatabaseDescriptionChanged = plan.DatabaseDescriptionChanged;
+            staging.Metadata.KeePassSettingsChanged = plan.SettingsChanged;
             staging.Metadata.KeePassMasterKeyChanged = plan.MasterKeyChanged;
             staging.Metadata.KeePassMasterKeyChangeRec = plan.MasterKeyChangeRec;
             staging.Metadata.KeePassMasterKeyChangeForce = plan.MasterKeyChangeForce;
@@ -401,6 +405,9 @@ public static class KdbxImportService
                     .Concat(string.IsNullOrEmpty(database.Metadata.Description) ? Array.Empty<string>() : ["KdbxPreservedDatabaseDescription"])
                     .Concat(database.Metadata.MaintenanceHistoryDays == 365 ? Array.Empty<string>() : ["KdbxPreservedMaintenanceHistoryDays"])
                     .Concat(string.IsNullOrEmpty(database.Metadata.Color) ? Array.Empty<string>() : ["KdbxPreservedDatabaseColor"])
+                    .Concat(database.Metadata.DatabaseNameChanged.HasValue ? ["KdbxPreservedDatabaseNameChanged"] : Array.Empty<string>())
+                    .Concat(database.Metadata.DatabaseDescriptionChanged.HasValue ? ["KdbxPreservedDatabaseDescriptionChanged"] : Array.Empty<string>())
+                    .Concat(database.Metadata.SettingsChanged.HasValue ? ["KdbxPreservedSettingsChanged"] : Array.Empty<string>())
                     .Concat(customIcons.Length == 0 ? Array.Empty<string>() : ["KdbxPreservedCustomIcons"])
                     .Concat(["KdbxPreservedHistoryRetention"])
                     .ToArray(),
@@ -418,7 +425,10 @@ public static class KdbxImportService
                 UtcOrNull(database.Metadata.RecycleBinChanged ?? default),
                 UtcOrNull(database.Metadata.EntryTemplatesGroupChanged ?? default),
                 database.Metadata.MaintenanceHistoryDays,
-                string.IsNullOrEmpty(database.Metadata.Color) ? null : database.Metadata.Color);
+                string.IsNullOrEmpty(database.Metadata.Color) ? null : database.Metadata.Color,
+                UtcOrNull(database.Metadata.DatabaseNameChanged ?? default),
+                UtcOrNull(database.Metadata.DatabaseDescriptionChanged ?? default),
+                UtcOrNull(database.Metadata.SettingsChanged ?? default));
         }
         catch
         {
