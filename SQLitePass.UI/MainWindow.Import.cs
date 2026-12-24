@@ -122,7 +122,8 @@ public partial class MainWindow
             if (format == VaultImportFormat.KeePassXml && sourceGroups is { Count: > 0 })
                 note += "\n\n" + LocalizationManager.GetString("ImportKeePassXmlGroupsNote", sourceGroups.Count);
             if (sourceMetadata != null && (!string.IsNullOrWhiteSpace(sourceMetadata.DatabaseName) ||
-                !string.IsNullOrWhiteSpace(sourceMetadata.Generator) || sourceMetadata.CustomData.Count > 0))
+                !string.IsNullOrWhiteSpace(sourceMetadata.Generator) || sourceMetadata.CustomData.Count > 0 ||
+                sourceMetadata.DeletedObjects.Count > 0))
                 note += "\n\n" + LocalizationManager.GetString("ImportKeePassXmlMetadataNote",
                     string.IsNullOrWhiteSpace(sourceMetadata.DatabaseName) ? "(unnamed)" : sourceMetadata.DatabaseName,
                     string.IsNullOrWhiteSpace(sourceMetadata.Generator) ? "(unknown)" : sourceMetadata.Generator);

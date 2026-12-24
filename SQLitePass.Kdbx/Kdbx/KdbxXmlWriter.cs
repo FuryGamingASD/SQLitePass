@@ -110,6 +110,14 @@ public class KdbxXmlWriter {
 			el.Add(new XElement("MasterKeyChangeRec", meta.MasterKeyChangeRec));
 		if (meta.MasterKeyChangeForce != 0)
 			el.Add(new XElement("MasterKeyChangeForce", meta.MasterKeyChangeForce));
+		if (meta.DeletedObjects.Count > 0) {
+			var deletedObjects = new XElement("DeletedObjects");
+			foreach (var deleted in meta.DeletedObjects)
+				deletedObjects.Add(new XElement("Object",
+					new XElement("UUID", GuidToBase64(deleted.Uuid)),
+					new XElement("DeletionTime", FormatDate(deleted.DeletionTime))));
+			el.Add(deletedObjects);
+		}
 
 		// V3: binary pool lives in <Meta><Binaries>; V4: it goes in the inner header
 		if (!_isV4 && _binaryPool.Count > 0) {

@@ -114,6 +114,8 @@ public static class KdbxExportService
             snapshot.Metadata.KeePassDatabaseColor); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I metadata di provenienza KeePass non sono validi.", error); }
         KeePassCustomData.Validate(snapshot.Metadata.KeePassCustomData, "KeePass metadata CustomData");
+        try { VaultMetadata.ValidateKeePassDeletedObjects(snapshot.Metadata.KeePassDeletedObjects); }
+        catch (ArgumentException error) { throw new InvalidDataException("I tombstone DeletedObjects KeePass non sono validi per l’esportazione KDBX.", error); }
         PwCustomIcon.ValidateCollection(snapshot.Metadata.CustomIcons);
         var customIconIds = snapshot.Metadata.CustomIcons.Select(icon => icon.Uuid).ToHashSet();
         foreach (var group in snapshot.Groups) ValidateCustomIconReference(group.CustomIconUuid, customIconIds);
@@ -230,6 +232,11 @@ public static class KdbxExportService
         database.Metadata.EntryTemplatesGroupChanged = snapshot.Metadata.KeePassEntryTemplatesGroupChanged;
         foreach (var (key, value) in snapshot.Metadata.KeePassCustomData)
             database.Metadata.CustomData.Add(key, value);
+        foreach (var deleted in snapshot.Metadata.KeePassDeletedObjects)
+            database.Metadata.DeletedObjects.Add(new DgNet.Keepass.DeletedObject
+            {
+                Uuid = deleted.Uuid, DeletionTime = Utc(deleted.DeletedAt)
+            });
         database.Metadata.LastSelectedGroupUuid = snapshot.Metadata.KeePassLastSelectedGroupId ?? Guid.Empty;
         database.Metadata.LastTopVisibleGroupUuid = snapshot.Metadata.KeePassLastTopVisibleGroupId ?? Guid.Empty;
         database.Metadata.LastSelectedEntryUuid = snapshot.Metadata.KeePassLastSelectedEntryId ?? Guid.Empty;

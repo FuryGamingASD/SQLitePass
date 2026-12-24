@@ -1,5 +1,7 @@
 # SQLitePass
 
+**24 December 2026 — KeePass DeletedObjects.** KeePass deletion tombstones are now preserved as bounded, non-secret authenticated Format 2 metadata and round-trip through KDBX 3/4. KeePass XML export emits the root-level `DeletedObjects` section and XML import exposes the tombstones for review. Duplicate UUIDs, empty UUIDs, invalid dates and over-limit collections are rejected before storage or output; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
+
 **24 December 2026 — KeePass metadata CustomData.** The encrypted Format 2 payload and the KDBX/XML boundaries now preserve bounded KeePass global `Meta/CustomData` key/value pairs. Import, export and authenticated storage writes share the existing limits; XML import shows source metadata for review without overwriting an existing destination vault. Targeted KDBX/XML round-trip regressions pass **32/32**, the Debug suite remains **614/614**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
 
 **24 December 2026 — KeePass group CustomData.** The encrypted Format 2 payload and the KDBX/XML boundaries now preserve bounded KeePass group `CustomData` key/value pairs for root and active groups. Import, export and storage validation reject duplicate, empty/control-character and oversized items; the existing Debug suite remains **614/614**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.

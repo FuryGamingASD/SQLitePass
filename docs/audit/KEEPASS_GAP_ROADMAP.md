@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-24 | KeePass DeletedObjects | I tombstone di cancellazione sono bounded, validati e conservati nel payload autenticato Format 2, nell’import/export KDBX 3/4 e nell’export/import XML per revisione. Test di round-trip KDBX/XML e rifiuto di UUID duplicati/vuoti forniscono l’evidenza; nessuna migrazione SQLite è necessaria. | Restano le altre proprietà KDBX non modellate e la verifica con KeePass reale su più versioni. |
+
 | 2026-12-24 | KeePass metadata CustomData | Il payload Format 2 e i boundary KDBX 3/4 e XML conservano `Meta/CustomData` bounded; l’import XML lo espone per revisione senza sovrascrivere metadata globali del vault esistente. Test mirati KDBX/XML **32/32**, nessuna migrazione SQLite. | Restano altri oggetti/proprietà KeePass non modellati, round-trip reali multi-versione e gate esterni. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |
 
 | 2026-12-24 | KeePass group CustomData | Il payload Format 2 e i boundary KDBX 3/4 e XML conservano `CustomData` bounded per i gruppi radice e attivi; l’import trasferisce i dati ai gruppi creati e la scrittura autenticata li valida prima della transazione. Test mirati esistenti **32/32**, suite Debug **614/614**, nessuna migrazione SQLite. | Restano CustomData di altri oggetti KeePass, proprietà non modellate, round-trip reali multi-versione e gate esterni. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |
