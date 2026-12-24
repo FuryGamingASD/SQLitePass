@@ -9,8 +9,10 @@ namespace SQLitePass.Core.Models
     {
         public const int MaximumNameLength = 256;
         public const int MaximumNotesLength = 1_048_576;
+        public const int MaximumTagsLength = 4096;
         private string _name = string.Empty;
         private string _notes = string.Empty;
+        private string _tags = string.Empty;
         private int _iconIndex = 48; // Default folder icon
         private bool _isExpanded = true;
         private bool _isSelected;
@@ -30,7 +32,7 @@ namespace SQLitePass.Core.Models
         {
             Id = Id, ParentId = ParentId, CustomIconUuid = CustomIconUuid, Revision = Revision, IsRecycleBin = IsRecycleBin, IsRoot = IsRoot,
             IsEntryTemplatesGroup = IsEntryTemplatesGroup,
-            Name = Name, Notes = Notes, IconIndex = IconIndex, IsExpanded = IsExpanded, IsSelected = IsSelected, SortOrder = SortOrder,
+            Name = Name, Notes = Notes, Tags = Tags, IconIndex = IconIndex, IsExpanded = IsExpanded, IsSelected = IsSelected, SortOrder = SortOrder,
             DefaultAutoTypeSequence = DefaultAutoTypeSequence,
             EnableAutoType = EnableAutoType, EnableSearching = EnableSearching,
             CreatedAt = CreatedAt, UpdatedAt = UpdatedAt
@@ -79,6 +81,18 @@ namespace SQLitePass.Core.Models
             _notes = string.Empty;
             OnPropertyChanged(nameof(Notes));
             foreach (PwGroup child in Children) child.ClearNotes();
+        }
+
+        /// <summary>KeePass 4.1 group tags, stored as the same delimited text used by entry tags.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public string Tags
+        {
+            get => _tags;
+            set
+            {
+                value ??= string.Empty;
+                if (_tags != value) { _tags = value; OnPropertyChanged(); }
+            }
         }
 
         public int SortOrder

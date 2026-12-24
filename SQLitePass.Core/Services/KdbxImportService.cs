@@ -40,7 +40,7 @@ public static class KdbxImportService
         ArgumentNullException.ThrowIfNull(settings);
         if (plan.Report.EntriesImported is < 0 or > MaximumEntries || plan.Report.GroupsImported is < 0 or > MaximumGroups ||
             plan.Report.EntriesImported == 0 && plan.Groups.Count == 0 &&
-            plan.RootGroupNotes.Length == 0 && plan.RecycleBinNotes.Length == 0)
+            plan.RootGroupNotes.Length == 0 && plan.RootGroupTags.Length == 0 && plan.RecycleBinNotes.Length == 0)
             throw new InvalidDataException("Il database KeePass non contiene voci o gruppi attivi importabili o supera i limiti supportati.");
 
         string destination = Path.GetFullPath(destinationPath);
@@ -105,11 +105,12 @@ public static class KdbxImportService
                 group.Name.Equals(generalGroupName, StringComparison.OrdinalIgnoreCase) && !group.IsRecycleBin).ToArray();
             if (targets.Length != 1) throw new InvalidDataException("Il vault temporaneo non contiene un gruppo di importazione univoco.");
 
-            if (!string.IsNullOrEmpty(plan.RootGroupNotes) || !string.IsNullOrWhiteSpace(plan.RootDefaultAutoTypeSequence) ||
+            if (!string.IsNullOrEmpty(plan.RootGroupNotes) || plan.RootGroupTags.Length != 0 || !string.IsNullOrWhiteSpace(plan.RootDefaultAutoTypeSequence) ||
                 plan.RootEnableAutoType.HasValue || plan.RootEnableSearching.HasValue)
             {
                 PwGroup root = groups.Single(group => group.Id == rootId).DeepClone();
                 root.Notes = plan.RootGroupNotes;
+                root.Tags = plan.RootGroupTags;
                 root.DefaultAutoTypeSequence = string.IsNullOrWhiteSpace(plan.RootDefaultAutoTypeSequence)
                     ? null : plan.RootDefaultAutoTypeSequence;
                 root.EnableAutoType = plan.RootEnableAutoType;
@@ -255,6 +256,7 @@ public static class KdbxImportService
         List<PwEntry> entries = [];
         var importedGroups = new List<VaultImportGroup>();
         string rootGroupNotes = string.Empty;
+        string rootGroupTags = string.Empty;
         string recycleBinNotes = string.Empty;
         sourceStream.Position = 0;
         try
@@ -291,6 +293,8 @@ public static class KdbxImportService
             var groupDefaultSequences = new List<string?>();
             var groupAutoTypeRules = new List<bool?>();
             var groupSearchRules = new List<bool?>();
+            bool groupTagsSupported = database.Version >= new DgNet.Keepass.Version(4, 1);
+            bool preservedGroupTags = false;
             var customIcons = database.Metadata.CustomIcons.Select(ConvertCustomIcon).ToArray();
             PwCustomIcon.ValidateCollection(customIcons);
             var customIconIds = customIcons.Select(icon => icon.Uuid).ToHashSet();
@@ -318,6 +322,12 @@ public static class KdbxImportService
                     throw new InvalidDataException("La gerarchia KeePass supera i 63 livelli supportati.");
                 bool inRecycleBin = underRecycleBin || (recycleBinId != Guid.Empty && group.Uuid == recycleBinId);
                 string groupNotes = group.Notes ?? string.Empty;
+                string groupTags = groupTagsSupported ? group.Tags ?? string.Empty : string.Empty;
+                if ((group.Tags ?? string.Empty).Length > PwGroup.MaximumTagsLength)
+                    throw new InvalidDataException("I tag del gruppo KDBX superano 4096 caratteri.");
+                if (!groupTagsSupported && !string.IsNullOrEmpty(group.Tags))
+                    AddUnsupported("KdbxUnsupportedFolderTags", 1);
+                if (root) rootGroupTags = groupTags;
                 if (groupNotes.Length > PwGroup.MaximumNotesLength)
                     throw new InvalidDataException($"Le note del gruppo KDBX superano {PwGroup.MaximumNotesLength} unità UTF-16.");
                 if (recycleBinId != Guid.Empty && group.Uuid == recycleBinId)
@@ -341,7 +351,7 @@ public static class KdbxImportService
                     importedGroups.Add(new VaultImportGroup(groupSegments.ToArray(), group.DefaultAutoTypeSequence,
                         group.EnableAutoType, group.EnableSearching, groupNotes, group.CustomIconUuid,
                         UtcOrNull(group.Times.CreationTime), UtcOrNull(group.Times.LastModificationTime),
-                        Math.Max(0, group.IconId), group.IsExpanded));
+                        Math.Max(0, group.IconId), group.IsExpanded, groupTags));
                     if (group.DefaultAutoTypeSequence.Length > 4096)
                         throw new InvalidDataException("La sequenza Auto-Type predefinita di un gruppo supera 4096 caratteri.");
                     preservedGroupAutoTypeDefaults |= !string.IsNullOrEmpty(group.DefaultAutoTypeSequence);
@@ -353,6 +363,7 @@ public static class KdbxImportService
                     preservedGroupBehaviorRules |= group.EnableAutoType.HasValue || group.EnableSearching.HasValue;
                     if (templatesId != Guid.Empty && group.Uuid == templatesId) templatesPath = groupSegments.ToArray();
                     preservedGroupNotes |= groupNotes.Length > 0;
+                    preservedGroupTags |= groupTags.Length > 0;
                     ValidateCustomIconReference(group.CustomIconUuid, customIconIds);
                 }
 
@@ -418,11 +429,10 @@ public static class KdbxImportService
             if (historyRetentionPruned > 0)
                 AddUnsupported("KdbxUnsupportedHistoryRetention", historyRetentionPruned);
             if (templatesId != Guid.Empty && templatesPath == null) AddUnsupported("KdbxUnsupportedTemplatesGroup", 1);
-            if (entries.Count == 0 && importedGroups.Count == 0 && rootGroupNotes.Length == 0 && recycleBinNotes.Length == 0)
+            if (entries.Count == 0 && importedGroups.Count == 0 && rootGroupNotes.Length == 0 && rootGroupTags.Length == 0 && recycleBinNotes.Length == 0)
                 throw new InvalidDataException("Il database KeePass non contiene voci o gruppi attivi da importare.");
             AddUnsupported("KdbxUnsupportedRecycleBinEntries", recycleBinEntries);
             AddUnsupported("KdbxUnsupportedDatabaseMetadata", null);
-            AddUnsupported("KdbxUnsupportedFolderTags", null);
             AddUnsupported("KdbxUnsupportedKeePassUuids", entries.Count + groupCount);
 
             ClearSourceSensitiveData(database);
@@ -448,6 +458,7 @@ public static class KdbxImportService
                     .Concat(preservedGroupAutoTypeDefaults ? ["KdbxPreservedGroupAutoTypeDefaults"] : Array.Empty<string>())
                     .Concat(preservedGroupBehaviorRules ? ["KdbxPreservedGroupBehaviorRules"] : Array.Empty<string>())
                     .Concat(preservedGroupNotes ? ["KdbxPreservedGroupNotes"] : Array.Empty<string>())
+                    .Concat(preservedGroupTags || rootGroupTags.Length > 0 ? ["KdbxPreservedGroupTags"] : Array.Empty<string>())
                     .Concat(string.IsNullOrEmpty(database.Metadata.Name) ? Array.Empty<string>() : ["KdbxPreservedDatabaseName"])
                     .Concat(string.IsNullOrEmpty(database.Metadata.DefaultUserName) ? Array.Empty<string>() : ["KdbxPreservedDefaultUserName"])
                     .Concat(string.IsNullOrEmpty(database.Metadata.Description) ? Array.Empty<string>() : ["KdbxPreservedDatabaseDescription"])
@@ -481,7 +492,7 @@ public static class KdbxImportService
                 UtcOrNull(database.Metadata.DatabaseNameChanged ?? default),
                 UtcOrNull(database.Metadata.DatabaseDescriptionChanged ?? default),
                 UtcOrNull(database.Metadata.SettingsChanged ?? default),
-                lastSelectedGroupPath, lastTopVisibleGroupPath, lastSelectedEntryUuid, lastTopVisibleEntryUuid);
+                lastSelectedGroupPath, lastTopVisibleGroupPath, lastSelectedEntryUuid, lastTopVisibleEntryUuid, rootGroupTags);
         }
         catch
         {
@@ -489,8 +500,9 @@ public static class KdbxImportService
             catch (InvalidOperationException) { }
             // Converted records may already own duplicate secret strings and attachment buffers.
             foreach (var entry in entries) entry.ClearSecrets();
-            foreach (VaultImportGroup group in importedGroups) group.ClearNotes();
+            foreach (VaultImportGroup group in importedGroups) { group.ClearNotes(); group.ClearTags(); }
             rootGroupNotes = string.Empty;
+            rootGroupTags = string.Empty;
             recycleBinNotes = string.Empty;
             throw;
         }
@@ -687,7 +699,7 @@ public static class KdbxImportService
 
     private static void ClearSourceSensitiveData(KdbxDatabase database)
     {
-        ClearSourceGroupNotes(database.RootGroup);
+        ClearSourceGroupData(database.RootGroup);
         foreach (var sourceEntry in EnumerateEntries(database.RootGroup))
             foreach (var binary in sourceEntry.Binaries)
                 CryptographicOperations.ZeroMemory(binary.Data);
@@ -695,10 +707,11 @@ public static class KdbxImportService
             CryptographicOperations.ZeroMemory(icon.Data);
     }
 
-    private static void ClearSourceGroupNotes(KdbxGroup group)
+    private static void ClearSourceGroupData(KdbxGroup group)
     {
         group.Notes = string.Empty;
-        foreach (KdbxGroup child in group.Groups) ClearSourceGroupNotes(child);
+        group.Tags = string.Empty;
+        foreach (KdbxGroup child in group.Groups) ClearSourceGroupData(child);
     }
 
     private static DateTime Utc(DateTime value) => value.Kind switch

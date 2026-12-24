@@ -161,6 +161,8 @@ public class KdbxXmlWriter {
 			el.Add(new XElement("EnableAutoType",  group.EnableAutoType.Value  ? "True" : "False"));
 		if (group.EnableSearching.HasValue)
 			el.Add(new XElement("EnableSearching", group.EnableSearching.Value ? "True" : "False"));
+		if (_db.Version >= new DgNet.Keepass.Version(4, 1) && !string.IsNullOrEmpty(group.Tags))
+			el.Add(new XElement("Tags", group.Tags));
 
 		foreach (var entry in group.Entries)
 			el.Add(WriteEntry(entry));

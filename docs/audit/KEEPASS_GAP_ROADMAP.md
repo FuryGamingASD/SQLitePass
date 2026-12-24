@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-24 | KDBX 4.1 group tags | `PwGroup.Tags` is now an additive encrypted Format 2 field. KDBX 4.1 and KeePass XML import/export preserve bounded group tags; KDBX 3.x refuses an export that would lose them, and exact tag filtering includes inherited parent-group tags. Focused KDBX/XML/filter/localization tests pass **50/50**. | Real KeePass multi-version round trips, group-tag editing UI and other unmodeled properties remain open. |
+
 | 2026-12-24 | KDBX group icon validation | Standard group icon indices are now fail-closed at 0–68 on both import and export, and supported icons are no longer reported as unsupported data. | Real KeePass multi-version round trips and other unmodeled properties remain open. |
 
 | 2026-12-24 | KDBX group presentation metadata | KDBX import now carries bounded standard group icon indices and `IsExpanded` into newly created groups; export already mapped them and round-trip tests now verify both. Existing destination groups are not silently overwritten. | Real KeePass multi-version round trips and other unmodeled properties remain open. |

@@ -31,6 +31,7 @@ public static partial class ImportExportService
         string rootGroupNotes = string.Empty;
         IReadOnlyList<VaultImportGroup>? groups = null;
         List<PwCustomIcon>? customIcons = null;
+        string rootGroupTags = string.Empty;
         try
         {
             stream.ReadExactly(bytes);
@@ -76,9 +77,10 @@ public static partial class ImportExportService
                 rootEnableAutoType = xmlPlan.RootEnableAutoType;
                 rootEnableSearching = xmlPlan.RootEnableSearching;
                 rootGroupNotes = xmlPlan.RootGroupNotes;
+                rootGroupTags = xmlPlan.RootGroupTags;
                 groups = xmlPlan.Groups.Select(group => new VaultImportGroup(group.Path.ToArray(),
                     group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes,
-                    group.CustomIconUuid)).ToArray();
+                    group.CustomIconUuid, Tags: group.Tags)).ToArray();
             }
             else if (format == VaultImportFormat.KeePassXml1)
                 items = ImportFromKeePassXml1(content, destination, token);
@@ -95,7 +97,7 @@ public static partial class ImportExportService
                 };
             token.ThrowIfCancellationRequested();
             return new VaultFileImportPlan(items, templatesGroupPath, templatesGroupReferenceUnsupported,
-                rootEnableAutoType, rootEnableSearching, groups, rootGroupNotes, customIcons);
+                rootEnableAutoType, rootEnableSearching, groups, rootGroupNotes, customIcons, rootGroupTags);
         }
         catch
         {
@@ -104,6 +106,7 @@ public static partial class ImportExportService
             if (customIcons != null) foreach (PwCustomIcon icon in customIcons) icon.Clear();
             customIcons?.Clear();
             rootGroupNotes = string.Empty;
+            rootGroupTags = string.Empty;
             throw;
         }
         finally { CryptographicOperations.ZeroMemory(bytes); }

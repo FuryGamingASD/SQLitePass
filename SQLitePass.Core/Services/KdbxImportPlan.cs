@@ -7,6 +7,7 @@ public sealed class KdbxImportPlan : IDisposable
     private List<PwEntry>? _entries;
     private List<PwCustomIcon>? _customIcons;
     private string _rootGroupNotes;
+    private string _rootGroupTags;
     private string _recycleBinNotes;
 
     internal KdbxImportPlan(List<PwEntry> entries, KdbxImportReport report, IReadOnlyList<string>? templatesPath = null,
@@ -23,7 +24,7 @@ public sealed class KdbxImportPlan : IDisposable
         DateTime? databaseNameChanged = null, DateTime? databaseDescriptionChanged = null,
         DateTime? settingsChanged = null, IReadOnlyList<string>? lastSelectedGroupPath = null,
         IReadOnlyList<string>? lastTopVisibleGroupPath = null, Guid? lastSelectedEntryUuid = null,
-        Guid? lastTopVisibleEntryUuid = null)
+        Guid? lastTopVisibleEntryUuid = null, string rootGroupTags = "")
     {
         _entries = entries;
         _customIcons = customIcons?.ToList() ?? [];
@@ -56,6 +57,7 @@ public sealed class KdbxImportPlan : IDisposable
         RecycleBinChanged = recycleBinChanged;
         EntryTemplatesGroupChanged = entryTemplatesGroupChanged;
         _rootGroupNotes = rootGroupNotes;
+        _rootGroupTags = rootGroupTags ?? string.Empty;
         _recycleBinNotes = recycleBinNotes;
     }
 
@@ -88,6 +90,7 @@ public sealed class KdbxImportPlan : IDisposable
     internal DateTime? RecycleBinChanged { get; }
     internal DateTime? EntryTemplatesGroupChanged { get; }
     internal string RootGroupNotes => _rootGroupNotes;
+    internal string RootGroupTags => _rootGroupTags;
     internal string RecycleBinNotes => _recycleBinNotes;
 
     internal IReadOnlyList<PwEntry> Entries => _entries ?? throw new ObjectDisposedException(nameof(KdbxImportPlan));
@@ -107,8 +110,9 @@ public sealed class KdbxImportPlan : IDisposable
             foreach (var icon in icons) icon.Clear();
             icons.Clear();
         }
-        foreach (VaultImportGroup group in Groups) group.ClearNotes();
+        foreach (VaultImportGroup group in Groups) { group.ClearNotes(); group.ClearTags(); }
         _rootGroupNotes = string.Empty;
+        _rootGroupTags = string.Empty;
         _recycleBinNotes = string.Empty;
     }
 }

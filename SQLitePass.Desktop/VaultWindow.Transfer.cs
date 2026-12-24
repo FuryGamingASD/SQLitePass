@@ -57,6 +57,7 @@ public sealed partial class VaultWindow
         IReadOnlyList<VaultImportGroup>? sourceGroups = null;
         IReadOnlyList<PwCustomIcon>? sourceCustomIcons = null;
         string rootGroupNotes = string.Empty;
+        string rootGroupTags = string.Empty;
         bool templatesGroupReferenceUnsupported = false;
         bool rootGroupBehaviorNotApplied = false;
         if (format == VaultImportFormat.GenericCsv)
@@ -75,16 +76,17 @@ public sealed partial class VaultWindow
             templatesGroupSegments = plan.TemplatesGroupPath;
             sourceGroups = plan.Groups.Select(group => new VaultImportGroup(group.Path.ToArray(),
                 group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes,
-                group.CustomIconUuid)).ToArray();
+                group.CustomIconUuid, Tags: group.Tags)).ToArray();
             sourceCustomIcons = plan.TakeCustomIcons();
             rootGroupNotes = plan.RootGroupNotes;
+            rootGroupTags = plan.RootGroupTags;
             templatesGroupReferenceUnsupported = plan.TemplatesGroupReferenceUnsupported;
             rootGroupBehaviorNotApplied = plan.RootEnableAutoType.HasValue || plan.RootEnableSearching.HasValue;
         }
         else imported = await ImportExportService.ImportFromFileAsync(source, format, target, token);
         try
         {
-            if (imported.Count == 0 && templatesGroupSegments == null && sourceGroups is not { Count: > 0 })
+            if (imported.Count == 0 && templatesGroupSegments == null && sourceGroups is not { Count: > 0 } && rootGroupTags.Length == 0)
             {
                 StatusText.Text = Text("ImportNoEntries");
                 return;
@@ -111,6 +113,7 @@ public sealed partial class VaultWindow
             if (templatesGroupReferenceUnsupported) note += "\n\n" + Text("ImportTemplatesUnsupported");
             if (rootGroupBehaviorNotApplied) note += "\n\n" + Text("ImportRootGroupRulesNotApplied");
             if (rootGroupNotes.Length > 0) note += "\n\n" + Text("ImportRootGroupNotesNotApplied");
+            if (rootGroupTags.Length > 0) note += "\n\n" + Text("ImportRootGroupTagsNotApplied");
             if (!await ConfirmAsync(Text("ImportReview"), Text("ImportConfirm", imported.Count, note))) return;
             token.ThrowIfCancellationRequested();
 
@@ -126,9 +129,10 @@ public sealed partial class VaultWindow
         finally
         {
             foreach (var entry in imported) entry.ClearSecrets();
-            if (sourceGroups != null) foreach (VaultImportGroup group in sourceGroups) group.ClearNotes();
+            if (sourceGroups != null) foreach (VaultImportGroup group in sourceGroups) { group.ClearNotes(); group.ClearTags(); }
             if (sourceCustomIcons != null) foreach (PwCustomIcon icon in sourceCustomIcons) icon.Clear();
             rootGroupNotes = string.Empty;
+            rootGroupTags = string.Empty;
         }
     }, canCancel: true);
 

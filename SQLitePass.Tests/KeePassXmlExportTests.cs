@@ -46,6 +46,7 @@ public sealed class KeePassXmlExportTests
         List<PwGroup> groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
         PwGroup root = groups.Single(group => group.IsRoot);
         root.Notes = "synthetic XML root group notes";
+        root.Tags = "root;xml";
         root.EnableAutoType = false;
         await session.Storage.SaveGroupAsync(root, session.Crypto);
         PwGroup general = groups.Single(group => group.Name == "General");
@@ -62,7 +63,7 @@ public sealed class KeePassXmlExportTests
         customIcon.Clear();
         var nested = new PwGroup { ParentId = general.Id, Name = "Accounts Ω", IconIndex = 42, SortOrder = 3,
             DefaultAutoTypeSequence = "{USERNAME}{ENTER}", EnableAutoType = false, EnableSearching = true,
-            Notes = "synthetic XML group notes", CustomIconUuid = customIconUuid };
+            Notes = "synthetic XML group notes", Tags = "accounts;xml", CustomIconUuid = customIconUuid };
         await session.Storage.SaveGroupAsync(nested, session.Crypto);
 
         byte[] attachment = Encoding.UTF8.GetBytes("synthetic XML attachment");
@@ -122,6 +123,8 @@ public sealed class KeePassXmlExportTests
         Assert.Contains("<DefaultSequence>{USERNAME}{TAB}{+}{~}{PASSWORD}{ENTER}</DefaultSequence>", xml, StringComparison.Ordinal);
         Assert.Contains("<Notes>synthetic XML root group notes</Notes>", xml, StringComparison.Ordinal);
         Assert.Contains("<Notes>synthetic XML group notes</Notes>", xml, StringComparison.Ordinal);
+        Assert.Contains("<Tags>root;xml</Tags>", xml, StringComparison.Ordinal);
+        Assert.Contains("<Tags>accounts;xml</Tags>", xml, StringComparison.Ordinal);
         Assert.Contains("<HistoryMaxItems>100</HistoryMaxItems>", xml, StringComparison.Ordinal);
         Assert.Contains("<HistoryMaxSize>8388731</HistoryMaxSize>", xml, StringComparison.Ordinal);
         var memoryProtection = System.Xml.Linq.XDocument.Parse(xml).Descendants("MemoryProtection").Single();
@@ -143,7 +146,9 @@ public sealed class KeePassXmlExportTests
             Assert.Equal(customIconUuid, Assert.Single(importPlan.CustomIcons).Uuid);
             Assert.Equal(customIconUuid, Assert.Single(importPlan.Entries).CustomIconUuid);
             Assert.Equal("synthetic XML root group notes", importPlan.RootGroupNotes);
+            Assert.Equal("root;xml", importPlan.RootGroupTags);
             Assert.Equal("synthetic XML group notes", importPlan.Groups.Single(group => group.Path[^1] == "Accounts Ω").Notes);
+            Assert.Equal("accounts;xml", importPlan.Groups.Single(group => group.Path[^1] == "Accounts Ω").Tags);
             Assert.Equal(customIconUuid, importPlan.Groups.Single(group => group.Path[^1] == "Accounts Ω").CustomIconUuid);
         }
 

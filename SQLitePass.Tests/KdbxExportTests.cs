@@ -356,6 +356,7 @@ public sealed class KdbxExportTests
         var general = groups.Single(group => group.Name == "General");
         var root = groups.Single(group => group.IsRoot);
         root.Notes = "synthetic exported root notes";
+        root.Tags = "root;export";
         root.EnableSearching = false;
         await session.Storage.SaveGroupAsync(root, session.Crypto);
         var recycleBin = groups.Single(group => group.IsRecycleBin);
@@ -363,7 +364,7 @@ public sealed class KdbxExportTests
         await session.Storage.SaveGroupAsync(recycleBin, session.Crypto);
         var nested = new PwGroup { ParentId = general.Id, Name = "Accounts Ω", IconIndex = 42, SortOrder = 3,
             DefaultAutoTypeSequence = "{USERNAME}{ENTER}", EnableAutoType = false, EnableSearching = true,
-            Notes = "synthetic exported group notes",
+            Notes = "synthetic exported group notes", Tags = "accounts;export",
             CreatedAt = new DateTime(2026, 12, 18, 8, 15, 0, DateTimeKind.Utc) };
         var customIcon = new PwCustomIcon { Name = "Synthetic export icon", Data = [0x89, 0x50, 0x4E, 0x47] };
         await session.Storage.SaveCustomIconsAsync([customIcon]);
@@ -443,6 +444,7 @@ public sealed class KdbxExportTests
         Assert.Equal(recycleBin.Id, exported.Metadata.RecycleBinUuid);
         Assert.False(exported.RootGroup.EnableSearching);
         Assert.Equal("synthetic exported root notes", exported.RootGroup.Notes);
+        Assert.Equal("root;export", exported.RootGroup.Tags);
         Assert.Equal("synthetic exported recycle notes", exported.FindGroup("Recycle Bin")!.Notes);
         var exportedEntry = exported.FindEntry("KeePass export Ω");
         Assert.NotNull(exportedEntry);
@@ -503,6 +505,7 @@ public sealed class KdbxExportTests
         Assert.Contains(exported.RootGroup.Groups, group => group.Uuid == general.Id);
         Assert.Equal("{USERNAME}{ENTER}", exported.FindGroup("Accounts Ω")!.DefaultAutoTypeSequence);
         Assert.Equal("synthetic exported group notes", exported.FindGroup("Accounts Ω")!.Notes);
+        Assert.Equal("accounts;export", exported.FindGroup("Accounts Ω")!.Tags);
         Assert.Equal(new DateTime(2026, 12, 18, 8, 15, 0, DateTimeKind.Utc), exported.FindGroup("Accounts Ω")!.Times.CreationTime);
         Assert.False(exported.FindGroup("Accounts Ω")!.EnableAutoType);
         Assert.True(exported.FindGroup("Accounts Ω")!.EnableSearching);

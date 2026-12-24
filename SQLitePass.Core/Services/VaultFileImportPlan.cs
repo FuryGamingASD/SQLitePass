@@ -7,11 +7,12 @@ public sealed class VaultFileImportPlan : IDisposable
     private List<PwEntry>? _entries;
     private List<PwCustomIcon>? _customIcons;
     private string _rootGroupNotes;
+    private string _rootGroupTags;
 
     internal VaultFileImportPlan(List<PwEntry> entries, IReadOnlyList<string>? templatesGroupPath = null,
         bool templatesGroupReferenceUnsupported = false, bool? rootEnableAutoType = null, bool? rootEnableSearching = null,
         IReadOnlyList<VaultImportGroup>? groups = null, string rootGroupNotes = "",
-        IReadOnlyList<PwCustomIcon>? customIcons = null)
+        IReadOnlyList<PwCustomIcon>? customIcons = null, string rootGroupTags = "")
     {
         _entries = entries;
         _customIcons = customIcons?.ToList() ?? [];
@@ -21,6 +22,7 @@ public sealed class VaultFileImportPlan : IDisposable
         RootEnableSearching = rootEnableSearching;
         Groups = groups ?? [];
         _rootGroupNotes = rootGroupNotes;
+        _rootGroupTags = rootGroupTags ?? string.Empty;
     }
 
     public IReadOnlyList<PwEntry> Entries => _entries ?? throw new ObjectDisposedException(nameof(VaultFileImportPlan));
@@ -31,6 +33,7 @@ public sealed class VaultFileImportPlan : IDisposable
     public bool? RootEnableSearching { get; }
     public IReadOnlyList<VaultImportGroup> Groups { get; }
     public string RootGroupNotes => _rootGroupNotes;
+    public string RootGroupTags => _rootGroupTags;
 
     public List<PwEntry> TakeEntries() =>
         Interlocked.Exchange(ref _entries, null) ?? throw new ObjectDisposedException(nameof(VaultFileImportPlan));
@@ -52,7 +55,8 @@ public sealed class VaultFileImportPlan : IDisposable
             foreach (PwCustomIcon icon in icons) icon.Clear();
             icons.Clear();
         }
-        foreach (VaultImportGroup group in Groups) group.ClearNotes();
+        foreach (VaultImportGroup group in Groups) { group.ClearNotes(); group.ClearTags(); }
         _rootGroupNotes = string.Empty;
+        _rootGroupTags = string.Empty;
     }
 }

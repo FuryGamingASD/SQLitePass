@@ -1,5 +1,7 @@
 # Changelog
 
+- Preserve bounded KeePass 4.1 group tags through the encrypted SQLitePass group payload and KDBX/XML boundaries. Exact tag filtering includes inherited parent-group tags; KDBX 3.x fails closed instead of silently discarding tags. The full suite target is **605/605** tests; no schema migration is required.
+
 - Tighten KDBX group icon validation to the supported 0–68 range and remove the obsolete unsupported-data report for standard icons now preserved by import. The full suite remains **604/604** tests.
 
 - Preserve KeePass group `IconId` and `IsExpanded` during KDBX import for newly created groups, while retaining the existing export mapping and avoiding silent overwrites of existing destination groups. The full suite remains **604/604** tests; no schema or UI change is required.
