@@ -41,7 +41,8 @@ public static class KdbxImportService
         if (plan.Report.EntriesImported is < 0 or > MaximumEntries || plan.Report.GroupsImported is < 0 or > MaximumGroups ||
             plan.Report.EntriesImported == 0 && plan.Groups.Count == 0 &&
             plan.RootGroupNotes.Length == 0 && plan.RootGroupTags.Length == 0 && plan.RecycleBinNotes.Length == 0 &&
-            plan.RootGroupCustomData.Count == 0 && plan.MetadataCustomData.Count == 0 && plan.RecycleBinEntries.Count == 0)
+            plan.RootGroupCustomData.Count == 0 && plan.MetadataCustomData.Count == 0 && plan.RecycleBinEntries.Count == 0 &&
+            plan.DeletedObjects.Count == 0)
             throw new InvalidDataException("Il database KeePass non contiene voci o gruppi attivi importabili o supera i limiti supportati.");
 
         string destination = Path.GetFullPath(destinationPath);
@@ -87,7 +88,8 @@ public static class KdbxImportService
                 plan.MasterKeyChangeRec, cancellationToken, plan.MasterKeyChangeForce,
                 plan.DefaultUserNameChanged, plan.RecycleBinChanged, plan.EntryTemplatesGroupChanged,
                 plan.MaintenanceHistoryDays, plan.DatabaseColor, plan.DatabaseNameChanged,
-                plan.DatabaseDescriptionChanged, plan.SettingsChanged, plan.MetadataCustomData).ConfigureAwait(false);
+                plan.DatabaseDescriptionChanged, plan.SettingsChanged, plan.MetadataCustomData,
+                plan.DeletedObjects).ConfigureAwait(false);
             staging.Metadata.KeePassGenerator = plan.Generator;
             staging.Metadata.KeePassMaintenanceHistoryDays = plan.MaintenanceHistoryDays;
             staging.Metadata.KeePassDatabaseColor = plan.DatabaseColor;
@@ -100,6 +102,8 @@ public static class KdbxImportService
             staging.Metadata.KeePassDefaultUserNameChanged = plan.DefaultUserNameChanged;
             staging.Metadata.KeePassRecycleBinChanged = plan.RecycleBinChanged;
             staging.Metadata.KeePassEntryTemplatesGroupChanged = plan.EntryTemplatesGroupChanged;
+            staging.Metadata.KeePassDeletedObjects = plan.DeletedObjects
+                .Select(item => new KeePassDeletedObject { Uuid = item.Uuid, DeletedAt = item.DeletedAt }).ToList();
             await staging.Storage.SaveKeePassRecycleBinEnabledAsync(plan.RecycleBinEnabled, cancellationToken).ConfigureAwait(false);
             staging.Metadata.KeePassRecycleBinEnabled = plan.RecycleBinEnabled;
             var groups = await staging.Storage.LoadAllGroupsAsync(staging.Crypto).ConfigureAwait(false);
@@ -313,6 +317,10 @@ public static class KdbxImportService
             var groupDefaultSequences = new List<string?>();
             var groupAutoTypeRules = new List<bool?>();
             var groupSearchRules = new List<bool?>();
+            var deletedObjects = database.Metadata.DeletedObjects
+                .Select(item => new KeePassDeletedObject { Uuid = item.Uuid, DeletedAt = Utc(item.DeletionTime) }).ToList();
+            try { VaultMetadata.ValidateKeePassDeletedObjects(deletedObjects); }
+            catch (ArgumentException error) { throw new InvalidDataException("I tombstone DeletedObjects KDBX non sono validi.", error); }
             bool groupTagsSupported = database.Version >= new DgNet.Keepass.Version(4, 1);
             bool preservedGroupTags = false;
             bool preservedGroupCustomData = false;
@@ -509,6 +517,7 @@ public static class KdbxImportService
                     .Concat(preservedGroupTags || rootGroupTags.Length > 0 ? ["KdbxPreservedGroupTags"] : Array.Empty<string>())
                     .Concat(preservedGroupCustomData ? ["KdbxPreservedGroupCustomData"] : Array.Empty<string>())
                     .Concat(preservedMetadataCustomData ? ["KdbxPreservedMetadataCustomData"] : Array.Empty<string>())
+                    .Concat(deletedObjects.Count == 0 ? Array.Empty<string>() : ["KdbxPreservedDeletedObjects"])
                     .Concat(string.IsNullOrEmpty(database.Metadata.Name) ? Array.Empty<string>() : ["KdbxPreservedDatabaseName"])
                     .Concat(string.IsNullOrEmpty(database.Metadata.DefaultUserName) ? Array.Empty<string>() : ["KdbxPreservedDefaultUserName"])
                     .Concat(string.IsNullOrEmpty(database.Metadata.Description) ? Array.Empty<string>() : ["KdbxPreservedDatabaseDescription"])
@@ -551,7 +560,7 @@ public static class KdbxImportService
                 database.RootGroup.Times.Expires ? UtcOrNull(database.RootGroup.Times.ExpiryTime) : null,
                 database.RootGroup.Times.UsageCount, UtcOrNull(database.RootGroup.Times.LocationChanged),
                 database.Metadata.RecycleBinEnabled, recycleBinEntries, database.RootGroup.CustomData,
-                metadataCustomData);
+                metadataCustomData, deletedObjects);
             metadataCustomData.Clear();
             return importPlan;
         }

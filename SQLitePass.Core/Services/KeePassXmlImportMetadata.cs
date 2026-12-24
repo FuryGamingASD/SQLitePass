@@ -13,7 +13,8 @@ public sealed class KeePassXmlImportMetadata : IDisposable
         DateTime? defaultUserNameChanged, DateTime? masterKeyChanged, int masterKeyChangeRec,
         int masterKeyChangeForce, DateTime? recycleBinChanged, DateTime? entryTemplatesGroupChanged,
         Guid? lastSelectedGroupUuid, Guid? lastTopVisibleGroupUuid, Guid? lastSelectedEntryUuid,
-        Guid? lastTopVisibleEntryUuid, IReadOnlyDictionary<string, string>? customData = null)
+        Guid? lastTopVisibleEntryUuid, IReadOnlyDictionary<string, string>? customData = null,
+        IReadOnlyList<KeePassDeletedObject>? deletedObjects = null)
     {
         Generator = generator;
         DatabaseName = databaseName;
@@ -42,6 +43,7 @@ public sealed class KeePassXmlImportMetadata : IDisposable
         LastTopVisibleEntryUuid = lastTopVisibleEntryUuid;
         CustomData = customData is null ? new(StringComparer.Ordinal) :
             new Dictionary<string, string>(customData, StringComparer.Ordinal);
+        DeletedObjects = deletedObjects?.Select(item => new KeePassDeletedObject { Uuid = item.Uuid, DeletedAt = item.DeletedAt }).ToList() ?? [];
     }
 
     public string Generator { get; private set; }
@@ -70,11 +72,13 @@ public sealed class KeePassXmlImportMetadata : IDisposable
     public Guid? LastSelectedEntryUuid { get; }
     public Guid? LastTopVisibleEntryUuid { get; }
     public IReadOnlyDictionary<string, string> CustomData { get; }
+    public IReadOnlyList<KeePassDeletedObject> DeletedObjects { get; }
 
     public void Dispose()
     {
         Generator = DatabaseName = DatabaseDescription = DefaultUserName = string.Empty;
         if (CustomData is Dictionary<string, string> customData) customData.Clear();
+        if (DeletedObjects is List<KeePassDeletedObject> deletedObjects) deletedObjects.Clear();
         GC.SuppressFinalize(this);
     }
 }

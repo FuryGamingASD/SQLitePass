@@ -63,7 +63,8 @@ public static partial class ImportExportService
         Guid? recycleBinId = ReadUuid(meta is null ? null : SingleChild(meta, "RecycleBinUUID", required: false));
         Guid? templatesGroupId = ReadUuid(meta is null ? null : SingleChild(meta, "EntryTemplatesGroup", required: false));
         if (templatesGroupId == Guid.Empty) templatesGroupId = null;
-        KeePassXmlImportMetadata? sourceMetadata = ReadMetadata(meta, recycleBinId, templatesGroupId);
+        KeePassXmlImportMetadata? sourceMetadata = ReadMetadata(meta, recycleBinId, templatesGroupId,
+            SingleChild(root, "DeletedObjects", required: false));
         IReadOnlyList<string>? templatesGroupPath = null;
         bool templatesGroupReferenceUnsupported = false;
         string? sourceRootAutoTypeSequence = null;
@@ -478,7 +479,8 @@ public static partial class ImportExportService
         }
     }
 
-    private static KeePassXmlImportMetadata? ReadMetadata(XElement? meta, Guid? recycleBinUuid, Guid? templatesGroupUuid)
+    private static KeePassXmlImportMetadata? ReadMetadata(XElement? meta, Guid? recycleBinUuid, Guid? templatesGroupUuid,
+        XElement? deletedObjectsElement)
     {
         if (meta is null) return null;
         string generator = ReadBoundedText(meta, "Generator", 1024, string.Empty);
@@ -518,7 +520,27 @@ public static partial class ImportExportService
             ReadInteger(meta, "MasterKeyChangeForce", -1), ReadDate(meta, "RecycleBinChanged"),
             ReadDate(meta, "EntryTemplatesGroupChanged"), ReadUuid(SingleChild(meta, "LastSelectedGroup", false)),
             ReadUuid(SingleChild(meta, "LastTopVisibleGroup", false)), ReadUuid(SingleChild(meta, "LastSelectedEntry", false)),
-            ReadUuid(SingleChild(meta, "LastTopVisibleEntry", false)), customData);
+            ReadUuid(SingleChild(meta, "LastTopVisibleEntry", false)), customData,
+            ReadDeletedObjects(deletedObjectsElement));
+    }
+
+    private static List<KeePassDeletedObject> ReadDeletedObjects(XElement? element)
+    {
+        var result = new List<KeePassDeletedObject>();
+        if (element is null) return result;
+        if (element.Elements("Object").Count() > VaultMetadata.MaximumKeePassDeletedObjects)
+            throw new InvalidDataException("L’XML KeePass contiene troppi tombstone DeletedObjects.");
+        foreach (XElement item in element.Elements("Object"))
+        {
+            Guid uuid = ReadUuid(SingleChild(item, "UUID", required: true))
+                ?? throw new InvalidDataException("L’XML KeePass contiene un UUID DeletedObjects mancante o non valido.");
+            DateTime deletedAt = ReadDate(item, "DeletionTime")
+                ?? throw new InvalidDataException("L’XML KeePass contiene una data DeletedObjects mancante o non valida.");
+            result.Add(new KeePassDeletedObject { Uuid = uuid, DeletedAt = deletedAt });
+        }
+        try { VaultMetadata.ValidateKeePassDeletedObjects(result); }
+        catch (ArgumentException error) { throw new InvalidDataException("I tombstone DeletedObjects XML non sono validi.", error); }
+        return result;
     }
 
     private static PwStandardFieldProtection? ReadMemoryProtection(XElement meta)

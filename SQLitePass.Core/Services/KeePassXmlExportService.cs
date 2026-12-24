@@ -97,6 +97,8 @@ public static class KeePassXmlExportService
             throw new InvalidDataException("I metadata KeePass non sono validi per l’esportazione XML.", error);
         }
         KeePassCustomData.Validate(snapshot.Metadata.KeePassCustomData, "KeePass metadata CustomData");
+        try { VaultMetadata.ValidateKeePassDeletedObjects(snapshot.Metadata.KeePassDeletedObjects); }
+        catch (ArgumentException error) { throw new InvalidDataException("I tombstone DeletedObjects KeePass non sono validi per l’esportazione XML.", error); }
         if (snapshot.Metadata.KeePassLastSelectedGroupId is Guid selectedGroup && !activeIds.Contains(selectedGroup) ||
             snapshot.Metadata.KeePassLastTopVisibleGroupId is Guid topVisibleGroup && !activeIds.Contains(topVisibleGroup))
             throw new InvalidDataException("Il riferimento di navigazione al gruppo KeePass non appartiene all’XML esportato.");
@@ -127,8 +129,15 @@ public static class KeePassXmlExportService
                 writer.WriteStartElement("Root");
                 WriteGroup(writer, root, depth: 0, inheritedGroupSequence: null);
                 progress?.Report(writtenEntries);
-                writer.WriteStartElement("DeletedObjects");
                 writer.WriteEndElement();
+                writer.WriteStartElement("DeletedObjects");
+                foreach (KeePassDeletedObject deleted in snapshot.Metadata.KeePassDeletedObjects)
+                {
+                    writer.WriteStartElement("Object");
+                    writer.WriteElementString("UUID", Uuid(deleted.Uuid));
+                    WriteDate(writer, "DeletionTime", deleted.DeletedAt);
+                    writer.WriteEndElement();
+                }
                 writer.WriteEndElement();
                 writer.WriteEndElement();
                 writer.WriteEndDocument();

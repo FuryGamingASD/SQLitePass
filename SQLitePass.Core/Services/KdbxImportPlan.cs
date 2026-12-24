@@ -12,6 +12,7 @@ public sealed class KdbxImportPlan : IDisposable
     private string _recycleBinNotes;
     private Dictionary<string, string> _rootGroupCustomData;
     private Dictionary<string, string> _metadataCustomData;
+    private List<KeePassDeletedObject> _deletedObjects;
 
     internal KdbxImportPlan(List<PwEntry> entries, KdbxImportReport report, IReadOnlyList<string>? templatesPath = null,
         string defaultUserName = "", string rootDefaultAutoTypeSequence = "", bool? rootEnableAutoType = null,
@@ -33,7 +34,8 @@ public sealed class KdbxImportPlan : IDisposable
         int? rootGroupUsageCount = null, DateTime? rootGroupLocationChangedAt = null,
         bool? recycleBinEnabled = null, IReadOnlyList<PwEntry>? recycleBinEntries = null,
         IReadOnlyDictionary<string, string>? rootGroupCustomData = null,
-        IReadOnlyDictionary<string, string>? metadataCustomData = null)
+        IReadOnlyDictionary<string, string>? metadataCustomData = null,
+        IReadOnlyList<KeePassDeletedObject>? deletedObjects = null)
     {
         _entries = entries;
         _recycleBinEntries = recycleBinEntries?.ToList() ?? [];
@@ -80,6 +82,7 @@ public sealed class KdbxImportPlan : IDisposable
             new Dictionary<string, string>(rootGroupCustomData, StringComparer.Ordinal);
         _metadataCustomData = metadataCustomData is null ? new(StringComparer.Ordinal) :
             new Dictionary<string, string>(metadataCustomData, StringComparer.Ordinal);
+        _deletedObjects = deletedObjects?.Select(item => new KeePassDeletedObject { Uuid = item.Uuid, DeletedAt = item.DeletedAt }).ToList() ?? [];
     }
 
     public KdbxImportReport Report { get; }
@@ -122,6 +125,7 @@ public sealed class KdbxImportPlan : IDisposable
     internal string RecycleBinNotes => _recycleBinNotes;
     internal IReadOnlyDictionary<string, string> RootGroupCustomData => _rootGroupCustomData;
     internal IReadOnlyDictionary<string, string> MetadataCustomData => _metadataCustomData;
+    internal IReadOnlyList<KeePassDeletedObject> DeletedObjects => _deletedObjects;
 
     internal IReadOnlyList<PwEntry> Entries => _entries ?? throw new ObjectDisposedException(nameof(KdbxImportPlan));
     internal IReadOnlyList<PwEntry> RecycleBinEntries => _recycleBinEntries ?? throw new ObjectDisposedException(nameof(KdbxImportPlan));
@@ -153,5 +157,6 @@ public sealed class KdbxImportPlan : IDisposable
         _recycleBinNotes = string.Empty;
         _rootGroupCustomData.Clear();
         _metadataCustomData.Clear();
+        _deletedObjects.Clear();
     }
 }

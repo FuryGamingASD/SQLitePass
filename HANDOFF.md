@@ -1,5 +1,14 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session close — 24 December 2026 (KeePass DeletedObjects batch ready for review)
+
+- Batch fase 2 completato sul branch `codex/keepass-deleted-objects` (PR non ancora aperta): i tombstone KeePass `Meta`/root `DeletedObjects` sono rappresentati da `KeePassDeletedObject`, validati con limite 100.000, UUID non vuoti, date presenti e unicità, e conservati nel payload autenticato Format 2 senza migrazione SQLite.
+- KDBX 3/4 ora legge/scrive `DeletedObjects`; l’import in un nuovo vault li trasferisce con copia difensiva nel metadata SQLitePass e nel report `KdbxPreservedDeletedObjects`. XML KeePass scrive la sezione root corretta e l’import la espone in `KeePassXmlImportMetadata` per revisione, senza sovrascrivere metadata globali di un vault esistente.
+- File applicativi toccati: modello metadata Core/KDBX, storage autenticato, piano/import/export KDBX, reader/writer XML KDBX, import/export XML KeePass, nota UI WPF e tre regressioni. Documentazione toccata: `README.md`, `CHANGELOG.md`, `docs/audit/KEEPASS_PARITY.md`, `KEEPASS_FEATURE_CATALOG.md`, `KEEPASS_GAP_ROADMAP.md`, `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests=617`).
+- Conteggio atomico invariato e aggiornato esplicitamente: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Phase 4 non è iniziata; restano gate KeePass reali multi-versione, altre proprietà non modellate, accessibilità/native audit e superfici già bloccate da policy/threat model.
+- Verifica locale: test mirati DeletedObjects KDBX/XML **2/2**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **617/617**; `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror` → 0 warning/0 errori; `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror` → 0 warning/0 errori; `git diff --check` passato. UI verifier non eseguito: nessuna modifica a layout, rendering o hook desktop.
+- Prossimo passo: controllare il diff finale, committare questo batch, aprire draft PR su `main`, attendere Analyze C#/Linux/Windows/Semgrep/Assemble, poi ready/squash merge solo con check verdi. Lasciare intatte le PR Dependabot #25, #26 e #105.
+
 # Session close — 24 December 2026 (KeePass metadata CustomData merged)
 
 - PR #203 (`codex/keepass-metadata-custom-data`) ha superato tutti i check richiesti, è stata resa ready e squash-mergiata in `main` come `049a7f7` (`Preserve KeePass metadata CustomData`). Il branch remoto funzionale è stato eliminato e `main` locale è sincronizzata. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte; Phase 4 non è iniziata.

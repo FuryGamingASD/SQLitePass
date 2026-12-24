@@ -120,6 +120,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
             m.KeePassMasterKeyChangeForce); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I metadata di provenienza KeePass non sono validi.", error); }
         KeePassCustomData.Validate(m.KeePassCustomData, "I metadata CustomData KeePass");
+        try { VaultMetadata.ValidateKeePassDeletedObjects(m.KeePassDeletedObjects); }
+        catch (ArgumentException error) { throw new InvalidDataException("I tombstone DeletedObjects KeePass non sono validi.", error); }
         CryptoEngine.ValidateKdf(Convert.FromBase64String(m.SaltBase64), m.KdfIterations, m.KdfMemoryKb, m.KdfParallelism);
         return m;
     }
@@ -453,11 +455,13 @@ public sealed partial class SqliteStorageProvider : IDisposable
         DateTime? recycleBinChanged = null, DateTime? entryTemplatesGroupChanged = null,
         int? maintenanceHistoryDays = null, string? databaseColor = null,
         DateTime? databaseNameChanged = null, DateTime? databaseDescriptionChanged = null,
-        DateTime? settingsChanged = null, IReadOnlyDictionary<string, string>? customData = null)
+        DateTime? settingsChanged = null, IReadOnlyDictionary<string, string>? customData = null,
+        IReadOnlyList<KeePassDeletedObject>? deletedObjects = null)
     {
         VaultMetadata.ValidateKeePassDatabaseProvenance(generator, masterKeyChanged, masterKeyChangeRec, masterKeyChangeForce,
             maintenanceHistoryDays, databaseColor);
         KeePassCustomData.Validate(customData, "KeePass metadata CustomData");
+        VaultMetadata.ValidateKeePassDeletedObjects(deletedObjects);
         return WriteAsync((_, _, _, metadata) =>
         {
             metadata.KeePassGenerator = string.IsNullOrEmpty(generator) ? null : generator;
@@ -476,6 +480,12 @@ public sealed partial class SqliteStorageProvider : IDisposable
             {
                 metadata.KeePassCustomData.Clear();
                 foreach (var (key, value) in customData) metadata.KeePassCustomData.Add(key, value);
+            }
+            if (deletedObjects != null)
+            {
+                metadata.KeePassDeletedObjects = deletedObjects
+                    .Select(item => new KeePassDeletedObject { Uuid = item.Uuid, DeletedAt = item.DeletedAt })
+                    .ToList();
             }
         }, cancellationToken);
     }

@@ -95,7 +95,23 @@ public class KdbxXmlReader {
 			ProtectNotes      = ParseBool(el.Element("MemoryProtection")?.Element("ProtectNotes")?.Value, false),
 			CustomIcons       = ParseCustomIcons(el.Element("CustomIcons")),
 			CustomData        = ParseCustomData(el.Element("CustomData")),
+			DeletedObjects    = ParseDeletedObjects(el.Element("DeletedObjects")),
 		};
+	}
+
+	private List<DeletedObject> ParseDeletedObjects(XElement? el) {
+		var result = new List<DeletedObject>();
+		if (el == null) return result;
+		foreach (var item in el.Elements("Object")) {
+			Guid uuid = ParseUuid(item.Element("UUID")?.Value);
+			DateTime deletionTime = ParseDate(item.Element("DeletionTime")?.Value);
+			if (uuid == Guid.Empty || deletionTime == DateTime.MinValue || result.Any(existing => existing.Uuid == uuid))
+				throw new InvalidDataException("KDBX DeletedObjects contiene un tombstone invalido o duplicato.");
+			result.Add(new DeletedObject { Uuid = uuid, DeletionTime = deletionTime });
+			if (result.Count > 100_000)
+				throw new InvalidDataException("KDBX DeletedObjects supera il limite supportato.");
+		}
+		return result;
 	}
 
 	private Dictionary<string, string> ParseCustomData(XElement? el) {

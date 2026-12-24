@@ -9,6 +9,32 @@ namespace SQLitePass.Tests;
 
 public sealed class KeePassXmlExportTests
 {
+    [Fact]
+    public async Task ExportAndImportPreserveDeletedObjectTombstonesForReview()
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic XML deleted object test");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        var tombstone = new KeePassDeletedObject
+        {
+            Uuid = Guid.Parse("33333333-3333-3333-3333-333333333333"),
+            DeletedAt = new DateTime(2026, 12, 24, 11, 12, 13, DateTimeKind.Utc)
+        };
+        session.Metadata.KeePassDeletedObjects = [tombstone];
+        await session.Storage.SaveKeePassDatabaseProvenanceAsync(null, null, null, deletedObjects: [tombstone]);
+
+        string destination = System.IO.Path.Combine(scratch.Path, "deleted-objects.xml");
+        await session.Storage.ExportKeePassXmlAsync(destination, session.Crypto);
+        string xml = await File.ReadAllTextAsync(destination, new UTF8Encoding(false, true));
+        Assert.Contains($"<UUID>{Uuid(tombstone.Uuid)}</UUID>", xml, StringComparison.Ordinal);
+        Assert.Contains("<DeletionTime>2026-12-24T11:12:13Z</DeletionTime>", xml, StringComparison.Ordinal);
+        using var plan = ImportExportService.ImportKeePassXmlWithMetadata(xml, Guid.NewGuid());
+        var imported = Assert.Single(plan.SourceMetadata!.DeletedObjects);
+        Assert.Equal(tombstone.Uuid, imported.Uuid);
+        Assert.Equal(tombstone.DeletedAt, imported.DeletedAt);
+    }
+
     private static string Uuid(Guid value) => Convert.ToBase64String(GuidRfc4122.ToBytes(value));
 
     private sealed class Scratch : IDisposable

@@ -12,6 +12,46 @@ namespace SQLitePass.Tests;
 public sealed class KdbxExportTests
 {
     [Fact]
+    public void DeletedObjectValidationRejectsEmptyAndDuplicateTombstones()
+    {
+        var uuid = Guid.Parse("44444444-4444-4444-4444-444444444444");
+        var valid = new KeePassDeletedObject { Uuid = uuid, DeletedAt = DateTime.UtcNow };
+        Assert.Throws<ArgumentException>(() => VaultMetadata.ValidateKeePassDeletedObjects(
+            [valid, new KeePassDeletedObject { Uuid = uuid, DeletedAt = DateTime.UtcNow }]));
+        Assert.Throws<ArgumentException>(() => VaultMetadata.ValidateKeePassDeletedObjects(
+            [new KeePassDeletedObject { Uuid = Guid.Empty, DeletedAt = DateTime.UtcNow }]));
+    }
+
+    [Fact]
+    public async Task KdbxRoundTripPreservesDeletedObjectTombstones()
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic deleted object test");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        var tombstones = new[]
+        {
+            new KeePassDeletedObject { Uuid = Guid.Parse("11111111-1111-1111-1111-111111111111"), DeletedAt = new DateTime(2026, 12, 24, 10, 11, 12, DateTimeKind.Utc) },
+            new KeePassDeletedObject { Uuid = Guid.Parse("22222222-2222-2222-2222-222222222222"), DeletedAt = new DateTime(2026, 12, 24, 10, 12, 13, DateTimeKind.Utc) }
+        };
+        session.Metadata.KeePassDeletedObjects = tombstones.ToList();
+        await session.Storage.SaveKeePassDatabaseProvenanceAsync(null, null, null, deletedObjects: tombstones);
+
+        string destination = System.IO.Path.Combine(scratch.Path, "deleted-objects.kdbx");
+        await session.Storage.ExportKdbxAsync(destination, session.Crypto, "Synthetic export password");
+        using (var exported = new KdbxDatabase(destination, "Synthetic export password"))
+        {
+            exported.Open();
+            Assert.Equal(tombstones.Select(item => item.Uuid), exported.Metadata.DeletedObjects.Select(item => item.Uuid));
+            Assert.Equal(tombstones.Select(item => item.DeletedAt), exported.Metadata.DeletedObjects.Select(item => item.DeletionTime));
+        }
+
+        using var plan = await KdbxImportService.ReadAsync(destination, "Synthetic export password");
+        Assert.Equal(tombstones.Select(item => item.Uuid), plan.DeletedObjects.Select(item => item.Uuid));
+        Assert.Contains("KdbxPreservedDeletedObjects", plan.Report.PreservedData);
+    }
+
+    [Fact]
     public async Task SchemeOverridesUseBaseComponentsAndRespectEntryPrecedence()
     {
         using var scratch = new Scratch();
