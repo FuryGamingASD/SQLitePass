@@ -1,5 +1,13 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session close — 24 December 2026 (KeePass XML expanded state merged)
+
+- PR #190 (`codex/kdbx-xml-group-expanded-state`) ha superato tutti i check richiesti ed è stata squash-mergiata in `main` come `5bc6ac3` (`Preserve XML group expanded state`). Il ramo remoto è stato eliminato e `main` locale è sincronizzata. Phase 4 non è iniziata; le sole PR aperte restano Dependabot #25, #26 e #105, intatte.
+- Decisione: l’import XML trasferisce `IsExpanded` nei gruppi creati e mantiene `true` per XML legacy senza elemento; il formato SQLitePass e il comportamento dei merge non cambiano.
+- File toccati: import XML Core, test XML, `README.md`, `CHANGELOG.md`, matrice dati, catalogo, roadmap, parity e `HANDOFF.md`.
+- Verifica: test mirati XML **4/4**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **606/606**; build Release condivisa e Legacy WPF con `--warnaserror` → **0 warning/0 errori**; suite Release → **606/606**; `git diff --check` → passato. CI #190: duplicate Linux/Windows, Analyze C#, Semgrep e Assemble passati; CodeQL/attestazione `skipping` come previsto. UI verifier non richiesto: nessun layout, rendering o hook desktop è cambiato.
+- Conteggio atomico invariato: **48 = 15 complete, 26 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Prossimo blocco: selezionare un altro item implementabile delle fasi 0–3; non avviare Phase 4.
+
 # Session update — 24 December 2026 (KeePass XML expanded state in progress)
 
 - Branch corrente: `codex/kdbx-xml-group-expanded-state`, derivato da `main` dopo il merge del PR #189. Phase 4 non è iniziata; le sole PR aperte restano Dependabot #25, #26 e #105 e non sono state toccate.
