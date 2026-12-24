@@ -316,7 +316,7 @@
   "KdbxExportCompleted": "Verschlüsselte KeePass-Datenbank exportiert nach {0}.",
   "KdbxExportChooseFile": "Wählen Sie ein Ziel mit der Dateiendung .kdbx.",
   "KeePassXmlExportTitle": "KeePass XML 2.x exportieren",
-  "KeePassXmlExportWarning": "Es wird eine unverschlüsselte XML-Datei mit allen aktiven Einträgen einschließlich Passwörtern und Anhängen erstellt. Papierkorbinhalte, Gruppeneinstellungen, benutzerdefinierte Symbole und Auto-Type-Fensterzuordnungen werden ausgelassen. Bewahren Sie die Datei sicher auf und entfernen Sie sie nach der Migration. Verwenden Sie für geschützte Übertragungen ein verschlüsseltes KDBX.",
+  "KeePassXmlExportWarning": "Es wird eine unverschlüsselte XML-Datei mit aktiven Einträgen und Papierkorbinhalten einschließlich Passwörtern und Anhängen erstellt. Gruppeneinstellungen, benutzerdefinierte Symbole und Auto-Type-Fensterzuordnungen werden ausgelassen. Bewahren Sie die Datei sicher auf und entfernen Sie sie nach der Migration. Verwenden Sie für geschützte Übertragungen ein verschlüsseltes KDBX.",
   "KeePassXmlExportDestination": "KeePass-XML-Export speichern",
   "KeePassXmlExportChooseFile": "Wählen Sie ein Ziel mit der Erweiterung .xml.",
   "KeePassXmlExportWriting": "Unverschlüsselte KeePass-XML-Datei wird exportiert...",

@@ -316,7 +316,7 @@
   "KdbxExportCompleted": "Base de datos KeePass cifrada exportada a {0}.",
   "KdbxExportChooseFile": "Elige un destino con la extensión .kdbx.",
   "KeePassXmlExportTitle": "Exportar XML KeePass 2.x",
-  "KeePassXmlExportWarning": "Se creará un archivo XML sin cifrar con todas las entradas activas, incluidas las contraseñas y los adjuntos. Se omiten la papelera, la configuración de grupos, los iconos personalizados y las asociaciones de ventanas de Auto-Type. Guarda el archivo en un lugar seguro y elimínalo después de la migración. Usa KDBX cifrado para transferencias protegidas.",
+  "KeePassXmlExportWarning": "Se creará un archivo XML sin cifrar con las entradas activas y de la papelera, incluidas las contraseñas y los adjuntos. Se omiten la configuración de grupos, los iconos personalizados y las asociaciones de ventanas de Auto-Type. Guarda el archivo en un lugar seguro y elimínalo después de la migración. Usa KDBX cifrado para transferencias protegidas.",
   "KeePassXmlExportDestination": "Guardar exportación XML de KeePass",
   "KeePassXmlExportChooseFile": "Elige un destino con la extensión .xml.",
   "KeePassXmlExportWriting": "Exportando el archivo XML KeePass sin cifrar...",

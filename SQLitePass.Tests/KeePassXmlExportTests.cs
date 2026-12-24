@@ -52,7 +52,7 @@ public sealed class KeePassXmlExportTests
     }
 
     [Fact]
-    public async Task ExportsKeePassXmlWithSupportedDataAndOmitsRecycleBinEntries()
+    public async Task ExportsAndImportsKeePassXmlRecycleBinEntriesWithoutActivatingThem()
     {
         using var scratch = new Scratch();
         string vaultPath = System.IO.Path.Combine(scratch.Path, "vault.kpd");
@@ -213,8 +213,9 @@ public sealed class KeePassXmlExportTests
         Assert.Contains("<Name>Synthetic XML icon</Name>", xml, StringComparison.Ordinal);
         Assert.Contains($"<CustomIconUUID>{Uuid(customIconUuid)}</CustomIconUUID>", xml, StringComparison.Ordinal);
         Assert.Contains(Convert.ToBase64String([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), xml, StringComparison.Ordinal);
-        Assert.Equal(55, System.Xml.Linq.XDocument.Parse(xml).Descendants("History").Single().Elements("Entry").Count());
-        Assert.DoesNotContain("synthetic-trash-secret", xml, StringComparison.Ordinal);
+        Assert.Equal(55, System.Xml.Linq.XDocument.Parse(xml).Descendants("History")
+            .Single(history => history.Elements("Entry").Count() == 55).Elements("Entry").Count());
+        Assert.Contains("synthetic-trash-secret", xml, StringComparison.Ordinal);
         using (var importPlan = ImportExportService.ImportKeePassXmlWithMetadata(xml, Guid.NewGuid()))
         {
             Assert.Equal("synthetic XML metadata custom value", importPlan.SourceMetadata!.CustomData["com.example.metadata"]);
@@ -234,6 +235,9 @@ public sealed class KeePassXmlExportTests
             Assert.Equal(new DateTime(2026, 3, 4, 5, 6, 7, DateTimeKind.Utc), importedGroup.ExpiryDate);
             Assert.Equal(9, importedGroup.UsageCount);
             Assert.Equal(new DateTime(2025, 2, 5, 6, 7, 8, DateTimeKind.Utc), importedGroup.LocationChangedAt);
+            PwEntry deletedFromXml = Assert.Single(importPlan.RecycleBinEntries);
+            Assert.Equal("Trashed fixture", deletedFromXml.Title);
+            Assert.Null(deletedFromXml.SourceGroupPath);
         }
 
         List<PwEntry> imported = await ImportExportService.ImportFromFileAsync(destination, VaultImportFormat.KeePassXml, Guid.NewGuid());

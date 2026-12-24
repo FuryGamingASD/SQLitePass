@@ -28,6 +28,7 @@ public static partial class ImportExportService
         if (length > maximumBytes) throw new InvalidDataException("The import file exceeds 32 MB.");
         byte[] bytes = new byte[(int)length];
         List<PwEntry>? items = null;
+        List<PwEntry>? recycleBinEntries = null;
         string rootGroupNotes = string.Empty;
         IReadOnlyList<VaultImportGroup>? groups = null;
         List<PwCustomIcon>? customIcons = null;
@@ -73,6 +74,7 @@ public static partial class ImportExportService
             {
                 using var xmlPlan = ImportKeePassXmlWithMetadata(content, destination, token);
                 items = xmlPlan.TakeEntries();
+                recycleBinEntries = xmlPlan.TakeRecycleBinEntries();
                 sourceMetadata = xmlPlan.TakeSourceMetadata();
                 customIcons = xmlPlan.TakeCustomIcons();
                 templatesGroupPath = xmlPlan.TemplatesGroupPath;
@@ -104,11 +106,12 @@ public static partial class ImportExportService
             token.ThrowIfCancellationRequested();
             return new VaultFileImportPlan(items, templatesGroupPath, templatesGroupReferenceUnsupported,
                 rootEnableAutoType, rootEnableSearching, groups, rootGroupNotes, customIcons, rootGroupTags,
-                sourceMetadata, rootGroupCustomData);
+                sourceMetadata, rootGroupCustomData, recycleBinEntries);
         }
         catch
         {
             if (items != null) foreach (var entry in items) entry.ClearSecrets();
+            if (recycleBinEntries != null) foreach (var entry in recycleBinEntries) entry.ClearSecrets();
             if (groups != null) foreach (VaultImportGroup group in groups) { group.ClearNotes(); group.ClearTags(); group.ClearCustomData(); }
             if (customIcons != null) foreach (PwCustomIcon icon in customIcons) icon.Clear();
             customIcons?.Clear();

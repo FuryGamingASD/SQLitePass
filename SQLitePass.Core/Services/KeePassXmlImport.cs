@@ -76,6 +76,7 @@ public static partial class ImportExportService
         List<PwCustomIcon> customIcons = [];
         Dictionary<string, byte[]> binaryPool = new(StringComparer.Ordinal);
         var entries = new List<PwEntry>();
+        var recycleBinEntries = new List<PwEntry>();
         var groups = new List<VaultImportGroup>();
         int groupCount = 0;
         int entryCount = 0;
@@ -90,12 +91,14 @@ public static partial class ImportExportService
             if (templatesGroupId.HasValue && templatesGroupPath == null) templatesGroupReferenceUnsupported = true;
             return new VaultFileImportPlan(entries, templatesGroupPath, templatesGroupReferenceUnsupported,
                 sourceRootEnableAutoType, sourceRootEnableSearching, groups, sourceRootNotes, customIcons, sourceRootTags,
-                sourceMetadata, sourceRootCustomData);
+                sourceMetadata, sourceRootCustomData, recycleBinEntries);
         }
         catch
         {
             foreach (PwEntry entry in entries) entry.ClearSecrets();
             entries.Clear();
+            foreach (PwEntry entry in recycleBinEntries) entry.ClearSecrets();
+            recycleBinEntries.Clear();
             foreach (VaultImportGroup importedGroup in groups) { importedGroup.ClearNotes(); importedGroup.ClearTags(); importedGroup.ClearCustomData(); }
             foreach (PwCustomIcon icon in customIcons) icon.Clear();
             customIcons.Clear();
@@ -184,11 +187,20 @@ public static partial class ImportExportService
             foreach (XElement entryElement in Children(group, "Entry"))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (trash) continue;
                 if (++entryCount > MaximumKeePassXmlEntries)
                     throw new InvalidDataException("Il file XML KeePass supera il limite di 100.000 voci.");
-                entries.Add(ReadEntry(entryElement, currentPath, currentSequences, currentAutoTypeRules, currentSearchRules,
-                    sourceRootAutoTypeSequence, includeHistory: true));
+                PwEntry imported = ReadEntry(entryElement, currentPath, currentSequences, currentAutoTypeRules, currentSearchRules,
+                    sourceRootAutoTypeSequence, includeHistory: true);
+                if (trash)
+                {
+                    imported.SourceGroupPath = null;
+                    imported.SourceGroupSegments = [];
+                    imported.SourceGroupDefaultAutoTypeSequences = null;
+                    imported.SourceGroupAutoTypeRules = null;
+                    imported.SourceGroupSearchRules = null;
+                    recycleBinEntries.Add(imported);
+                }
+                else entries.Add(imported);
             }
             foreach (var (child, childIndex) in Children(group, "Group").Select((child, index) => (child, index)))
             {

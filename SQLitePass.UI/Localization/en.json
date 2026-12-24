@@ -316,7 +316,7 @@
   "KdbxExportCompleted": "Encrypted KeePass database exported to {0}.",
   "KdbxExportChooseFile": "Choose a destination with the .kdbx extension.",
   "KeePassXmlExportTitle": "Export KeePass XML 2.x",
-  "KeePassXmlExportWarning": "This creates an unencrypted XML file containing all active entries, including passwords and attachments. It omits Recycle Bin contents, group settings, custom icons and Auto-Type window associations. Keep the file in a secure location and remove it after migration. Use encrypted KDBX for protected transfers.",
+  "KeePassXmlExportWarning": "This creates an unencrypted XML file containing active and Recycle Bin entries, including passwords and attachments. It omits group settings, custom icons and Auto-Type window associations. Keep the file in a secure location and remove it after migration. Use encrypted KDBX for protected transfers.",
   "KeePassXmlExportDestination": "Save KeePass XML export",
   "KeePassXmlExportChooseFile": "Choose a destination with the .xml extension.",
   "KeePassXmlExportWriting": "Exporting the plaintext KeePass XML file...",
