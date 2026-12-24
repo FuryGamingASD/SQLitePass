@@ -1,5 +1,15 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session close — 24 December 2026 (group-tag editing merged)
+
+- PR #184 (`codex/group-tag-editing`) è stata resa pronta dopo tutti i check verdi e squash-mergiata in `main` come `21ac039` (`Add group tag editing to desktop clients (#184)`). Il ramo remoto è stato eliminato e `main` locale è sincronizzato con `origin/main`. Phase 4 non è iniziata; le sole PR aperte restano Dependabot #25, #26 e #105, intatte.
+- Il batch completa l’editing dei tag gruppo nei dialoghi singoli e batch WPF/Avalonia. `GroupBatchEdit` valida 4.096 unità UTF-16 e rifiuta caratteri di controllo; la scrittura riusa `SaveGroupsBatchAsync` con controllo revisioni. I tag sono disponibili durante creazione/rinomina e i campi batch non selezionati restano invariati.
+- File toccati: `SQLitePass.Core/Models/GroupBatchEdit.cs`, dialoghi gruppo e batch in `SQLitePass.Desktop`/`SQLitePass.UI`, localizzazioni, test Core/Avalonia/localizzazione, `README.md`, `CHANGELOG.md`, `docs/GROUP_NOTES.md`, matrice dati, catalogo, roadmap, parity, `HANDOFF.md` e `scripts/Verify-ReleaseArtifacts.ps1`.
+- Verifica locale: test mirati **20/20**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **606/606**; `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror` → **0 warning/0 errori**; `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror` → **0 warning/0 errori**; `dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal` → **606/606**; `git diff --check` → passato.
+- UI verifier: `dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/group-tag-editing-0170b907354e4372bcd97ca92fa29ad6` → **1.560 casi** e session/editor superati. Il verifier è headless e non certifica l’interazione con una finestra reale.
+- CI PR #184: Analyze C#, entrambe le Verify Linux/Windows duplicate, Semgrep OSS/SAST e Assemble passati; CodeQL e attestazione release `skipping` come previsto. Il conteggio atomico resta **48 = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
+- Prossimo blocco: scegliere il successivo item implementabile delle fasi 0–3 da `KEEPASS_PARITY.md`/`KEEPASS_FEATURE_CATALOG.md`; priorità residua a proprietà KDBX modellabili o adapter documentati, mantenendo separati i gate esterni KeePass reale e le matrici native. Non avviare Phase 4 e lasciare intatte le PR Dependabot.
+
 # Session update — 24 December 2026 (group-tag editing batch in progress)
 
 - Branch corrente: `codex/group-tag-editing`, derivato da `main` sincronizzato dopo il merge del PR #183. Le sole PR aperte restano Dependabot #25, #26 e #105; non sono state toccate. Phase 4 non è iniziata.
