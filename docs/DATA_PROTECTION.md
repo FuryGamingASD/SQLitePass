@@ -15,6 +15,8 @@ The goal is to provide transparency regarding:
 
 SQLitePass is a local-first password manager.
 
+KeePass XML export reads database metadata only through the authenticated vault snapshot. It preserves modeled KeePass timestamps, maintenance/color policy, master-key chronology and navigation references; references to groups or entries omitted from the export are rejected before any destination file is replaced.
+
 The application is specifically designed to minimize disclosure of credential data while maintaining usability and recoverability.
 
 ---
