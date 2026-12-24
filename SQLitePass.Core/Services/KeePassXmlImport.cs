@@ -120,6 +120,7 @@ public static partial class ImportExportService
             string groupNotes = ReadText(group, "Notes", required: false) ?? string.Empty;
             string groupTags = ReadText(group, "Tags", required: false) ?? string.Empty;
             int groupIconIndex = ReadInteger(group, "Icon", ReadInteger(group, "IconID", 0));
+            bool groupIsExpanded = ReadBoolean(group, "IsExpanded", defaultValue: true);
             Guid groupIconUuid = ReadUuid(SingleChild(group, "CustomIconUUID", required: false)) ?? Guid.Empty;
             bool? groupAutoType = ReadNullableBoolean(group, "EnableAutoType");
             bool? groupSearching = ReadNullableBoolean(group, "EnableSearching");
@@ -165,7 +166,7 @@ public static partial class ImportExportService
             if (!root && !trash)
                 groups.Add(new VaultImportGroup(currentPath.ToArray(),
                     string.IsNullOrWhiteSpace(groupSequence) ? null : groupSequence, groupAutoType, groupSearching, groupNotes,
-                    groupIconUuid, groupCreated, groupUpdated, groupIconIndex, Tags: groupTags,
+                    groupIconUuid, groupCreated, groupUpdated, groupIconIndex, groupIsExpanded, Tags: groupTags,
                     LastAccessAt: groupAccessed, ExpiryDate: groupExpiry, UsageCount: groupUsage,
                     LocationChangedAt: groupLocationChanged, SortOrder: sortOrder));
 

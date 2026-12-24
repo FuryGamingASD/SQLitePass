@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-24 | Stato espanso dei gruppi XML | L’import XML conserva `IsExpanded` dei gruppi creati e mantiene il default `true` per i file legacy privi dell’elemento. Test mirati XML passano **4/4**; la suite Debug resta **606/606**. | Restano altre proprietà KeePass non modellate, round-trip con KeePass reale su più versioni e gate nativi. |
+
 | 2026-12-24 | Round-trip icone standard dei gruppi XML | L’import XML legge `Icon` e `IconID`, valida l’intervallo standard 0–68 e lo trasferisce nei gruppi creati; il round-trip del writer XML è ora coperto da test. Test mirati XML passano **4/4**; la suite Debug resta **606/606**. | Restano altre proprietà KeePass non modellate, round-trip con KeePass reale su più versioni e gate nativi. |
 
 | 2026-12-24 | Ordine dei gruppi KeePass | KDBX/XML importano l’ordine bounded dei gruppi fratelli nel campo opzionale `VaultImportGroup.SortOrder`; i gruppi creati da SQLitePass mantengono l’ordine usato dall’export e i gruppi destinazione già esistenti non vengono sovrascritti. Test mirati import passano **15/15**; la suite Debug resta **606/606**. | Restano altre proprietà KeePass non modellate, round-trip con KeePass reale su più versioni e gate nativi. |
