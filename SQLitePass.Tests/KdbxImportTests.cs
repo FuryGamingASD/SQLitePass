@@ -140,6 +140,10 @@ public sealed class KdbxImportTests
         Assert.Equal(sourceHash, SHA256.HashData(File.ReadAllBytes(source)));
 
         var snapshot = await session.Storage.LoadSnapshotAsync(session.Crypto);
+        Assert.Equal(new[] { "Accounts/Personal" },
+            GroupPath(snapshot.Groups, session.Metadata.KeePassLastSelectedGroupId!.Value, session.Metadata.RootGroupId!.Value));
+        Assert.Equal(new[] { "Accounts/Personal", "Ω" },
+            GroupPath(snapshot.Groups, session.Metadata.KeePassLastTopVisibleGroupId!.Value, session.Metadata.RootGroupId!.Value));
         var imported = Assert.Single(snapshot.Entries);
         Assert.Equal("KDBX Ω entry", imported.Title);
         Assert.Equal("synthetic-password", imported.Password);
@@ -569,6 +573,8 @@ public sealed class KdbxImportTests
         var unicode = new KdbxGroup { Name = "Ω" };
         accounts.AddGroup(unicode);
         database.RootGroup.AddGroup(accounts);
+        database.Metadata.LastSelectedGroupUuid = accounts.Uuid;
+        database.Metadata.LastTopVisibleGroupUuid = unicode.Uuid;
         database.RootGroup.DefaultAutoTypeSequence = "{URL}{ENTER}";
         database.RootGroup.Notes = "synthetic root group note";
         database.RootGroup.EnableSearching = false;

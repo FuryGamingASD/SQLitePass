@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-24 | KDBX navigation metadata | KDBX import/export preserves `LastSelectedGroup` and `LastTopVisibleGroup` through optional authenticated Format 2 metadata. Import resolves source UUIDs by active group path into the new vault and fails closed for ambiguous or recycle-bin targets; export validates destination group IDs. Focused KDBX import/export tests pass; no schema migration or UI change is required. | Real KeePass multi-version round trips and other unmodeled properties remain open. |
+
 | 2026-12-24 | KDBX database change timestamps | Il boundary KDBX conserva `DatabaseNameChanged`, `DatabaseDescriptionChanged` e `SettingsChanged` (KDBX 4+) nel metadata Format 2 opzionale e autenticato. Test import/export e riapertura indipendente passano nella suite Debug **603/603**; KDBX 3 non emette `SettingsChanged`. | Restano altre proprietà KeePass non modellate, round-trip con KeePass reale su più versioni e gate nativi. |
 
 | 2026-12-24 | KDBX maintenance metadata | Il boundary KDBX conserva `MaintenanceHistoryDays` e il colore database `Color` nel metadata Format 2 opzionale e autenticato; giorni negativi e colori diversi da vuoto/`#RRGGBB` vengono rifiutati prima della scrittura. Test import/export e riapertura passano nella suite Debug **603/603**. | Restano altre proprietà KeePass non modellate, round-trip con KeePass reale su più versioni e gate nativi. |
