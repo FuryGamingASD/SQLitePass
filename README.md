@@ -2,6 +2,8 @@
 
 SQLitePass is a local password manager for Windows x64 and Linux x64 built with .NET 10, Avalonia and SQLite.
 
+**24 December 2026 — KDBX reference-report alignment.** KDBX import now treats supported KeePass `{REF:...}` placeholders as preserved data instead of reporting a false unsupported-field loss. The authenticated-snapshot Auto-Type resolver and its validation/error policy remain unchanged; the full suite remains **606/606 tests**. [Auto-Type associations](docs/AUTOTYPE_ASSOCIATIONS.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-3--generatore-e-automazioni-di-accesso)
+
 **24 December 2026 — Group-tag editing.** WPF and Avalonia now expose bounded group tags in single-group and batch editors. The Core validates length/control-character limits before the existing atomic, revision-checked save; unchecked batch fields leave existing tags unchanged. The full Debug suite passes **606/606 tests**. [Group notes and tags](docs/GROUP_NOTES.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-1--modello-di-dominio-e-produttività)
 
 **24 December 2026 — KDBX 4.1 group tags.** Group tags are now an additive encrypted `PwGroup` property. KDBX 4.1 and KeePass XML preserve bounded root/group tags, exact tag filtering includes inherited parent-group tags, and KDBX 3.x refuses an export that would discard them. Focused interoperability and filter tests pass; the full suite target at that batch was **605/605**. Real KeePass multi-version verification remains open.

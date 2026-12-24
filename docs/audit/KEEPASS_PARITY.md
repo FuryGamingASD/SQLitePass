@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+Incremento del 24 dicembre 2026: l’import KDBX non segnala più come perdita controllata i placeholder KeePass `{REF:...}` presenti nei campi stringa. Il valore viene preservato nel payload SQLitePass e il resolver Auto-Type bounded li gestisce nello stesso snapshot autenticato; resta distinto il fallimento per sintassi malformata o riferimento non risolto durante l’esecuzione. La fixture KDBX copre la conservazione senza dati reali; la suite Debug resta **606/606**.
+
 Incremento del 24 dicembre 2026: gli editor singoli e batch WPF/Avalonia consentono ora di modificare esplicitamente i tag dei gruppi. Il Core valida il campo bounded (4.096 unità UTF-16, senza caratteri di controllo), applica la modifica tramite `GroupBatchEdit` e il salvataggio atomico con controllo delle revisioni già esistente; i gruppi non selezionati restano invariati. Test Core, storage, localizzazione e UI Avalonia passano; la suite Debug è **606/606**. Il conteggio atomico resta **48 = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
 
 Correzione del 24 dicembre 2026: gli indici icona standard dei gruppi KDBX fuori dall’intervallo 0–68 vengono rifiutati come input invalido e gli indici supportati non vengono più conteggiati come perdita controllata. Il conteggio atomico resta **48 = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.

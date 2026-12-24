@@ -721,7 +721,6 @@
   "KdbxUnsupportedFolderTags": "Tag delle cartelle di un file KDBX precedente alla versione 4.1 non supportati.",
   "KdbxUnsupportedUsageAndMoveDates": "Conteggi d’uso e date di spostamento: non vengono conservati.",
   "KdbxUnsupportedAttachmentProtectionFlags": "Protezione allegati: il marcatore KeePass non viene mantenuto; SQLitePass cifra sempre gli allegati.",
-  "KdbxUnsupportedKeePassReferences": "Riferimenti KeePass: i valori restano, ma i segnaposto REF non vengono risolti.",
   "KdbxPreservedAttachments": "Nome e contenuto binario degli allegati",
   "KdbxUnsupportedDatabaseMetadata": "Gli altri metadati globali del database, i dati plugin e gli elementi KDBX sconosciuti non vengono importati.",
   "KdbxPreservedDefaultUserName": "Nome utente predefinito per le nuove voci",

@@ -49,7 +49,7 @@ public sealed class LocalizationTests
             "KdbxUnsupportedCustomIcons", "KdbxPreservedCustomIcons", "KdbxUnsupportedGroupDates",
             "KdbxUnsupportedDefaultFolderIcons", "KdbxUnsupportedAutoTypeSequences", "KdbxUnsupportedAlternateColorsAndUrls",
             "KdbxUnsupportedAutoTypeAssociations", "KdbxUnsupportedAdvancedAutoType", "KdbxUnsupportedAttachmentProtectionFlags",
-            "KdbxUnsupportedAttachmentDates", "KdbxUnsupportedStandardFieldProtectionFlags", "KdbxUnsupportedKeePassReferences",
+            "KdbxUnsupportedAttachmentDates", "KdbxUnsupportedStandardFieldProtectionFlags",
             "KdbxUnsupportedHistoryBeyondLimit", "KdbxUnsupportedUsageAndMoveDates",
             "KdbxUnsupportedRecycleBinEntries", "KdbxUnsupportedDatabaseMetadata", "KdbxUnsupportedFolderTags",
             "AdvancedSearchAttachmentNames", "AdvancedSearchAttachmentContent", "AdvancedSearchHistory",

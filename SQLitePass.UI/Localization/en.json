@@ -721,7 +721,6 @@
   "KdbxUnsupportedFolderTags": "Folder tags from a pre-4.1 KDBX file are not supported.",
   "KdbxUnsupportedUsageAndMoveDates": "Usage counts and move dates: these are not preserved.",
   "KdbxUnsupportedAttachmentProtectionFlags": "Attachment protection: the KeePass marker is not kept; SQLitePass always encrypts attachments.",
-  "KdbxUnsupportedKeePassReferences": "KeePass references: values are kept, but REF placeholders are not resolved.",
   "KdbxPreservedAttachments": "Attachment names and binary contents",
   "KdbxUnsupportedDatabaseMetadata": "Other database metadata and global settings, plugin data, and unknown KDBX elements are not imported.",
   "KdbxPreservedDefaultUserName": "Default username for new entries",
