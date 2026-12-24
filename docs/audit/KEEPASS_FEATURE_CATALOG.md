@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Modifica batch delle voci completata il 24 dicembre 2026.** Il contratto batch copre tutte le proprietà utente supportate: campi standard, URL alternativo, tag, colori, marker di protezione, icone standard/personalizzate, Auto-Type, associazioni per finestra, scadenza e un custom field per chiave esatta. Il Core valida prima della mutazione, salva con controllo atomico delle revisioni e crea snapshot solo per le voci cambiate; allegati e cronologia sono preservati intenzionalmente e non sono oggetti di editing batch. Test Core e Avalonia coprono i campi, la sicurezza, la preservazione e il rollback; il round-trip KDBX/XML dei valori supportati è già coperto dai test di interoperabilità. Il conteggio atomico diventa **48 voci = 16 complete, 25 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
+
 **Profilo import 1PW / 1Password Pro del 24 dicembre 2026.** WPF e Avalonia espongono un profilo per l’export legacy tab-delimited senza intestazioni. Il profilo imposta tabulazione, qualificatore tra virgolette e nessuna intestazione, ma lascia all’utente la mappatura esplicita di ogni colonna perché l’ordine originale è definito dall’exporter e non è stabile nella documentazione pubblica. Il parser bounded, il fingerprint del file e la pulizia dei segreti restano quelli del CSV generico.
 
 **Scadenza batch dei gruppi del 24 dicembre 2026.** Il batch editor dei gruppi consente ora di impostare o rimuovere esplicitamente `PwGroup.ExpiryDate` nelle UI WPF/Avalonia. La proprietà selezionata viene validata e salvata con il controllo delle revisioni già esistente; test mirati Core/Avalonia passano **2/2** e la suite Debug resta **610/610**.
@@ -58,7 +60,7 @@
 
 **Campi opzionali dell’export CSV KeePass del 23 dicembre 2026.** WPF e Avalonia consentono di includere o omettere le colonne opzionali `Group`, `URL` e `Notes` e, con opt-in separato, la colonna estesa `SQLitePassCustomFields`; `Title`, `Username` e `Password` restano sempre presenti. Le API Core/file mantengono il default storico con tutte le colonne, staging atomico e avviso per l’output in chiaro. Test di output ridotto, round-trip dei campi personalizzati e input invalido passano; la voce atomica CSV resta parziale per allegati, cronologia e interoperabilità reale.
 
-**Conteggio atomico riallineato il 23 dicembre 2026.** Il catalogo conta **48 voci** senza pesi per complessità o impatto: **15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**. I batch recenti aggiungono evidenza alle voci parziali senza cambiare la classificazione complessiva.
+**Conteggio atomico riallineato il 24 dicembre 2026.** Il catalogo conta **48 voci** senza pesi per complessità o impatto: **16 complete, 25 parziali, 6 mancanti e 1 fuori ambito**. La voce delle operazioni batch è completa per il perimetro delle proprietà utente supportate; allegati e cronologia restano esplicitamente preservati, non modificabili in batch.
 
 **Batch protezione dei campi custom del 23 dicembre 2026.** Gli editor WPF/Avalonia consentono di applicare esplicitamente il marker di protezione KeePass anche ai campi custom già esistenti durante set/replace batch. Per compatibilità, se l’opzione non è selezionata la protezione precedente resta invariata; i campi nuovi restano protetti per default. La suite Debug passa **591/591** e il formato SQLite Format 2 non cambia.
 
@@ -265,17 +267,17 @@ La verifica è stata fatta su sorgenti, test, documentazione e release notes. I 
 
 ## Riepilogo dell’audit
 
-Le 48 unità tracciate si distribuiscono in **15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
+Le 48 unità tracciate si distribuiscono in **16 complete, 25 parziali, 6 mancanti e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
 
 | Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Database e protezione | 4 | 4 | 1 | 0 | 9 |
-| Voci, gruppi e organizzazione | 4 | 5 | 0 | 0 | 9 |
+| Voci, gruppi e organizzazione | 5 | 4 | 0 | 0 | 9 |
 | Navigazione e uso quotidiano | 2 | 5 | 0 | 0 | 7 |
 | Password, codici e Auto-Type | 1 | 6 | 1 | 0 | 8 |
 | Importazione, esportazione e portabilità | 2 | 5 | 1 | 0 | 8 |
 | Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
-| **Totale** | **15** | **26** | **6** | **1** | **48** |
+| **Totale** | **16** | **25** | **6** | **1** | **48** |
 
 ## Database e protezione
 
@@ -299,7 +301,7 @@ Le 48 unità tracciate si distribuiscono in **15 complete, 26 parziali, 6 mancan
 - [~] **Parziale** — Tag, icone e identificazione visiva. I tag sono conservati e filtrabili. Il catalogo custom-icon è cifrato e scambiato via KDBX/XML 2.x; gruppi e voci mantengono i riferimenti, gli editor WPF/Avalonia assegnano gli UUID, albero/griglia mostrano immagini bounded con fallback neutro e la manutenzione desktop usa inventario autenticato, conferma e copia di recupero. Restano altri metadati. I gruppi configurano sequenze Auto-Type e regole ereditabili per Auto-Type e ricerca, e supportano note cifrate con editor, ricerca esplicita, il placeholder `{GROUP_NOTES}` e import/export KDBX/XML. [Guida](../CUSTOM_ICONS.md).
 - [~] **Parziale** — Gruppo cifrato di modelli, selezione nelle due interfacce e draft indipendente. KDBX e XML conservano il gruppo, anche vuoto, nell’import e nell’export. Restano valori predefiniti e verifica indipendente con KeePass. [Guida](../ENTRY_TEMPLATES.md).
 - [~] **Parziale** — Protezione selezionabile dei campi personalizzati e dei cinque campi standard KeePass. I marker `ProtectInMemory` per-entry sono configurabili nel batch editor e scambiati da KDBX/XML; la cifratura SQLitePass resta indipendente. Manca ancora la configurazione equivalente per gli altri oggetti.
-- [~] **Parziale** — Selezione multipla tra pagine in Avalonia, selezione completa dell’elenco non paginato in WPF, modifica batch dei campi standard, URL alternativo, colori `#RRGGBB`, marker di protezione KeePass dei cinque campi standard, icona standard, icona personalizzata, associazioni Auto-Type per finestra, Auto-Type e scadenza, aggiunta/sostituzione/rimozione di un campo personalizzato per chiave esatta, marker di protezione custom esplicito, cronologia, rinomina esplicita dei gruppi non di sistema, scadenza gruppo e controllo delle revisioni. La sostituzione conserva per voce la protezione esistente per default e consente di applicare il marker anche ai campi già presenti; i nuovi campi sono protetti per impostazione iniziale. Restano altre proprietà batch. [Guida e limiti](../BATCH_ENTRY_OPERATIONS.md).
+- [x] **Completa** — Selezione multipla tra pagine in Avalonia, selezione completa dell’elenco non paginato in WPF, modifica batch dei campi standard, URL alternativo, colori `#RRGGBB`, marker di protezione KeePass dei cinque campi standard, icona standard, icona personalizzata, associazioni Auto-Type per finestra, Auto-Type e scadenza, aggiunta/sostituzione/rimozione di un campo personalizzato per chiave esatta, marker di protezione custom esplicito, rinomina esplicita dei gruppi non di sistema, scadenza gruppo e controllo delle revisioni. La sostituzione conserva per voce la protezione esistente per default e consente di applicare il marker anche ai campi già presenti; i nuovi campi sono protetti per impostazione iniziale. Allegati e cronologia non sono modificabili in batch e restano intatti per contratto. [Guida e limiti](../BATCH_ENTRY_OPERATIONS.md).
 
 ## Navigazione e uso quotidiano
 
