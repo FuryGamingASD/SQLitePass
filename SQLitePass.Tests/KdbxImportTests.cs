@@ -136,6 +136,8 @@ public sealed class KdbxImportTests
         Assert.Equal(new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc), session.Metadata.KeePassDefaultUserNameChanged);
         Assert.Equal(new DateTime(2026, 12, 20, 12, 1, 0, DateTimeKind.Utc), session.Metadata.KeePassRecycleBinChanged);
         Assert.Equal(new DateTime(2026, 12, 20, 12, 2, 0, DateTimeKind.Utc), session.Metadata.KeePassEntryTemplatesGroupChanged);
+        Assert.True(session.Metadata.KeePassRecycleBinEnabled);
+        Assert.Contains("KdbxPreservedRecycleBinEnabled", plan.Report.PreservedData);
         Assert.Equal("4.1", created.Report.FormatVersion);
         Assert.True(File.Exists(destination));
         Assert.Equal(destination, session.Storage.FilePath);

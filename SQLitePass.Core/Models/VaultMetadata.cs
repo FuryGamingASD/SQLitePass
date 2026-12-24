@@ -74,6 +74,9 @@ namespace SQLitePass.Core.Models
         public DateTime? KeePassRecycleBinChanged { get; set; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DateTime? KeePassEntryTemplatesGroupChanged { get; set; }
+        /// <summary>Optional KeePass recycle-bin switch preserved at the KDBX boundary.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? KeePassRecycleBinEnabled { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 

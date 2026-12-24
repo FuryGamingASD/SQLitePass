@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-24 | Preservazione `RecycleBinEnabled` KDBX | L’import di un nuovo vault salva l’impostazione KeePass nel metadata opzionale autenticato Format 2; l’export la riemette e, quando è falsa, azzera `RecycleBinUuid`. I vault legacy mantengono il fallback basato sul gruppo Cestino; test KDBX mirati 27/27. | Restano altre proprietà KDBX non modellate e la verifica reale multi-versione. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |
+
 | 2026-12-24 | Precisione del report KDBX | Rimosso il codice generico `KdbxUnsupportedDatabaseMetadata` aggiunto sempre anche per metadata già modellati; il report ora distingue soltanto perdite effettive e il test d’import verifica l’assenza del falso positivo. | Restano proprietà KeePass non modellate, UUID sorgente rimappati, limiti intenzionali e round-trip reali multi-versione. |
 
 | 2026-12-24 | Chiusura del perimetro batch delle voci | La modifica batch delle voci è completa per tutte le proprietà utente supportate: campi standard, URL alternativo, tag, colori, protezioni, icone, Auto-Type, associazioni, scadenza e custom field. Validazione Core, snapshot selettivi, controllo revisioni, preservazione di allegati/cronologia e test Core/Avalonia forniscono l’evidenza; la voce passa da parziale a completa. | Restano i gate esterni di ricerca/accessibilità/interoperabilità e le altre voci parziali del catalogo. |

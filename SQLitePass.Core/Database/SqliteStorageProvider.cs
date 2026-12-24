@@ -472,6 +472,10 @@ public sealed partial class SqliteStorageProvider : IDisposable
         }, cancellationToken);
     }
 
+    public Task SaveKeePassRecycleBinEnabledAsync(bool? enabled,
+        CancellationToken cancellationToken = default) =>
+        WriteAsync((_, _, _, metadata) => metadata.KeePassRecycleBinEnabled = enabled, cancellationToken);
+
     // Bootstrap only; an initialized header cannot be replaced through this API.
     public Task SaveVaultMetadataAsync(VaultMetadata m) => Task.Run(() =>
     {

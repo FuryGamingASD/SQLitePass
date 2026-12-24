@@ -740,6 +740,7 @@
   "KdbxPreservedDatabaseDescription": "Descrizione del database",
   "KdbxPreservedGroupAutoTypeDefaults": "Sequenze Auto-Type predefinite dei gruppi, ereditate dalle voci",
   "KdbxPreservedGroupNotes": "Note della radice, dei gruppi attivi e del cestino",
+  "KdbxPreservedRecycleBinEnabled": "Impostazione di attivazione del cestino KeePass",
   "KdbxPreservedGroupTags": "Tag della radice e dei gruppi attivi",
   "KdbxPreservedStandardEntryFields": "Titolo, nome utente, password, URL e note",
   "KdbxUnsupportedRecycleBinEntries": "Cestino KeePass: le voci eliminate vengono escluse e non attivate nel nuovo vault.",

@@ -208,8 +208,9 @@ public static class KdbxExportService
         database.Metadata.DatabaseNameChanged = snapshot.Metadata.KeePassDatabaseNameChanged;
         database.Metadata.DatabaseDescriptionChanged = snapshot.Metadata.KeePassDatabaseDescriptionChanged;
         database.Metadata.SettingsChanged = snapshot.Metadata.KeePassSettingsChanged;
-        database.Metadata.RecycleBinEnabled = snapshot.Metadata.RecycleBinGroupId.HasValue;
-        database.Metadata.RecycleBinUuid = snapshot.Metadata.RecycleBinGroupId ?? Guid.Empty;
+        bool recycleBinEnabled = snapshot.Metadata.KeePassRecycleBinEnabled ?? snapshot.Metadata.RecycleBinGroupId.HasValue;
+        database.Metadata.RecycleBinEnabled = recycleBinEnabled;
+        database.Metadata.RecycleBinUuid = recycleBinEnabled ? snapshot.Metadata.RecycleBinGroupId ?? Guid.Empty : Guid.Empty;
         database.Metadata.EntryTemplatesGroupUuid = snapshot.Groups.SingleOrDefault(g => g.IsEntryTemplatesGroup)?.Id ?? Guid.Empty;
         database.Metadata.HistoryMaxItems = snapshot.Metadata.EffectiveHistoryMaxItems;
         database.Metadata.HistoryMaxSize = snapshot.Metadata.EffectiveHistoryMaxSize;

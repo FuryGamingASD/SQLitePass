@@ -531,6 +531,15 @@ public sealed class KdbxExportTests
         Assert.False(exported.FindGroup("Accounts Ω")!.EnableAutoType);
         Assert.True(exported.FindGroup("Accounts Ω")!.EnableSearching);
         Assert.Contains(exported.FindGroup("Accounts Ω")!.Entries, entry => entry.Uuid == validExportedEntry.Uuid);
+
+        await session.Storage.SaveKeePassRecycleBinEnabledAsync(false);
+        session.Metadata.KeePassRecycleBinEnabled = false;
+        string disabledDestination = System.IO.Path.Combine(scratch.Path, "export-recycle-disabled.kdbx");
+        await session.Storage.ExportKdbxAsync(disabledDestination, session.Crypto, exportPassword);
+        using var disabled = new KdbxDatabase(disabledDestination, exportPassword);
+        disabled.Open();
+        Assert.False(disabled.Metadata.RecycleBinEnabled);
+        Assert.Equal(Guid.Empty, disabled.Metadata.RecycleBinUuid);
     }
 
     [Fact]
