@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-24 | KeePass real-interoperability boundary harness | Added a Windows PowerShell 5.1 verifier using the installed KeePassLib plus a net10 `SQLitePass.InteropVerifier` companion. It checks SQLitePass KDBX opening through real KeePass and KeePass KDBX import through SQLitePass Core for groups, protected passwords, attachments, history, recycle-bin entries, tags, dates and Auto-Type without printing secrets. The synthetic local run passed with KeePass 2.61.1.0. | Repeat the harness with additional KeePass versions and independent datasets before closing the external multi-version gate. |
+
 | 2026-12-24 | KeePass DeletedObjects | I tombstone di cancellazione sono bounded, validati e conservati nel payload autenticato Format 2, nell’import/export KDBX 3/4 e nell’export/import XML per revisione. Test di round-trip KDBX/XML e rifiuto di UUID duplicati/vuoti forniscono l’evidenza; nessuna migrazione SQLite è necessaria. | Restano le altre proprietà KDBX non modellate e la verifica con KeePass reale su più versioni. |
 
 | 2026-12-24 | KeePass metadata CustomData | Il payload Format 2 e i boundary KDBX 3/4 e XML conservano `Meta/CustomData` bounded; l’import XML lo espone per revisione senza sovrascrivere metadata globali del vault esistente. Test mirati KDBX/XML **32/32**, nessuna migrazione SQLite. | Restano altri oggetti/proprietà KeePass non modellati, round-trip reali multi-versione e gate esterni. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |

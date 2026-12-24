@@ -10,6 +10,23 @@
 
 The importer tests decrypt both fixtures with synthetic test passwords and check the KDBX version and imported entry fields. The passwords and synthetic field values are test data, not credentials.
 
+## Real KeePass boundary verification
+
+`scripts/Verify-KeePassRealInterop.ps1` runs under Windows PowerShell 5.1 because the installed KeePass 2.x executable targets the .NET Framework. It opens a supplied KDBX through the real `KeePassLib`, validates the rich fields selected by the switches, and invokes the net10 `SQLitePass.InteropVerifier` companion for the reverse import path. The companion reads the KDBX password from standard input and emits only structural results. Build it first with `dotnet build SQLitePass.InteropVerifier/SQLitePass.InteropVerifier.csproj`.
+
+For a checked-in producer fixture, run:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\Verify-KeePassRealInterop.ps1 `
+  -KeePassExePath 'C:\Program Files\KeePass Password Safe 2\KeePass.exe' `
+  -KeePassKdbxPath SQLitePass.Tests\Fixtures\real-keepass-2.62-fixture.kdbx `
+  -KeePassPassword 'synthetic KeePass 2.62 fixture only' `
+  -ExpectedTitle 'KeePass 2.62 Ω fixture' -ExpectedTag synthetic `
+  -RequireAttachment -RequireHistory
+```
+
+The local run recorded KeePass `2.61.1.0`, one group, one attachment, one history revision and the expected Auto-Type/tag/protected-password contract. Passwords must remain synthetic and must never be committed or printed. This is a boundary audit for one installed version; it does not close the multi-version KeePass gate by itself.
+
 ## KeePass XML export fixture
 
 `keepass-2.61.1-xml-export.xml` is a plain-text XML export produced by the installed KeePass 2.61.1 `KeePass XML (2.x)` provider from the synthetic KDBX fixture. Its SHA-256 is `9b83cba56474e36d8524479befbe170264743f1389fe51fa0583ce93a7dec4e8`. It contains the synthetic password `synthetic-password-2.62` and no user data. The fixture is intentionally unencrypted so the importer test covers the actual public KeePass XML export shape, including `ProtectInMemory` attributes. Never use a real database as the fixture source because KeePass XML exports expose credentials in plain text.
