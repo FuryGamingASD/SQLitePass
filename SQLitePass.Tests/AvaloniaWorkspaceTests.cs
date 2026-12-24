@@ -35,7 +35,15 @@ public sealed partial class AvaloniaVaultTests
                 var parent = (await seed.Storage.LoadAllGroupsAsync(seed.Crypto)).Single(group => group.Name == "General");
                 var nested = new PwGroup { ParentId = parent.Id, Name = "Nested group" };
                 await seed.Storage.SaveGroupAsync(nested, seed.Crypto);
-                var item = new PwEntry { GroupId = nested.Id, Title = "Synthetic entry", UserName = "demo-user", Password = entrySecret };
+                var item = new PwEntry
+                {
+                    GroupId = nested.Id,
+                    Title = "Synthetic entry",
+                    UserName = "demo-user",
+                    Password = entrySecret,
+                    Url = "https://synthetic.example.test/login",
+                    Notes = "Synthetic note for clipboard coverage"
+                };
                 item.CustomFields.Add(new PwCustomField
                 {
                     Key = "TimeOtp-Secret-Base32", Value = "GEZDGNBVGY3TQOJQ", IsProtected = true
@@ -140,6 +148,21 @@ public sealed partial class AvaloniaVaultTests
                     var row = Assert.IsType<EntryRow>(Assert.Single(entries.Items));
                     Assert.Equal("••••••••", row.DisplayPassword);
                     entries.SelectedItem = row;
+                    foreach ((string name, string expected) in new[]
+                    {
+                        ("CopyTitle", row.Title),
+                        ("CopyUrl", row.Url),
+                        ("CopyNotes", row.Notes)
+                    })
+                    {
+                        var copy = window.FindControl<MenuItem>(name)!;
+                        Assert.True(copy.IsEnabled);
+                        Assert.Contains(entries.ContextMenu!.Items.OfType<MenuItem>(), item => Equals(item.Header, copy.Header));
+                        copy.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                        await WaitAsync(() => backend.Text == expected, timeout.Token);
+                        window.FindControl<MenuItem>("ClearClipboard")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                        await WaitAsync(() => backend.Text == null, timeout.Token);
+                    }
                     var copyTimeOtp = window.FindControl<MenuItem>("CopyTimeOtp")!;
                     Assert.True(copyTimeOtp.IsEnabled);
                     Assert.Contains(entries.ContextMenu!.Items.OfType<MenuItem>(), item => Equals(item.Header, copyTimeOtp.Header));

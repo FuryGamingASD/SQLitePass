@@ -1,5 +1,14 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session close — 24 December 2026 (multi-field clipboard actions)
+
+- Batch fase 1: WPF e Avalonia espongono dal menu contestuale della voce selezionata la copia temporizzata di titolo, nome utente, password, URL e note. Le nuove azioni riusano il lease clipboard fail-closed, il timeout locale e le protezioni native già esistenti; non modificano Format 2, schema SQLite o contratti storage.
+- File toccati: `SQLitePass.Desktop/VaultWindow.axaml`, `VaultWindow.Workspace.cs`, `VaultWindow.Commands.cs`, `VaultWindow.Clipboard.cs`; `SQLitePass.UI/MainWindow.xaml`, `MainWindow.xaml.cs`, cinque localizzazioni; test Avalonia; `README.md`, `CHANGELOG.md`, `docs/CROSS_PLATFORM.md`, catalogo/parity/roadmap/milestone e `scripts/Verify-ReleaseArtifacts.ps1`.
+- Test: scenario UI mirato **1/1**; suite Debug `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **612/612**; build Release shared e Legacy WPF con `--warnaserror` → 0 warning/0 errori; suite Release → **612/612**; UI verifier `artifacts/verification/clipboard-field-actions-20261224-612` → **1.560 casi**; JSON localizzazioni e `git diff --check` passati.
+- Il test usa solo valori sintetici. Il verifier è headless e non dimostra l’interazione con una finestra desktop reale; audit KeePass reale, prove con prodotti esterni e matrice nativa di accessibilità restano manuali/esterni.
+- Conteggio atomico invariato: **48 = 15 complete, 26 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Fasi 0–3 restano in lavorazione sulle voci residue; Phase 4 resta esplicitamente non avviata.
+- Prossimi passi: commit/push della branch `codex/clipboard-field-actions`, PR draft, attendere tutti i check CI, rendere ready e squash-mergiare solo con CI verde; poi sincronizzare `main`, aggiornare questo handoff con commit/numero PR e selezionare un altro gap implementabile delle fasi 0–3. Non toccare le PR Dependabot.
+
 # Session close — 24 December 2026 (1PW / 1Password Pro TSV profile merged)
 
 - PR #195 (`codex/onepassword-pro-headerless-import`) ha superato tutti i check richiesti, è stata resa ready e squash-mergiata in `main` come `2c736e6` (`Add 1Password Pro TSV import profile`). Il branch remoto funzionale è stato eliminato e `main` locale è sincronizzata. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte. Phase 4 non è iniziata.

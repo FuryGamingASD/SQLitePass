@@ -1,5 +1,7 @@
 # Changelog
 
+- WPF and Avalonia now expose timed, fail-closed copy actions for the selected entry's title, username, password, URL and notes. The actions reuse the existing native clipboard privacy and ownership lease, while OTP, generator and Auto-Type clipboard flows remain separate. The UI regression uses synthetic values only; no SQLite Format 2 change is required.
+
 - Added an explicit WPF/Avalonia import profile for legacy 1PW / 1Password Pro tab-delimited, headerless exports. The profile applies KeePass's documented tab/quoted/no-header settings and requires an explicit mapping for every column; it never guesses the source field order. Format 2 and existing generic/external CSV contracts remain unchanged.
 
 - WPF and Avalonia now allow setting or clearing the existing group expiry date in the batch group editor. The Core validates and applies only explicitly selected properties through the existing atomic, revision-checked save; the full Debug suite remains **610/610**.
