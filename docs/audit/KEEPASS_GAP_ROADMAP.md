@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-24 | Scadenza batch dei gruppi | WPF e Avalonia consentono di impostare o rimuovere esplicitamente `PwGroup.ExpiryDate` sui gruppi selezionati; il Core applica solo le proprietà selezionate tramite salvataggio atomico con controllo delle revisioni. Test mirati Core/Avalonia passano **2/2** e la suite Debug resta **610/610**. | Restano altre proprietà batch, round-trip con KeePass reale multi-versione e gate nativi. |
+
 | 2026-12-24 | KeePass XML import metadata preview | Il piano XML legge e valida i metadata globali `Meta` in modo bounded e la UI mostra nome/generatore per revisione senza sovrascrivere il vault esistente. Colore, retention, protezioni, date e UUID malformati vengono rifiutati prima della materializzazione; test mirati passano **15/15** e la suite Debug passa **610/610**. | Restano round-trip con KeePass reale multi-versione, proprietà non modellate e gate nativi. |
 
 | 2026-12-24 | KeePass XML database metadata | L’export XML conserva timestamp database, manutenzione/colore, cronologia della master key, riferimenti Cestino/modelli e UUID di navigazione già presenti nel payload autenticato Format 2. Riferimenti a gruppi o voci esclusi dal file vengono rifiutati prima della scrittura. Test XML mirati passano **4/4**; la suite Debug resta **609/609**. | Restano round-trip con KeePass reale multi-versione, proprietà non modellate e gate nativi. |

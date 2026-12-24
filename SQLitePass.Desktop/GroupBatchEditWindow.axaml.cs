@@ -41,6 +41,9 @@ public sealed partial class GroupBatchEditWindow : Window
         SearchRuleApply.Content = text("GroupBatchEditSearchRule", []);
         NotesApply.Content = text("GroupBatchEditNotes", []);
         IsExpandedApply.Content = text("GroupBatchEditExpanded", []);
+        ExpiryApply.Content = text("GroupBatchEditExpiry", []);
+        ExpiryEnabled.Content = text("GroupBatchEditExpiryEnabled", []);
+        ExpiryDate.SelectedDate = DateTimeOffset.Now.Date.AddMonths(3);
         Cancel.Content = text("Cancel", []);
         Apply.Content = text("GroupBatchEditApply", []);
         AutomationProperties.SetName(GroupList, text("GroupBatchEditList", []));
@@ -70,6 +73,12 @@ public sealed partial class GroupBatchEditWindow : Window
             IconIndex.Focus();
             return;
         }
+        if (ExpiryApply.IsChecked == true && ExpiryEnabled.IsChecked == true && !ExpiryDate.SelectedDate.HasValue)
+        {
+            ShowValidation("GroupBatchEditInvalidExpiry");
+            ExpiryDate.Focus();
+            return;
+        }
 
         try
         {
@@ -82,7 +91,8 @@ public sealed partial class GroupBatchEditWindow : Window
                 NotesApply.IsChecked == true, Notes.Text ?? string.Empty,
                 IsExpandedApply.IsChecked == true, IsExpanded.SelectedIndex == 0,
                 NameApply.IsChecked == true, GroupName.Text?.Trim() ?? string.Empty,
-                TagsApply.IsChecked == true, Tags.Text?.Trim() ?? string.Empty);
+                TagsApply.IsChecked == true, Tags.Text?.Trim() ?? string.Empty,
+                ExpiryApply.IsChecked == true, ExpiryEnabled.IsChecked == true ? ExpiryDate.SelectedDate?.Date : null);
             Options.Validate();
             Close(true);
         }
@@ -98,4 +108,13 @@ public sealed partial class GroupBatchEditWindow : Window
     private static string[] GroupRuleOptions(Func<string, object[], string> text) =>
         [text("GroupRuleInherit", []), text("GroupRuleEnabled", []), text("GroupRuleDisabled", [])];
     private static bool? RuleValue(int index) => index switch { 1 => true, 2 => false, _ => null };
+
+    private void ExpiryApply_Changed(object? sender, RoutedEventArgs e) => UpdateExpiryControls();
+    private void ExpiryEnabled_Changed(object? sender, RoutedEventArgs e) => UpdateExpiryControls();
+    private void UpdateExpiryControls()
+    {
+        bool apply = ExpiryApply.IsChecked == true;
+        ExpiryEnabled.IsEnabled = apply;
+        ExpiryDate.IsEnabled = apply && ExpiryEnabled.IsChecked == true;
+    }
 }

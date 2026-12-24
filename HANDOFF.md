@@ -1,5 +1,15 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 24 December 2026 (KeePass group batch expiry in progress)
+
+- Branch corrente: `codex/group-batch-expiry`, derivato da `main` dopo il merge della PR #193. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte; Phase 4 non è iniziata.
+- Batch fase 1: il contratto additivo `GroupBatchEdit` espone `ApplyExpiryDate`/`ExpiryDate`; WPF e Avalonia consentono di impostare una data comune o rimuovere la scadenza per i gruppi non di sistema. Le proprietà non selezionate restano invariate e il salvataggio riusa il controllo delle revisioni atomico esistente.
+- File toccati: `SQLitePass.Core/Models/GroupBatchEdit.cs`, dialoghi batch WPF/Avalonia, localizzazioni, test Core/Avalonia, `docs/BATCH_ENTRY_OPERATIONS.md`, README, CHANGELOG, matrice dati, catalogo, roadmap, parity e `scripts/Verify-ReleaseArtifacts.ps1`.
+- Verifica: test mirati Core/Avalonia **2/2**; suite Debug `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **610/610**; build Release shared e Legacy WPF con `--warnaserror` → 0 warning/0 errori; suite Release → **610/610**; UI verifier `artifacts/verification/group-batch-expiry-20261224-8e94d14` → **1.560 casi**; `git diff --check` passato.
+- Il verifier resta headless: certifica layout/contratti in memoria, non l’interazione con una finestra desktop reale. L’audit KeePass reale e la matrice nativa di accessibilità rimangono manuali/esterni.
+- Conteggio atomico invariato: **48 = 15 complete, 26 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Fasi 0–3 restano in lavorazione sulle voci residue; Phase 4 resta esplicitamente non avviata.
+- Prossimi passi: commit/push, PR draft, attesa di tutti i check CI, `ready` e squash-merge solo con CI verde; poi aggiornare questo handoff con il commit/numero PR e scegliere un altro gap implementabile nelle fasi 0–3. Non toccare le PR Dependabot e non avviare Phase 4.
+
 # Session close — 24 December 2026 (KeePass XML import metadata merged)
 
 - PR #193 (`codex/keepass-xml-import-metadata`) ha superato tutti i check richiesti ed è stata squash-mergiata in `main` come `32ae152` (`Expose KeePass XML import metadata preview`). Il branch remoto funzionale è stato eliminato e `main` locale è sincronizzata. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte. Phase 4 non è iniziata.

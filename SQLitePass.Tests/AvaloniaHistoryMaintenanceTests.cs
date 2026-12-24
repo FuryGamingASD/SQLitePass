@@ -32,6 +32,9 @@ public sealed partial class AvaloniaVaultTests
             dialog.FindControl<TextBox>("Tags")!.Text = "finance;work";
             dialog.FindControl<CheckBox>("IconIndexApply")!.IsChecked = true;
             dialog.FindControl<TextBox>("IconIndex")!.Text = "68";
+            dialog.FindControl<CheckBox>("ExpiryApply")!.IsChecked = true;
+            dialog.FindControl<CheckBox>("ExpiryEnabled")!.IsChecked = true;
+            dialog.FindControl<DatePicker>("ExpiryDate")!.SelectedDate = new DateTimeOffset(2027, 6, 15, 0, 0, 0, TimeSpan.Zero);
             dialog.FindControl<Button>("Apply")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.True(await operation.WaitAsync(timeout.Token));
             Assert.True(dialog.Options?.ApplyIconIndex == true);
@@ -40,6 +43,8 @@ public sealed partial class AvaloniaVaultTests
             Assert.Equal("Renamed group", dialog.Options?.Name);
             Assert.True(dialog.Options?.ApplyTags == true);
             Assert.Equal("finance;work", dialog.Options?.Tags);
+            Assert.True(dialog.Options?.ApplyExpiryDate == true);
+            Assert.Equal(new DateTime(2027, 6, 15), dialog.Options?.ExpiryDate);
             Assert.False(dialog.Options?.ApplyNotes == true);
             Assert.False(dialog.Options?.ApplyIsExpanded == true);
             owner.Close();
