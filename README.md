@@ -1,5 +1,7 @@
 # SQLitePass
 
+**24 December 2026 — Browser native-messaging framing prerequisite.** Core now provides a bounded, versioned non-secret frame contract for a future browser connector: little-endian length-prefixed UTF-8 JSON, strict envelope validation and an allowlist that excludes `fill`/`credentials`. No extension, native host, browser permission or credential delivery is implemented; the focused tests pass **8/8** and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
 **24 December 2026 — KeePass real-interoperability verifier.** Added a reproducible Windows PowerShell 5.1 harness backed by the installed KeePassLib and a .NET verifier companion. It checks KeePass 2.x KDBX opening of SQLitePass exports and bounded KeePass KDBX import into SQLitePass for groups, protected passwords, attachments, history, recycle-bin entries, tags, dates and Auto-Type without printing secrets. The local matrix was exercised with KeePass **2.61.1.0** and synthetic data; additional KeePass versions remain an external gate.
 
 **24 December 2026 — WPF entry-column preferences.** WPF now restores and debounces per-vault persistence of the six entry-grid column weights, matching the existing Avalonia behavior. Values are normalized and stored only in local application settings; the Debug suite passes **618/618**.

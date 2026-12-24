@@ -1,5 +1,7 @@
 # Changelog
 
+- Defined a Core-only browser native-messaging framing prerequisite: version-1 little-endian length-prefixed UTF-8 JSON, bounded envelope fields, non-secret payload objects and an allowlist for `hello`, `authorize` and `error` only. Truncated, oversized, invalid and credential-bearing frames fail closed; no extension, native host, permission or credential delivery was added. Focused tests pass **8/8**, the Debug suite target is **631/631**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
+
 - Added `scripts/Verify-KeePassRealInterop.ps1` and `SQLitePass.InteropVerifier` for reproducible real-KeePass boundary checks. The harness uses KeePass 2.x `KeePassLib` for the Windows-side open/export path and SQLitePass Core for the reverse import path, checks the rich payload contract without logging secrets, and records the installed KeePass version. The local run passed with KeePass **2.61.1.0** and synthetic data; more KeePass versions remain required before the parity gate can close.
 
 - Closed the phase-0 bidirectional round-trip criterion with the real-KeePass harness: SQLitePass → KDBX → KeePass and KeePass → KDBX → SQLitePass both pass for the installed KeePass 2.61.1.0 / KeePass 2.62 fixture combination. The phase-2 multi-version gate remains open and the atomic catalog count stays **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**, without complexity or impact weighting.
