@@ -2097,3 +2097,10 @@ Locked restores passed; Debug build passed with zero warnings/errors; focused te
 2. Wait for all required CI/analysis checks, squash-merge, delete the feature branch, sync `main` and repeat the Release gates post-merge.
 3. Implement the follow-up custom-icon UI gate: assignment controls in WPF/Avalonia, safe bounded decoding/preview with a neutral fallback, and visible references in the workspace. Keep XML custom-icon exchange explicitly separate until its plaintext limits are specified.
 4. Keep browser transport, temporary permissions and credential delivery blocked until the versioned protocol and threat review are specified.
+# Session close — 24 December 2026 (phase 0 round-trip audit closure)
+
+- Aggiornata la checklist: la voce fase 0 sui round-trip SQLitePass ↔ KDBX ↔ KeePass passa da `[ ]` a `[x]`, sulla base del verifier reale bidirezionale già eseguito. La voce fase 2 sulla verifica KeePass reale passa da `[ ]` a `[~]`: KeePass 2.61.1.0 è verificato, ma la matrice multi-versione non è ancora chiusa.
+- Il batch è documentale/audit-only: nessun codice, schema SQLite, payload Format 2 o contratto API è cambiato. Sono stati riallineati `docs/audit/KEEPASS_PARITY.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_GAP_ROADMAP.md`, `README.md` e `CHANGELOG.md`.
+- Il conteggio atomico resta **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi: il round-trip è un criterio della voce KDBX già parziale, non una nuova voce atomica del catalogo.
+- Evidenza: `Verify-KeePassRealInterop.ps1` ha aperto un export SQLitePass con KeePass 2.61.1.0 e verificato l’import della fixture KeePass 2.62 nel Core; gruppi, campo protetto, allegato, storico, Cestino, tag, date e Auto-Type sono coperti senza output di segreti.
+- Prossimo blocco: completare un’altra attività implementabile delle fasi 1–3, mantenendo aperto il gate multi-versione finché non sono disponibili ulteriori installazioni KeePass; Phase 4 resta non iniziata.
