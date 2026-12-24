@@ -1,5 +1,7 @@
 # Changelog
 
+- Completed the supported entry batch-editing contract across WPF and Avalonia: standard fields, alternate URL, tags, colors, KeePass protection markers, icons, Auto-Type, window associations, expiry and exact-key custom fields. Core validation, revision checks, selective snapshots and attachment/history preservation are covered by existing Core/Avalonia tests; attachments and history remain intentionally outside batch editing.
+
 - WPF and Avalonia now expose timed, fail-closed copy actions for the selected entry's title, username, password, URL and notes. The actions reuse the existing native clipboard privacy and ownership lease, while OTP, generator and Auto-Type clipboard flows remain separate. The UI regression uses synthetic values only; no SQLite Format 2 change is required.
 
 - Added an explicit WPF/Avalonia import profile for legacy 1PW / 1Password Pro tab-delimited, headerless exports. The profile applies KeePass's documented tab/quoted/no-header settings and requires an explicit mapping for every column; it never guesses the source field order. Format 2 and existing generic/external CSV contracts remain unchanged.

@@ -1,5 +1,13 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session close — 24 December 2026 (entry batch catalog closure)
+
+- Questo batch chiude la voce atomica delle operazioni batch sulle voci già implementate: è una chiusura di audit/documentazione, senza modifiche a codice, schema SQLite, Format 2 o contratti API. Il perimetro supportato comprende campi standard, URL alternativo, tag, colori, protezioni, icone, Auto-Type, associazioni per finestra, scadenza e custom field per chiave esatta; allegati e cronologia sono preservati e restano intenzionalmente fuori dall’editor batch.
+- File aggiornati: `docs/BATCH_ENTRY_OPERATIONS.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_PARITY.md`, `docs/audit/KEEPASS_GAP_ROADMAP.md`, `README.md`, `CHANGELOG.md` e questo `HANDOFF.md`. Il catalogo passa a **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi per complessità o impatto. La fase 1 complessiva resta parziale per ricerca/accessibilità e gate esterni; le fasi 0–3 restano in lavorazione sulle altre voci. Phase 4 non è iniziata.
+- Evidenza: i test esistenti `EntryBatchEditTests` e `SharedDesktopBatchEditorAppliesCheckedFieldsAndPreservesMixedValuesAndDetails` coprono proprietà, validazione prima della mutazione, revisioni, snapshot selettivi, preservazione di allegati/cronologia e rollback; i round-trip KDBX/XML dei valori supportati sono già coperti. Essendo un batch docs-only non è stato necessario eseguire il verifier UI headless.
+- Verifica completata: test mirati Core/Avalonia **13/13**, suite Debug **612/612**, build Release shared e Legacy WPF con `--warnaserror` → 0 warning/0 errori, suite Release **612/612** e `git diff --check` passati. `scripts/Verify-ReleaseArtifacts.ps1` mantiene `ExpectedTests=612` perché non sono stati aggiunti test.
+- Prossimi passi: commit, push e PR draft del batch; attendere i check CI, rendere ready e squash-mergiare solo con CI verde; poi registrare qui numero PR e commit di merge. Non toccare le PR Dependabot #25, #26 e #105 e non avviare Phase 4.
+
 # Session close — 24 December 2026 (multi-field clipboard actions)
 
 - PR #196 (`codex/clipboard-field-actions`) ha superato tutti i check richiesti, è stata resa ready e squash-mergiata in `main` come `0991c1d` (`Expand desktop clipboard field actions`). Il branch remoto funzionale è stato eliminato e `main` locale è sincronizzata. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte. Phase 4 non è iniziata.

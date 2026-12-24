@@ -1,5 +1,7 @@
 # Parità funzionale di SQLitePass dalla 1.0.0 alla 1.2.0
 
+Aggiornamento del 24 dicembre 2026: il contratto di modifica batch delle voci è completo per tutte le proprietà utente supportate in WPF/Avalonia — campi standard, URL alternativo, tag, colori, protezioni, icone, Auto-Type, associazioni per finestra, scadenza e custom field per chiave esatta. Validazione Core, controllo revisioni, snapshot selettivi e preservazione di allegati/cronologia sono coperti dai test esistenti; allegati e cronologia restano intenzionalmente fuori dall’editing batch.
+
 Aggiornamento del 24 dicembre 2026: il menu contestuale della voce nei client WPF e Avalonia consente ora di copiare titolo, nome utente, password, URL e note con la stessa pulizia temporizzata e lo stesso lease fail-closed della clipboard protetta. OTP, generatore e Auto-Type restano flussi separati; la verifica UI usa valori sintetici e non dimostra l’interazione con una finestra desktop reale.
 
 Aggiornamento del 23 dicembre 2026: il payload SQLitePass e il boundary KDBX conservano `ForegroundColor` e `BackgroundColor` delle voci, con accettazione limitata a valori vuoti o `#RRGGBB`; test di import/export coprono il round-trip e non viene introdotta una migrazione.
