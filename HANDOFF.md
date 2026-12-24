@@ -1,5 +1,12 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 24 December 2026 (KeePass XML group icons in progress)
+
+- Branch corrente: `codex/kdbx-xml-group-icon-roundtrip`, derivato da `main` dopo il merge del PR #188. Phase 4 non è iniziata; le sole PR aperte restano Dependabot #25, #26 e #105 e non sono state toccate.
+- L’import XML legge `Icon` e `IconID` per i gruppi, valida gli indici standard 0–68 e li trasferisce nel gruppo creato. Il test di export/import XML copre il round-trip.
+- Test mirati XML: **4/4**. Restano da eseguire suite completa, build/test Release, commit, PR/CI/merge e chiusura dell’handoff.
+- Conteggio atomico invariato: **48 = 15 complete, 26 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Prossimo passo: completare i gate del batch e poi scegliere un altro item implementabile delle fasi 0–3; non avviare Phase 4.
+
 # Session close — 24 December 2026 (KeePass group order merged)
 
 - PR #188 (`codex/kdbx-group-sort-order`) ha superato tutti i check richiesti ed è stata squash-mergiata in `main` come `2c7ddc7` (`Preserve KeePass group order during import`). Il ramo remoto è stato eliminato e `main` locale è sincronizzata. Phase 4 non è iniziata; le sole PR aperte restano Dependabot #25, #26 e #105, intatte.

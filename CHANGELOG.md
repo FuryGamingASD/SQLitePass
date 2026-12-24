@@ -1,5 +1,7 @@
 # Changelog
 
+- Complete KeePass XML group presentation round-trip for standard icon indices. `Icon` and the writer-compatible `IconID` are accepted only in the bounded 0–68 range; malformed values fail as import validation. Targeted XML tests pass **4/4** and the full suite target remains **606/606**.
+
 - Preserve bounded KeePass sibling order when KDBX/XML import plans create groups. Existing destination groups remain unchanged, and the optional `VaultImportGroup.SortOrder` field keeps older callers compatible. Targeted import tests pass **15/15**; the full suite target remains **606/606**.
 
 - Preserve KeePass root-group times during KDBX new-vault imports and retain all group times when XML import plans are copied into UI transfer payloads. The additive Format 2 fields remain backward-compatible; `SaveGroupAsync` now has an optional `preserveUpdatedAt` flag for faithful interchange writes. Targeted KDBX/XML tests pass **31/31** and the full suite remains **606/606**.
