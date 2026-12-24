@@ -2,6 +2,7 @@
 
 # Session close — 24 December 2026 (KeePass real multi-version gate closed)
 
+- PR #211 (`codex/keepass-multiversion-audit`) ha superato Analyze C#, Linux, Windows, Semgrep e Assemble; CodeQL/attestazione sono `skipping` come previsto. È stata resa ready e squash-mergiata in `main` come `919f8b0` (`Close KeePass multi-version interop audit`); il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`.
 - Verifica manuale esterna completata per la voce fase 2: il verifier esistente è stato eseguito con KeePass ufficiale **2.60.0.0** scaricato in una directory temporanea e con KeePass installato **2.61.1.0**. La fixture producer KeePass 2.62 è stata aperta da entrambe le versioni; un export SQLitePass ricco è stato aperto da entrambe e reimportato dal Core.
 - Lo scenario bounded ha verificato gruppi, password protetta, allegato, storico, Cestino, tag, date e Auto-Type. I risultati non contengono password o altri segreti; i file KeePass 2.60 temporanei restano fuori dalla repository.
 - Documentazione aggiornata: `docs/audit/KEEPASS_PARITY.md` porta la voce “Aprire KDBX esportati con KeePass reale su più versioni” a `[x]`; `KEEPASS_FEATURE_CATALOG.md`, `KEEPASS_GAP_ROADMAP.md`, `KEEPASS_DATA_CONTRACT_MATRIX.md`, `README.md`, `CHANGELOG.md` e questo handoff registrano KeePass 2.60/2.61.1. La voce atomica KDBX resta `[~]` per proprietà non modellate e audit esterni più ampi.
