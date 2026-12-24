@@ -1,5 +1,12 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session close — 24 December 2026 (KeePass interop harness merged)
+
+- PR #205 (`codex/keepass-real-interop-harness`) ha superato tutti i check richiesti, incluso Analyze C#, Windows, Linux, Semgrep e Assemble; dopo la correzione del lock file del nuovo progetto è stata resa ready e squash-mergiata in `main` come `0e25cda` (`Add real KeePass interoperability verifier`). Il branch remoto funzionale è stato eliminato e `main` locale è sincronizzata.
+- Il batch aggiunge il verifier `scripts/Verify-KeePassRealInterop.ps1` + `SQLitePass.InteropVerifier`, con prova locale KeePass **2.61.1.0** su fixture producer e su un export SQLitePass sintetico. La matrice automatizzabile per una versione copre gruppi, password protetta, allegati, storico, Cestino, tag, date e Auto-Type; nessun segreto viene stampato.
+- Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Phase 4 non è iniziata. Il gate multi-versione reale resta aperto per le versioni/produttori non presenti sulla macchina e le attività locali delle fasi 0–3 restano da chiudere sistematicamente.
+- Prossimo blocco: fase 1, completamento del contratto locale di template/default/ricerca/accessibilità già parzialmente implementato, scegliendo una superficie concreta con test automatizzati; non avviare sincronizzazione o multi-vault.
+
 # Session close — 24 December 2026 (KeePass real-interoperability harness ready for review)
 
 - Batch fase 0/2 pronto sul branch `codex/keepass-real-interop-harness` (PR non ancora aperta): `scripts/Verify-KeePassRealInterop.ps1` apre KDBX tramite il `KeePassLib` dell’eseguibile KeePass installato; `SQLitePass.InteropVerifier` importa lo stesso KDBX con `KdbxImportService` e, in modalità `create-export`, genera un export SQLitePass sintetico per il percorso inverso.
