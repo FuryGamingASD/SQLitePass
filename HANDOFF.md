@@ -2123,3 +2123,10 @@ Locked restores passed; Debug build passed with zero warnings/errors; focused te
 - File applicativi: `SQLitePass.Desktop/Services/X11GlobalAutoTypeHotkey.cs`, `X11AutoTypeNative.cs`, `VaultWindow.AutoType.cs` e `SQLitePass.Tests/AutoTypeTests.cs`. Documentazione: `docs/AUTOTYPE_ASSOCIATIONS.md`, README, CHANGELOG, parity/catalogo/roadmap, `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests=623`) e questo handoff.
 - Test mirati stato hotkey **5/5**, suite Debug **623/623**, build Debug shared senza warning/errori e `git diff --check` passati. Il conteggio atomico resta **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
 - Prossimi passi: eseguire build Release shared/Legacy, verifier UI se necessario, aprire draft PR e attendere CI. Dopo il merge continuare con i residui fasi 0–3; Phase 4 resta non iniziata.
+
+# Post-merge handoff — 24 December 2026 (Linux X11 global Auto-Type)
+
+- PR #208 è stata resa ready e squash-mergiata in `main` come `2fca1f8` dopo CI verde per Analyze C#, Linux, Windows, Semgrep e Assemble; CodeQL/attestazione risultano `skipping` come previsto.
+- Il batch è integrato: Avalonia registra global Auto-Type `Ctrl+Alt+A` su Linux X11 locale con fallback fail-closed, senza leggere segreti nel listener. Suite Debug/Release verificata **623/623**, UI verifier **1.560** casi sintetici; il conteggio atomico resta **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
+- Phase 4 non è iniziata. Residui fasi 0–3: KeePass reale multi-versione, proprietà/adapter ancora modellabili, accessibilità nativa, Wayland/ulteriori desktop Auto-Type, clock drift TOTP e trasporto/packaging browser con threat model.
+- Prossimo blocco: scegliere il prossimo residuo locale verificabile, aggiornare i report solo con evidenza automatizzata e mantenere separati i gate esterni non disponibili.
