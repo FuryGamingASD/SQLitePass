@@ -1,5 +1,13 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session close — 24 December 2026 (KDBX REF report alignment merged)
+
+- PR #185 (`codex/kdbx-reference-report`) è stata resa pronta dopo la riesecuzione dei check e squash-mergiata in `main` come `c113372d24e700fac0482c221b476dc1f767c9bc` (`Align KDBX reference reporting (#185)`). La prima esecuzione aveva incontrato una cancellazione intermittente nel test Avalonia `SharedDesktopRejectsBadCredentialsAndClearsThePageOnLock`; la riesecuzione è passata. Il ramo remoto è stato eliminato e `main` locale è sincronizzato con `origin/main`.
+- Decisione: i valori KDBX validi contenenti `{REF:...}` sono dati supportati e restano preservati senza il report obsoleto `KdbxUnsupportedKeePassReferences`; risoluzione, sintassi malformata, cicli e target non risolti restano percorsi distinti e validati. Phase 4 non è iniziata; le sole PR aperte restano Dependabot #25, #26 e #105, intatte.
+- File toccati: import Core e test KDBX, localizzazioni e test localizzazione, `README.md`, `CHANGELOG.md`, `docs/AUTOTYPE_ASSOCIATIONS.md`, matrice dati, catalogo, roadmap, parity e `HANDOFF.md`.
+- Verifica locale: test mirati KDBX/localizzazione **20/20**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **606/606**; build Release condivisa e Legacy WPF con `--warnaserror` → **0 warning/0 errori**; suite Release → **606/606**; `git diff --check` → passato. Il verifier UI non è richiesto: nessun layout, rendering o hook desktop è cambiato.
+- Conteggio atomico invariato: **48 = 15 complete, 26 parziali, 6 mancanti, 1 fuori ambito**, senza pesi di complessità o impatto. Prossimo blocco: scegliere e chiudere il successivo item implementabile delle fasi 0–3, senza avviare Phase 4.
+
 # Session update — 24 December 2026 (KDBX REF report alignment in progress)
 
 - Branch corrente: `codex/kdbx-reference-report`, derivato da `main` dopo il merge del PR #184. Le sole PR aperte sono Dependabot #25, #26 e #105; non sono state toccate. Phase 4 non è iniziata.
