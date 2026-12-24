@@ -1,12 +1,14 @@
 # SQLitePass — handoff for a fresh Codex session
 
-## Session update — 24 December 2026 (KDBX database change timestamps in progress)
+## Session close — 24 December 2026 (KDBX database change timestamps merged)
 
-- Branch corrente: `codex/kdbx-database-change-times`, derivato da `main` già sincronizzato a `976d9dc` dopo il merge del batch maintenance metadata. L’elenco PR è stato controllato; Dependabot #25, #26 e #105 restano intatti.
+- PR #178 (`codex/kdbx-database-change-times`) passed both duplicate Linux/Windows Verify workflows, Analyze C#, Semgrep/OSS and Assemble; CodeQL and release attestation were skipped as accepted checks. It was marked ready and squash-merged into `main` as `6e893f5` (`Preserve KDBX database change timestamps`). The remote feature branch was deleted, and local `main` is synchronized with `origin/main`.
+- The open PR list was checked before the batch and after merge; only Dependabot #25, #26 and #105 remain open and were not touched.
 - Il batch aggiunge `DatabaseNameChanged`, `DatabaseDescriptionChanged` e `SettingsChanged` al payload Format 2 opzionale/autenticato e al boundary KDBX. `SettingsChanged` viene serializzato solo per KDBX 4+, come richiesto dal formato; KDBX 3 non emette il campo. Nessuna migrazione SQLite, modifica UI o nuova semantica locale della retention.
 - Test mirati KDBX: **26/26**. Suite Debug: **603/603**. Suite Release: **603/603**. Build Release condivisa e Legacy WPF: **0 warning/0 errori**. `git diff --check`: passato. Il verifier UI non è richiesto perché non cambiano layout, rendering o hook desktop.
 - File aggiunti/modificati nel batch: `SQLitePass.Kdbx/Models/Metadata.cs`, `SQLitePass.Kdbx/Kdbx/KdbxXmlReader.cs`, `SQLitePass.Kdbx/Kdbx/KdbxXmlWriter.cs`, `SQLitePass.Core/Models/VaultMetadata.cs`, `SQLitePass.Core/Database/SqliteStorageProvider.cs`, `SQLitePass.Core/Services/KdbxImportPlan.cs`, `SQLitePass.Core/Services/KdbxImportService.cs`, `SQLitePass.Core/Services/KdbxExportService.cs`, `SQLitePass.Tests/KdbxImportTests.cs`, `SQLitePass.Tests/KdbxExportTests.cs`, `README.md`, `CHANGELOG.md`, `docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_GAP_ROADMAP.md`, `docs/audit/KEEPASS_PARITY.md` e `scripts/Verify-ReleaseArtifacts.ps1`.
-- Prossimo passo immediato: `git diff --check`, commit coeso, PR draft, CI completa, PR ready e squash merge; quindi aggiornare nuovamente questo handoff, eliminare il branch e sincronizzare `main`. Il conteggio atomico resta **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, senza pesi.
+- Comandi/esiti: `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **603/603**; `dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal` → **603/603**; entrambe le build Release con `--warnaserror` → **0 warning/0 errori**; test KDBX mirati → **26/26**; `git diff --check` → passato. Il verifier UI non è stato eseguito perché non sono cambiati layout, rendering o hook desktop; il suo percorso headless non certifica l’interazione reale del client.
+- Prossimo passo: selezionare il successivo batch implementabile di Phase 0–3 da `KEEPASS_PARITY.md`/`KEEPASS_FEATURE_CATALOG.md`; il conteggio atomico resta **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, senza pesi. Restano round-trip KeePass reali multi-versione, matrici native accessibility/clipboard/Auto-Type, altri adapter documentati e browser transport. Lasciare intatti Dependabot #25, #26 e #105.
 
 ## Session close — 24 December 2026 (KDBX maintenance metadata merged)
 
