@@ -1,5 +1,12 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 24 December 2026 (KDBX group icon validation correction)
+
+- Branch `codex/kdbx-group-icon-validation` corrects the preceding Phase 1–2 group presentation batch: standard KDBX group icon indices are fail-closed at 0–68 on import/export, and supported standard icons are no longer added to `KdbxUnsupportedDefaultFolderIcons`.
+- The atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, without complexity or impact weights. No SQLite schema migration, API break or desktop UI change is required.
+- Verification so far: targeted KDBX tests **27/27**; Release verification is still required before PR. Phase 4 is not started.
+- Next: run the full Debug/Release gates, commit, open a draft PR, wait for required CI checks, merge only when green, delete the branch, synchronize `main`, and continue with the next Phase 0–3 item. Leave Dependabot #25, #26 and #105 untouched.
+
 # Session close — 24 December 2026 (KDBX group presentation metadata merged)
 
 - PR #181 (`codex/kdbx-group-presentation`) passed both duplicate Linux/Windows Verify workflows, Analyze C#, Semgrep/OSS and Assemble; CodeQL and release attestation were skipped as accepted checks. It was marked ready and squash-merged into `main` as `9a0f42b` (`Preserve KDBX group presentation metadata`). The remote feature branch was deleted, and local `main` is synchronized with `origin/main`.

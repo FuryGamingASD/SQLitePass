@@ -335,6 +335,8 @@ public static class KdbxImportService
                     if (++groupCount > MaximumGroups) throw new InvalidDataException("Il database KeePass supera il limite di 10.000 gruppi.");
                     if (string.IsNullOrWhiteSpace(group.Name) || group.Name.Length > 256)
                         throw new InvalidDataException("Il database KeePass contiene un nome di gruppo vuoto o superiore a 256 caratteri.");
+                    if (group.IconId is < 0 or > 68)
+                        throw new InvalidDataException("Il gruppo KeePass contiene un indice icona non supportato.");
                     groupSegments.Add(group.Name);
                     importedGroups.Add(new VaultImportGroup(groupSegments.ToArray(), group.DefaultAutoTypeSequence,
                         group.EnableAutoType, group.EnableSearching, groupNotes, group.CustomIconUuid,
@@ -352,7 +354,6 @@ public static class KdbxImportService
                     if (templatesId != Guid.Empty && group.Uuid == templatesId) templatesPath = groupSegments.ToArray();
                     preservedGroupNotes |= groupNotes.Length > 0;
                     ValidateCustomIconReference(group.CustomIconUuid, customIconIds);
-                    AddUnsupported("KdbxUnsupportedDefaultFolderIcons", 1);
                 }
 
                 foreach (var entry in group.Entries)

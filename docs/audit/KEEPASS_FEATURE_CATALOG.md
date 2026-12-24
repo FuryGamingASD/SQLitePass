@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Validazione icone gruppo KDBX del 24 dicembre 2026.** Il boundary rifiuta indici standard fuori dall’intervallo 0–68 e non registra più come perdita le icone standard supportate. Il conteggio atomico resta **48 voci = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi per complessità o impatto.
+
 **Metadati di presentazione dei gruppi KDBX del 24 dicembre 2026.** L’import conserva indice icona standard e stato `IsExpanded` dei gruppi nuovi; l’export li riproduce e i test verificano il round-trip. Il merge su gruppi già esistenti non sovrascrive queste proprietà senza una decisione esplicita. Il conteggio atomico resta **48 voci = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi per complessità o impatto.
 
 **Navigazione entry KDBX del 24 dicembre 2026.** `LastSelectedEntry` e `LastTopVisibleEntry` sono conservati nel metadata opzionale autenticato di Format 2 e nel KDBX 3/4. L’import usa gli UUID sorgente solo transientemente per associare la voce alla nuova identità SQLitePass; l’export rifiuta ID non appartenenti allo snapshot. Il conteggio atomico resta **48 voci = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi per complessità o impatto.
