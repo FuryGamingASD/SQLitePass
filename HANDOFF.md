@@ -1,5 +1,14 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session close — 24 December 2026 (KeePass metadata CustomData batch ready)
+
+- Sul branch `codex/keepass-metadata-custom-data` è stato completato il batch fase 2 per `VaultMetadata.KeePassCustomData`: payload autenticato Format 2 additivo, import/export KDBX 3/4 e import/export XML bounded. I metadata XML sorgente vengono mostrati per revisione e non sovrascrivono un vault esistente.
+- Contratto: massimo 256 coppie, chiavi da 256 caratteri, valori da 16 KiB; duplicati, chiavi vuote e caratteri di controllo sono rifiutati prima della materializzazione o della scrittura autenticata. L’API di provenienza esistente preserva i dati quando il nuovo parametro opzionale è omesso.
+- File applicativi aggiornati: `VaultMetadata`, storage, import/export KDBX/XML, modello metadata KDBX, piano metadata XML, nota UI d’import e regressioni KDBX/XML. Documentazione aggiornata: README, CHANGELOG, matrice dati, parity, catalogo, roadmap, milestone report, script release e questo handoff.
+- Conteggio atomico invariato e aggiornato esplicitamente: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Restano aperti altri oggetti/proprietà KeePass, round-trip reali multi-versione e gate esterni; Phase 4 non è iniziata.
+- Verifica locale: mirati KDBX/XML **32/32**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **614/614**; build Release shared e Legacy WPF con `--warnaserror` → 0 warning/0 errori; suite Release → **614/614**; `git diff --check` passato. UI verifier non richiesto: nessun layout, rendering o hook desktop è stato modificato.
+- Prossimi passi: commit e push di questo batch, aprire PR draft, attendere CI; se tutti i check sono verdi rendere ready, squash-mergiare, eliminare il branch e sincronizzare `main`. Poi selezionare un altro gap implementabile nelle fasi 0–3; le PR Dependabot #25, #26 e #105 restano intatte.
+
 # Session close — 24 December 2026 (KeePass group CustomData merged)
 
 - PR #202 (`codex/keepass-group-custom-data`) ha superato tutti i check richiesti, è stata resa ready e squash-mergiata in `main` come `b2e2c7f` (`Preserve KeePass group CustomData`). Il branch remoto funzionale è stato eliminato e `main` locale è sincronizzata. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte; Phase 4 non è iniziata.

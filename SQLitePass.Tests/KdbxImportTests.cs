@@ -116,6 +116,7 @@ public sealed class KdbxImportTests
         Assert.Contains("KdbxPreservedCustomIcons", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedEntryCustomData", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedGroupCustomData", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedMetadataCustomData", plan.Report.PreservedData);
 
         using var destinationMaster = new MasterKey("new synthetic SQLitePass password");
         string destination = System.IO.Path.Combine(scratch.Path, "imported.kpd");
@@ -141,6 +142,7 @@ public sealed class KdbxImportTests
         Assert.Equal(new DateTime(2026, 12, 20, 12, 1, 0, DateTimeKind.Utc), session.Metadata.KeePassRecycleBinChanged);
         Assert.Equal(new DateTime(2026, 12, 20, 12, 2, 0, DateTimeKind.Utc), session.Metadata.KeePassEntryTemplatesGroupChanged);
         Assert.True(session.Metadata.KeePassRecycleBinEnabled);
+        Assert.Equal("synthetic metadata custom value", session.Metadata.KeePassCustomData["com.example.metadata"]);
         Assert.Contains("KdbxPreservedRecycleBinEnabled", plan.Report.PreservedData);
         Assert.Equal("4.1", created.Report.FormatVersion);
         Assert.True(File.Exists(destination));
@@ -577,6 +579,7 @@ public sealed class KdbxImportTests
         database.Metadata.DefaultUserName = "synthetic-default-user";
         database.Metadata.MaintenanceHistoryDays = 42;
         database.Metadata.Color = "#334455";
+        database.Metadata.CustomData["com.example.metadata"] = "synthetic metadata custom value";
         database.Metadata.DatabaseNameChanged = new DateTime(2026, 12, 20, 11, 0, 0, DateTimeKind.Utc);
         database.Metadata.DatabaseDescriptionChanged = new DateTime(2026, 12, 20, 11, 1, 0, DateTimeKind.Utc);
         database.Metadata.SettingsChanged = new DateTime(2026, 12, 20, 11, 2, 0, DateTimeKind.Utc);

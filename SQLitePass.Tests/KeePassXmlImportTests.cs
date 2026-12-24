@@ -253,6 +253,7 @@ public partial class VaultSecurityTests
             "<RecycleBinChanged>2026-12-20T10:02:00Z</RecycleBinChanged><EntryTemplatesGroup>AAAAAAAAAAAAAAAAAAAAAA==</EntryTemplatesGroup>" +
             "<EntryTemplatesGroupChanged>2026-12-20T10:03:00Z</EntryTemplatesGroupChanged>" +
             "<HistoryMaxItems>100</HistoryMaxItems><HistoryMaxSize>8388731</HistoryMaxSize>" +
+            "<CustomData><Item><Key>com.example.metadata</Key><Value>synthetic XML metadata custom value</Value></Item></CustomData>" +
             "<MemoryProtection><ProtectTitle>True</ProtectTitle><ProtectUserName>False</ProtectUserName><ProtectPassword>True</ProtectPassword><ProtectURL>True</ProtectURL><ProtectNotes>False</ProtectNotes></MemoryProtection>" +
             "<LastSelectedGroup>AQAAAAAAAAAAAAAAAAAAAA==</LastSelectedGroup><LastTopVisibleGroup>AgAAAAAAAAAAAAAAAAAAAA==</LastTopVisibleGroup>" +
             "<LastSelectedEntry>AwAAAAAAAAAAAAAAAAAAAA==</LastSelectedEntry><LastTopVisibleEntry>BAAAAAAAAAAAAAAAAAAAAA==</LastTopVisibleEntry>" +
@@ -271,6 +272,7 @@ public partial class VaultSecurityTests
             sourceMetadata.MemoryProtection);
         Assert.Equal(100, sourceMetadata.HistoryMaxItems);
         Assert.Equal(8388731, sourceMetadata.HistoryMaxSize);
+        Assert.Equal("synthetic XML metadata custom value", sourceMetadata.CustomData["com.example.metadata"]);
         Assert.True(sourceMetadata.RecycleBinEnabled);
         Assert.Equal(vault.Trash.Id, sourceMetadata.RecycleBinUuid);
         Assert.Null(sourceMetadata.EntryTemplatesGroupUuid);

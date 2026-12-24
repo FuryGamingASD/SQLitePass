@@ -94,7 +94,20 @@ public class KdbxXmlReader {
 			ProtectUrl        = ParseBool(el.Element("MemoryProtection")?.Element("ProtectURL")?.Value, false),
 			ProtectNotes      = ParseBool(el.Element("MemoryProtection")?.Element("ProtectNotes")?.Value, false),
 			CustomIcons       = ParseCustomIcons(el.Element("CustomIcons")),
+			CustomData        = ParseCustomData(el.Element("CustomData")),
 		};
+	}
+
+	private Dictionary<string, string> ParseCustomData(XElement? el) {
+		var data = new Dictionary<string, string>(StringComparer.Ordinal);
+		if (el == null) return data;
+		foreach (var item in el.Elements("Item")) {
+			string? key = item.Element("Key")?.Value;
+			string? value = item.Element("Value")?.Value;
+			if (key == null || value == null || !data.TryAdd(key, value))
+				throw new InvalidDataException("Invalid KeePass metadata CustomData.");
+		}
+		return data;
 	}
 
 	// ── Custom icons ──────────────────────────────────────────────────────────

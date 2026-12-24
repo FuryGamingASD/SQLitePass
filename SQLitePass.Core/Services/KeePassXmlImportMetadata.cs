@@ -13,7 +13,7 @@ public sealed class KeePassXmlImportMetadata : IDisposable
         DateTime? defaultUserNameChanged, DateTime? masterKeyChanged, int masterKeyChangeRec,
         int masterKeyChangeForce, DateTime? recycleBinChanged, DateTime? entryTemplatesGroupChanged,
         Guid? lastSelectedGroupUuid, Guid? lastTopVisibleGroupUuid, Guid? lastSelectedEntryUuid,
-        Guid? lastTopVisibleEntryUuid)
+        Guid? lastTopVisibleEntryUuid, IReadOnlyDictionary<string, string>? customData = null)
     {
         Generator = generator;
         DatabaseName = databaseName;
@@ -40,6 +40,8 @@ public sealed class KeePassXmlImportMetadata : IDisposable
         LastTopVisibleGroupUuid = lastTopVisibleGroupUuid;
         LastSelectedEntryUuid = lastSelectedEntryUuid;
         LastTopVisibleEntryUuid = lastTopVisibleEntryUuid;
+        CustomData = customData is null ? new(StringComparer.Ordinal) :
+            new Dictionary<string, string>(customData, StringComparer.Ordinal);
     }
 
     public string Generator { get; private set; }
@@ -67,10 +69,12 @@ public sealed class KeePassXmlImportMetadata : IDisposable
     public Guid? LastTopVisibleGroupUuid { get; }
     public Guid? LastSelectedEntryUuid { get; }
     public Guid? LastTopVisibleEntryUuid { get; }
+    public IReadOnlyDictionary<string, string> CustomData { get; }
 
     public void Dispose()
     {
         Generator = DatabaseName = DatabaseDescription = DefaultUserName = string.Empty;
+        if (CustomData is Dictionary<string, string> customData) customData.Clear();
         GC.SuppressFinalize(this);
     }
 }

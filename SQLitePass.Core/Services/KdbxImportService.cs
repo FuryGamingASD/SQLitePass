@@ -41,7 +41,7 @@ public static class KdbxImportService
         if (plan.Report.EntriesImported is < 0 or > MaximumEntries || plan.Report.GroupsImported is < 0 or > MaximumGroups ||
             plan.Report.EntriesImported == 0 && plan.Groups.Count == 0 &&
             plan.RootGroupNotes.Length == 0 && plan.RootGroupTags.Length == 0 && plan.RecycleBinNotes.Length == 0 &&
-            plan.RootGroupCustomData.Count == 0 && plan.RecycleBinEntries.Count == 0)
+            plan.RootGroupCustomData.Count == 0 && plan.MetadataCustomData.Count == 0 && plan.RecycleBinEntries.Count == 0)
             throw new InvalidDataException("Il database KeePass non contiene voci o gruppi attivi importabili o supera i limiti supportati.");
 
         string destination = Path.GetFullPath(destinationPath);
@@ -87,7 +87,7 @@ public static class KdbxImportService
                 plan.MasterKeyChangeRec, cancellationToken, plan.MasterKeyChangeForce,
                 plan.DefaultUserNameChanged, plan.RecycleBinChanged, plan.EntryTemplatesGroupChanged,
                 plan.MaintenanceHistoryDays, plan.DatabaseColor, plan.DatabaseNameChanged,
-                plan.DatabaseDescriptionChanged, plan.SettingsChanged).ConfigureAwait(false);
+                plan.DatabaseDescriptionChanged, plan.SettingsChanged, plan.MetadataCustomData).ConfigureAwait(false);
             staging.Metadata.KeePassGenerator = plan.Generator;
             staging.Metadata.KeePassMaintenanceHistoryDays = plan.MaintenanceHistoryDays;
             staging.Metadata.KeePassDatabaseColor = plan.DatabaseColor;
@@ -278,6 +278,7 @@ public static class KdbxImportService
         string rootGroupNotes = string.Empty;
         string rootGroupTags = string.Empty;
         string recycleBinNotes = string.Empty;
+        var metadataCustomData = new Dictionary<string, string>(StringComparer.Ordinal);
         sourceStream.Position = 0;
         try
         {
@@ -316,6 +317,8 @@ public static class KdbxImportService
             bool preservedGroupTags = false;
             bool preservedGroupCustomData = false;
             bool preservedEntryCustomData = false;
+            KeePassCustomData.Validate(database.Metadata.CustomData, "KDBX metadata CustomData");
+            bool preservedMetadataCustomData = database.Metadata.CustomData.Count > 0;
             var customIcons = database.Metadata.CustomIcons.Select(ConvertCustomIcon).ToArray();
             PwCustomIcon.ValidateCollection(customIcons);
             var customIconIds = customIcons.Select(icon => icon.Uuid).ToHashSet();
@@ -474,11 +477,12 @@ public static class KdbxImportService
                 AddUnsupported("KdbxUnsupportedHistoryRetention", historyRetentionPruned);
             if (templatesId != Guid.Empty && templatesPath == null) AddUnsupported("KdbxUnsupportedTemplatesGroup", 1);
             if (entries.Count == 0 && importedGroups.Count == 0 && rootGroupNotes.Length == 0 && rootGroupTags.Length == 0 &&
-                !preservedGroupCustomData &&
+                !preservedGroupCustomData && !preservedMetadataCustomData &&
                 recycleBinNotes.Length == 0 && recycleBinEntries.Count == 0)
                 throw new InvalidDataException("Il database KeePass non contiene voci o gruppi attivi da importare.");
             AddUnsupported("KdbxUnsupportedKeePassUuids", entries.Count + recycleBinEntries.Count + groupCount);
 
+            metadataCustomData = new Dictionary<string, string>(database.Metadata.CustomData, StringComparer.Ordinal);
             ClearSourceSensitiveData(database);
 
             var unsupportedItems = unsupported.Select(pair => new KdbxUnsupportedData(pair.Key, pair.Value)).ToArray();
@@ -504,6 +508,7 @@ public static class KdbxImportService
                     .Concat(preservedGroupNotes ? ["KdbxPreservedGroupNotes"] : Array.Empty<string>())
                     .Concat(preservedGroupTags || rootGroupTags.Length > 0 ? ["KdbxPreservedGroupTags"] : Array.Empty<string>())
                     .Concat(preservedGroupCustomData ? ["KdbxPreservedGroupCustomData"] : Array.Empty<string>())
+                    .Concat(preservedMetadataCustomData ? ["KdbxPreservedMetadataCustomData"] : Array.Empty<string>())
                     .Concat(string.IsNullOrEmpty(database.Metadata.Name) ? Array.Empty<string>() : ["KdbxPreservedDatabaseName"])
                     .Concat(string.IsNullOrEmpty(database.Metadata.DefaultUserName) ? Array.Empty<string>() : ["KdbxPreservedDefaultUserName"])
                     .Concat(string.IsNullOrEmpty(database.Metadata.Description) ? Array.Empty<string>() : ["KdbxPreservedDatabaseDescription"])
@@ -523,7 +528,7 @@ public static class KdbxImportService
                     .Concat(["KdbxPreservedHistoryRetention"])
                     .ToArray(),
                 unsupportedItems);
-            return new KdbxImportPlan(entries, report, templatesPath, database.Metadata.DefaultUserName ?? string.Empty,
+            var importPlan = new KdbxImportPlan(entries, report, templatesPath, database.Metadata.DefaultUserName ?? string.Empty,
                 database.RootGroup.DefaultAutoTypeSequence, database.RootGroup.EnableAutoType,
                 database.RootGroup.EnableSearching, importedGroups, historyMaxItems, historyMaxSize,
                 database.Metadata.Description ?? string.Empty, database.Metadata.Name ?? string.Empty,
@@ -545,7 +550,10 @@ public static class KdbxImportService
                 UtcOrNull(database.RootGroup.Times.LastAccessTime),
                 database.RootGroup.Times.Expires ? UtcOrNull(database.RootGroup.Times.ExpiryTime) : null,
                 database.RootGroup.Times.UsageCount, UtcOrNull(database.RootGroup.Times.LocationChanged),
-                database.Metadata.RecycleBinEnabled, recycleBinEntries, database.RootGroup.CustomData);
+                database.Metadata.RecycleBinEnabled, recycleBinEntries, database.RootGroup.CustomData,
+                metadataCustomData);
+            metadataCustomData.Clear();
+            return importPlan;
         }
         catch
         {
@@ -558,6 +566,7 @@ public static class KdbxImportService
             rootGroupNotes = string.Empty;
             rootGroupTags = string.Empty;
             recycleBinNotes = string.Empty;
+            metadataCustomData.Clear();
             throw;
         }
         }
@@ -761,6 +770,7 @@ public static class KdbxImportService
                 CryptographicOperations.ZeroMemory(binary.Data);
         foreach (var icon in database.Metadata.CustomIcons)
             CryptographicOperations.ZeroMemory(icon.Data);
+        database.Metadata.CustomData.Clear();
     }
 
     private static void ClearSourceGroupData(KdbxGroup group)

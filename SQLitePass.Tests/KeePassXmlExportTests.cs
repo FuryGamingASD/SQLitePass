@@ -117,7 +117,11 @@ public sealed class KeePassXmlExportTests
             databaseColor: "#334455",
             databaseNameChanged: new DateTime(2026, 12, 20, 10, 4, 0, DateTimeKind.Utc),
             databaseDescriptionChanged: new DateTime(2026, 12, 20, 10, 5, 0, DateTimeKind.Utc),
-            settingsChanged: new DateTime(2026, 12, 20, 10, 6, 0, DateTimeKind.Utc));
+            settingsChanged: new DateTime(2026, 12, 20, 10, 6, 0, DateTimeKind.Utc),
+            customData: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["com.example.metadata"] = "synthetic XML metadata custom value"
+            });
         await session.Storage.SaveKeePassNavigationAsync(nested.Id, nested.Id);
         await session.Storage.SaveKeePassEntryNavigationAsync(entryId, entryId);
 
@@ -164,6 +168,7 @@ public sealed class KeePassXmlExportTests
         Assert.Contains("<DefaultUserNameChanged>2026-12-20T10:01:00Z</DefaultUserNameChanged>", xml, StringComparison.Ordinal);
         Assert.Contains("<MaintenanceHistoryDays>365</MaintenanceHistoryDays>", xml, StringComparison.Ordinal);
         Assert.Contains("<Color>#334455</Color>", xml, StringComparison.Ordinal);
+        Assert.Contains("synthetic XML metadata custom value", xml, StringComparison.Ordinal);
         Assert.Contains("<MasterKeyChanged>2026-12-20T10:00:00Z</MasterKeyChanged>", xml, StringComparison.Ordinal);
         Assert.Contains("<MasterKeyChangeRec>42</MasterKeyChangeRec>", xml, StringComparison.Ordinal);
         Assert.Contains("<MasterKeyChangeForce>84</MasterKeyChangeForce>", xml, StringComparison.Ordinal);
@@ -186,6 +191,7 @@ public sealed class KeePassXmlExportTests
         Assert.DoesNotContain("synthetic-trash-secret", xml, StringComparison.Ordinal);
         using (var importPlan = ImportExportService.ImportKeePassXmlWithMetadata(xml, Guid.NewGuid()))
         {
+            Assert.Equal("synthetic XML metadata custom value", importPlan.SourceMetadata!.CustomData["com.example.metadata"]);
             Assert.Equal(customIconUuid, Assert.Single(importPlan.CustomIcons).Uuid);
             Assert.Equal(customIconUuid, Assert.Single(importPlan.Entries).CustomIconUuid);
             Assert.Equal("synthetic XML root group notes", importPlan.RootGroupNotes);

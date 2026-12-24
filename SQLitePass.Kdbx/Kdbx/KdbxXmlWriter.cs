@@ -96,6 +96,12 @@ public class KdbxXmlWriter {
 			}
 			el.Add(iconsEl);
 		}
+		if (meta.CustomData.Count > 0) {
+			var customDataEl = new XElement("CustomData");
+			foreach (var (key, value) in meta.CustomData)
+				customDataEl.Add(new XElement("Item", new XElement("Key", key), new XElement("Value", value)));
+			el.Add(customDataEl);
+		}
 		if (!string.IsNullOrEmpty(meta.Generator))
 			el.Add(new XElement("Generator", meta.Generator));
 		if (meta.MasterKeyChanged.HasValue)

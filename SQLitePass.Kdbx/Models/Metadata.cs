@@ -34,4 +34,5 @@ public class Metadata {
 	public bool               ProtectUrl        { get; set; }
 	public bool               ProtectNotes      { get; set; }
 	public List<CustomIcon>   CustomIcons       { get; set; } = [];
+	public Dictionary<string, string> CustomData { get; set; } = new(StringComparer.Ordinal);
 }

@@ -96,6 +96,7 @@ public static class KeePassXmlExportService
         {
             throw new InvalidDataException("I metadata KeePass non sono validi per l’esportazione XML.", error);
         }
+        KeePassCustomData.Validate(snapshot.Metadata.KeePassCustomData, "KeePass metadata CustomData");
         if (snapshot.Metadata.KeePassLastSelectedGroupId is Guid selectedGroup && !activeIds.Contains(selectedGroup) ||
             snapshot.Metadata.KeePassLastTopVisibleGroupId is Guid topVisibleGroup && !activeIds.Contains(topVisibleGroup))
             throw new InvalidDataException("Il riferimento di navigazione al gruppo KeePass non appartiene all’XML esportato.");
@@ -158,6 +159,18 @@ public static class KeePassXmlExportService
             WriteOptionalDate(writer, "DefaultUserNameChanged", snapshot.Metadata.KeePassDefaultUserNameChanged);
             writer.WriteElementString("MaintenanceHistoryDays", (snapshot.Metadata.KeePassMaintenanceHistoryDays ?? 365).ToString(CultureInfo.InvariantCulture));
             writer.WriteElementString("Color", snapshot.Metadata.KeePassDatabaseColor ?? string.Empty);
+            if (snapshot.Metadata.KeePassCustomData.Count > 0)
+            {
+                writer.WriteStartElement("CustomData");
+                foreach (var (key, value) in snapshot.Metadata.KeePassCustomData)
+                {
+                    writer.WriteStartElement("Item");
+                    writer.WriteElementString("Key", key);
+                    writer.WriteElementString("Value", value);
+                    writer.WriteEndElement();
+                }
+                writer.WriteEndElement();
+            }
             WriteOptionalDate(writer, "MasterKeyChanged", snapshot.Metadata.KeePassMasterKeyChanged);
             writer.WriteElementString("MasterKeyChangeRec", (snapshot.Metadata.KeePassMasterKeyChangeRec ?? -1).ToString(CultureInfo.InvariantCulture));
             writer.WriteElementString("MasterKeyChangeForce", (snapshot.Metadata.KeePassMasterKeyChangeForce ?? -1).ToString(CultureInfo.InvariantCulture));
@@ -200,8 +213,6 @@ public static class KeePassXmlExportService
             WriteOptionalUuid(writer, "LastSelectedEntry", snapshot.Metadata.KeePassLastSelectedEntryId);
             WriteOptionalUuid(writer, "LastTopVisibleEntry", snapshot.Metadata.KeePassLastTopVisibleEntryId);
             writer.WriteStartElement("Binaries");
-            writer.WriteEndElement();
-            writer.WriteStartElement("CustomData");
             writer.WriteEndElement();
             writer.WriteEndElement();
         }
