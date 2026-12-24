@@ -1,5 +1,7 @@
 # Changelog
 
+- Preserve KeePass group `IconId` and `IsExpanded` during KDBX import for newly created groups, while retaining the existing export mapping and avoiding silent overwrites of existing destination groups. The full suite remains **604/604** tests; no schema or UI change is required.
+
 - Preserve KeePass KDBX `LastSelectedEntry` and `LastTopVisibleEntry` through optional authenticated Format 2 metadata. Import uses transient source UUIDs only for source-to-destination mapping, while the vault stores authenticated SQLitePass entry IDs and export validates them. The full suite remains **604/604** tests; no schema or UI change is required.
 
 - Preserve KeePass KDBX `LastSelectedGroup` and `LastTopVisibleGroup` through optional authenticated Format 2 metadata. Imports remap active source paths into the new vault and reject ambiguous or recycle-bin destinations; exports validate stable group IDs. The full suite remains **604/604** tests and no schema or UI change is required.

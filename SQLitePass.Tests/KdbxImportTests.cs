@@ -179,6 +179,8 @@ public sealed class KdbxImportTests
         Assert.Equal(new DateTime(2026, 12, 19, 9, 20, 0, DateTimeKind.Utc), importedAccounts.UpdatedAt);
         Assert.False(importedAccounts.EnableAutoType);
         Assert.True(importedAccounts.EnableSearching);
+        Assert.Equal(13, importedAccounts.IconIndex);
+        Assert.False(importedAccounts.IsExpanded);
         Assert.True(snapshot.Groups.Single(group => group.Name == "Ω").EnableSearching);
         Assert.Equal("synthetic recycle bin note", snapshot.Groups.Single(group => group.IsRecycleBin).Notes);
         Assert.Empty((await session.Storage.FindAutoTypeChoicesAsync(session.Crypto, "KDBX Ω entry")).Candidates);
@@ -565,6 +567,8 @@ public sealed class KdbxImportTests
             Name = "Accounts/Personal",
             Notes = "synthetic group note",
             CustomIconUuid = customIcon,
+            IconId = 13,
+            IsExpanded = false,
             DefaultAutoTypeSequence = "{USERNAME}{ENTER}",
             EnableAutoType = false,
             EnableSearching = true,

@@ -338,7 +338,8 @@ public static class KdbxImportService
                     groupSegments.Add(group.Name);
                     importedGroups.Add(new VaultImportGroup(groupSegments.ToArray(), group.DefaultAutoTypeSequence,
                         group.EnableAutoType, group.EnableSearching, groupNotes, group.CustomIconUuid,
-                        UtcOrNull(group.Times.CreationTime), UtcOrNull(group.Times.LastModificationTime)));
+                        UtcOrNull(group.Times.CreationTime), UtcOrNull(group.Times.LastModificationTime),
+                        Math.Max(0, group.IconId), group.IsExpanded));
                     if (group.DefaultAutoTypeSequence.Length > 4096)
                         throw new InvalidDataException("La sequenza Auto-Type predefinita di un gruppo supera 4096 caratteri.");
                     preservedGroupAutoTypeDefaults |= !string.IsNullOrEmpty(group.DefaultAutoTypeSequence);
