@@ -1,5 +1,13 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session close — 24 December 2026 (KDBX group secondary times merged)
+
+- PR #186 (`codex/kdbx-group-secondary-times`) ha superato tutti i check obbligatori ed è stata squash-mergiata in `main` come `e8ffe3218d6c7c3749dd5cdf7d38b207d88801d1` (`Preserve KeePass group secondary times (#186)`). Il ramo remoto è stato eliminato e `main` locale è sincronizzato con `origin/main`. Phase 4 non è iniziata; le sole PR aperte restano Dependabot #25, #26 e #105, intatte.
+- Decisione: il payload Format 2 conserva opzionalmente le date secondarie e il contatore d’uso dei gruppi (`LastAccessAt`, `ExpiryDate`, `UsageCount`, `LocationChangedAt`); KDBX/XML fanno round-trip di `LastAccessTime`, `ExpiryTime`/`Expires`, `UsageCount` e `LocationChanged`. I contatori negativi vengono rifiutati e i gruppi già esistenti non vengono sovrascritti silenziosamente.
+- File toccati: modelli Core/storage/import, servizi KDBX/XML, test KDBX/XML, `README.md`, `CHANGELOG.md`, matrice dati, catalogo, roadmap, parity e `HANDOFF.md`.
+- Verifica: test mirati KDBX/XML **27/27**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **606/606**; build Release condivisa e Legacy WPF con `--warnaserror` → **0 warning/0 errori**; suite Release → **606/606**; `git diff --check` → passato. CI #186: duplicate Linux/Windows, Analyze C#, Semgrep e Assemble passati; CodeQL/attestazione `skipping` come previsto. UI verifier non richiesto: nessun layout, rendering o hook desktop è cambiato.
+- Conteggio atomico invariato: **48 = 15 complete, 26 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Prossimo blocco: selezionare un altro item implementabile delle fasi 0–3; non avviare Phase 4.
+
 # Session update — 24 December 2026 (KDBX group secondary times in progress)
 
 - Branch corrente: `codex/kdbx-group-secondary-times`, derivato da `main` dopo il merge del PR #185. Phase 4 non è iniziata; le sole PR aperte restano Dependabot #25, #26 e #105 e non sono state toccate.
