@@ -1,8 +1,14 @@
-# Group notes
+# Group notes and tags
 
 SQLitePass stores notes on each group, including the root group and recycle bin. WPF and Avalonia expose the field in the group editor. Notes are limited to 1,048,576 UTF-16 code units.
 
 Group payloads are serialized inside the existing authenticated encrypted SQLite storage. The optional JSON property reads as an empty string in older vaults, so this feature does not require a database schema or vault migration. Oversized values are rejected when saving or loading a group.
+
+## Group tags
+
+WPF and Avalonia expose bounded group tags in both the single-group editor and the batch editor. A batch tag change is explicit: unchecked groups or an unchecked Tags property remain unchanged. The Core accepts at most 4,096 UTF-16 code units and rejects control characters before the existing revision-checked atomic save. Tags are stored as delimited text, matching KeePass group tags; the exact tag filter also considers tags inherited from parent groups.
+
+The encrypted Format 2 field is additive and reads as empty for older vaults. KDBX 4.1 and KeePass XML preserve root and active-group tags. KDBX 3.x export fails closed when tags are present, rather than silently discarding them.
 
 ## KeePass exchange
 

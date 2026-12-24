@@ -14,6 +14,7 @@ namespace SQLitePass.UI.Dialogs
         public bool? EnableSearching => RuleValue(CmbEnableSearching.SelectedIndex);
         public Guid? CustomIconUuid => (CmbCustomIcon.SelectedItem as CustomIconChoice)?.Uuid;
         public string GroupNotes { get; private set; } = string.Empty;
+        public string GroupTags => TxtGroupTags.Text.Trim();
         public string TakeGroupNotes()
         {
             string notes = GroupNotes;
@@ -22,7 +23,7 @@ namespace SQLitePass.UI.Dialogs
         }
 
         public GroupEditDialog(string? initialName = null, string? defaultAutoTypeSequence = null,
-            bool? enableAutoType = null, bool? enableSearching = null, string? groupNotes = null,
+            bool? enableAutoType = null, bool? enableSearching = null, string? groupNotes = null, string? groupTags = null,
             IReadOnlyList<PwCustomIcon>? customIcons = null, Guid? customIconUuid = null)
         {
             InitializeComponent();
@@ -31,7 +32,8 @@ namespace SQLitePass.UI.Dialogs
             TxtGroupName.Text = initialName ?? LocalizationManager.GetString("NewGroup");
             TxtDefaultAutoTypeSequence.Text = defaultAutoTypeSequence ?? "";
             TxtGroupNotes.Text = groupNotes ?? string.Empty;
-            Closed += (_, _) => TxtGroupNotes.Clear();
+            TxtGroupTags.Text = groupTags ?? string.Empty;
+            Closed += (_, _) => { TxtGroupNotes.Clear(); TxtGroupTags.Clear(); };
             string[] choices = [LocalizationManager.GetString("GroupRuleInherit"),
                 LocalizationManager.GetString("GroupRuleEnabled"), LocalizationManager.GetString("GroupRuleDisabled")];
             CmbEnableAutoType.ItemsSource = choices;

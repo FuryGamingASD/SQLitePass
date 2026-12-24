@@ -22,13 +22,15 @@ public partial class VaultSecurityTests
             EnableAutoType = true,
             EnableSearching = false,
             IsExpanded = true,
-            Notes = "existing notes"
+            Notes = "existing notes",
+            Tags = "existing;tags"
         };
         var replacementIcon = Guid.NewGuid();
         var edit = new GroupBatchEdit(ApplyCustomIcon: true, CustomIconUuid: replacementIcon,
             ApplyEnableSearching: true, EnableSearching: null,
             ApplyIsExpanded: true, IsExpanded: false,
-            ApplyName: true, Name: " Renamed group ");
+            ApplyName: true, Name: " Renamed group ",
+            ApplyTags: true, Tags: "finance;work");
         PwGroup updated = edit.ApplyTo(source);
 
         Assert.Equal(source.IconIndex, updated.IconIndex);
@@ -39,12 +41,17 @@ public partial class VaultSecurityTests
         Assert.False(updated.IsExpanded);
         Assert.Equal("Renamed group", updated.Name);
         Assert.Equal(source.Notes, updated.Notes);
+        Assert.Equal("finance;work", updated.Tags);
         Assert.Equal(source.Revision, updated.Revision);
         Assert.Throws<ArgumentOutOfRangeException>(() => new GroupBatchEdit(ApplyIconIndex: true, IconIndex: 69,
             ApplyNotes: true).Validate());
         Assert.Throws<ArgumentException>(() => new GroupBatchEdit(ApplyName: true, Name: " ").Validate());
         Assert.Throws<ArgumentException>(() => new GroupBatchEdit(ApplyName: true, Name: "bad\u0001name").Validate());
         Assert.Throws<ArgumentException>(() => new GroupBatchEdit(ApplyName: true, Name: new string('x', PwGroup.MaximumNameLength + 1)).Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new GroupBatchEdit(ApplyTags: true,
+            Tags: new string('t', PwGroup.MaximumTagsLength + 1)).Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new GroupBatchEdit(ApplyTags: true,
+            Tags: "invalid\u0001tag").Validate());
         Assert.Throws<ArgumentException>(() => new GroupBatchEdit().Validate());
     }
 
@@ -547,6 +554,23 @@ public partial class VaultSecurityTests
             Notes = new string('n', PwGroup.MaximumNotesLength + 1) };
         await Assert.ThrowsAsync<InvalidDataException>(() => v.Storage.SaveGroupAsync(group, v.Crypto));
         Assert.DoesNotContain(await v.Storage.LoadAllGroupsAsync(v.Crypto), item => item.Id == group.Id);
+    }
+
+    [Fact]
+    public async Task GroupTagsRoundTripAndRespectTheStorageBound()
+    {
+        using var v = await TestVault.Create();
+        var group = new PwGroup { Name = "Tagged group", ParentId = v.Root.Id, Tags = "finance;work" };
+        await v.Storage.SaveGroupAsync(group, v.Crypto);
+        var loaded = Assert.Single(await v.Storage.LoadAllGroupsAsync(v.Crypto), item => item.Id == group.Id);
+        Assert.Equal("finance;work", loaded.Tags);
+
+        var oversized = new PwGroup { Name = "Oversized tags", ParentId = v.Root.Id,
+            Tags = new string('t', PwGroup.MaximumTagsLength + 1) };
+        await Assert.ThrowsAsync<InvalidDataException>(() => v.Storage.SaveGroupAsync(oversized, v.Crypto));
+        var invalid = new PwGroup { Name = "Invalid tags", ParentId = v.Root.Id, Tags = "invalid\u0001tag" };
+        await Assert.ThrowsAsync<InvalidDataException>(() => v.Storage.SaveGroupAsync(invalid, v.Crypto));
+        Assert.DoesNotContain(await v.Storage.LoadAllGroupsAsync(v.Crypto), item => item.Id == oversized.Id || item.Id == invalid.Id);
     }
 
     [Fact]

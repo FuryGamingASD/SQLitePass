@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Editing tag dei gruppi del 24 dicembre 2026.** Gli editor singoli e batch WPF/Avalonia espongono ora i tag dei gruppi con applicazione esplicita. `GroupBatchEdit` valida 4.096 unità UTF-16 e rifiuta caratteri di controllo prima del salvataggio atomico con controllo delle revisioni; il campo è disponibile anche nella creazione/rinomina del gruppo e i tag non selezionati restano invariati. Test Core, storage, UI Avalonia e localizzazione passano; la suite Debug è **606/606**. Il conteggio atomico resta **48 voci = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi per complessità o impatto.
+
 **Tag dei gruppi KDBX 4.1 del 24 dicembre 2026.** `PwGroup.Tags` è un campo additivo nel payload Format 2 cifrato. KDBX 4.1 e XML KeePass preservano tag bounded per radice e gruppi; KDBX 3.x rifiuta l’export che li perderebbe e il filtro esatto include i tag ereditati dai gruppi antenati. La suite mirata passa **50/50**. Il conteggio atomico resta **48 voci = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi per complessità o impatto.
 
 **Validazione icone gruppo KDBX del 24 dicembre 2026.** Il boundary rifiuta indici standard fuori dall’intervallo 0–68 e non registra più come perdita le icone standard supportate. Il conteggio atomico resta **48 voci = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi per complessità o impatto.

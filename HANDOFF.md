@@ -1,5 +1,14 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 24 December 2026 (group-tag editing batch in progress)
+
+- Branch corrente: `codex/group-tag-editing`, derivato da `main` sincronizzato dopo il merge del PR #183. Le sole PR aperte restano Dependabot #25, #26 e #105; non sono state toccate. Phase 4 non è iniziata.
+- Il batch aggiunge editing dei tag gruppo nei dialoghi singoli e batch di Avalonia e WPF. `GroupBatchEdit` valida 4.096 unità UTF-16 e rifiuta caratteri di controllo; la scrittura riusa `SaveGroupsBatchAsync` con controllo revisioni. I tag sono disponibili anche durante creazione/rinomina e i campi batch non selezionati restano invariati.
+- File toccati: `SQLitePass.Core/Models/GroupBatchEdit.cs`, dialoghi gruppo e batch in `SQLitePass.Desktop`/`SQLitePass.UI`, `SQLitePass.UI/Localization/*.json`, test Core/Avalonia/localizzazione, `README.md`, `CHANGELOG.md`, `docs/GROUP_NOTES.md`, matrice dati, catalogo, roadmap, parity e `scripts/Verify-ReleaseArtifacts.ps1`.
+- Verifica completata: test mirati **20/20**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **606/606**; `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror` → **0 warning/0 errori**; `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror` → **0 warning/0 errori**; `dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal` → **606/606**; `git diff --check` → passato.
+- UI verifier eseguito con `dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/group-tag-editing-0170b907354e4372bcd97ca92fa29ad6`: **1.560 casi**, session/editor superati; il verifier resta headless e non certifica l’interazione con una finestra reale.
+- Il conteggio atomico resta **48 = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi. Prossimi passi: diff finale, commit, PR draft, CI completa, merge solo dopo check verdi, sincronizzazione `main` e chiusura di questo handoff. Restano interoperabilità KeePass reale multi-versione, altre proprietà/adapter documentati e matrici native accessibility/clipboard/Auto-Type.
+
 # Session close — 24 December 2026 (KDBX 4.1 group tags merged)
 
 - PR #183 (`codex/kdbx-group-tags`) è stata resa pronta dopo i check verdi e squash-mergiata in `main` come `9e2761b` (`Preserve KeePass 4.1 group tags`); il ramo remoto è stato eliminato e `main` locale è sincronizzato con `origin/main`. Il batch resta in Phase 0–3; Phase 4 non è iniziata. Le sole PR aperte restano Dependabot #25, #26 e #105 e non sono state toccate.

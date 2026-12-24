@@ -28,6 +28,8 @@ public sealed partial class AvaloniaVaultTests
             Assert.IsType<CheckBox>(list.Items[0]).IsChecked = true;
             dialog.FindControl<CheckBox>("NameApply")!.IsChecked = true;
             dialog.FindControl<TextBox>("GroupName")!.Text = "Renamed group";
+            dialog.FindControl<CheckBox>("TagsApply")!.IsChecked = true;
+            dialog.FindControl<TextBox>("Tags")!.Text = "finance;work";
             dialog.FindControl<CheckBox>("IconIndexApply")!.IsChecked = true;
             dialog.FindControl<TextBox>("IconIndex")!.Text = "68";
             dialog.FindControl<Button>("Apply")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -36,6 +38,8 @@ public sealed partial class AvaloniaVaultTests
             Assert.Equal(68, dialog.Options?.IconIndex);
             Assert.True(dialog.Options?.ApplyName == true);
             Assert.Equal("Renamed group", dialog.Options?.Name);
+            Assert.True(dialog.Options?.ApplyTags == true);
+            Assert.Equal("finance;work", dialog.Options?.Tags);
             Assert.False(dialog.Options?.ApplyNotes == true);
             Assert.False(dialog.Options?.ApplyIsExpanded == true);
             owner.Close();

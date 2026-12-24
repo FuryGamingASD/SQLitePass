@@ -10,7 +10,7 @@ public sealed partial class FolderDialog : Window
     public FolderDialog() : this((key, _) => key, null) { }
 
     internal FolderDialog(Func<string, object[], string> text, string? currentName, string? defaultAutoTypeSequence = null,
-        bool? enableAutoType = null, bool? enableSearching = null, string? groupNotes = null,
+        bool? enableAutoType = null, bool? enableSearching = null, string? groupNotes = null, string? groupTags = null,
         IReadOnlyList<PwCustomIcon>? customIcons = null, Guid? customIconUuid = null)
     {
         InitializeComponent();
@@ -21,6 +21,7 @@ public sealed partial class FolderDialog : Window
         CustomIcon.SelectedItem = CustomIcon.Items.OfType<CustomIconChoice>().FirstOrDefault(choice => choice.Uuid == customIconUuid) ?? CustomIcon.Items[0];
         AutoTypePrompt.Text = text("LblGroupAutoTypeSequence", []);
         GroupNotesPrompt.Text = text("LblGroupNotes", []);
+        GroupTagsPrompt.Text = text("LblGroupTags", []);
         GroupAutoTypeRulePrompt.Text = text("GroupAutoTypeRule", []);
         GroupSearchRulePrompt.Text = text("GroupSearchRule", []);
         GroupAutoTypeRule.ItemsSource = GroupRuleOptions(text);
@@ -30,6 +31,7 @@ public sealed partial class FolderDialog : Window
         FolderName.Text = currentName ?? text("NewGroup", []);
         DefaultAutoTypeSequence.Text = defaultAutoTypeSequence ?? "";
         GroupNotes.Text = groupNotes ?? string.Empty;
+        GroupTags.Text = groupTags ?? string.Empty;
         AcceptAction.Content = text("Save", []);
         CancelAction.Content = text("Cancel", []);
         ValidationMessage.Text = text("GroupNameRequired", []);
@@ -47,6 +49,7 @@ public sealed partial class FolderDialog : Window
             FolderName.Clear();
             DefaultAutoTypeSequence.Clear();
             GroupNotes.Clear();
+            GroupTags.Clear();
             GroupAutoTypeRule.ItemsSource = null;
             GroupSearchRule.ItemsSource = null;
             CustomIcon.ItemsSource = null;
@@ -67,6 +70,8 @@ public sealed partial class FolderDialog : Window
         DefaultAutoTypeSequence.IsVisible = false;
         GroupNotesPrompt.IsVisible = false;
         GroupNotes.IsVisible = false;
+        GroupTagsPrompt.IsVisible = false;
+        GroupTags.IsVisible = false;
         GroupAutoTypeRulePrompt.IsVisible = false;
         GroupAutoTypeRule.IsVisible = false;
         GroupSearchRulePrompt.IsVisible = false;
@@ -80,6 +85,7 @@ public sealed partial class FolderDialog : Window
     internal Guid? ResultCustomIconUuid => (CustomIcon.SelectedItem as CustomIconChoice)?.Uuid;
     internal string? ResultDefaultAutoTypeSequence { get; private set; }
     internal string ResultGroupNotes { get; private set; } = string.Empty;
+    internal string ResultGroupTags { get; private set; } = string.Empty;
     internal string TakeGroupNotes()
     {
         string notes = ResultGroupNotes;
@@ -111,6 +117,7 @@ public sealed partial class FolderDialog : Window
             ResultDefaultAutoTypeSequence = string.IsNullOrWhiteSpace(DefaultAutoTypeSequence.Text)
                 ? null : DefaultAutoTypeSequence.Text;
             ResultGroupNotes = GroupNotes.Text ?? string.Empty;
+            ResultGroupTags = GroupTags.Text?.Trim() ?? string.Empty;
             ResultEnableAutoType = RuleValue(GroupAutoTypeRule.SelectedIndex);
             ResultEnableSearching = RuleValue(GroupSearchRule.SelectedIndex);
         }
