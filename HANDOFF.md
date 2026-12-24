@@ -1,11 +1,13 @@
 # SQLitePass — handoff for a fresh Codex session
 
-# Session update — 24 December 2026 (KDBX group icon validation correction)
+# Session close — 24 December 2026 (KDBX group icon validation merged)
 
-- Branch `codex/kdbx-group-icon-validation` corrects the preceding Phase 1–2 group presentation batch: standard KDBX group icon indices are fail-closed at 0–68 on import/export, and supported standard icons are no longer added to `KdbxUnsupportedDefaultFolderIcons`.
+- PR #182 (`codex/kdbx-group-icon-validation`) corrects the preceding Phase 1–2 group presentation batch: standard KDBX group icon indices are fail-closed at 0–68 on import/export, and supported standard icons are no longer added to `KdbxUnsupportedDefaultFolderIcons`.
+- PR #182 passed both duplicate Linux/Windows Verify workflows, Analyze C#, Semgrep/OSS and Assemble; CodeQL and release attestation were skipped as accepted checks. It was marked ready and squash-merged into `main` as `d7c81f7` (`Validate KDBX group icon indices`). The remote feature branch was deleted, and local `main` is synchronized with `origin/main`.
 - The atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, without complexity or impact weights. No SQLite schema migration, API break or desktop UI change is required.
-- Verification so far: targeted KDBX tests **27/27**; Release verification is still required before PR. Phase 4 is not started.
-- Next: run the full Debug/Release gates, commit, open a draft PR, wait for required CI checks, merge only when green, delete the branch, synchronize `main`, and continue with the next Phase 0–3 item. Leave Dependabot #25, #26 and #105 untouched.
+- Files changed: `SQLitePass.Kdbx/Kdbx/KdbxXmlReader.cs`, `SQLitePass.Kdbx/Kdbx/KdbxXmlWriter.cs`, `SQLitePass.Core/Services/KdbxImportService.cs`, `SQLitePass.Tests/KdbxImportTests.cs`, `README.md`, `CHANGELOG.md`, `docs/audit/KEEPASS_PARITY.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_GAP_ROADMAP.md`, and `scripts/Verify-ReleaseArtifacts.ps1`.
+- Verification: targeted KDBX tests **27/27**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **604/604**; `dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal` → **604/604**; `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror` → **0 warning/0 errori**; `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror` → **0 warning/0 errori**; `git diff --check` → passato. UI verifier non richiesto perché non cambiano layout, rendering o hook; il percorso verifier è headless e non dimostra l’interazione reale del client. Phase 4 is not started.
+- Next: create a fresh `codex/` branch from synchronized `main` and select the next implementable Phase 0–3 item. Real KeePass multi-version round trips, other KDBX properties, additional documented adapters and native accessibility/clipboard/Auto-Type matrices remain open. Leave Dependabot #25, #26 and #105 untouched.
 
 # Session close — 24 December 2026 (KDBX group presentation metadata merged)
 
