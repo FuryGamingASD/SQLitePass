@@ -105,6 +105,7 @@ public sealed class KdbxImportTests
         Assert.Contains("KdbxPreservedGroupTags", plan.Report.PreservedData);
         Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedGroupNotes" && item.Count == 1);
         Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedRecycleBinEntries" && item.Count == 1);
+        Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedDatabaseMetadata");
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedAttachmentProtectionFlags");
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedDefaultFolderIcons");
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedUsageAndMoveDates");

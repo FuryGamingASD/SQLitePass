@@ -1,5 +1,7 @@
 # SQLitePass
 
+**24 December 2026 — KDBX import report precision.** KDBX staging no longer reports modeled database metadata as an unconditional unsupported loss; the report now reserves `KdbxUnsupported*` entries for actual bounded losses, while source UUID remapping, binary dates, history limits and excluded recycle-bin content remain explicit. The import regression confirms the false positive is absent.
+
 **24 December 2026 — Entry batch editing complete.** The supported batch contract now covers standard fields, alternate URL, tags, colors, KeePass protection markers, standard/custom icons, Auto-Type, window associations, expiry and exact-key custom fields. Validation, revision checks, selective snapshots, attachment/history preservation and Core/Avalonia evidence are documented in the [batch guide](docs/BATCH_ENTRY_OPERATIONS.md); the atomic audit count is now **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**, with no complexity or impact weighting.
 
 **24 December 2026 — Multi-field clipboard actions.** WPF and Avalonia now expose timed, fail-closed copy actions for the selected entry's title, username, password, URL and notes. The actions reuse the existing native clipboard privacy and ownership lease; OTP, generator and Auto-Type clipboard flows remain separate. The UI test uses synthetic values only. [Desktop clipboard behavior](docs/CROSS_PLATFORM.md#desktop-clipboard) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-1--modello-di-dominio-e-produttività)

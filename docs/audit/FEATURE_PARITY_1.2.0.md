@@ -1,5 +1,7 @@
 # Parità funzionale di SQLitePass dalla 1.0.0 alla 1.2.0
 
+Aggiornamento del 24 dicembre 2026: il report d’import KDBX non segnala più metadata già modellati come `KdbxUnsupportedDatabaseMetadata` in modo incondizionato; i test verificano che il report conservi solo perdite effettive. Le proprietà KeePass non modellate e i round-trip con prodotti reali restano esplicitamente aperti.
+
 Aggiornamento del 24 dicembre 2026: il contratto di modifica batch delle voci è completo per tutte le proprietà utente supportate in WPF/Avalonia — campi standard, URL alternativo, tag, colori, protezioni, icone, Auto-Type, associazioni per finestra, scadenza e custom field per chiave esatta. Validazione Core, controllo revisioni, snapshot selettivi e preservazione di allegati/cronologia sono coperti dai test esistenti; allegati e cronologia restano intenzionalmente fuori dall’editing batch.
 
 Aggiornamento del 24 dicembre 2026: il menu contestuale della voce nei client WPF e Avalonia consente ora di copiare titolo, nome utente, password, URL e note con la stessa pulizia temporizzata e lo stesso lease fail-closed della clipboard protetta. OTP, generatore e Auto-Type restano flussi separati; la verifica UI usa valori sintetici e non dimostra l’interazione con una finestra desktop reale.
