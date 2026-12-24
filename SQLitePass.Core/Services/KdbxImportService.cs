@@ -443,7 +443,6 @@ public static class KdbxImportService
             if (entries.Count == 0 && importedGroups.Count == 0 && rootGroupNotes.Length == 0 && rootGroupTags.Length == 0 && recycleBinNotes.Length == 0)
                 throw new InvalidDataException("Il database KeePass non contiene voci o gruppi attivi da importare.");
             AddUnsupported("KdbxUnsupportedRecycleBinEntries", recycleBinEntries);
-            AddUnsupported("KdbxUnsupportedDatabaseMetadata", null);
             AddUnsupported("KdbxUnsupportedKeePassUuids", entries.Count + groupCount);
 
             ClearSourceSensitiveData(database);

@@ -1,5 +1,13 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 24 December 2026 (KDBX report precision in progress)
+
+- Branch corrente: `codex/kdbx-report-precision`, derivato da `main` dopo il merge della PR #197. Phase 4 non è iniziata; le sole PR aperte prima di questo batch sono Dependabot #25, #26 e #105 e non sono state toccate.
+- Batch fase 2: rimosso il falso positivo in `KdbxImportService` che aggiungeva sempre `KdbxUnsupportedDatabaseMetadata`, anche quando i metadata già modellati erano conservati e validati. Restano nel report solo perdite effettive, inclusi UUID KeePass rimappati, date proprie degli allegati, cronologia oltre limite e contenuti del Cestino esclusi.
+- File aggiornati: `SQLitePass.Core/Services/KdbxImportService.cs`, `SQLitePass.Tests/KdbxImportTests.cs`, README, CHANGELOG, matrice dati, catalogo, parity, roadmap, milestone report e questo `HANDOFF.md`. Il conteggio atomico resta **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi; la voce KDBX resta parziale per proprietà non modellate e round-trip reali.
+- Verifica: test KDBX mirati **15/15**; suite Debug **612/612**; build Release shared e Legacy WPF con `--warnaserror` → 0 warning/0 errori; suite Release **612/612**; `git diff --check` passato. Nessuna modifica a schema/API/UI e nessun UI verifier necessario.
+- Prossimi passi: commit, push e PR draft; attendere CI, rendere ready e squash-mergiare solo con check verdi, poi registrare il merge qui. Non toccare Dependabot e non avviare Phase 4.
+
 # Session close — 24 December 2026 (entry batch catalog closure)
 
 - PR #197 (`codex/close-entry-batch-catalog`) ha superato tutti i check richiesti dopo un retry del solo job Windows flakey, è stata resa ready e squash-mergiata in `main` come `e0f2001` (`Close entry batch parity catalog item`). Il branch remoto funzionale è stato eliminato e `main` locale è sincronizzata. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte. Phase 4 non è iniziata.

@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-24 | Precisione del report KDBX | Rimosso il codice generico `KdbxUnsupportedDatabaseMetadata` aggiunto sempre anche per metadata già modellati; il report ora distingue soltanto perdite effettive e il test d’import verifica l’assenza del falso positivo. | Restano proprietà KeePass non modellate, UUID sorgente rimappati, limiti intenzionali e round-trip reali multi-versione. |
+
 | 2026-12-24 | Chiusura del perimetro batch delle voci | La modifica batch delle voci è completa per tutte le proprietà utente supportate: campi standard, URL alternativo, tag, colori, protezioni, icone, Auto-Type, associazioni, scadenza e custom field. Validazione Core, snapshot selettivi, controllo revisioni, preservazione di allegati/cronologia e test Core/Avalonia forniscono l’evidenza; la voce passa da parziale a completa. | Restano i gate esterni di ricerca/accessibilità/interoperabilità e le altre voci parziali del catalogo. |
 
 | 2026-12-24 | Clipboard multi-campo dei client desktop | WPF e Avalonia espongono dal menu contestuale la copia temporizzata di titolo, nome utente, password, URL e note. Le nuove azioni riusano il lease clipboard fail-closed e le protezioni native esistenti, senza salvare valori nelle impostazioni o nel vault; test Avalonia verificano i cinque campi e la pulizia esplicita. | Restano i flussi separati OTP/generatore/Auto-Type, ulteriori azioni KeePass, audit nativi multi-desktop e verifica con KeePass reale. |
