@@ -99,6 +99,8 @@ public static class KdbxImportService
             staging.Metadata.KeePassDefaultUserNameChanged = plan.DefaultUserNameChanged;
             staging.Metadata.KeePassRecycleBinChanged = plan.RecycleBinChanged;
             staging.Metadata.KeePassEntryTemplatesGroupChanged = plan.EntryTemplatesGroupChanged;
+            await staging.Storage.SaveKeePassRecycleBinEnabledAsync(plan.RecycleBinEnabled, cancellationToken).ConfigureAwait(false);
+            staging.Metadata.KeePassRecycleBinEnabled = plan.RecycleBinEnabled;
             var groups = await staging.Storage.LoadAllGroupsAsync(staging.Crypto).ConfigureAwait(false);
             Guid rootId = staging.Metadata.RootGroupId ?? throw new InvalidDataException("Il vault temporaneo non ha un gruppo principale.");
             var targets = groups.Where(group => group.ParentId == rootId &&
@@ -477,6 +479,7 @@ public static class KdbxImportService
                     .Concat(database.Metadata.DatabaseNameChanged.HasValue ? ["KdbxPreservedDatabaseNameChanged"] : Array.Empty<string>())
                     .Concat(database.Metadata.DatabaseDescriptionChanged.HasValue ? ["KdbxPreservedDatabaseDescriptionChanged"] : Array.Empty<string>())
                     .Concat(database.Metadata.SettingsChanged.HasValue ? ["KdbxPreservedSettingsChanged"] : Array.Empty<string>())
+                    .Concat(["KdbxPreservedRecycleBinEnabled"])
                     .Concat(lastSelectedGroupPath != null ? ["KdbxPreservedLastSelectedGroup"] : Array.Empty<string>())
                     .Concat(lastTopVisibleGroupPath != null ? ["KdbxPreservedLastTopVisibleGroup"] : Array.Empty<string>())
                     .Concat(lastSelectedEntryUuid != null ? ["KdbxPreservedLastSelectedEntry"] : Array.Empty<string>())
@@ -506,7 +509,8 @@ public static class KdbxImportService
                 UtcOrNull(database.RootGroup.Times.CreationTime), UtcOrNull(database.RootGroup.Times.LastModificationTime),
                 UtcOrNull(database.RootGroup.Times.LastAccessTime),
                 database.RootGroup.Times.Expires ? UtcOrNull(database.RootGroup.Times.ExpiryTime) : null,
-                database.RootGroup.Times.UsageCount, UtcOrNull(database.RootGroup.Times.LocationChanged));
+                database.RootGroup.Times.UsageCount, UtcOrNull(database.RootGroup.Times.LocationChanged),
+                database.Metadata.RecycleBinEnabled);
         }
         catch
         {

@@ -740,6 +740,7 @@
   "KdbxPreservedDatabaseDescription": "Descripción de la base de datos",
   "KdbxPreservedGroupAutoTypeDefaults": "Secuencias Auto-Type predeterminadas de los grupos, heredadas por las entradas",
   "KdbxPreservedGroupNotes": "Notas de la raíz, los grupos activos y la papelera",
+  "KdbxPreservedRecycleBinEnabled": "Configuración de papelera habilitada de KeePass",
   "KdbxPreservedGroupTags": "Etiquetas de la raíz y los grupos activos",
   "KdbxPreservedStandardEntryFields": "Título, nombre de usuario, contraseña, URL y notas",
   "KdbxUnsupportedRecycleBinEntries": "Papelera de KeePass: las entradas eliminadas se excluyen y no se activan en la nueva bóveda.",

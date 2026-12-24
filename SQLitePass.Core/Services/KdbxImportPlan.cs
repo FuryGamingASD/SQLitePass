@@ -27,7 +27,8 @@ public sealed class KdbxImportPlan : IDisposable
         Guid? lastTopVisibleEntryUuid = null, string rootGroupTags = "",
         DateTime? rootGroupCreatedAt = null, DateTime? rootGroupUpdatedAt = null,
         DateTime? rootGroupLastAccessAt = null, DateTime? rootGroupExpiryDate = null,
-        int? rootGroupUsageCount = null, DateTime? rootGroupLocationChangedAt = null)
+        int? rootGroupUsageCount = null, DateTime? rootGroupLocationChangedAt = null,
+        bool? recycleBinEnabled = null)
     {
         _entries = entries;
         _customIcons = customIcons?.ToList() ?? [];
@@ -65,6 +66,7 @@ public sealed class KdbxImportPlan : IDisposable
         DefaultUserNameChanged = defaultUserNameChanged;
         RecycleBinChanged = recycleBinChanged;
         EntryTemplatesGroupChanged = entryTemplatesGroupChanged;
+        RecycleBinEnabled = recycleBinEnabled;
         _rootGroupNotes = rootGroupNotes;
         _rootGroupTags = rootGroupTags ?? string.Empty;
         _recycleBinNotes = recycleBinNotes;
@@ -104,6 +106,7 @@ public sealed class KdbxImportPlan : IDisposable
     internal DateTime? DefaultUserNameChanged { get; }
     internal DateTime? RecycleBinChanged { get; }
     internal DateTime? EntryTemplatesGroupChanged { get; }
+    internal bool? RecycleBinEnabled { get; }
     internal string RootGroupNotes => _rootGroupNotes;
     internal string RootGroupTags => _rootGroupTags;
     internal string RecycleBinNotes => _recycleBinNotes;

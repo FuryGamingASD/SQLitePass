@@ -1,5 +1,7 @@
 # Changelog
 
+- KDBX import/export now preserves KeePass `RecycleBinEnabled` in optional authenticated Format 2 metadata. Legacy vaults retain the previous fallback behavior, while an explicit disabled value exports `RecycleBinEnabled=False` and an empty `RecycleBinUuid`; targeted KDBX regressions pass **27/27**.
+
 - KDBX import staging no longer emits the generic `KdbxUnsupportedDatabaseMetadata` loss for metadata already modeled and validated by SQLitePass. The report now keeps only actual bounded losses, with a regression test covering the false-positive path.
 
 - Completed the supported entry batch-editing contract across WPF and Avalonia: standard fields, alternate URL, tags, colors, KeePass protection markers, icons, Auto-Type, window associations, expiry and exact-key custom fields. Core validation, revision checks, selective snapshots and attachment/history preservation are covered by existing Core/Avalonia tests; attachments and history remain intentionally outside batch editing.
