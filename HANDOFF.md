@@ -1,5 +1,15 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session close — 24 December 2026 (KeePass group batch expiry merged)
+
+- PR #194 (`codex/group-batch-expiry`) ha superato tutti i check richiesti ed è stata squash-mergiata in `main` come `f7a3124` (`Add group expiry to batch editors`). Il branch remoto funzionale è stato eliminato e `main` locale è sincronizzata. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte. Phase 4 non è iniziata.
+- Decisione: `GroupBatchEdit` espone ora la scadenza opzionale dei gruppi con scelta esplicita per impostarla o rimuoverla. WPF/Avalonia la mostrano solo per i gruppi non di sistema; le proprietà non selezionate restano invariate e il salvataggio riusa il controllo delle revisioni atomico esistente. Nessuna migrazione SQLite o rottura di API preesistenti.
+- File toccati: modello Core, dialoghi batch WPF/Avalonia, localizzazioni, test Core/Avalonia, guida batch, README, CHANGELOG, matrice dati, catalogo, roadmap, parity, `Verify-ReleaseArtifacts.ps1` e `HANDOFF.md`.
+- Verifica: test mirati **2/2**; suite Debug e Release **610/610**; build Release shared e Legacy WPF con `--warnaserror` → 0 warning/0 errori; UI verifier `group-batch-expiry-20261224-8e94d14` → **1.560 casi**; `git diff --check` passato. CI #194 verde per Analyze C#, Linux/Windows duplicati, Semgrep e Assemble; CodeQL/attestazione `skipping` come previsto.
+- Il verifier resta headless: certifica layout/contratti in memoria, non l’interazione con una finestra desktop reale. L’audit KeePass reale e la matrice nativa di accessibilità rimangono manuali/esterni.
+- Conteggio atomico invariato: **48 = 15 complete, 26 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Fasi 0–3 restano in lavorazione sulle voci residue; Phase 4 resta esplicitamente non avviata.
+- Prossimo blocco: controllare le PR aperte senza toccare Dependabot e selezionare un altro gap implementabile nelle fasi 0–3. Non aprire lavoro di sincronizzazione multi-vault della fase 4.
+
 # Session update — 24 December 2026 (KeePass group batch expiry in progress)
 
 - Branch corrente: `codex/group-batch-expiry`, derivato da `main` dopo il merge della PR #193. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte; Phase 4 non è iniziata.
