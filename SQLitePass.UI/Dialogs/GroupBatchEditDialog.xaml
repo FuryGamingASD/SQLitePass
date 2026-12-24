@@ -10,7 +10,7 @@
             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <TextBlock x:Name="TxtDescription" TextWrapping="Wrap" Margin="0,0,0,8" Foreground="{DynamicResource TextPrimary}" />
         <TextBlock x:Name="TxtSelectionLabel" Grid.Row="1" Foreground="{DynamicResource TextPrimary}" />
@@ -20,35 +20,39 @@
             <TextBox x:Name="TxtGroupName" Width="400" Margin="12,0,0,0" MaxLength="256" automation:AutomationProperties.LabeledBy="{Binding ElementName=ChkGroupName}" />
         </StackPanel>
         <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,4">
+            <CheckBox x:Name="ChkTags" VerticalAlignment="Center" />
+            <TextBox x:Name="TxtTags" Width="400" Margin="12,0,0,0" MaxLength="4096" automation:AutomationProperties.LabeledBy="{Binding ElementName=ChkTags}" />
+        </StackPanel>
+        <StackPanel Grid.Row="5" Orientation="Horizontal" Margin="0,4">
             <CheckBox x:Name="ChkIconIndex" VerticalAlignment="Center" />
             <TextBox x:Name="TxtIconIndex" Width="70" Margin="12,0,0,0" MaxLength="2" automation:AutomationProperties.LabeledBy="{Binding ElementName=ChkIconIndex}" />
         </StackPanel>
-        <StackPanel Grid.Row="5" Orientation="Horizontal" Margin="0,4">
+        <StackPanel Grid.Row="6" Orientation="Horizontal" Margin="0,4">
             <CheckBox x:Name="ChkCustomIcon" VerticalAlignment="Center" />
             <ComboBox x:Name="CmbCustomIcon" Width="260" Margin="12,0,0,0" automation:AutomationProperties.LabeledBy="{Binding ElementName=ChkCustomIcon}" />
         </StackPanel>
-        <StackPanel Grid.Row="6" Orientation="Horizontal" Margin="0,4">
+        <StackPanel Grid.Row="7" Orientation="Horizontal" Margin="0,4">
             <CheckBox x:Name="ChkDefaultAutoType" VerticalAlignment="Top" />
             <TextBox x:Name="TxtDefaultAutoType" Width="400" Height="64" Margin="12,0,0,0" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="4096" automation:AutomationProperties.LabeledBy="{Binding ElementName=ChkDefaultAutoType}" />
         </StackPanel>
-        <StackPanel Grid.Row="7" Orientation="Horizontal" Margin="0,4">
+        <StackPanel Grid.Row="8" Orientation="Horizontal" Margin="0,4">
             <CheckBox x:Name="ChkAutoTypeRule" VerticalAlignment="Center" />
             <ComboBox x:Name="CmbAutoTypeRule" Width="260" Margin="12,0,0,0" automation:AutomationProperties.LabeledBy="{Binding ElementName=ChkAutoTypeRule}" />
         </StackPanel>
-        <StackPanel Grid.Row="8" Orientation="Horizontal" Margin="0,4">
+        <StackPanel Grid.Row="9" Orientation="Horizontal" Margin="0,4">
             <CheckBox x:Name="ChkSearchRule" VerticalAlignment="Center" />
             <ComboBox x:Name="CmbSearchRule" Width="260" Margin="12,0,0,0" automation:AutomationProperties.LabeledBy="{Binding ElementName=ChkSearchRule}" />
         </StackPanel>
-        <StackPanel Grid.Row="9" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,4">
+        <StackPanel Grid.Row="10" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,4">
             <CheckBox x:Name="ChkNotes" VerticalAlignment="Top" />
             <TextBox x:Name="TxtNotes" Width="400" Height="72" Margin="12,0,0,0" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="1048576" automation:AutomationProperties.LabeledBy="{Binding ElementName=ChkNotes}" />
         </StackPanel>
-        <StackPanel Grid.Row="10" Orientation="Horizontal" Margin="0,4">
+        <StackPanel Grid.Row="11" Orientation="Horizontal" Margin="0,4">
             <CheckBox x:Name="ChkIsExpanded" VerticalAlignment="Center" />
             <ComboBox x:Name="CmbIsExpanded" Width="260" Margin="12,0,0,0" automation:AutomationProperties.LabeledBy="{Binding ElementName=ChkIsExpanded}" />
         </StackPanel>
-        <TextBlock x:Name="TxtValidation" Grid.Row="11" TextWrapping="Wrap" Foreground="{DynamicResource DangerText}" Visibility="Collapsed" Margin="0,8,0,0" />
-        <StackPanel Grid.Row="12" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+        <TextBlock x:Name="TxtValidation" Grid.Row="12" TextWrapping="Wrap" Foreground="{DynamicResource DangerText}" Visibility="Collapsed" Margin="0,8,0,0" />
+        <StackPanel Grid.Row="13" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
             <Button Content="{DynamicResource Cancel}" IsCancel="True" MinWidth="100" Margin="0,0,8,0" />
             <Button x:Name="BtnApply" Content="{DynamicResource GroupBatchEditApply}" IsDefault="True" MinWidth="130" Click="Apply_Click" />
         </StackPanel>

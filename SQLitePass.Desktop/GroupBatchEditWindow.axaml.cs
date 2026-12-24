@@ -33,6 +33,7 @@ public sealed partial class GroupBatchEditWindow : Window
         CustomIcon.ItemsSource = CustomIconChoice.CreateChoices(customIcons, text("CustomIconNone", []));
         CustomIcon.SelectedIndex = 0;
         NameApply.Content = text("GroupBatchEditName", []);
+        TagsApply.Content = text("GroupBatchEditTags", []);
         IconIndexApply.Content = text("GroupBatchEditIconIndex", []);
         CustomIconApply.Content = text("GroupBatchEditCustomIcon", []);
         DefaultAutoTypeApply.Content = text("GroupBatchEditDefaultAutoType", []);
@@ -80,7 +81,8 @@ public sealed partial class GroupBatchEditWindow : Window
                 SearchRuleApply.IsChecked == true, RuleValue(SearchRule.SelectedIndex),
                 NotesApply.IsChecked == true, Notes.Text ?? string.Empty,
                 IsExpandedApply.IsChecked == true, IsExpanded.SelectedIndex == 0,
-                NameApply.IsChecked == true, GroupName.Text?.Trim() ?? string.Empty);
+                NameApply.IsChecked == true, GroupName.Text?.Trim() ?? string.Empty,
+                TagsApply.IsChecked == true, Tags.Text?.Trim() ?? string.Empty);
             Options.Validate();
             Close(true);
         }

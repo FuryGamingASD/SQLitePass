@@ -151,7 +151,7 @@ public sealed partial class VaultWindow
         var editor = new FolderDialog(Text, rename ? current!.Name : null,
             rename ? current!.DefaultAutoTypeSequence : null,
             rename ? current!.EnableAutoType : null, rename ? current!.EnableSearching : null,
-            rename ? current!.Notes : null, session.Metadata.CustomIcons,
+            rename ? current!.Notes : null, rename ? current!.Tags : null, session.Metadata.CustomIcons,
             rename && current!.CustomIconUuid != Guid.Empty ? current!.CustomIconUuid : null);
         if (!await ShowOwnedAsync(editor)) return;
         token.ThrowIfCancellationRequested();
@@ -163,6 +163,7 @@ public sealed partial class VaultWindow
         group.EnableAutoType = editor.ResultEnableAutoType;
         group.EnableSearching = editor.ResultEnableSearching;
         group.Notes = groupNotes;
+        group.Tags = editor.ResultGroupTags;
         group.CustomIconUuid = editor.ResultCustomIconUuid ?? Guid.Empty;
         await session.Storage.SaveGroupAsync(group, session.Crypto);
         await ReloadFolderAsync(session, group.Id, token);

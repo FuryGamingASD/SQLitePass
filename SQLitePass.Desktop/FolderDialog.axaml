@@ -12,6 +12,8 @@
         <TextBox x:Name="DefaultAutoTypeSequence" MaxLength="4096" AcceptsReturn="True" TextWrapping="Wrap"
                  MinHeight="64" AutomationProperties.LabeledBy="{Binding #AutoTypePrompt}" />
         <TextBlock x:Name="GroupNotesPrompt" TextWrapping="Wrap" />
+        <TextBlock x:Name="GroupTagsPrompt" TextWrapping="Wrap" />
+        <TextBox x:Name="GroupTags" MaxLength="4096" AutomationProperties.LabeledBy="{Binding #GroupTagsPrompt}" />
         <TextBox x:Name="GroupNotes" MaxLength="1048576" AcceptsReturn="True" TextWrapping="Wrap"
                  MinHeight="90" AutomationProperties.LabeledBy="{Binding #GroupNotesPrompt}" />
         <TextBlock x:Name="GroupAutoTypeRulePrompt" TextWrapping="Wrap" />

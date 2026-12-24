@@ -17,7 +17,9 @@ public sealed record GroupBatchEdit(
     bool ApplyIsExpanded = false,
     bool? IsExpanded = null,
     bool ApplyName = false,
-    string Name = "")
+    string Name = "",
+    bool ApplyTags = false,
+    string Tags = "")
 {
     public const int MinimumIconIndex = 0;
     public const int MaximumIconIndex = 68;
@@ -25,7 +27,7 @@ public sealed record GroupBatchEdit(
     public void Validate()
     {
         if (!ApplyIconIndex && !ApplyCustomIcon && !ApplyDefaultAutoTypeSequence && !ApplyEnableAutoType &&
-            !ApplyEnableSearching && !ApplyNotes && !ApplyIsExpanded)
+            !ApplyEnableSearching && !ApplyNotes && !ApplyIsExpanded && !ApplyName && !ApplyTags)
             throw new ArgumentException("Selezionare almeno una proprietà del gruppo da applicare.");
         if (ApplyIconIndex && IconIndex is < MinimumIconIndex or > MaximumIconIndex)
             throw new ArgumentOutOfRangeException(nameof(IconIndex), $"L'indice dell'icona deve essere compreso tra {MinimumIconIndex} e {MaximumIconIndex}.");
@@ -35,6 +37,8 @@ public sealed record GroupBatchEdit(
             throw new ArgumentOutOfRangeException(nameof(Notes), $"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
         if (ApplyName && (string.IsNullOrWhiteSpace(Name) || Name.Trim().Length > PwGroup.MaximumNameLength || Name.Any(char.IsControl)))
             throw new ArgumentException($"Il nome del gruppo deve contenere da 1 a {PwGroup.MaximumNameLength} caratteri e non può contenere caratteri di controllo.", nameof(Name));
+        if (ApplyTags && ((Tags?.Length ?? 0) > PwGroup.MaximumTagsLength || (Tags ?? string.Empty).Any(char.IsControl)))
+            throw new ArgumentOutOfRangeException(nameof(Tags), $"I tag del gruppo non possono superare {PwGroup.MaximumTagsLength} caratteri né contenere caratteri di controllo.");
     }
 
     public PwGroup ApplyTo(PwGroup source)
@@ -50,6 +54,7 @@ public sealed record GroupBatchEdit(
         if (ApplyNotes) result.Notes = Notes ?? string.Empty;
         if (ApplyIsExpanded) result.IsExpanded = IsExpanded == true;
         if (ApplyName) result.Name = Name.Trim();
+        if (ApplyTags) result.Tags = Tags ?? string.Empty;
         return result;
     }
 }

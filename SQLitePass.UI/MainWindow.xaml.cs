@@ -1079,6 +1079,7 @@ namespace SQLitePass.UI
                     Name = dlg.GroupName,
                     ParentId = parentId,
                     Notes = groupNotes,
+                    Tags = dlg.GroupTags,
                     CustomIconUuid = dlg.CustomIconUuid ?? Guid.Empty
                 };
 
@@ -1108,7 +1109,7 @@ namespace SQLitePass.UI
 
             var selected = _selectedGroup;
             var dlg = new GroupEditDialog(selected.Name, selected.DefaultAutoTypeSequence,
-                selected.EnableAutoType, selected.EnableSearching, selected.Notes, _metadata.CustomIcons,
+                selected.EnableAutoType, selected.EnableSearching, selected.Notes, selected.Tags, _metadata.CustomIcons,
                 selected.CustomIconUuid == Guid.Empty ? null : selected.CustomIconUuid) { Owner = this };
             if (dlg.ShowDialog() == true)
             {
@@ -1116,6 +1117,7 @@ namespace SQLitePass.UI
                 if (_isLocked || generation != _sessionGeneration) return;
                 var draft = selected.DeepClone(); draft.Name = dlg.GroupName; draft.DefaultAutoTypeSequence = dlg.DefaultAutoTypeSequence;
                 draft.Notes = groupNotes;
+                draft.Tags = dlg.GroupTags;
                 draft.EnableAutoType = dlg.EnableAutoType; draft.EnableSearching = dlg.EnableSearching;
                 draft.CustomIconUuid = dlg.CustomIconUuid ?? Guid.Empty;
                 try

@@ -1,5 +1,7 @@
 # Changelog
 
+- WPF and Avalonia now allow editing bounded group tags in the single-group and batch editors. Core validation rejects oversized/control-character input before the existing atomic revision-checked save, while unselected batch groups/properties remain unchanged. The full Debug suite passes **606/606** tests; no SQLite Format 2 migration is required. See [group notes and tags](docs/GROUP_NOTES.md).
+
 - Preserve bounded KeePass 4.1 group tags through the encrypted SQLitePass group payload and KDBX/XML boundaries. Exact tag filtering includes inherited parent-group tags; KDBX 3.x fails closed instead of silently discarding tags. The full suite target is **605/605** tests; no schema migration is required.
 
 - Tighten KDBX group icon validation to the supported 0–68 range and remove the obsolete unsupported-data report for standard icons now preserved by import. The full suite remains **604/604** tests.
