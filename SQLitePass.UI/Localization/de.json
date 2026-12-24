@@ -741,6 +741,7 @@
   "KdbxPreservedGroupAutoTypeDefaults": "Standard-Auto-Type-Sequenzen von Gruppen, die Einträge erben",
   "KdbxPreservedGroupNotes": "Notizen der Wurzel, aktiver Gruppen und des Papierkorbs",
   "KdbxPreservedRecycleBinEnabled": "KeePass-Einstellung für den aktivierten Papierkorb",
+  "KdbxPreservedRecycleBinEntries": "Gelöschte Einträge im SQLitePass-Papierkorb erhalten",
   "KdbxPreservedGroupTags": "Schlagwörter der Wurzel und aktiver Gruppen",
   "KdbxPreservedStandardEntryFields": "Titel, Benutzername, Passwort, URL und Notizen",
   "KdbxUnsupportedRecycleBinEntries": "KeePass-Papierkorb: Gelöschte Einträge werden ausgeschlossen und im neuen Tresor nicht aktiviert.",

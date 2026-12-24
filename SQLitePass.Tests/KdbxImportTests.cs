@@ -94,7 +94,8 @@ public sealed class KdbxImportTests
         Assert.Equal("4.1", plan.Report.FormatVersion);
         Assert.Equal(1, plan.Report.EntriesImported);
         Assert.Equal(2, plan.Report.GroupsImported);
-        Assert.Equal(1, plan.Report.RecycleBinEntriesSkipped);
+        Assert.Equal(0, plan.Report.RecycleBinEntriesSkipped);
+        Assert.Single(plan.RecycleBinEntries);
         Assert.Contains("KdbxPreservedAttachments", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedDefaultUserName", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedDatabaseDescription", plan.Report.PreservedData);
@@ -103,8 +104,9 @@ public sealed class KdbxImportTests
         Assert.Contains("KdbxPreservedGroupAutoTypeDefaults", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedGroupBehaviorRules", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedGroupTags", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedRecycleBinEntries", plan.Report.PreservedData);
         Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedGroupNotes" && item.Count == 1);
-        Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedRecycleBinEntries" && item.Count == 1);
+        Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedRecycleBinEntries");
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedDatabaseMetadata");
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedAttachmentProtectionFlags");
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedDefaultFolderIcons");
@@ -151,7 +153,7 @@ public sealed class KdbxImportTests
             GroupPath(snapshot.Groups, session.Metadata.KeePassLastSelectedGroupId!.Value, session.Metadata.RootGroupId!.Value));
         Assert.Equal(new[] { "Accounts/Personal", "Ω" },
             GroupPath(snapshot.Groups, session.Metadata.KeePassLastTopVisibleGroupId!.Value, session.Metadata.RootGroupId!.Value));
-        var imported = Assert.Single(snapshot.Entries);
+        var imported = Assert.Single(snapshot.Entries, entry => entry.GroupId != session.Metadata.RecycleBinGroupId);
         Assert.Equal(imported.Id, session.Metadata.KeePassLastSelectedEntryId);
         Assert.Equal(imported.Id, session.Metadata.KeePassLastTopVisibleEntryId);
         Assert.Equal("KDBX Ω entry", imported.Title);
@@ -201,6 +203,10 @@ public sealed class KdbxImportTests
         Assert.False(importedAccounts.IsExpanded);
         Assert.True(snapshot.Groups.Single(group => group.Name == "Ω").EnableSearching);
         Assert.Equal("synthetic recycle bin note", snapshot.Groups.Single(group => group.IsRecycleBin).Notes);
+        var importedRecycleBinEntry = Assert.Single(snapshot.Entries, entry =>
+            entry.GroupId == session.Metadata.RecycleBinGroupId && entry.Title == "Deleted fixture entry");
+        Assert.Equal("deleted fixture secret", importedRecycleBinEntry.Password);
+        Assert.DoesNotContain(snapshot.Groups, group => group.ParentId == session.Metadata.RecycleBinGroupId);
         Assert.Empty((await session.Storage.FindAutoTypeChoicesAsync(session.Crypto, "KDBX Ω entry")).Candidates);
         Assert.Single((await session.Storage.LoadEntryPageAsync(session.Crypto, new(SearchText: "KDBX Ω entry"))).Entries);
         var recoveryField = Assert.Single(imported.CustomFields, field => field.Key == "recovery-key");
@@ -213,7 +219,7 @@ public sealed class KdbxImportTests
         Assert.True(importedAttachment.IsProtected);
         Assert.Single(imported.History);
         Assert.Equal("previous synthetic-password", imported.History[0].Password);
-        Assert.DoesNotContain(snapshot.Entries, entry => entry.Title == "Deleted fixture entry");
+        Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedRecycleBinEntries");
     }
 
     [Fact]
@@ -235,7 +241,8 @@ public sealed class KdbxImportTests
             destinationMaster, new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
         await using var session = created.Session;
         var snapshot = await session.Storage.LoadSnapshotAsync(session.Crypto);
-        Assert.Empty(snapshot.Entries);
+        Assert.DoesNotContain(snapshot.Entries, entry => entry.GroupId != session.Metadata.RecycleBinGroupId);
+        Assert.Single(snapshot.Entries, entry => entry.GroupId == session.Metadata.RecycleBinGroupId);
         PwGroup general = snapshot.Groups.Single(group => group.Name == "General");
         PwGroup accounts = snapshot.Groups.Single(group => group.Name == "Accounts/Personal");
         PwGroup nested = snapshot.Groups.Single(group => group.Name == "Ω");
@@ -332,7 +339,8 @@ public sealed class KdbxImportTests
             System.IO.Path.Combine(scratch.Path, "history-policy.kpd"), destinationMaster,
             new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
         await using var session = created.Session;
-        PwEntry imported = Assert.Single((await session.Storage.LoadSnapshotAsync(session.Crypto)).Entries);
+        var snapshot = await session.Storage.LoadSnapshotAsync(session.Crypto);
+        PwEntry imported = Assert.Single(snapshot.Entries, entry => entry.GroupId != session.Metadata.RecycleBinGroupId);
         Assert.Empty(imported.History);
         imported.ClearSecrets();
     }
@@ -383,7 +391,9 @@ public sealed class KdbxImportTests
         var created = await KdbxImportService.CreateNewVaultAsync(plan, System.IO.Path.Combine(scratch.Path, "key-only.kpd"),
             destinationMaster, new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
         await using var session = created.Session;
-        Assert.Equal("synthetic-password", Assert.Single((await session.Storage.LoadSnapshotAsync(session.Crypto)).Entries).Password);
+        var snapshot = await session.Storage.LoadSnapshotAsync(session.Crypto);
+        Assert.Equal("synthetic-password", Assert.Single(snapshot.Entries,
+            entry => entry.GroupId != session.Metadata.RecycleBinGroupId).Password);
     }
 
     [Theory]

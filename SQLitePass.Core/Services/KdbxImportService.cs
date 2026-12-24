@@ -40,7 +40,8 @@ public static class KdbxImportService
         ArgumentNullException.ThrowIfNull(settings);
         if (plan.Report.EntriesImported is < 0 or > MaximumEntries || plan.Report.GroupsImported is < 0 or > MaximumGroups ||
             plan.Report.EntriesImported == 0 && plan.Groups.Count == 0 &&
-            plan.RootGroupNotes.Length == 0 && plan.RootGroupTags.Length == 0 && plan.RecycleBinNotes.Length == 0)
+            plan.RootGroupNotes.Length == 0 && plan.RootGroupTags.Length == 0 && plan.RecycleBinNotes.Length == 0 &&
+            plan.RecycleBinEntries.Count == 0)
             throw new InvalidDataException("Il database KeePass non contiene voci o gruppi attivi importabili o supera i limiti supportati.");
 
         string destination = Path.GetFullPath(destinationPath);
@@ -132,12 +133,18 @@ public static class KdbxImportService
             if (plan.Entries.Count > 0 || plan.Groups.Count > 0)
                 importedEntries = await staging.Storage.ImportEntriesAsync(plan.Entries, targets[0].Id, staging.Crypto,
                     cancellationToken, progress, sourceGroups: plan.Groups, applyExistingGroupNotes: true).ConfigureAwait(false);
-            if (!string.IsNullOrEmpty(plan.RecycleBinNotes) && staging.Metadata.RecycleBinGroupId is Guid recycleId)
+            if (staging.Metadata.RecycleBinGroupId is Guid recycleId)
             {
                 var recycleGroup = (await staging.Storage.LoadAllGroupsAsync(staging.Crypto).ConfigureAwait(false))
                     .Single(group => group.Id == recycleId);
-                recycleGroup.Notes = plan.RecycleBinNotes;
-                await staging.Storage.SaveGroupAsync(recycleGroup, staging.Crypto).ConfigureAwait(false);
+                if (!string.IsNullOrEmpty(plan.RecycleBinNotes))
+                {
+                    recycleGroup.Notes = plan.RecycleBinNotes;
+                    await staging.Storage.SaveGroupAsync(recycleGroup, staging.Crypto).ConfigureAwait(false);
+                }
+                if (plan.RecycleBinEntries.Count > 0)
+                    await staging.Storage.ImportEntriesAsync(plan.RecycleBinEntries, recycleId, staging.Crypto,
+                        cancellationToken, progress, allowRecycleBinTarget: true).ConfigureAwait(false);
             }
             if (plan.TemplatesPath is { Count: > 0 } path)
             {
@@ -264,6 +271,7 @@ public static class KdbxImportService
 
         using var database = new KdbxDatabase(fullSourcePath, compositeKey);
         List<PwEntry> entries = [];
+        List<PwEntry> recycleBinEntries = [];
         var importedGroups = new List<VaultImportGroup>();
         string rootGroupNotes = string.Empty;
         string rootGroupTags = string.Empty;
@@ -296,7 +304,6 @@ public static class KdbxImportService
             var unsupported = new Dictionary<string, int?>(StringComparer.Ordinal);
             var groupSegments = new List<string>();
             int groupCount = 0;
-            int recycleBinEntries = 0;
             Guid recycleBinId = database.Metadata.RecycleBinUuid;
             Guid templatesId = database.Metadata.EntryTemplatesGroupUuid;
             IReadOnlyList<string>? templatesPath = null;
@@ -384,8 +391,24 @@ public static class KdbxImportService
                 foreach (var entry in group.Entries)
                 {
                     token.ThrowIfCancellationRequested();
-                    if (inRecycleBin) { recycleBinEntries++; continue; }
-                    if (entries.Count >= MaximumEntries) throw new InvalidDataException("Il database KeePass supera il limite di 100.000 voci.");
+                    if (inRecycleBin)
+                    {
+                        if (entries.Count + recycleBinEntries.Count >= MaximumEntries)
+                            throw new InvalidDataException("Il database KeePass supera il limite di 100.000 voci nel Cestino.");
+                        PwEntry deleted = ConvertEntry(entry, [], [], [], []);
+                        deleted.SourceGroupPath = null;
+                        deleted.SourceGroupSegments = [];
+                        deleted.SourceGroupDefaultAutoTypeSequences = null;
+                        deleted.SourceGroupAutoTypeRules = null;
+                        deleted.SourceGroupSearchRules = null;
+                        ValidateCustomIconReference(entry.CustomIconUuid, customIconIds);
+                        AddUnsupported("KdbxUnsupportedAttachmentDates", entry.Binaries.Count);
+                        AddUnsupported("KdbxUnsupportedHistoryBeyondLimit", Math.Max(0, entry.History.Count - 50));
+                        recycleBinEntries.Add(deleted);
+                        continue;
+                    }
+                    if (entries.Count + recycleBinEntries.Count >= MaximumEntries)
+                        throw new InvalidDataException("Il database KeePass supera il limite di 100.000 voci.");
                     PwEntry converted = ConvertEntry(entry, groupSegments, groupDefaultSequences, groupAutoTypeRules, groupSearchRules);
                     if (converted.AutoTypeEnabled)
                     {
@@ -436,16 +459,16 @@ public static class KdbxImportService
             if (database.Metadata.LastTopVisibleEntryUuid != Guid.Empty && lastTopVisibleEntryUuid == null)
                 AddUnsupported("KdbxUnsupportedNavigationEntry", 1);
             int historyRetentionPruned = 0;
-            foreach (PwEntry entry in entries)
+            foreach (PwEntry entry in entries.Concat(recycleBinEntries))
                 historyRetentionPruned = checked(historyRetentionPruned + EntryHistoryRetention.CountPruned(
                     entry, historyMaxItems, historyMaxSize));
             if (historyRetentionPruned > 0)
                 AddUnsupported("KdbxUnsupportedHistoryRetention", historyRetentionPruned);
             if (templatesId != Guid.Empty && templatesPath == null) AddUnsupported("KdbxUnsupportedTemplatesGroup", 1);
-            if (entries.Count == 0 && importedGroups.Count == 0 && rootGroupNotes.Length == 0 && rootGroupTags.Length == 0 && recycleBinNotes.Length == 0)
+            if (entries.Count == 0 && importedGroups.Count == 0 && rootGroupNotes.Length == 0 && rootGroupTags.Length == 0 &&
+                recycleBinNotes.Length == 0 && recycleBinEntries.Count == 0)
                 throw new InvalidDataException("Il database KeePass non contiene voci o gruppi attivi da importare.");
-            AddUnsupported("KdbxUnsupportedRecycleBinEntries", recycleBinEntries);
-            AddUnsupported("KdbxUnsupportedKeePassUuids", entries.Count + groupCount);
+            AddUnsupported("KdbxUnsupportedKeePassUuids", entries.Count + recycleBinEntries.Count + groupCount);
 
             ClearSourceSensitiveData(database);
 
@@ -454,7 +477,7 @@ public static class KdbxImportService
                 database.Version.ToString(),
                 importedGroups.Count,
                 entries.Count,
-                recycleBinEntries,
+                0,
                 new[]
                 {
                     "KdbxPreservedActiveFolderHierarchy",
@@ -480,6 +503,7 @@ public static class KdbxImportService
                     .Concat(database.Metadata.DatabaseDescriptionChanged.HasValue ? ["KdbxPreservedDatabaseDescriptionChanged"] : Array.Empty<string>())
                     .Concat(database.Metadata.SettingsChanged.HasValue ? ["KdbxPreservedSettingsChanged"] : Array.Empty<string>())
                     .Concat(["KdbxPreservedRecycleBinEnabled"])
+                    .Concat(recycleBinEntries.Count == 0 ? Array.Empty<string>() : ["KdbxPreservedRecycleBinEntries"])
                     .Concat(lastSelectedGroupPath != null ? ["KdbxPreservedLastSelectedGroup"] : Array.Empty<string>())
                     .Concat(lastTopVisibleGroupPath != null ? ["KdbxPreservedLastTopVisibleGroup"] : Array.Empty<string>())
                     .Concat(lastSelectedEntryUuid != null ? ["KdbxPreservedLastSelectedEntry"] : Array.Empty<string>())
@@ -510,7 +534,7 @@ public static class KdbxImportService
                 UtcOrNull(database.RootGroup.Times.LastAccessTime),
                 database.RootGroup.Times.Expires ? UtcOrNull(database.RootGroup.Times.ExpiryTime) : null,
                 database.RootGroup.Times.UsageCount, UtcOrNull(database.RootGroup.Times.LocationChanged),
-                database.Metadata.RecycleBinEnabled);
+                database.Metadata.RecycleBinEnabled, recycleBinEntries);
         }
         catch
         {
@@ -518,6 +542,7 @@ public static class KdbxImportService
             catch (InvalidOperationException) { }
             // Converted records may already own duplicate secret strings and attachment buffers.
             foreach (var entry in entries) entry.ClearSecrets();
+            foreach (var entry in recycleBinEntries) entry.ClearSecrets();
             foreach (VaultImportGroup group in importedGroups) { group.ClearNotes(); group.ClearTags(); }
             rootGroupNotes = string.Empty;
             rootGroupTags = string.Empty;

@@ -1,5 +1,7 @@
 # Changelog
 
+- KDBX import now preserves deleted entries by placing them in the protected SQLitePass recycle bin of a newly created vault. Entries remain inactive, child groups under the source recycle bin are intentionally flattened into the system recycle bin, and the previous unsupported-loss report is removed; targeted KDBX import tests pass **15/15**.
+
 - KDBX import/export now preserves KeePass `RecycleBinEnabled` in optional authenticated Format 2 metadata. Legacy vaults retain the previous fallback behavior, while an explicit disabled value exports `RecycleBinEnabled=False` and an empty `RecycleBinUuid`; targeted KDBX regressions pass **27/27**.
 
 - KDBX import staging no longer emits the generic `KdbxUnsupportedDatabaseMetadata` loss for metadata already modeled and validated by SQLitePass. The report now keeps only actual bounded losses, with a regression test covering the false-positive path.
