@@ -1,5 +1,7 @@
 # SQLitePass
 
+**24 December 2026 — KeePass real multi-version boundary.** The real KeePass interop verifier now passes the rich synthetic scenario with KeePass **2.61.1.0** and **2.60.0.0**: both versions open a SQLitePass KDBX export, and both read the KeePass 2.62 producer fixture for the reverse Core import. Groups, protected password, attachment, history, Recycle Bin, tags, dates and Auto-Type are checked without printing secrets. The phase-2 multi-version parity checklist item is closed; the atomic KDBX catalog entry remains partial for unmodeled properties and broader external audits.
+
 **24 December 2026 — Browser native-messaging framing prerequisite.** Core now provides a bounded, versioned non-secret frame contract for a future browser connector: little-endian length-prefixed UTF-8 JSON, strict envelope validation and an allowlist that excludes `fill`/`credentials`. No extension, native host, browser permission or credential delivery is implemented; the focused tests pass **8/8** and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
 
 **24 December 2026 — KeePass XML 2.x recycle-bin round-trip.** XML export now includes the KeePass Recycle Bin group and its entries, while XML import stages them into SQLitePass’s protected Recycle Bin without activating them or recreating child groups. XML 1.x remains active-entry-only; the focused XML tests pass **5/5** and the Debug suite remains **631/631**.

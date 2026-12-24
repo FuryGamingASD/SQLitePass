@@ -1,5 +1,7 @@
 # Changelog
 
+- KeePass interoperability verification now covers the same rich synthetic KDBX scenario with real KeePass 2.61.1.0 and 2.60.0.0 in both directions. Groups, protected fields, attachments, history, Recycle Bin, tags, dates and Auto-Type pass without secret output; the phase-2 multi-version checklist item is closed while the broader KDBX atomic catalog item remains partial for unmodeled properties.
+
 - Defined a Core-only browser native-messaging framing prerequisite: version-1 little-endian length-prefixed UTF-8 JSON, bounded envelope fields, non-secret payload objects and an allowlist for `hello`, `authorize` and `error` only. Truncated, oversized, invalid and credential-bearing frames fail closed; no extension, native host, permission or credential delivery was added. Focused tests pass **8/8**, the Debug suite target is **631/631**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
 
 - KeePass XML 2.x export/import now preserves Recycle Bin entries: exports include the `RecycleBinUUID` group, and imports stage its entries into the protected SQLitePass Recycle Bin without activating them or recreating child groups. XML 1.x remains active-entry-only; focused XML tests pass **5/5** and the full Debug suite remains **631/631**.

@@ -1,5 +1,14 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session close — 24 December 2026 (KeePass real multi-version gate closed)
+
+- Verifica manuale esterna completata per la voce fase 2: il verifier esistente è stato eseguito con KeePass ufficiale **2.60.0.0** scaricato in una directory temporanea e con KeePass installato **2.61.1.0**. La fixture producer KeePass 2.62 è stata aperta da entrambe le versioni; un export SQLitePass ricco è stato aperto da entrambe e reimportato dal Core.
+- Lo scenario bounded ha verificato gruppi, password protetta, allegato, storico, Cestino, tag, date e Auto-Type. I risultati non contengono password o altri segreti; i file KeePass 2.60 temporanei restano fuori dalla repository.
+- Documentazione aggiornata: `docs/audit/KEEPASS_PARITY.md` porta la voce “Aprire KDBX esportati con KeePass reale su più versioni” a `[x]`; `KEEPASS_FEATURE_CATALOG.md`, `KEEPASS_GAP_ROADMAP.md`, `KEEPASS_DATA_CONTRACT_MATRIX.md`, `README.md`, `CHANGELOG.md` e questo handoff registrano KeePass 2.60/2.61.1. La voce atomica KDBX resta `[~]` per proprietà non modellate e audit esterni più ampi.
+- Conteggio atomico invariato e ricalcolato senza pesi: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**. È stata chiusa una voce della checklist di fase 2, non una nuova unità atomica del catalogo. Phase 4 non è iniziata.
+- Comandi/esiti: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\\Verify-KeePassRealInterop.ps1 ...` con KeePass 2.60.0.0 → pass; stesso verifier già passato con KeePass 2.61.1.0 → pass. Nessuna modifica applicativa, nessun test aggiunto e `ExpectedTests=631` invariato.
+- Prossimo passo: selezionare un altro gap implementabile delle fasi 0–3. Restano proprietà KDBX/XML non modellate, adapter/formati ulteriori, matrici native accessibility/Auto-Type, clock drift TOTP e browser packaging/fill con threat review. Non avviare Phase 4 e lasciare intatte le PR Dependabot #25, #26 e #105.
+
 # Session close — 24 December 2026 (KeePass XML Recycle Bin round-trip batch)
 
 - PR #210 (`codex/keepass-xml-recycle-bin`) ha superato Analyze C#, Linux, Windows, Semgrep e Assemble; il primo run Windows `push` ha avuto un failure transitorio nel probe nativo Auto-Type, poi rilanciato con esito positivo. La PR è stata resa ready e squash-mergiata in `main` come `b5d8240` (`Preserve KeePass XML recycle-bin entries`); il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`.
