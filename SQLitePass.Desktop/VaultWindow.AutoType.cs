@@ -15,7 +15,7 @@ public sealed partial class VaultWindow
 {
     private bool _autoTypeAvailable;
     private bool _autoTypeInProgress;
-    private WindowsAutoTypeHotkey? _autoTypeHotkey;
+    private IDisposable? _autoTypeHotkey;
 
     private void InitializeAutoType()
     {
@@ -43,16 +43,21 @@ public sealed partial class VaultWindow
 
     private void RegisterGlobalAutoType()
     {
-        if (_machinePolicy.DisableAutoType || _desktopSession == null || !OperatingSystem.IsWindows()) return;
-        _autoTypeHotkey = WindowsAutoTypeHotkey.TryRegister(this, GlobalAutoTypePressed);
+        if (_machinePolicy.DisableAutoType || _desktopSession == null) return;
+        _autoTypeHotkey = OperatingSystem.IsWindows()
+            ? WindowsAutoTypeHotkey.TryRegister(this, GlobalAutoTypePressed)
+            : OperatingSystem.IsLinux() ? X11GlobalAutoTypeHotkey.TryRegister(GlobalAutoTypePressed) : null;
         if (_autoTypeHotkey == null) StatusText.Text = Text("HotkeyUnavailableStatus");
     }
 
     private void GlobalAutoTypePressed()
     {
-        if (_machinePolicy.DisableAutoType || !OperatingSystem.IsWindows() || _session is not { } session || _systemLocked || _closing || _operation != null) return;
-        var input = new WindowsAutoTypeInput(allowActivation: false,
-            clipboardOwner: TryGetPlatformHandle()?.Handle ?? IntPtr.Zero);
+        if (_machinePolicy.DisableAutoType || _session is not { } session || _systemLocked || _closing || _operation != null) return;
+        using var x11Input = OperatingSystem.IsLinux() ? X11AutoTypeInput.TryCreate(Clipboard) : null;
+        IAutoTypeInput? input = OperatingSystem.IsWindows()
+            ? new WindowsAutoTypeInput(allowActivation: false, clipboardOwner: TryGetPlatformHandle()?.Handle ?? IntPtr.Zero)
+            : x11Input;
+        if (input == null) return;
         if (ReadAutoTypeTarget(input) is not { } target) return;
         Dispatcher.UIThread.Post(async () =>
         {
