@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-24 | Browser native-messaging framing prerequisite | Defined and tested a Core-only version-1 frame codec: four-byte little-endian length, bounded UTF-8 JSON, non-secret envelope fields and an allowlist limited to `hello`, `authorize` and `error`. Invalid/truncated/oversized frames and credential-bearing message types fail closed; no extension, native host, permission or credential delivery was added. | Complete the separate browser packaging, temporary-permission and credential-delivery threat review before implementing any fill connector. |
+
 | 2026-12-24 | KeePass real-interoperability boundary harness | Added a Windows PowerShell 5.1 verifier using the installed KeePassLib plus a net10 `SQLitePass.InteropVerifier` companion. It checks SQLitePass KDBX opening through real KeePass and KeePass KDBX import through SQLitePass Core for groups, protected passwords, attachments, history, recycle-bin entries, tags, dates and Auto-Type without printing secrets. The synthetic local run passed with KeePass 2.61.1.0. | Repeat the harness with additional KeePass versions and independent datasets before closing the external multi-version gate. |
 
 | 2026-12-24 | Persistenza colonne WPF | WPF ripristina e salva le sei larghezze della griglia voci per `VaultId`, in parallelo al percorso Avalonia già esistente. I pesi vengono normalizzati, scritti con debounce nelle impostazioni locali e salvati alla chiusura; il test bounded di persistenza porta la suite Debug a **618/618**. | Restano screen reader, alto contrasto, DPI, toolkit e altre prove native della voce accessibilità; nessun dato entra nel vault. |
