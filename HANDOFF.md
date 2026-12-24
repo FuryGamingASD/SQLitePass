@@ -1,5 +1,15 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 24 December 2026 (1PW / 1Password Pro TSV profile in progress)
+
+- Branch corrente: `codex/onepassword-pro-headerless-import`, derivato da `main` pulita e sincronizzata. Phase 4 non è iniziata; le sole PR aperte prima di questo batch sono Dependabot #25, #26 e #105 e non sono state toccate.
+- Batch fase 2: aggiunto `VaultImportFormat.OnePasswordProTsv` e il profilo Core `GenericCsvProfile.OnePasswordProTsv`. WPF/Avalonia aprono un comando dedicato che imposta tabulazione, qualificatore `"`, assenza di intestazione e nessun escape backslash; la mappatura delle colonne resta esplicita e non viene dedotto l’ordine dei campi.
+- Decisione di sicurezza/interoperabilità: KeePass documenta il layout low-level ma richiede l’ordine originale dell’exporter; poiché non è stabile nella documentazione pubblica, il profilo non prova a riconoscere semantiche dai valori. L’utente deve associare ogni colonna nel dialogo CSV bounded; fingerprint del file, limiti e pulizia dei segreti restano invariati.
+- File toccati: Core import/CSV, enum formato, dialoghi WPF/Avalonia, menu e routing import, cinque localizzazioni, test CSV, README, CHANGELOG, guida adapter, catalogo, roadmap, parity, `Verify-ReleaseArtifacts.ps1` e `HANDOFF.md`.
+- Verifica: test mirati CSV **7/7**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **612/612**; `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror` → 0 warning/0 errori; `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror` → 0 warning/0 errori (il primo tentativo parallelo ha avuto solo un lock temporaneo Defender `CS2012`, risolto rilanciando in seriale); suite Release → **612/612**; verifier `artifacts/verification/onepassword-pro-tsv-20261224-612` → **1.560 casi**; JSON localizzazioni e `git diff --check` passati.
+- Conteggio atomico invariato: **48 = 15 complete, 26 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. La voce import resta parziale per fixture/prove con prodotti sorgente e verifica KeePass reale; fasi 0–3 restano in lavorazione sulle altre voci residue. Phase 4 resta esplicitamente non avviata.
+- Prossimi passi: controllo diff finale, commit/push, PR draft, attendere tutti i check CI, rendere ready e squash-mergiare solo con CI verde; poi aggiornare questo handoff con commit/numero PR e selezionare il prossimo gap implementabile delle fasi 0–3. Non toccare le PR Dependabot e non avviare Phase 4.
+
 # Session close — 24 December 2026 (KeePass group batch expiry merged)
 
 - PR #194 (`codex/group-batch-expiry`) ha superato tutti i check richiesti ed è stata squash-mergiata in `main` come `f7a3124` (`Add group expiry to batch editors`). Il branch remoto funzionale è stato eliminato e `main` locale è sincronizzata. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte. Phase 4 non è iniziata.

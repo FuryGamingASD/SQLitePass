@@ -1,5 +1,7 @@
 # Changelog
 
+- Added an explicit WPF/Avalonia import profile for legacy 1PW / 1Password Pro tab-delimited, headerless exports. The profile applies KeePass's documented tab/quoted/no-header settings and requires an explicit mapping for every column; it never guesses the source field order. Format 2 and existing generic/external CSV contracts remain unchanged.
+
 - WPF and Avalonia now allow setting or clearing the existing group expiry date in the batch group editor. The Core validates and applies only explicitly selected properties through the existing atomic, revision-checked save; the full Debug suite remains **610/610**.
 
 - KeePass XML import now exposes bounded source `Meta` data for review without overwriting destination-global metadata; invalid global values fail before entry materialization. XML export preserves the same modeled metadata, and the full Debug suite at that batch was **610/610**.

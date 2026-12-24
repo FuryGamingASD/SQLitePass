@@ -290,6 +290,7 @@
                 <Separator Background="{DynamicResource BorderColor}"/>
                 <MenuItem Header="{DynamicResource MenuImportCsv}" Click="MenuImportCsv_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportGenericCsv}" Click="MenuImportGenericCsv_Click"/>
+                <MenuItem Header="{DynamicResource MenuImportOnePasswordPro}" Click="MenuImportOnePasswordPro_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportKeePassXml}" Click="MenuImportKeePassXml_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportKeePassXml1}" Click="MenuImportKeePassXml1_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportBitwardenJson}" Click="MenuImportBitwardenJson_Click"/>

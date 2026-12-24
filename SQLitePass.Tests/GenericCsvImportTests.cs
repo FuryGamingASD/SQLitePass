@@ -7,6 +7,54 @@ namespace SQLitePass.Tests;
 public sealed class GenericCsvImportTests
 {
     [Fact]
+    public void OnePasswordProProfileFixesOnlyDocumentedLowLevelSettings()
+    {
+        var detected = new GenericCsvOptions(GenericCsvEncoding.Windows1252, ',', null, true, true, '/');
+
+        GenericCsvOptions profile = ImportExportService.ApplyGenericCsvProfile(detected, GenericCsvProfile.OnePasswordProTsv);
+
+        Assert.Equal(GenericCsvEncoding.Windows1252, profile.Encoding);
+        Assert.Equal('\t', profile.Separator);
+        Assert.Equal('"', profile.Qualifier);
+        Assert.False(profile.BackslashEscapes);
+        Assert.False(profile.HasHeader);
+        Assert.Equal('/', profile.GroupSeparator);
+    }
+
+    [Fact]
+    public async Task OnePasswordProProfileImportsQuotedHeaderlessRowsWithExplicitMapping()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"sqlitepass-1pw-{Guid.NewGuid():N}.csv");
+        try
+        {
+            await File.WriteAllTextAsync(path, "\"Portal\"\t\"synthetic-user\"\t\"synthetic-pass\"\t\"https://portal.example\"\t\"synthetic note\"\n");
+            GenericCsvOptions options = ImportExportService.ApplyGenericCsvProfile(
+                new GenericCsvOptions(GenericCsvEncoding.Utf8, ',', null, true, true), GenericCsvProfile.OnePasswordProTsv);
+            Guid target = Guid.NewGuid();
+            GenericCsvColumn[] columns =
+            [
+                new(GenericCsvField.Title), new(GenericCsvField.UserName), new(GenericCsvField.Password),
+                new(GenericCsvField.Url), new(GenericCsvField.Notes)
+            ];
+
+            GenericCsvPreview preview = await ImportExportService.PreviewGenericCsvAsync(path, options);
+            List<PwEntry> entries = await ImportExportService.ImportGenericCsvAsync(path, options, columns, target, expectedFingerprint: preview.Fingerprint);
+            try
+            {
+                PwEntry entry = Assert.Single(entries);
+                Assert.Equal("Portal", entry.Title);
+                Assert.Equal("synthetic-user", entry.UserName);
+                Assert.Equal("synthetic-pass", entry.Password);
+                Assert.Equal("https://portal.example", entry.Url);
+                Assert.Equal("synthetic note", entry.Notes);
+                Assert.Equal(target, entry.GroupId);
+            }
+            finally { foreach (PwEntry entry in entries) entry.ClearSecrets(); }
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
     public async Task MapsCustomSyntaxEncodingGroupsAndProtectedFields()
     {
         string path = Path.Combine(Path.GetTempPath(), $"sqlitepass-generic-{Guid.NewGuid():N}.csv");

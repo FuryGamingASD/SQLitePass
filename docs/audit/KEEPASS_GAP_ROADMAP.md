@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-24 | Profilo import 1PW / 1Password Pro TSV | WPF e Avalonia espongono un profilo bounded per il vecchio export tab-delimited senza intestazioni. Il profilo imposta tabulazione, qualificatore tra virgolette, assenza di header e nessun escape backslash; la mappatura dei campi resta esplicita perché l’ordine originale non è stabile nella documentazione KeePass. Test mirati CSV passano **7/7**, la suite Debug passa **612/612** e Format 2 resta invariato. | Restano fixture e prove con i prodotti sorgente, altri formati documentati e verifica KeePass reale. |
+
 | 2026-12-24 | Scadenza batch dei gruppi | WPF e Avalonia consentono di impostare o rimuovere esplicitamente `PwGroup.ExpiryDate` sui gruppi selezionati; il Core applica solo le proprietà selezionate tramite salvataggio atomico con controllo delle revisioni. Test mirati Core/Avalonia passano **2/2** e la suite Debug resta **610/610**. | Restano altre proprietà batch, round-trip con KeePass reale multi-versione e gate nativi. |
 
 | 2026-12-24 | KeePass XML import metadata preview | Il piano XML legge e valida i metadata globali `Meta` in modo bounded e la UI mostra nome/generatore per revisione senza sovrascrivere il vault esistente. Colore, retention, protezioni, date e UUID malformati vengono rifiutati prima della materializzazione; test mirati passano **15/15** e la suite Debug passa **610/610**. | Restano round-trip con KeePass reale multi-versione, proprietà non modellate e gate nativi. |

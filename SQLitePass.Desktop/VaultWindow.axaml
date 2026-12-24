@@ -249,6 +249,7 @@
                             <Separator />
                             <MenuItem x:Name="ImportKeePass" Click="ImportKeePass_Click" />
                             <MenuItem x:Name="ImportGenericCsv" Click="ImportGenericCsv_Click" />
+                            <MenuItem x:Name="ImportOnePasswordPro" Click="ImportOnePasswordPro_Click" />
                             <MenuItem x:Name="ImportKeePassXml" Click="ImportKeePassXml_Click" />
                             <MenuItem x:Name="ImportKeePassXml1" Click="ImportKeePassXml1_Click" />
                             <MenuItem x:Name="ImportBitwarden" Click="ImportBitwarden_Click" />
