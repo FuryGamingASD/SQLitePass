@@ -1,5 +1,15 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session close — 24 December 2026 (KeePass XML import metadata merged)
+
+- PR #193 (`codex/keepass-xml-import-metadata`) ha superato tutti i check richiesti ed è stata squash-mergiata in `main` come `32ae152` (`Expose KeePass XML import metadata preview`). Il branch remoto funzionale è stato eliminato e `main` locale è sincronizzata. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte. Phase 4 non è iniziata.
+- Decisione: l’import XML valida i metadata globali KeePass prima di materializzare entry e icone, li espone nel piano come `KeePassXmlImportMetadata` bounded e mostra nell’anteprima UI nome/generator della sorgente. L’import verso un vault esistente continua a non sovrascrivere i metadata globali del destinatario; i dati temporanei vengono ripuliti in `Dispose`/`finally`.
+- File toccati: import XML/piano import Core, nuovo modello metadata, test XML, `MainWindow.Import.cs`, localizzazioni, `README.md`, `CHANGELOG.md`, matrice dati, catalogo, roadmap, parity, `scripts/Verify-ReleaseArtifacts.ps1` e `HANDOFF.md`.
+- Verifica locale: test XML mirati **15/15**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **610/610**; build Release condivisa e Legacy WPF con `--warnaserror` → 0 warning/0 errori; suite Release → **610/610**; `git diff --check` passato. CI #193 verde per Analyze C#, Linux/Windows duplicati, Semgrep e Assemble; CodeQL/attestazione `skipping` come previsto. UI verifier non richiesto: nessun layout/rendering/hook desktop è cambiato.
+- L’audit UI KeePass reale resta manuale/esterno: KeePass 2.61 è installato, ma KPScript non è disponibile e la policy di computer-use non consente automazione di password manager. Il verifier headless non viene presentato come prova d’interazione desktop.
+- Conteggio atomico invariato: **48 = 15 complete, 26 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Fasi 0–3 restano in lavorazione sulle voci residue; Phase 4 resta esplicitamente non avviata.
+- Prossimo blocco: controllare le PR aperte senza toccare Dependabot e selezionare un altro gap implementabile nelle fasi 0–3. Non aprire lavoro di sincronizzazione multi-vault della fase 4.
+
 # Session update — 24 December 2026 (KeePass XML import metadata in progress)
 
 - Branch corrente: `codex/keepass-xml-import-metadata`, derivato da `main` sincronizzata dopo il merge della PR #192. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte; Phase 4 non è iniziata.
