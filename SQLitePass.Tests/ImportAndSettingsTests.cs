@@ -810,4 +810,22 @@ public class ImportAndSettingsTests
         var saved = fixture.Store.Load();
         Assert.False(saved.GroupExpansion[first]); Assert.True(saved.GroupExpansion[second]); Assert.False(saved.DarkMode);
     }
+
+    [Fact]
+    public void EntryColumnWidthsArePersistedOnlyForBoundedVaultKeys()
+    {
+        using var fixture = new SettingsFixture();
+        string vaultId = Guid.NewGuid().ToString("N");
+        fixture.Store.Update(settings =>
+        {
+            settings.EntryColumnWidths[vaultId] = [0.2, 0.18, 0.12, 0.2, 0.2, 0.1];
+            settings.EntryColumnWidths["not-a-vault"] = [1, 2, 3, 4, 5, 6];
+            settings.EntryColumnWidths[Guid.NewGuid().ToString("N")] = [1, 2];
+        });
+
+        var saved = fixture.Store.Load();
+        var widths = Assert.Single(saved.EntryColumnWidths);
+        Assert.Equal(vaultId, widths.Key);
+        Assert.Equal(new[] { 0.2, 0.18, 0.12, 0.2, 0.2, 0.1 }, widths.Value);
+    }
 }

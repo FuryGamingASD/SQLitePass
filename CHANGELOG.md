@@ -4,6 +4,8 @@
 
 - Closed the phase-0 bidirectional round-trip criterion with the real-KeePass harness: SQLitePass → KDBX → KeePass and KeePass → KDBX → SQLitePass both pass for the installed KeePass 2.61.1.0 / KeePass 2.62 fixture combination. The phase-2 multi-version gate remains open and the atomic catalog count stays **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**, without complexity or impact weighting.
 
+- WPF now restores and saves the six entry-grid column widths per vault UUID, with finite-positive normalization, debounced local settings writes and a close-time flush. This completes the local column-preference behavior shared with Avalonia; the Debug suite passes **618/618** and the atomic catalog count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
+
 - Preserve bounded KeePass `DeletedObjects` tombstones in authenticated Format 2 metadata and KDBX 3/4. KeePass XML export now writes the root-level section and XML import exposes it for review; duplicate/invalid/oversized tombstones are rejected before materialization. No schema migration is required and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
 
 - Preserve bounded KeePass global `Meta/CustomData` key/value pairs in encrypted Format 2, KDBX 3/4 and KeePass XML. Import, export and authenticated storage writes share the duplicate/control-character/size limits; XML import exposes source metadata for review without overwriting an existing vault. Targeted KDBX/XML regressions pass **32/32** and the Debug suite remains **614/614**; no schema migration is required.
