@@ -31,6 +31,7 @@ public static partial class ImportExportService
         string rootGroupNotes = string.Empty;
         IReadOnlyList<VaultImportGroup>? groups = null;
         List<PwCustomIcon>? customIcons = null;
+        KeePassXmlImportMetadata? sourceMetadata = null;
         string rootGroupTags = string.Empty;
         try
         {
@@ -71,6 +72,7 @@ public static partial class ImportExportService
             {
                 using var xmlPlan = ImportKeePassXmlWithMetadata(content, destination, token);
                 items = xmlPlan.TakeEntries();
+                sourceMetadata = xmlPlan.TakeSourceMetadata();
                 customIcons = xmlPlan.TakeCustomIcons();
                 templatesGroupPath = xmlPlan.TemplatesGroupPath;
                 templatesGroupReferenceUnsupported = xmlPlan.TemplatesGroupReferenceUnsupported;
@@ -99,7 +101,8 @@ public static partial class ImportExportService
                 };
             token.ThrowIfCancellationRequested();
             return new VaultFileImportPlan(items, templatesGroupPath, templatesGroupReferenceUnsupported,
-                rootEnableAutoType, rootEnableSearching, groups, rootGroupNotes, customIcons, rootGroupTags);
+                rootEnableAutoType, rootEnableSearching, groups, rootGroupNotes, customIcons, rootGroupTags,
+                sourceMetadata);
         }
         catch
         {
@@ -107,6 +110,7 @@ public static partial class ImportExportService
             if (groups != null) foreach (VaultImportGroup group in groups) group.ClearNotes();
             if (customIcons != null) foreach (PwCustomIcon icon in customIcons) icon.Clear();
             customIcons?.Clear();
+            sourceMetadata?.Dispose();
             rootGroupNotes = string.Empty;
             rootGroupTags = string.Empty;
             throw;

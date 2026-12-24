@@ -65,6 +65,7 @@ public partial class MainWindow
         IReadOnlyList<string>? templatesGroupSegments = null;
         IReadOnlyList<VaultImportGroup>? sourceGroups = null;
         IReadOnlyList<PwCustomIcon>? sourceCustomIcons = null;
+        KeePassXmlImportMetadata? sourceMetadata = null;
         string rootGroupNotes = string.Empty;
         string rootGroupTags = string.Empty;
         bool templatesGroupReferenceUnsupported = false;
@@ -78,6 +79,7 @@ public partial class MainWindow
             {
                 using var plan = await ImportExportService.ImportFromFilePlanAsync(dialog.FileName, format, target, cancellation.Token);
                 imported = plan.TakeEntries();
+                sourceMetadata = plan.TakeSourceMetadata();
                 templatesGroupSegments = plan.TemplatesGroupPath;
                 sourceGroups = plan.Groups.Select(group => new VaultImportGroup(group.Path.ToArray(),
                     group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes,
@@ -112,6 +114,10 @@ public partial class MainWindow
             if (templatesGroupSegments != null) note += "\n\n" + LocalizationManager.GetString("ImportTemplatesNote", string.Join(" / ", templatesGroupSegments));
             if (format == VaultImportFormat.KeePassXml && sourceGroups is { Count: > 0 })
                 note += "\n\n" + LocalizationManager.GetString("ImportKeePassXmlGroupsNote", sourceGroups.Count);
+            if (sourceMetadata != null && (!string.IsNullOrWhiteSpace(sourceMetadata.DatabaseName) || !string.IsNullOrWhiteSpace(sourceMetadata.Generator)))
+                note += "\n\n" + LocalizationManager.GetString("ImportKeePassXmlMetadataNote",
+                    string.IsNullOrWhiteSpace(sourceMetadata.DatabaseName) ? "(unnamed)" : sourceMetadata.DatabaseName,
+                    string.IsNullOrWhiteSpace(sourceMetadata.Generator) ? "(unknown)" : sourceMetadata.Generator);
             if (templatesGroupReferenceUnsupported) note += "\n\n" + LocalizationManager.GetString("ImportTemplatesUnsupported");
             if (rootGroupBehaviorNotApplied) note += "\n\n" + LocalizationManager.GetString("ImportRootGroupRulesNotApplied");
             if (rootGroupNotes.Length > 0) note += "\n\n" + LocalizationManager.GetString("ImportRootGroupNotesNotApplied");
@@ -144,6 +150,7 @@ public partial class MainWindow
             if (imported != null) foreach (var entry in imported) entry.ClearSecrets();
             if (sourceGroups != null) foreach (VaultImportGroup group in sourceGroups) { group.ClearNotes(); group.ClearTags(); }
             if (sourceCustomIcons != null) foreach (PwCustomIcon icon in sourceCustomIcons) icon.Clear();
+            sourceMetadata?.Dispose();
             rootGroupNotes = string.Empty;
             rootGroupTags = string.Empty;
             progressWindow?.Complete();

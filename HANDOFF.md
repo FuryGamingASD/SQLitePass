@@ -1,5 +1,16 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 24 December 2026 (KeePass XML import metadata in progress)
+
+- Branch corrente: `codex/keepass-xml-import-metadata`, derivato da `main` sincronizzata dopo il merge della PR #192. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte; Phase 4 non è iniziata.
+- Batch fase 2: l’import XML legge e valida i metadata globali KeePass in un oggetto bounded `KeePassXmlImportMetadata`, li rende disponibili nel piano d’import e mostra nell’anteprima UI il nome/generator della sorgente. Il merge verso un vault esistente continua intenzionalmente a non sovrascrivere i metadata globali del destinatario.
+- La validazione avviene prima della materializzazione di entry e icone; limiti testuali, colore, retention, provenienza, date, UUID, contatori e protezioni dei campi sono fail-closed. Il piano e la UI eliminano i metadata temporanei in `Dispose`/`finally`.
+- File toccati: import XML/piano import Core, nuovo `KeePassXmlImportMetadata`, test XML, `MainWindow.Import.cs`, localizzazioni, `README.md`, `CHANGELOG.md`, matrice dati, catalogo, roadmap, parity e `scripts/Verify-ReleaseArtifacts.ps1`.
+- Verifica locale: test XML mirati **15/15**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **610/610**; build Release condivisa e Legacy WPF con `--warnaserror` → 0 warning/0 errori; suite Release → **610/610**; `git diff --check` passato. UI verifier non richiesto: nessun layout/rendering/hook desktop è cambiato.
+- L’audit UI KeePass reale resta un controllo manuale/esterno: KeePass 2.61 è installato, ma KPScript non è disponibile e la policy di computer-use non consente automazione di password manager. Non viene quindi dichiarato come completato dal verifier headless.
+- Conteggio atomico invariato: **48 = 15 complete, 26 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Fasi 0–3 restano in lavorazione sulle voci residue; Phase 4 resta esplicitamente non avviata.
+- Prossimi passi: controllo finale, commit/push, PR draft, attesa di tutti i check CI, `ready` e squash-merge solo con CI verde; poi aggiornare questo handoff con il commit/numero PR e scegliere un altro gap implementabile nelle fasi 0–3. Non toccare le PR Dependabot e non avviare Phase 4.
+
 # Session close — 24 December 2026 (KeePass XML database metadata merged)
 
 - PR #192 (`codex/keepass-xml-database-metadata`) ha superato tutti i check richiesti ed è stata squash-mergiata in `main` come `3fc902d` (`Preserve KeePass XML database metadata`). Il branch remoto funzionale è stato eliminato; `main` locale è sincronizzata. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte. Phase 4 non è iniziata.
