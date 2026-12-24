@@ -183,6 +183,7 @@ public class KdbxXmlReader {
 			Uuid            = ParseUuid(el.Element("UUID")?.Value),
 			Name            = el.Element("Name")?.Value ?? "",
 			Notes           = el.Element("Notes")?.Value ?? "",
+			Tags            = el.Element("Tags")?.Value ?? "",
 			DefaultAutoTypeSequence = el.Element("DefaultAutoTypeSequence")?.Value ?? "",
 			IconId          = ParseInt(el.Element("IconID")?.Value, 0),
 			CustomIconUuid  = ParseUuid(el.Element("CustomIconUUID")?.Value),

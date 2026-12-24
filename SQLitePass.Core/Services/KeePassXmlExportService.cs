@@ -64,6 +64,8 @@ public static class KeePassXmlExportService
                 ValidateGroupName(group.Name, allowEmpty: group.IsRoot);
                 if ((group.Notes ?? string.Empty).Length > PwGroup.MaximumNotesLength)
                     throw new InvalidDataException($"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
+                if ((group.Tags ?? string.Empty).Length > PwGroup.MaximumTagsLength || (group.Tags ?? string.Empty).Any(char.IsControl))
+                    throw new InvalidDataException("I tag del gruppo superano il limite o contengono caratteri di controllo.");
                 ValidateCustomIconReference(group.CustomIconUuid, customIconIds);
                 activeIds.Add(group.Id);
             }
@@ -173,6 +175,7 @@ public static class KeePassXmlExportService
             writer.WriteElementString("UUID", Uuid(group.Id));
             writer.WriteElementString("Name", group.Name);
             writer.WriteElementString("Notes", group.Notes ?? string.Empty);
+            if (!string.IsNullOrEmpty(group.Tags)) writer.WriteElementString("Tags", group.Tags);
             writer.WriteElementString("IconID", StandardGroupIcon(group.IconIndex).ToString(CultureInfo.InvariantCulture));
             WriteGroupTimes(writer, group);
             if (group.CustomIconUuid != Guid.Empty)

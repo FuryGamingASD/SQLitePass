@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Tag dei gruppi KDBX 4.1 del 24 dicembre 2026.** `PwGroup.Tags` è un campo additivo nel payload Format 2 cifrato. KDBX 4.1 e XML KeePass preservano tag bounded per radice e gruppi; KDBX 3.x rifiuta l’export che li perderebbe e il filtro esatto include i tag ereditati dai gruppi antenati. La suite mirata passa **50/50**. Il conteggio atomico resta **48 voci = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi per complessità o impatto.
+
 **Validazione icone gruppo KDBX del 24 dicembre 2026.** Il boundary rifiuta indici standard fuori dall’intervallo 0–68 e non registra più come perdita le icone standard supportate. Il conteggio atomico resta **48 voci = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi per complessità o impatto.
 
 **Metadati di presentazione dei gruppi KDBX del 24 dicembre 2026.** L’import conserva indice icona standard e stato `IsExpanded` dei gruppi nuovi; l’export li riproduce e i test verificano il round-trip. Il merge su gruppi già esistenti non sovrascrive queste proprietà senza una decisione esplicita. Il conteggio atomico resta **48 voci = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi per complessità o impatto.

@@ -5,6 +5,20 @@ namespace SQLitePass.Tests;
 public partial class VaultSecurityTests
 {
     [Fact]
+    public async Task ExactTagFilterIncludesTagsInheritedFromParentGroups()
+    {
+        using var vault = await TestVault.Create();
+        var group = new PwGroup { ParentId = vault.Root.Id, Name = "Accounts", Tags = "shared;team" };
+        await vault.Storage.SaveGroupAsync(group, vault.Crypto);
+        var entry = new PwEntry { GroupId = group.Id, Title = "Inherited group tag", Password = "synthetic-filter-secret" };
+        try { await vault.Storage.SaveEntryAsync(entry, vault.Crypto); }
+        finally { entry.ClearSecrets(); }
+
+        var page = await vault.Storage.LoadEntryPageAsync(vault.Crypto, new EntryPageQuery(Tag: "team"));
+        Assert.Contains(page.Entries, item => item.Title == "Inherited group tag");
+    }
+
+    [Fact]
     public async Task ExpiryAndExactTagFiltersApplyAcrossPagesAndExcludeTrash()
     {
         using var vault = await TestVault.Create(); var today = new DateOnly(2026, 11, 17);

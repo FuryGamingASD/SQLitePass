@@ -56,7 +56,8 @@ public sealed partial class SqliteStorageProvider
         (entry.GridAutoTypeSequenceLength ?? entry.AutoTypeSequence?.Length ?? 0));
 
     private static bool Matches(PwEntry entry, EntryPageQuery query, VaultMetadata metadata, EntrySearchMatcher? matcher,
-        IReadOnlyDictionary<Guid, bool>? searchingEnabledByGroup, string? groupNotes = null, string? groupName = null)
+        IReadOnlyDictionary<Guid, bool>? searchingEnabledByGroup, string? groupNotes = null, string? groupName = null,
+        IReadOnlyDictionary<Guid, PwGroup>? groupsById = null)
     {
         bool trash = entry.GroupId == metadata.RecycleBinGroupId;
         if (query.OnlyRecycleBin ? !trash : trash) return false;
@@ -72,8 +73,7 @@ public sealed partial class SqliteStorageProvider
             if (query.Expiry == EntryExpiryFilter.Expired ? date >= reference : date < reference || date > reference.AddDays(30)) return false;
         }
         if (query.Tag.Trim() is { Length: > 0 } tag &&
-            !(entry.Tags ?? "").Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Contains(tag, StringComparer.OrdinalIgnoreCase)) return false;
+            !HasTag(entry, tag, groupsById)) return false;
         if (matcher != null)
         {
             if (query.AdvancedSearch!.Scope == EntrySearchScope.CurrentGroup && entry.GroupId != query.GroupId) return false;
@@ -87,6 +87,21 @@ public sealed partial class SqliteStorageProvider
             entry.Url?.Contains(search, StringComparison.OrdinalIgnoreCase) == true ||
             entry.Notes?.Contains(search, StringComparison.OrdinalIgnoreCase) == true ||
             entry.Tags?.Contains(search, StringComparison.OrdinalIgnoreCase) == true;
+    }
+
+    private static bool HasTag(PwEntry entry, string tag, IReadOnlyDictionary<Guid, PwGroup>? groupsById)
+    {
+        if ((entry.Tags ?? "").Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Contains(tag, StringComparer.OrdinalIgnoreCase)) return true;
+        var visited = new HashSet<Guid>();
+        Guid? current = entry.GroupId;
+        while (current.HasValue && groupsById?.TryGetValue(current.Value, out PwGroup? group) == true && visited.Add(current.Value))
+        {
+            if (group.Tags.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Contains(tag, StringComparer.OrdinalIgnoreCase)) return true;
+            current = group.ParentId;
+        }
+        return false;
     }
 
     public Task<VaultEntryPage> LoadEntryPageAsync(CryptoEngine crypto, EntryPageQuery query,
@@ -155,7 +170,7 @@ public sealed partial class SqliteStorageProvider
                 {
                     if (anchor != null && Matches(anchor, query, metadata, matcher, searchingEnabledByGroup,
                         groupsById.GetValueOrDefault(anchor.GroupId)?.Notes,
-                        groupsById.GetValueOrDefault(anchor.GroupId)?.Name))
+                        groupsById.GetValueOrDefault(anchor.GroupId)?.Name, groupsById))
                     {
                         ClearSearchOnlyData(anchor, matcher);
                         startKey = OrderKey(anchor, query.SortBy);
@@ -182,7 +197,7 @@ public sealed partial class SqliteStorageProvider
                         if (!groupIds.Contains(entry.GroupId)) throw new InvalidDataException("Entry without a group.");
                         if (!Matches(entry, query, metadata, matcher, searchingEnabledByGroup,
                             groupsById.GetValueOrDefault(entry.GroupId)?.Notes,
-                            groupsById.GetValueOrDefault(entry.GroupId)?.Name)) continue;
+                            groupsById.GetValueOrDefault(entry.GroupId)?.Name, groupsById)) continue;
                         ClearSearchOnlyData(entry, matcher);
                         // Search-only fields never leave the scan. Preserve only the password needed for sorting.
                         foreach (var field in entry.CustomFields) field.Value = string.Empty;

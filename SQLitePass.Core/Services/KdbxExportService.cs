@@ -139,6 +139,8 @@ public static class KdbxExportService
                 throw new InvalidDataException("Il gruppo contiene un indice icona standard non supportato.");
             if ((group.Notes ?? string.Empty).Length > PwGroup.MaximumNotesLength)
                 throw new InvalidDataException($"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
+            if ((group.Tags ?? string.Empty).Length > PwGroup.MaximumTagsLength || (group.Tags ?? string.Empty).Any(char.IsControl))
+                throw new InvalidDataException("I tag del gruppo superano il limite o contengono caratteri di controllo.");
             AddEstimate(ref estimatedBytes, TextBytes(group.Name) * 4L + 256);
             AddEstimate(ref estimatedBytes, TextBytes(group.Notes ?? string.Empty) * 4L);
             CheckEstimate(estimatedBytes);
@@ -189,6 +191,8 @@ public static class KdbxExportService
 
     private static void PopulateDatabase(KdbxDatabase database, VaultSnapshot snapshot, CancellationToken token)
     {
+        if (database.Version < new DgNet.Keepass.Version(4, 1) && snapshot.Groups.Any(group => !string.IsNullOrEmpty(group.Tags)))
+            throw new InvalidDataException("I tag dei gruppi richiedono un profilo KDBX 4.1 o successivo.");
         Guid rootId = snapshot.Metadata.RootGroupId ?? throw new InvalidDataException("Il vault non contiene l’identificatore della radice.");
         var sourceGroups = snapshot.Groups.ToDictionary(group => group.Id);
         if (!sourceGroups.TryGetValue(rootId, out var sourceRoot) || sourceRoot.ParentId.HasValue || !sourceRoot.IsRoot)
@@ -279,6 +283,7 @@ public static class KdbxExportService
         destination.CustomIconUuid = source.CustomIconUuid;
         destination.Name = source.Name;
         destination.Notes = source.Notes ?? string.Empty;
+        destination.Tags = source.Tags ?? string.Empty;
         destination.IconId = Math.Max(0, source.IconIndex);
         destination.IsExpanded = source.IsExpanded;
         destination.DefaultAutoTypeSequence = source.DefaultAutoTypeSequence ?? string.Empty;

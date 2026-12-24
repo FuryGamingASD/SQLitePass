@@ -69,6 +69,7 @@ public static partial class ImportExportService
         bool? sourceRootEnableAutoType = null;
         bool? sourceRootEnableSearching = null;
         string sourceRootNotes = string.Empty;
+        string sourceRootTags = string.Empty;
         List<PwCustomIcon> customIcons = [];
         Dictionary<string, byte[]> binaryPool = new(StringComparer.Ordinal);
         var entries = new List<PwEntry>();
@@ -85,7 +86,7 @@ public static partial class ImportExportService
             WalkGroup(sourceRootGroup, [], [], [], [], depth: 0, root: true, isRecycleBin: false);
             if (templatesGroupId.HasValue && templatesGroupPath == null) templatesGroupReferenceUnsupported = true;
             return new VaultFileImportPlan(entries, templatesGroupPath, templatesGroupReferenceUnsupported,
-                sourceRootEnableAutoType, sourceRootEnableSearching, groups, sourceRootNotes, customIcons);
+                sourceRootEnableAutoType, sourceRootEnableSearching, groups, sourceRootNotes, customIcons, sourceRootTags);
         }
         catch
         {
@@ -95,6 +96,7 @@ public static partial class ImportExportService
             foreach (PwCustomIcon icon in customIcons) icon.Clear();
             customIcons.Clear();
             sourceRootNotes = string.Empty;
+            sourceRootTags = string.Empty;
             throw;
         }
         finally
@@ -116,6 +118,7 @@ public static partial class ImportExportService
             IReadOnlyList<string> currentPath = root ? parentPath : parentPath.Append(ValidateGroupName(name)).ToArray();
             string? groupSequence = ReadText(group, "DefaultAutoTypeSequence", required: false);
             string groupNotes = ReadText(group, "Notes", required: false) ?? string.Empty;
+            string groupTags = ReadText(group, "Tags", required: false) ?? string.Empty;
             Guid groupIconUuid = ReadUuid(SingleChild(group, "CustomIconUUID", required: false)) ?? Guid.Empty;
             bool? groupAutoType = ReadNullableBoolean(group, "EnableAutoType");
             bool? groupSearching = ReadNullableBoolean(group, "EnableSearching");
@@ -123,7 +126,10 @@ public static partial class ImportExportService
                 throw new InvalidDataException("La sequenza Auto-Type predefinita di un gruppo supera 4096 caratteri.");
             if (groupNotes.Length > PwGroup.MaximumNotesLength)
                 throw new InvalidDataException($"Le note del gruppo XML KeePass superano {PwGroup.MaximumNotesLength} unità UTF-16.");
+            if (groupTags.Length > PwGroup.MaximumTagsLength || groupTags.Any(char.IsControl))
+                throw new InvalidDataException("I tag del gruppo XML KeePass non sono validi.");
             if (root) sourceRootNotes = groupNotes;
+            if (root) sourceRootTags = groupTags;
             if (root) sourceRootAutoTypeSequence = groupSequence;
             if (root) { sourceRootEnableAutoType = groupAutoType; sourceRootEnableSearching = groupSearching; }
             IReadOnlyList<string?> currentSequences = root ? parentSequences :
@@ -146,7 +152,7 @@ public static partial class ImportExportService
             if (!root && !trash)
                 groups.Add(new VaultImportGroup(currentPath.ToArray(),
                     string.IsNullOrWhiteSpace(groupSequence) ? null : groupSequence, groupAutoType, groupSearching, groupNotes,
-                    groupIconUuid));
+                    groupIconUuid, Tags: groupTags));
 
             var childNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (XElement entryElement in Children(group, "Entry"))

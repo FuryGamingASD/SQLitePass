@@ -704,6 +704,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
                     g.ClearNotes();
                     throw new InvalidDataException($"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
                 }
+                if ((g.Tags ?? string.Empty).Length > PwGroup.MaximumTagsLength || (g.Tags ?? string.Empty).Any(char.IsControl))
+                    throw new InvalidDataException("I tag del gruppo non sono validi.");
                 g.IsRoot = id == m.RootGroupId; g.IsRecycleBin = id == m.RecycleBinGroupId; result.Add(g);
             }
             finally { CryptographicOperations.ZeroMemory(plain); }
@@ -926,6 +928,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
             throw new InvalidDataException("La sequenza Auto-Type predefinita del gruppo supera 4096 caratteri.");
         if ((group.Notes?.Length ?? 0) > PwGroup.MaximumNotesLength)
             throw new InvalidDataException($"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
+        if ((group.Tags?.Length ?? 0) > PwGroup.MaximumTagsLength || (group.Tags ?? string.Empty).Any(char.IsControl))
+            throw new InvalidDataException("I tag del gruppo non sono validi.");
         var copy = JsonSerializer.Deserialize<PwGroup>(JsonSerializer.Serialize(group, EntrySerialization.Options), EntrySerialization.Options)!;
         copy.Revision = group.Revision + 1;
         if (!preserveUpdatedAt) copy.UpdatedAt = DateTime.UtcNow;
