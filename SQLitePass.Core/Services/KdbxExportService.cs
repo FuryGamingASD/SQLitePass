@@ -135,6 +135,8 @@ public static class KdbxExportService
         long estimatedBytes = 0;
         foreach (var group in snapshot.Groups)
         {
+            if (group.IconIndex is < 0 or > 68)
+                throw new InvalidDataException("Il gruppo contiene un indice icona standard non supportato.");
             if ((group.Notes ?? string.Empty).Length > PwGroup.MaximumNotesLength)
                 throw new InvalidDataException($"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
             AddEstimate(ref estimatedBytes, TextBytes(group.Name) * 4L + 256);

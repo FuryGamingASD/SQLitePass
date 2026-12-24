@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+Correzione del 24 dicembre 2026: gli indici icona standard dei gruppi KDBX fuori dall’intervallo 0–68 vengono rifiutati come input invalido e gli indici supportati non vengono più conteggiati come perdita controllata. Il conteggio atomico resta **48 = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
+
 Incremento del 24 dicembre 2026: l’import KDBX conserva ora indice icona standard e stato espanso/collassato dei gruppi creati nel vault destinazione; l’export li mappava già e il round-trip li verifica. I gruppi già esistenti non vengono sovrascritti silenziosamente. Il conteggio atomico resta **48 = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
 
 Incremento del 24 dicembre 2026: il boundary KDBX conserva ora `LastSelectedEntry` e `LastTopVisibleEntry` nel payload Format 2 opzionale e autenticato. Gli UUID KeePass vengono usati solo transientemente per associare la sorgente alla nuova voce SQLitePass; il vault salva gli ID autenticati locali e l’export li valida prima di scrivere KDBX. Il conteggio atomico resta **48 = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.

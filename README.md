@@ -2,6 +2,8 @@
 
 SQLitePass is a local password manager for Windows x64 and Linux x64 built with .NET 10, Avalonia and SQLite.
 
+**24 December 2026 — KDBX group icon validation.** The group presentation boundary now rejects standard icon indices outside 0–68 and no longer reports supported standard icons as lost data. Import/export validation remains fail-closed; the full Debug suite remains **604/604 tests**.
+
 **24 December 2026 — KDBX group presentation metadata.** KDBX import now preserves standard group icon indices and expanded/collapsed state for newly created groups; export round-trip coverage verifies both values. Existing destination groups are not silently overwritten. The full Debug suite remains **604/604 tests**; no schema migration or UI change is required. [Data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)
 
 **24 December 2026 — KDBX entry navigation metadata.** KDBX import/export now preserves `LastSelectedEntry` and `LastTopVisibleEntry` in optional authenticated Format 2 metadata. Source KeePass UUIDs are used only transiently to map imported entries to their new SQLitePass IDs; export validates the authenticated IDs before writing KDBX. The full Debug suite remains **604/604 tests**; no schema migration or UI change is required. [Data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)
