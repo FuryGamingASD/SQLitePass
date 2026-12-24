@@ -1,5 +1,14 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session close — 24 December 2026 (KeePass XML database metadata merged)
+
+- PR #192 (`codex/keepass-xml-database-metadata`) ha superato tutti i check richiesti ed è stata squash-mergiata in `main` come `3fc902d` (`Preserve KeePass XML database metadata`). Il branch remoto funzionale è stato eliminato; `main` locale è sincronizzata. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte. Phase 4 non è iniziata.
+- Decisione: l’export XML usa lo snapshot autenticato e conserva i metadata KeePass già modellati in Format 2; riferimenti di navigazione verso gruppi/voci escluse dal file vengono rifiutati prima della sostituzione atomica. L’import XML in un vault esistente continua a non sovrascrivere i metadata globali del destinatario.
+- File toccati: `SQLitePass.Core/Services/KeePassXmlExportService.cs`, `SQLitePass.Tests/KeePassXmlExportTests.cs`, `README.md`, `CHANGELOG.md`, `docs/DATA_PROTECTION.md`, `docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_GAP_ROADMAP.md`, `docs/audit/KEEPASS_PARITY.md` e `scripts/Verify-ReleaseArtifacts.ps1`.
+- Verifica: test XML mirati **4/4**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **609/609**; build Release condivisa e Legacy WPF con `--warnaserror` → 0 warning/0 errori; suite Release → **609/609**; `git diff --check` passato. CI #192 verde per Analyze C#, Linux/Windows duplicati, Semgrep e Assemble; CodeQL/attestazione `skipping` come previsto.
+- Conteggio atomico invariato: **48 = 15 complete, 26 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Fasi 0, 1, 2 e 3 restano in lavorazione sulle voci residue; Phase 4 resta esplicitamente non avviata.
+- Prossimo blocco: controllare le PR aperte e scegliere il successivo gap implementabile nelle fasi 0–3, aggiornando catalogo/parity/handoff nello stesso batch. Non aprire lavoro di sincronizzazione multi-vault della fase 4.
+
 # Session close — 24 December 2026 (KeePass XML database metadata in progress)
 
 - Branch corrente: `codex/keepass-xml-database-metadata`, derivato da `main` dopo il merge della PR #191. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte. Phase 4 non è iniziata.
