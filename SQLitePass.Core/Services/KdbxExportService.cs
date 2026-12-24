@@ -141,6 +141,7 @@ public static class KdbxExportService
                 throw new InvalidDataException($"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
             if ((group.Tags ?? string.Empty).Length > PwGroup.MaximumTagsLength || (group.Tags ?? string.Empty).Any(char.IsControl))
                 throw new InvalidDataException("I tag del gruppo superano il limite o contengono caratteri di controllo.");
+            KeePassCustomData.Validate(group.CustomData, nameof(group.CustomData));
             if (group.UsageCount < 0)
                 throw new InvalidDataException("Il contatore di utilizzo KeePass del gruppo non può essere negativo.");
             AddEstimate(ref estimatedBytes, TextBytes(group.Name) * 4L + 256);
@@ -295,6 +296,8 @@ public static class KdbxExportService
         destination.DefaultAutoTypeSequence = source.DefaultAutoTypeSequence ?? string.Empty;
         destination.EnableAutoType = source.EnableAutoType;
         destination.EnableSearching = source.EnableSearching;
+        KeePassCustomData.Validate(source.CustomData, nameof(source.CustomData));
+        foreach (var (key, value) in source.CustomData) destination.CustomData.Add(key, value);
         destination.Times = new Times
         {
             CreationTime = Utc(source.CreatedAt),
@@ -436,6 +439,7 @@ public static class KdbxExportService
         void ClearGroup(KdbxGroup group)
         {
             group.Name = group.Notes = string.Empty;
+            group.CustomData.Clear();
             foreach (var entry in group.Entries) ClearKdbxEntry(entry);
             foreach (var child in group.Groups) ClearGroup(child);
         }

@@ -71,6 +71,7 @@ public partial class MainWindow
         KeePassXmlImportMetadata? sourceMetadata = null;
         string rootGroupNotes = string.Empty;
         string rootGroupTags = string.Empty;
+        IReadOnlyDictionary<string, string>? rootGroupCustomData = null;
         bool templatesGroupReferenceUnsupported = false;
         bool rootGroupBehaviorNotApplied = false;
         try
@@ -88,17 +89,19 @@ public partial class MainWindow
                     group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes,
                     group.CustomIconUuid, group.CreatedAt, group.UpdatedAt, group.IconIndex, group.IsExpanded,
                     group.Tags, group.LastAccessAt, group.ExpiryDate, group.UsageCount, group.LocationChangedAt,
-                    group.SortOrder)).ToArray();
+                    group.SortOrder, group.CustomData)).ToArray();
                 sourceCustomIcons = plan.TakeCustomIcons();
                 rootGroupNotes = plan.RootGroupNotes;
                 rootGroupTags = plan.RootGroupTags;
+                rootGroupCustomData = plan.RootGroupCustomData;
                 templatesGroupReferenceUnsupported = plan.TemplatesGroupReferenceUnsupported;
                 rootGroupBehaviorNotApplied = plan.RootEnableAutoType.HasValue || plan.RootEnableSearching.HasValue;
             }
             else imported = await ImportExportService.ImportFromFileAsync(dialog.FileName, format, target, cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
             if (_isLocked || generation != _sessionGeneration) return;
-            if (imported.Count == 0 && templatesGroupSegments == null && sourceGroups is not { Count: > 0 } && rootGroupTags.Length == 0)
+            if (imported.Count == 0 && templatesGroupSegments == null && sourceGroups is not { Count: > 0 } &&
+                rootGroupTags.Length == 0 && rootGroupCustomData is not { Count: > 0 })
                 throw new UserInputException("ImportNoEntries");
             string note = LocalizationManager.GetString(format switch
             {
@@ -126,6 +129,7 @@ public partial class MainWindow
             if (rootGroupBehaviorNotApplied) note += "\n\n" + LocalizationManager.GetString("ImportRootGroupRulesNotApplied");
             if (rootGroupNotes.Length > 0) note += "\n\n" + LocalizationManager.GetString("ImportRootGroupNotesNotApplied");
             if (rootGroupTags.Length > 0) note += "\n\n" + LocalizationManager.GetString("ImportRootGroupTagsNotApplied");
+            if (rootGroupCustomData is { Count: > 0 }) note += "\n\n" + LocalizationManager.GetString("ImportRootGroupCustomDataNotApplied");
             if (MessageBox.Show(this, LocalizationManager.GetString("ImportConfirm", imported.Count, note),
                 LocalizationManager.GetString("ImportReview"), MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
             cancellation.Token.ThrowIfCancellationRequested();

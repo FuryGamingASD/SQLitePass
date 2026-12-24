@@ -115,6 +115,7 @@ public sealed class KdbxImportTests
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedStandardFieldProtectionFlags");
         Assert.Contains("KdbxPreservedCustomIcons", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedEntryCustomData", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedGroupCustomData", plan.Report.PreservedData);
 
         using var destinationMaster = new MasterKey("new synthetic SQLitePass password");
         string destination = System.IO.Path.Combine(scratch.Path, "imported.kpd");
@@ -180,6 +181,7 @@ public sealed class KdbxImportTests
         PwGroup rootGroup = snapshot.Groups.Single(group => group.Id == session.Metadata.RootGroupId);
         Assert.Equal("synthetic root group note", rootGroup.Notes);
         Assert.Equal("root-tag", rootGroup.Tags);
+        Assert.Equal("synthetic root custom value", rootGroup.CustomData["com.example.root"]);
         Assert.Equal(new DateTime(2026, 12, 17, 7, 14, 0, DateTimeKind.Utc), rootGroup.CreatedAt);
         Assert.Equal(new DateTime(2026, 12, 18, 8, 14, 0, DateTimeKind.Utc), rootGroup.UpdatedAt);
         Assert.Equal(new DateTime(2026, 12, 19, 9, 14, 0, DateTimeKind.Utc), rootGroup.LastAccessAt);
@@ -191,6 +193,7 @@ public sealed class KdbxImportTests
         PwGroup importedAccounts = snapshot.Groups.Single(group => group.Name == "Accounts/Personal");
         Assert.Equal("synthetic group note", importedAccounts.Notes);
         Assert.Equal("accounts;private", importedAccounts.Tags);
+        Assert.Equal("synthetic group custom value", importedAccounts.CustomData["com.example.group"]);
         Assert.Equal(new DateTime(2026, 12, 18, 8, 15, 0, DateTimeKind.Utc), importedAccounts.CreatedAt);
         Assert.Equal(new DateTime(2026, 12, 19, 9, 20, 0, DateTimeKind.Utc), importedAccounts.UpdatedAt);
         Assert.Equal(new DateTime(2026, 12, 19, 10, 21, 0, DateTimeKind.Utc), importedAccounts.LastAccessAt);
@@ -617,6 +620,7 @@ public sealed class KdbxImportTests
                 LocationChanged = new DateTime(2026, 12, 19, 11, 22, 0, DateTimeKind.Utc)
             }
         };
+        accounts.CustomData["com.example.group"] = "synthetic group custom value";
         var unicode = new KdbxGroup { Name = "Ω" };
         accounts.AddGroup(unicode);
         database.RootGroup.AddGroup(accounts);
@@ -625,6 +629,7 @@ public sealed class KdbxImportTests
         database.RootGroup.DefaultAutoTypeSequence = "{URL}{ENTER}";
         database.RootGroup.Notes = "synthetic root group note";
         database.RootGroup.Tags = "root-tag";
+        database.RootGroup.CustomData["com.example.root"] = "synthetic root custom value";
         database.RootGroup.EnableSearching = false;
         database.RootGroup.Times = new Times
         {

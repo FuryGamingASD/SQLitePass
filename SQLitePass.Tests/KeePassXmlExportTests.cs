@@ -67,6 +67,7 @@ public sealed class KeePassXmlExportTests
             LastAccessAt = new DateTime(2025, 2, 4, 5, 6, 7, DateTimeKind.Utc),
             ExpiryDate = new DateTime(2026, 3, 4, 5, 6, 7, DateTimeKind.Utc),
             UsageCount = 9, LocationChangedAt = new DateTime(2025, 2, 5, 6, 7, 8, DateTimeKind.Utc) };
+        nested.CustomData["com.example.group"] = "synthetic XML group custom value";
         await session.Storage.SaveGroupAsync(nested, session.Crypto);
 
         byte[] attachment = Encoding.UTF8.GetBytes("synthetic XML attachment");
@@ -177,6 +178,7 @@ public sealed class KeePassXmlExportTests
         Assert.Contains("<CustomIcons>", xml, StringComparison.Ordinal);
         Assert.Contains("<CustomData>", xml, StringComparison.Ordinal);
         Assert.Contains("synthetic XML custom value Ω", xml, StringComparison.Ordinal);
+        Assert.Contains("synthetic XML group custom value", xml, StringComparison.Ordinal);
         Assert.Contains("<Name>Synthetic XML icon</Name>", xml, StringComparison.Ordinal);
         Assert.Contains($"<CustomIconUUID>{Uuid(customIconUuid)}</CustomIconUUID>", xml, StringComparison.Ordinal);
         Assert.Contains(Convert.ToBase64String([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), xml, StringComparison.Ordinal);
@@ -190,6 +192,8 @@ public sealed class KeePassXmlExportTests
             Assert.Equal("root;xml", importPlan.RootGroupTags);
             Assert.Equal("synthetic XML group notes", importPlan.Groups.Single(group => group.Path[^1] == "Accounts Ω").Notes);
             Assert.Equal("accounts;xml", importPlan.Groups.Single(group => group.Path[^1] == "Accounts Ω").Tags);
+            Assert.Equal("synthetic XML group custom value",
+                importPlan.Groups.Single(group => group.Path[^1] == "Accounts Ω").CustomData["com.example.group"]);
             Assert.Equal(customIconUuid, importPlan.Groups.Single(group => group.Path[^1] == "Accounts Ω").CustomIconUuid);
             var importedGroup = importPlan.Groups.Single(group => group.Path[^1] == "Accounts Ω");
             Assert.Equal(42, importedGroup.IconIndex);

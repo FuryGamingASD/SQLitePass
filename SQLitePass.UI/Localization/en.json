@@ -50,6 +50,7 @@
   "ImportRootGroupRulesNotApplied": "Explicit rules on the source root group are not applied when merging into an existing vault. Rules on imported subgroups are kept.",
   "ImportRootGroupNotesNotApplied": "Notes on the source root group are not applied when merging into an existing vault.",
   "ImportRootGroupTagsNotApplied": "Tags on the source root group are not applied when merging into an existing vault.",
+  "ImportRootGroupCustomDataNotApplied": "CustomData on the source root group is not applied when merging into an existing vault.",
   "ImportTemplatesUnsupported": "The KeePass templates-group UUID is duplicated, does not identify an active group, or points to the root or recycle bin. Other data will be imported without changing the vault's templates group.",
   "KdbxPreservedTemplatesGroup": "Entry templates group",
   "KdbxUnsupportedTemplatesGroup": "The designated templates group is the root, recycle bin or an unavailable group.",

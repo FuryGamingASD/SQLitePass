@@ -28,16 +28,21 @@ namespace SQLitePass.Core.Models
         public bool IsRecycleBin { get; set; }
         public bool IsRoot { get; set; }
         public bool IsEntryTemplatesGroup { get; set; }
-        public PwGroup DeepClone() => new()
+        public PwGroup DeepClone()
         {
-            Id = Id, ParentId = ParentId, CustomIconUuid = CustomIconUuid, Revision = Revision, IsRecycleBin = IsRecycleBin, IsRoot = IsRoot,
-            IsEntryTemplatesGroup = IsEntryTemplatesGroup,
-            Name = Name, Notes = Notes, Tags = Tags, IconIndex = IconIndex, IsExpanded = IsExpanded, IsSelected = IsSelected, SortOrder = SortOrder,
-            DefaultAutoTypeSequence = DefaultAutoTypeSequence,
-            EnableAutoType = EnableAutoType, EnableSearching = EnableSearching,
-            CreatedAt = CreatedAt, UpdatedAt = UpdatedAt, LastAccessAt = LastAccessAt,
-            ExpiryDate = ExpiryDate, UsageCount = UsageCount, LocationChangedAt = LocationChangedAt
-        };
+            var copy = new PwGroup
+            {
+                Id = Id, ParentId = ParentId, CustomIconUuid = CustomIconUuid, Revision = Revision, IsRecycleBin = IsRecycleBin, IsRoot = IsRoot,
+                IsEntryTemplatesGroup = IsEntryTemplatesGroup,
+                Name = Name, Notes = Notes, Tags = Tags, IconIndex = IconIndex, IsExpanded = IsExpanded, IsSelected = IsSelected, SortOrder = SortOrder,
+                DefaultAutoTypeSequence = DefaultAutoTypeSequence,
+                EnableAutoType = EnableAutoType, EnableSearching = EnableSearching,
+                CreatedAt = CreatedAt, UpdatedAt = UpdatedAt, LastAccessAt = LastAccessAt,
+                ExpiryDate = ExpiryDate, UsageCount = UsageCount, LocationChangedAt = LocationChangedAt
+            };
+            foreach (var (key, value) in CustomData) copy.CustomData.Add(key, value);
+            return copy;
+        }
 
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public string? DefaultAutoTypeSequence
@@ -143,6 +148,8 @@ namespace SQLitePass.Core.Models
         // Tree navigation
         [System.Text.Json.Serialization.JsonIgnore]
         public ObservableCollection<PwGroup> Children { get; } = new();
+        /// <summary>KeePass group CustomData, bounded and exchanged without treating it as a note.</summary>
+        public Dictionary<string, string> CustomData { get; } = new(StringComparer.Ordinal);
 
         public event PropertyChangedEventHandler? PropertyChanged;
         protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)

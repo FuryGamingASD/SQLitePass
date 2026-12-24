@@ -50,6 +50,7 @@
   "ImportRootGroupRulesNotApplied": "Las reglas explícitas del grupo raíz de origen no se aplican al combinar con un vault existente. Se conservan las reglas de los subgrupos importados.",
   "ImportRootGroupNotesNotApplied": "Las notas del grupo raíz de origen no se aplican al combinar con un vault existente.",
   "ImportRootGroupTagsNotApplied": "Las etiquetas del grupo raíz de origen no se aplican al combinar con un vault existente.",
+  "ImportRootGroupCustomDataNotApplied": "Los CustomData del grupo raíz de origen no se aplican al combinar con un vault existente.",
   "ImportTemplatesUnsupported": "El UUID del grupo de plantillas de KeePass está duplicado, no identifica un grupo activo o apunta a la raíz o a la papelera. Se importarán los demás datos sin cambiar el grupo actual.",
   "KdbxPreservedTemplatesGroup": "Grupo de plantillas de entrada",
   "KdbxUnsupportedTemplatesGroup": "El grupo de plantillas es la raíz, la papelera o un grupo no disponible.",

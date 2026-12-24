@@ -61,6 +61,7 @@ public sealed partial class VaultWindow
         IReadOnlyList<PwCustomIcon>? sourceCustomIcons = null;
         string rootGroupNotes = string.Empty;
         string rootGroupTags = string.Empty;
+        IReadOnlyDictionary<string, string>? rootGroupCustomData = null;
         bool templatesGroupReferenceUnsupported = false;
         bool rootGroupBehaviorNotApplied = false;
         if (format is VaultImportFormat.GenericCsv or VaultImportFormat.OnePasswordProTsv)
@@ -82,17 +83,19 @@ public sealed partial class VaultWindow
                 group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes,
                 group.CustomIconUuid, group.CreatedAt, group.UpdatedAt, group.IconIndex, group.IsExpanded,
                 group.Tags, group.LastAccessAt, group.ExpiryDate, group.UsageCount, group.LocationChangedAt,
-                group.SortOrder)).ToArray();
+                group.SortOrder, group.CustomData)).ToArray();
             sourceCustomIcons = plan.TakeCustomIcons();
             rootGroupNotes = plan.RootGroupNotes;
             rootGroupTags = plan.RootGroupTags;
+            rootGroupCustomData = plan.RootGroupCustomData;
             templatesGroupReferenceUnsupported = plan.TemplatesGroupReferenceUnsupported;
             rootGroupBehaviorNotApplied = plan.RootEnableAutoType.HasValue || plan.RootEnableSearching.HasValue;
         }
         else imported = await ImportExportService.ImportFromFileAsync(source, format, target, token);
         try
         {
-            if (imported.Count == 0 && templatesGroupSegments == null && sourceGroups is not { Count: > 0 } && rootGroupTags.Length == 0)
+            if (imported.Count == 0 && templatesGroupSegments == null && sourceGroups is not { Count: > 0 } &&
+                rootGroupTags.Length == 0 && rootGroupCustomData is not { Count: > 0 })
             {
                 StatusText.Text = Text("ImportNoEntries");
                 return;
@@ -121,6 +124,7 @@ public sealed partial class VaultWindow
             if (rootGroupBehaviorNotApplied) note += "\n\n" + Text("ImportRootGroupRulesNotApplied");
             if (rootGroupNotes.Length > 0) note += "\n\n" + Text("ImportRootGroupNotesNotApplied");
             if (rootGroupTags.Length > 0) note += "\n\n" + Text("ImportRootGroupTagsNotApplied");
+            if (rootGroupCustomData is { Count: > 0 }) note += "\n\n" + Text("ImportRootGroupCustomDataNotApplied");
             if (!await ConfirmAsync(Text("ImportReview"), Text("ImportConfirm", imported.Count, note))) return;
             token.ThrowIfCancellationRequested();
 

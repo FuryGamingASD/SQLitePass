@@ -71,6 +71,7 @@ public static partial class ImportExportService
         bool? sourceRootEnableSearching = null;
         string sourceRootNotes = string.Empty;
         string sourceRootTags = string.Empty;
+        var sourceRootCustomData = new Dictionary<string, string>(StringComparer.Ordinal);
         List<PwCustomIcon> customIcons = [];
         Dictionary<string, byte[]> binaryPool = new(StringComparer.Ordinal);
         var entries = new List<PwEntry>();
@@ -88,17 +89,18 @@ public static partial class ImportExportService
             if (templatesGroupId.HasValue && templatesGroupPath == null) templatesGroupReferenceUnsupported = true;
             return new VaultFileImportPlan(entries, templatesGroupPath, templatesGroupReferenceUnsupported,
                 sourceRootEnableAutoType, sourceRootEnableSearching, groups, sourceRootNotes, customIcons, sourceRootTags,
-                sourceMetadata);
+                sourceMetadata, sourceRootCustomData);
         }
         catch
         {
             foreach (PwEntry entry in entries) entry.ClearSecrets();
             entries.Clear();
-            foreach (VaultImportGroup importedGroup in groups) importedGroup.ClearNotes();
+            foreach (VaultImportGroup importedGroup in groups) { importedGroup.ClearNotes(); importedGroup.ClearTags(); importedGroup.ClearCustomData(); }
             foreach (PwCustomIcon icon in customIcons) icon.Clear();
             customIcons.Clear();
             sourceRootNotes = string.Empty;
             sourceRootTags = string.Empty;
+            sourceRootCustomData.Clear();
             sourceMetadata?.Dispose();
             sourceMetadata = null;
             throw;
@@ -123,6 +125,8 @@ public static partial class ImportExportService
             string? groupSequence = ReadText(group, "DefaultAutoTypeSequence", required: false);
             string groupNotes = ReadText(group, "Notes", required: false) ?? string.Empty;
             string groupTags = ReadText(group, "Tags", required: false) ?? string.Empty;
+            var groupCustomData = new Dictionary<string, string>(StringComparer.Ordinal);
+            ReadCustomData(SingleChild(group, "CustomData", required: false), groupCustomData);
             int groupIconIndex = ReadInteger(group, "Icon", ReadInteger(group, "IconID", 0));
             bool groupIsExpanded = ReadBoolean(group, "IsExpanded", defaultValue: true);
             Guid groupIconUuid = ReadUuid(SingleChild(group, "CustomIconUUID", required: false)) ?? Guid.Empty;
@@ -148,6 +152,7 @@ public static partial class ImportExportService
                 throw new InvalidDataException("L’indice icona standard del gruppo XML KeePass non è supportato.");
             if (root) sourceRootNotes = groupNotes;
             if (root) sourceRootTags = groupTags;
+            if (root) foreach (var (key, value) in groupCustomData) sourceRootCustomData.Add(key, value);
             if (root) sourceRootAutoTypeSequence = groupSequence;
             if (root) { sourceRootEnableAutoType = groupAutoType; sourceRootEnableSearching = groupSearching; }
             IReadOnlyList<string?> currentSequences = root ? parentSequences :
@@ -172,7 +177,7 @@ public static partial class ImportExportService
                     string.IsNullOrWhiteSpace(groupSequence) ? null : groupSequence, groupAutoType, groupSearching, groupNotes,
                     groupIconUuid, groupCreated, groupUpdated, groupIconIndex, groupIsExpanded, Tags: groupTags,
                     LastAccessAt: groupAccessed, ExpiryDate: groupExpiry, UsageCount: groupUsage,
-                    LocationChangedAt: groupLocationChanged, SortOrder: sortOrder));
+                    LocationChangedAt: groupLocationChanged, SortOrder: sortOrder, CustomData: groupCustomData));
 
             var childNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (XElement entryElement in Children(group, "Entry"))

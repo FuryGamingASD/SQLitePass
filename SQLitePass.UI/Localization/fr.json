@@ -50,6 +50,7 @@
   "ImportRootGroupRulesNotApplied": "Les règles explicites du groupe racine source ne sont pas appliquées lors de la fusion dans un coffre existant. Les règles des sous-groupes importés sont conservées.",
   "ImportRootGroupNotesNotApplied": "Les notes du groupe racine source ne sont pas appliquées lors de la fusion dans un coffre existant.",
   "ImportRootGroupTagsNotApplied": "Les étiquettes du groupe racine source ne sont pas appliquées lors de la fusion dans un coffre existant.",
+  "ImportRootGroupCustomDataNotApplied": "Le CustomData du groupe racine source n’est pas appliqué lors de la fusion dans un coffre existant.",
   "ImportTemplatesUnsupported": "L’UUID du groupe de modèles KeePass est dupliqué, ne désigne aucun groupe actif ou pointe vers la racine ou la corbeille. Les autres données seront importées sans modifier le groupe actuel.",
   "KdbxPreservedTemplatesGroup": "Groupe de modèles d’entrées",
   "KdbxUnsupportedTemplatesGroup": "Le groupe de modèles est la racine, la corbeille ou un groupe indisponible.",
