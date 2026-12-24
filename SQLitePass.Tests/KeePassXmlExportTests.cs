@@ -63,7 +63,7 @@ public sealed class KeePassXmlExportTests
         customIcon.Clear();
         var nested = new PwGroup { ParentId = general.Id, Name = "Accounts Ω", IconIndex = 42, SortOrder = 3,
             DefaultAutoTypeSequence = "{USERNAME}{ENTER}", EnableAutoType = false, EnableSearching = true,
-            Notes = "synthetic XML group notes", Tags = "accounts;xml", CustomIconUuid = customIconUuid,
+            Notes = "synthetic XML group notes", Tags = "accounts;xml", CustomIconUuid = customIconUuid, IsExpanded = false,
             LastAccessAt = new DateTime(2025, 2, 4, 5, 6, 7, DateTimeKind.Utc),
             ExpiryDate = new DateTime(2026, 3, 4, 5, 6, 7, DateTimeKind.Utc),
             UsageCount = 9, LocationChangedAt = new DateTime(2025, 2, 5, 6, 7, 8, DateTimeKind.Utc) };
@@ -155,6 +155,7 @@ public sealed class KeePassXmlExportTests
             Assert.Equal(customIconUuid, importPlan.Groups.Single(group => group.Path[^1] == "Accounts Ω").CustomIconUuid);
             var importedGroup = importPlan.Groups.Single(group => group.Path[^1] == "Accounts Ω");
             Assert.Equal(42, importedGroup.IconIndex);
+            Assert.False(importedGroup.IsExpanded);
             Assert.Equal(new DateTime(2025, 2, 4, 5, 6, 7, DateTimeKind.Utc), importedGroup.LastAccessAt);
             Assert.Equal(new DateTime(2026, 3, 4, 5, 6, 7, DateTimeKind.Utc), importedGroup.ExpiryDate);
             Assert.Equal(9, importedGroup.UsageCount);

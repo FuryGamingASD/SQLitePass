@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Stato espanso dei gruppi XML del 24 dicembre 2026.** L’import KeePass XML conserva `IsExpanded` nei gruppi creati e mantiene `true` per gli export legacy che non lo specificano, completando il round-trip di presentazione. Test mirati passano **4/4**; la suite Debug resta **606/606**. Il conteggio atomico resta **48 voci = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
+
 **Icone standard dei gruppi XML del 24 dicembre 2026.** L’import KeePass XML legge `Icon` e `IconID`, valida gli indici nel range bounded 0–68 e completa il round-trip dell’icona standard dei gruppi creati. Test mirati passano **4/4**; la suite Debug resta **606/606**. Il conteggio atomico resta **48 voci = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
 
 **Ordine dei gruppi KeePass del 24 dicembre 2026.** I piani KDBX/XML conservano l’ordine bounded dei fratelli nel campo opzionale `VaultImportGroup.SortOrder`; i gruppi creati dal merge mantengono l’ordine usato dall’export e quelli già presenti non vengono modificati silenziosamente. Test mirati passano **15/15**; la suite Debug resta **606/606**. Il conteggio atomico resta **48 voci = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.

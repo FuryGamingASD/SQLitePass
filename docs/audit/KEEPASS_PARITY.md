@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+Incremento del 24 dicembre 2026: l’import XML conserva `IsExpanded` dei gruppi creati e mantiene `true` per i file legacy privi dell’elemento, completando il round-trip di presentazione dei gruppi. Test mirati XML passano **4/4**; la suite Debug resta **606/606**.
+
 Incremento del 24 dicembre 2026: l’import XML legge gli indici icona standard dei gruppi da `Icon` e `IconID`, li valida nel range 0–68 e completa il round-trip del writer XML per i gruppi creati. Test mirati XML passano **4/4**; la suite Debug resta **606/606**.
 
 Incremento del 24 dicembre 2026: l’import KDBX/XML trasferisce ora l’ordine bounded dei gruppi fratelli nel campo opzionale `VaultImportGroup.SortOrder`; i gruppi creati mantengono l’ordine di export e i gruppi già esistenti non vengono sovrascritti. Test mirati passano **15/15**; la suite Debug resta **606/606**.
@@ -369,6 +371,8 @@ L’importazione dei gruppi conserva inoltre l’ordine dei fratelli tramite `So
 Il boundary KDBX applica le date del gruppo radice al nuovo payload SQLitePass; i percorsi XML delle UI copiano senza perdita le date secondarie, il contatore e lo stato temporale nei gruppi creati.
 
 Il percorso XML conserva ora anche l’indice icona standard del gruppo (`Icon`/`IconID`) con la stessa validazione bounded già applicata al KDBX.
+
+Il percorso XML conserva inoltre lo stato espanso/collassato del gruppo (`IsExpanded`) con default compatibile per input privi del campo.
 
 - [x] Implementare export KDBX 4.1 con password e file chiave, staging atomico, preservazione dei dati disponibili e round-trip automatico con il lettore incluso. Il contratto Core accetta anche profili KDBX 3.1 AES-KDF/Salsa20 e cifrari/KDF espliciti entro limiti bounded.
 - [ ] Aprire KDBX esportati con KeePass reale su più versioni e verificare gruppi, campi protetti, allegati, storico, cestino, tag, date e Auto-Type.

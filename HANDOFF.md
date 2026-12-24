@@ -1,5 +1,12 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 24 December 2026 (KeePass XML expanded state in progress)
+
+- Branch corrente: `codex/kdbx-xml-group-expanded-state`, derivato da `main` dopo il merge del PR #189. Phase 4 non è iniziata; le sole PR aperte restano Dependabot #25, #26 e #105 e non sono state toccate.
+- L’import XML trasferisce `IsExpanded` nei gruppi creati e mantiene `true` per input legacy senza elemento; il round-trip del writer XML è coperto da test.
+- Test mirati XML: **4/4**; restano build/test Release, documentazione finale, commit, PR/CI/merge e chiusura dell’handoff.
+- Conteggio atomico invariato: **48 = 15 complete, 26 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Prossimo passo: completare i gate del batch e poi scegliere un altro item implementabile delle fasi 0–3; non avviare Phase 4.
+
 # Session close — 24 December 2026 (KeePass XML group icons merged)
 
 - PR #189 (`codex/kdbx-xml-group-icon-roundtrip`) ha superato tutti i check richiesti ed è stata squash-mergiata in `main` come `85b129a` (`Preserve XML group icon indices`). Il ramo remoto è stato eliminato e `main` locale è sincronizzata. Phase 4 non è iniziata; le sole PR aperte restano Dependabot #25, #26 e #105, intatte.

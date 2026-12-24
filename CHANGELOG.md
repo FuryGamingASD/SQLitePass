@@ -1,5 +1,7 @@
 # Changelog
 
+- Complete KeePass XML group presentation round-trip for `IsExpanded`; absent XML values retain the backward-compatible expanded default. Targeted XML tests pass **4/4** and the full suite target remains **606/606**.
+
 - Complete KeePass XML group presentation round-trip for standard icon indices. `Icon` and the writer-compatible `IconID` are accepted only in the bounded 0–68 range; malformed values fail as import validation. Targeted XML tests pass **4/4** and the full suite target remains **606/606**.
 
 - Preserve bounded KeePass sibling order when KDBX/XML import plans create groups. Existing destination groups remain unchanged, and the optional `VaultImportGroup.SortOrder` field keeps older callers compatible. Targeted import tests pass **15/15**; the full suite target remains **606/606**.
