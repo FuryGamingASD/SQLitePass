@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-24 | KeePass XML 2.x recycle-bin round-trip | XML export now includes the `RecycleBinUUID` group and its entries; XML import stages them as inactive SQLitePass recycle-bin entries without recreating recycle-bin children. Bounded entry fields, attachments and history reuse the existing XML contract; XML 1.x remains intentionally active-entry-only. Focused XML tests pass **5/5**. | KeePass XML real-product verification and other unsupported format fields remain open. |
+
 | 2026-12-24 | Browser native-messaging framing prerequisite | Defined and tested a Core-only version-1 frame codec: four-byte little-endian length, bounded UTF-8 JSON, non-secret envelope fields and an allowlist limited to `hello`, `authorize` and `error`. Invalid/truncated/oversized frames and credential-bearing message types fail closed; no extension, native host, permission or credential delivery was added. | Complete the separate browser packaging, temporary-permission and credential-delivery threat review before implementing any fill connector. |
 
 | 2026-12-24 | KeePass real-interoperability boundary harness | Added a Windows PowerShell 5.1 verifier using the installed KeePassLib plus a net10 `SQLitePass.InteropVerifier` companion. It checks SQLitePass KDBX opening through real KeePass and KeePass KDBX import through SQLitePass Core for groups, protected passwords, attachments, history, recycle-bin entries, tags, dates and Auto-Type without printing secrets. The synthetic local run passed with KeePass 2.61.1.0. | Repeat the harness with additional KeePass versions and independent datasets before closing the external multi-version gate. |

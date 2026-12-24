@@ -58,7 +58,7 @@ public static class KeePassXmlExportService
             token.ThrowIfCancellationRequested();
             if (depth > MaximumDepth) throw new InvalidDataException("La gerarchia XML KeePass supera i 63 livelli supportati.");
             if (!reached.Add(group.Id)) throw new InvalidDataException("La gerarchia del vault contiene gruppi duplicati o ciclici.");
-            bool isExcluded = excluded || group.Id == recycleBinId || group.IsRecycleBin;
+            bool isExcluded = excluded;
             if (!isExcluded)
             {
                 ValidateGroupName(group.Name, allowEmpty: group.IsRoot);

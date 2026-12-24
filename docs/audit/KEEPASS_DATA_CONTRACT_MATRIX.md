@@ -50,7 +50,7 @@ L’export XML KeePass usa lo stesso snapshot autenticato e conserva i metadata 
 
 SQLitePass non copia proprietà KeePass non modellate nel payload interno. L’importer accumula invece solo codici e conteggi `KdbxUnsupported*` per perdite effettive nel report di staging; i metadata già modellati non vengono più segnalati come unsupported in modo generico. L’operazione può essere confermata dall’utente prima della creazione del vault. Dati corrotti, limiti superati, sintassi non valida e autenticazione fallita seguono percorsi di errore distinti: non vengono convertiti in una perdita normale e non modificano il vault destinazione.
 
-Questa matrice copre il contratto documentale e le fixture automatiche. La verifica di apertura con KeePass reale su più versioni resta una voce separata della Fase 2 e non viene dichiarata completa da questi test.
+Questa matrice copre il contratto documentale e le fixture automatiche. La verifica di apertura con KeePass reale su più versioni resta una voce separata della Fase 2 e non viene dichiarata completa da questi test. XML KeePass 2.x include ora il gruppo Cestino e le sue voci; l’import le trasferisce nel Cestino SQLitePass senza riattivarle. XML 1.x continua a escludere il Cestino per i limiti del formato.
 
 ## CSV KeePass ↔ SQLitePass
 

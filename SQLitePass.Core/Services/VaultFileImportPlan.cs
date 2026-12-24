@@ -5,6 +5,7 @@ namespace SQLitePass.Core.Services;
 public sealed class VaultFileImportPlan : IDisposable
 {
     private List<PwEntry>? _entries;
+    private List<PwEntry>? _recycleBinEntries;
     private List<PwCustomIcon>? _customIcons;
     private KeePassXmlImportMetadata? _sourceMetadata;
     private string _rootGroupNotes;
@@ -16,9 +17,11 @@ public sealed class VaultFileImportPlan : IDisposable
         IReadOnlyList<VaultImportGroup>? groups = null, string rootGroupNotes = "",
         IReadOnlyList<PwCustomIcon>? customIcons = null, string rootGroupTags = "",
         KeePassXmlImportMetadata? sourceMetadata = null,
-        IReadOnlyDictionary<string, string>? rootGroupCustomData = null)
+        IReadOnlyDictionary<string, string>? rootGroupCustomData = null,
+        IReadOnlyList<PwEntry>? recycleBinEntries = null)
     {
         _entries = entries;
+        _recycleBinEntries = recycleBinEntries?.ToList() ?? [];
         _customIcons = customIcons?.ToList() ?? [];
         TemplatesGroupPath = templatesGroupPath;
         TemplatesGroupReferenceUnsupported = templatesGroupReferenceUnsupported;
@@ -33,6 +36,7 @@ public sealed class VaultFileImportPlan : IDisposable
     }
 
     public IReadOnlyList<PwEntry> Entries => _entries ?? throw new ObjectDisposedException(nameof(VaultFileImportPlan));
+    public IReadOnlyList<PwEntry> RecycleBinEntries => _recycleBinEntries ?? throw new ObjectDisposedException(nameof(VaultFileImportPlan));
     public IReadOnlyList<PwCustomIcon> CustomIcons => _customIcons ?? throw new ObjectDisposedException(nameof(VaultFileImportPlan));
     public IReadOnlyList<string>? TemplatesGroupPath { get; }
     public bool TemplatesGroupReferenceUnsupported { get; }
@@ -47,6 +51,9 @@ public sealed class VaultFileImportPlan : IDisposable
     public List<PwEntry> TakeEntries() =>
         Interlocked.Exchange(ref _entries, null) ?? throw new ObjectDisposedException(nameof(VaultFileImportPlan));
 
+    public List<PwEntry> TakeRecycleBinEntries() =>
+        Interlocked.Exchange(ref _recycleBinEntries, null) ?? throw new ObjectDisposedException(nameof(VaultFileImportPlan));
+
     public List<PwCustomIcon> TakeCustomIcons() =>
         Interlocked.Exchange(ref _customIcons, null) ?? throw new ObjectDisposedException(nameof(VaultFileImportPlan));
 
@@ -59,6 +66,12 @@ public sealed class VaultFileImportPlan : IDisposable
         {
             foreach (var entry in entries) entry.ClearSecrets();
             entries.Clear();
+        }
+        var recycleBinEntries = Interlocked.Exchange(ref _recycleBinEntries, null);
+        if (recycleBinEntries != null)
+        {
+            foreach (var entry in recycleBinEntries) entry.ClearSecrets();
+            recycleBinEntries.Clear();
         }
         var icons = Interlocked.Exchange(ref _customIcons, null);
         if (icons != null)

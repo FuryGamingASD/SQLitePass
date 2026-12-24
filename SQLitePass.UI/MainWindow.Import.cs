@@ -68,6 +68,7 @@ public partial class MainWindow
         IReadOnlyList<string>? templatesGroupSegments = null;
         IReadOnlyList<VaultImportGroup>? sourceGroups = null;
         IReadOnlyList<PwCustomIcon>? sourceCustomIcons = null;
+        List<PwEntry>? recycleBinEntries = null;
         KeePassXmlImportMetadata? sourceMetadata = null;
         string rootGroupNotes = string.Empty;
         string rootGroupTags = string.Empty;
@@ -83,6 +84,7 @@ public partial class MainWindow
             {
                 using var plan = await ImportExportService.ImportFromFilePlanAsync(dialog.FileName, format, target, cancellation.Token);
                 imported = plan.TakeEntries();
+                recycleBinEntries = plan.TakeRecycleBinEntries();
                 sourceMetadata = plan.TakeSourceMetadata();
                 templatesGroupSegments = plan.TemplatesGroupPath;
                 sourceGroups = plan.Groups.Select(group => new VaultImportGroup(group.Path.ToArray(),
@@ -100,7 +102,7 @@ public partial class MainWindow
             else imported = await ImportExportService.ImportFromFileAsync(dialog.FileName, format, target, cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
             if (_isLocked || generation != _sessionGeneration) return;
-            if (imported.Count == 0 && templatesGroupSegments == null && sourceGroups is not { Count: > 0 } &&
+            if (imported.Count == 0 && (recycleBinEntries?.Count ?? 0) == 0 && templatesGroupSegments == null && sourceGroups is not { Count: > 0 } &&
                 rootGroupTags.Length == 0 && rootGroupCustomData is not { Count: > 0 })
                 throw new UserInputException("ImportNoEntries");
             string note = LocalizationManager.GetString(format switch
@@ -137,13 +139,23 @@ public partial class MainWindow
             cancellation.Token.ThrowIfCancellationRequested();
             if (_isLocked || generation != _sessionGeneration) return;
             var progress = new Progress<VaultImportProgress>(value => progressWindow.Report(value));
-            var result = await storage.ImportEntriesAsync(imported, target, crypto, cancellation.Token, progress,
-                templatesGroupSegments, sourceGroups, sourceCustomIcons: sourceCustomIcons);
+            VaultImportResult? result = null;
+            if (imported.Count > 0 || templatesGroupSegments != null || sourceGroups is { Count: > 0 })
+                result = await storage.ImportEntriesAsync(imported, target, crypto, cancellation.Token, progress,
+                    templatesGroupSegments, sourceGroups, sourceCustomIcons: sourceCustomIcons);
+            int importedCount = result?.EntriesImported ?? 0;
+            if (recycleBinEntries is { Count: > 0 })
+            {
+                Guid recycleBinId = _metadata.RecycleBinGroupId ?? throw new InvalidDataException("Il vault destinazione non contiene un cestino.");
+                VaultImportResult recycleResult = await storage.ImportEntriesAsync(recycleBinEntries, recycleBinId, crypto,
+                    cancellation.Token, progress, allowRecycleBinTarget: true);
+                importedCount += recycleResult.EntriesImported;
+            }
             // After commit, cancellation must not describe a completed import as rolled back.
             if (_isLocked || generation != _sessionGeneration) return;
             await RefreshDataAsync();
             if (_isLocked || generation != _sessionGeneration) return;
-            MessageBox.Show(this, LocalizationManager.GetString("ImportSuccess", result.EntriesImported, result.GroupsCreated), LocalizationManager.GetString("ImportCompleted"));
+            MessageBox.Show(this, LocalizationManager.GetString("ImportSuccess", importedCount, result?.GroupsCreated ?? 0), LocalizationManager.GetString("ImportCompleted"));
             AppLogger.LogInfo("Importazione completata.");
         }
         catch (OperationCanceledException)
@@ -158,6 +170,7 @@ public partial class MainWindow
         finally
         {
             if (imported != null) foreach (var entry in imported) entry.ClearSecrets();
+            if (recycleBinEntries != null) foreach (var entry in recycleBinEntries) entry.ClearSecrets();
             if (sourceGroups != null) foreach (VaultImportGroup group in sourceGroups) { group.ClearNotes(); group.ClearTags(); }
             if (sourceCustomIcons != null) foreach (PwCustomIcon icon in sourceCustomIcons) icon.Clear();
             sourceMetadata?.Dispose();

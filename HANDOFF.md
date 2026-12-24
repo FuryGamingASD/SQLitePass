@@ -1,5 +1,15 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session close — 24 December 2026 (KeePass XML Recycle Bin round-trip batch)
+
+- Batch fase 2 completato localmente sul branch funzionale in preparazione: l’export KeePass XML 2.x ora include le voci del Cestino; l’import le separa dalle voci attive, azzera il contesto di gruppo e le trasferisce nel Cestino SQLitePass con `allowRecycleBinTarget: true`, quindi restano inattive. XML 1.x mantiene intenzionalmente il comportamento active-entry-only.
+- Il piano `VaultFileImportPlan` possiede e pulisce una lista separata `RecycleBinEntries`; il percorso UI importa voci attive/gruppi e Cestino in transazioni distinte, azzera i buffer temporanei in `finally` e conserva il report delle voci attive senza cambiare il contratto SQLite/Format 2.
+- La regressione `KeePassXmlExportTests.ExportsAndImportsKeePassXmlRecycleBinEntriesWithoutActivatingThem` verifica presenza XML, titolo, segreto fixture non reale e assenza di `SourceGroupPath`; il test continua a coprire campi, allegato, storico, tag, date, Auto-Type, metadata e icone già supportati.
+- File applicativi toccati: `VaultFileImportPlan`, `KeePassXmlImport`, `VaultFileImport`, `KeePassXmlExportService`, `MainWindow.Import`, `KeePassXmlExportTests` e le cinque localizzazioni del warning XML. Documentazione toccata: `README.md`, `CHANGELOG.md`, `docs/DATA_PROTECTION.md`, matrice dati, parity, catalogo, roadmap e questo handoff. `scripts/Verify-ReleaseArtifacts.ps1` resta a `ExpectedTests=631` perché il batch aggiorna una regressione esistente senza aggiungere metodi di test.
+- Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. La voce XML KeePass 1.x/2.x resta `[~]` per le proprietà non modellate, ulteriori versioni/produttori e l’audit reale; Phase 4 non è iniziata.
+- Verifica completata: test XML mirati **5/5**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **631/631**; build `SQLitePass.slnx` e `SQLitePass.LegacyWpf.slnx` Release con `--warnaserror` → 0 warning/0 errori; suite Release → **631/631**; UI verifier `artifacts/verification/xml-recycle-bin-20261224-631` → **1.560** casi sintetici, nessuna finestra/input; `git diff --check` passato.
+- Prossimo passo operativo: committare questo batch, aprire una draft PR, attendere Analyze C#/Linux/Windows/Semgrep/Assemble, poi ready/squash merge solo con check verdi. Dopo il merge, selezionare un altro gap implementabile delle fasi 0–3; non avviare Phase 4 e lasciare intatte le PR Dependabot #25, #26 e #105.
+
 # Session close — 24 December 2026 (browser native-messaging framing prerequisite merged)
 
 - PR #209 (`codex/browser-native-protocol`) ha superato Analyze C#, Linux, Windows, Semgrep e Assemble; CodeQL/attestazione sono `skipping` come previsto. È stata resa ready e squash-mergiata in `main` come `4b4853b` (`Define bounded browser native messaging protocol`); il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`.
