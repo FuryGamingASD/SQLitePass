@@ -1,5 +1,7 @@
 # SQLitePass
 
+**24 December 2026 — KeePass entry CustomData.** The encrypted Format 2 payload and the KDBX/XML boundaries now preserve bounded KeePass entry `CustomData` key/value pairs. Duplicate, control-character and oversized items are rejected before materialization; targeted KDBX/XML round-trip regressions pass **32/32**, the Debug suite passes **614/614**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
+
 **24 December 2026 — KeePass recycle-bin entries.** KDBX import now carries deleted entries into the protected SQLitePass recycle bin of a new vault instead of dropping them; the entries remain inactive and no source recycle-bin child groups are recreated. The targeted KDBX import tests pass **15/15** and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
 
 **24 December 2026 — KeePass recycle-bin metadata.** KDBX import/export now preserves the source `RecycleBinEnabled` switch in optional authenticated Format 2 metadata; legacy vaults fall back to the existing recycle-bin behavior, and an explicitly disabled export clears `RecycleBinUuid`. The targeted KDBX regression tests pass **27/27**; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.

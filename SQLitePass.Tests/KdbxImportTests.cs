@@ -114,6 +114,7 @@ public sealed class KdbxImportTests
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedGroupDates");
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedStandardFieldProtectionFlags");
         Assert.Contains("KdbxPreservedCustomIcons", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedEntryCustomData", plan.Report.PreservedData);
 
         using var destinationMaster = new MasterKey("new synthetic SQLitePass password");
         string destination = System.IO.Path.Combine(scratch.Path, "imported.kpd");
@@ -213,6 +214,8 @@ public sealed class KdbxImportTests
         Assert.Equal("protected synthetic field", recoveryField.Value);
         Assert.True(recoveryField.IsProtected);
         Assert.Equal("{REF:U@T:KDBX Ω entry}", Assert.Single(imported.CustomFields, field => field.Key == "reference-template").Value);
+        Assert.Equal("synthetic custom value Ω", imported.CustomData["com.example.synthetic"]);
+        Assert.Equal("7", imported.CustomData["priority"]);
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedKeePassReferences");
         var importedAttachment = Assert.Single(imported.Attachments);
         Assert.Equal(new byte[] { 0x11, 0x22, 0x33 }, importedAttachment.Data);
@@ -661,6 +664,8 @@ public sealed class KdbxImportTests
             entry.Strings["Notes"].Protected = false;
             entry.Strings["recovery-key"] = new EntryString { Value = "protected synthetic field", Protected = true };
             entry.Strings["reference-template"] = new EntryString { Value = "{REF:U@T:KDBX Ω entry}", Protected = false };
+            entry.CustomData["com.example.synthetic"] = "synthetic custom value Ω";
+            entry.CustomData["priority"] = "7";
             entry.Binaries.Add(new EntryBinary { Name = "fixture.bin", Data = [0x11, 0x22, 0x33], IsProtected = true });
             if (i == 0)
             {

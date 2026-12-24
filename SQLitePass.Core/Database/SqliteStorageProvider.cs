@@ -950,6 +950,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
             throw new ArgumentOutOfRangeException(nameof(entry), "L’URL alternativo supera il limite consentito.");
         PwEntry.ValidateColor(entry.ForegroundColor, nameof(entry.ForegroundColor));
         PwEntry.ValidateColor(entry.BackgroundColor, nameof(entry.BackgroundColor));
+        KeePassCustomData.Validate(entry.CustomData, nameof(entry.CustomData));
         if (entry.UsageCount < 0)
             throw new InvalidDataException("Il contatore di utilizzo KeePass non può essere negativo.");
         if (entry.StandardFieldProtection is { } protection &&

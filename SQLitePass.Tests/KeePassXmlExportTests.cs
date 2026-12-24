@@ -92,6 +92,7 @@ public sealed class KeePassXmlExportTests
         };
         Guid entryId = entry.Id;
         entry.CustomFields.Add(new PwCustomField { Key = "RecoveryCode", Value = "synthetic-recovery", IsProtected = true });
+        entry.CustomData["com.example.synthetic"] = "synthetic XML custom value Ω";
         entry.AutoTypeAssociations.Add(new() { Window = "*Sign in*", Sequence = "{PASSWORD}{ENTER}" });
         entry.Attachments.Add(new PwAttachment { FileName = "recovery.txt", Data = attachment.ToArray(), FileSize = attachment.Length });
         for (int index = 0; index < 55; index++)
@@ -174,6 +175,8 @@ public sealed class KeePassXmlExportTests
         Assert.Contains($"<LastSelectedEntry>{Uuid(entryId)}</LastSelectedEntry>", xml, StringComparison.Ordinal);
         Assert.Contains($"<LastTopVisibleEntry>{Uuid(entryId)}</LastTopVisibleEntry>", xml, StringComparison.Ordinal);
         Assert.Contains("<CustomIcons>", xml, StringComparison.Ordinal);
+        Assert.Contains("<CustomData>", xml, StringComparison.Ordinal);
+        Assert.Contains("synthetic XML custom value Ω", xml, StringComparison.Ordinal);
         Assert.Contains("<Name>Synthetic XML icon</Name>", xml, StringComparison.Ordinal);
         Assert.Contains($"<CustomIconUUID>{Uuid(customIconUuid)}</CustomIconUUID>", xml, StringComparison.Ordinal);
         Assert.Contains(Convert.ToBase64String([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), xml, StringComparison.Ordinal);
@@ -214,6 +217,7 @@ public sealed class KeePassXmlExportTests
             Assert.Equal(new bool?[] { null, true }, roundTrip.SourceGroupSearchRules);
             Assert.Contains("<IconID>42</IconID>", xml, StringComparison.Ordinal);
             Assert.Equal("synthetic-recovery", Assert.Single(roundTrip.CustomFields).Value);
+            Assert.Equal("synthetic XML custom value Ω", roundTrip.CustomData["com.example.synthetic"]);
             Assert.Equal("*Sign in*", Assert.Single(roundTrip.AutoTypeAssociations).Window);
             Assert.Equal("{PASSWORD}{ENTER}", roundTrip.AutoTypeAssociations[0].Sequence);
             Assert.True(roundTrip.CustomFields.Single().IsProtected);
