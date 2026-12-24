@@ -117,6 +117,11 @@ public static class KdbxExportService
         var customIconIds = snapshot.Metadata.CustomIcons.Select(icon => icon.Uuid).ToHashSet();
         foreach (var group in snapshot.Groups) ValidateCustomIconReference(group.CustomIconUuid, customIconIds);
         foreach (var entry in snapshot.Entries) ValidateCustomIconReference(entry.CustomIconUuid, customIconIds);
+        var groupIds = snapshot.Groups.Select(group => group.Id).ToHashSet();
+        if (snapshot.Metadata.KeePassLastSelectedGroupId is Guid lastSelected && !groupIds.Contains(lastSelected))
+            throw new InvalidDataException("Il gruppo KeePass selezionato non appartiene al vault esportato.");
+        if (snapshot.Metadata.KeePassLastTopVisibleGroupId is Guid lastTopVisible && !groupIds.Contains(lastTopVisible))
+            throw new InvalidDataException("Il gruppo KeePass visibile non appartiene al vault esportato.");
         if (snapshot.Entries.Count > MaximumEntries)
             throw new InvalidDataException("L’esportazione KDBX supporta al massimo 100.000 voci.");
         if (snapshot.Groups.Count is < 1 or > MaximumGroups + 1)
@@ -202,6 +207,8 @@ public static class KdbxExportService
         database.Metadata.DefaultUserNameChanged = snapshot.Metadata.KeePassDefaultUserNameChanged;
         database.Metadata.RecycleBinChanged = snapshot.Metadata.KeePassRecycleBinChanged;
         database.Metadata.EntryTemplatesGroupChanged = snapshot.Metadata.KeePassEntryTemplatesGroupChanged;
+        database.Metadata.LastSelectedGroupUuid = snapshot.Metadata.KeePassLastSelectedGroupId ?? Guid.Empty;
+        database.Metadata.LastTopVisibleGroupUuid = snapshot.Metadata.KeePassLastTopVisibleGroupId ?? Guid.Empty;
         PwStandardFieldProtection memoryProtection = snapshot.Metadata.KeePassMemoryProtection ?? PwStandardFieldProtection.Password;
         database.Metadata.ProtectTitle = memoryProtection.HasFlag(PwStandardFieldProtection.Title);
         database.Metadata.ProtectUserName = memoryProtection.HasFlag(PwStandardFieldProtection.UserName);

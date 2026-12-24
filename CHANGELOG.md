@@ -1,5 +1,7 @@
 # Changelog
 
+- Preserve KeePass KDBX `LastSelectedGroup` and `LastTopVisibleGroup` through optional authenticated Format 2 metadata. Imports remap active source paths into the new vault and reject ambiguous or recycle-bin destinations; exports validate stable group IDs. The full suite remains **604/604** tests and no schema or UI change is required.
+
 - Preserve KeePass KDBX `DatabaseNameChanged`, `DatabaseDescriptionChanged` and KDBX 4 `SettingsChanged` through optional authenticated Format 2 metadata. Import/export tests cover independent reopen and reimport; legacy payloads remain compatible and no schema or UI change is required. The full suite remains **603/603** tests.
 
 - Preserve the KDBX `MaintenanceHistoryDays` and database `Color` metadata values through optional authenticated Format 2 metadata and KDBX 3/4 import/export. Non-negative maintenance days and empty/`#RRGGBB` colors are validated before writes; KDBX round-trip tests cover preservation and invalid input. The full suite remains **603/603** tests and no schema migration or UI change is required.

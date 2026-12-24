@@ -71,6 +71,10 @@ public class KdbxXmlWriter {
 			el.Add(new XElement("RecycleBinChanged", FormatDate(meta.RecycleBinChanged.Value)));
 		if (meta.EntryTemplatesGroupChanged.HasValue)
 			el.Add(new XElement("EntryTemplatesGroupChanged", FormatDate(meta.EntryTemplatesGroupChanged.Value)));
+		if (meta.LastSelectedGroupUuid != Guid.Empty)
+			el.Add(new XElement("LastSelectedGroup", GuidToBase64(meta.LastSelectedGroupUuid)));
+		if (meta.LastTopVisibleGroupUuid != Guid.Empty)
+			el.Add(new XElement("LastTopVisibleGroup", GuidToBase64(meta.LastTopVisibleGroupUuid)));
 
 		if (meta.CustomIcons.Count > 0) {
 			var iconsEl = new XElement("CustomIcons");

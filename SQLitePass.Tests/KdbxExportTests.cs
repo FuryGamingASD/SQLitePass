@@ -130,6 +130,28 @@ public sealed class KdbxExportTests
         }
     }
 
+    [Fact]
+    public async Task ExportsKeePassNavigationGroupsWithTheirStableGroupIds()
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic navigation metadata test");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
+        var general = groups.Single(group => group.Name == "General");
+        var nested = new PwGroup { ParentId = general.Id, Name = "Navigation target" };
+        await session.Storage.SaveGroupAsync(nested, session.Crypto);
+        await session.Storage.SaveKeePassNavigationAsync(nested.Id, general.Id);
+
+        string destination = System.IO.Path.Combine(scratch.Path, "navigation.kdbx");
+        await session.Storage.ExportKdbxAsync(destination, session.Crypto, "Synthetic navigation export password");
+
+        using var exported = new KdbxDatabase(destination, "Synthetic navigation export password");
+        exported.Open();
+        Assert.Equal(nested.Id, exported.Metadata.LastSelectedGroupUuid);
+        Assert.Equal(general.Id, exported.Metadata.LastTopVisibleGroupUuid);
+    }
+
     private sealed class Scratch : IDisposable
     {
         public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "SQLitePass-kdbx-export-" + Guid.NewGuid().ToString("N"));

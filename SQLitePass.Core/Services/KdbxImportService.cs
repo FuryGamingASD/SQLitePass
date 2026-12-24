@@ -145,6 +145,22 @@ public static class KdbxImportService
                 }
                 await staging.Storage.SetEntryTemplatesGroupAsync(templateParent.Id, templateParent.Revision, null, staging.Crypto).ConfigureAwait(false);
             }
+            var importedNavigationGroups = await staging.Storage.LoadAllGroupsAsync(staging.Crypto).ConfigureAwait(false);
+            Guid? lastSelectedGroupId = ResolveImportedGroupPath(importedNavigationGroups, rootId, targets[0].Id,
+                plan.LastSelectedGroupPath);
+            Guid? lastTopVisibleGroupId = ResolveImportedGroupPath(importedNavigationGroups, rootId, targets[0].Id,
+                plan.LastTopVisibleGroupPath);
+            if (plan.LastSelectedGroupPath != null && !lastSelectedGroupId.HasValue)
+                throw new InvalidDataException("Il gruppo KeePass selezionato non è stato importato in modo univoco.");
+            if (plan.LastTopVisibleGroupPath != null && !lastTopVisibleGroupId.HasValue)
+                throw new InvalidDataException("Il gruppo KeePass visibile non è stato importato in modo univoco.");
+            if (lastSelectedGroupId.HasValue || lastTopVisibleGroupId.HasValue)
+            {
+                await staging.Storage.SaveKeePassNavigationAsync(lastSelectedGroupId, lastTopVisibleGroupId,
+                    cancellationToken).ConfigureAwait(false);
+                staging.Metadata.KeePassLastSelectedGroupId = lastSelectedGroupId;
+                staging.Metadata.KeePassLastTopVisibleGroupId = lastTopVisibleGroupId;
+            }
             cancellationToken.ThrowIfCancellationRequested();
             if (!await staging.Storage.CheckDatabaseIntegrityAsync().ConfigureAwait(false))
                 throw new InvalidDataException("Il vault SQLitePass temporaneo non ha superato il controllo d’integrità.");
@@ -363,6 +379,14 @@ public static class KdbxImportService
             }
 
             Walk(database.RootGroup, 0, root: true, underRecycleBin: false);
+            IReadOnlyList<string>? lastSelectedGroupPath = FindActiveGroupPath(database.RootGroup,
+                database.Metadata.LastSelectedGroupUuid, recycleBinId);
+            IReadOnlyList<string>? lastTopVisibleGroupPath = FindActiveGroupPath(database.RootGroup,
+                database.Metadata.LastTopVisibleGroupUuid, recycleBinId);
+            if (database.Metadata.LastSelectedGroupUuid != Guid.Empty && lastSelectedGroupPath == null)
+                AddUnsupported("KdbxUnsupportedNavigationGroup", 1);
+            if (database.Metadata.LastTopVisibleGroupUuid != Guid.Empty && lastTopVisibleGroupPath == null)
+                AddUnsupported("KdbxUnsupportedNavigationGroup", 1);
             int historyRetentionPruned = 0;
             foreach (PwEntry entry in entries)
                 historyRetentionPruned = checked(historyRetentionPruned + EntryHistoryRetention.CountPruned(
@@ -408,6 +432,8 @@ public static class KdbxImportService
                     .Concat(database.Metadata.DatabaseNameChanged.HasValue ? ["KdbxPreservedDatabaseNameChanged"] : Array.Empty<string>())
                     .Concat(database.Metadata.DatabaseDescriptionChanged.HasValue ? ["KdbxPreservedDatabaseDescriptionChanged"] : Array.Empty<string>())
                     .Concat(database.Metadata.SettingsChanged.HasValue ? ["KdbxPreservedSettingsChanged"] : Array.Empty<string>())
+                    .Concat(lastSelectedGroupPath != null ? ["KdbxPreservedLastSelectedGroup"] : Array.Empty<string>())
+                    .Concat(lastTopVisibleGroupPath != null ? ["KdbxPreservedLastTopVisibleGroup"] : Array.Empty<string>())
                     .Concat(customIcons.Length == 0 ? Array.Empty<string>() : ["KdbxPreservedCustomIcons"])
                     .Concat(["KdbxPreservedHistoryRetention"])
                     .ToArray(),
@@ -428,7 +454,8 @@ public static class KdbxImportService
                 string.IsNullOrEmpty(database.Metadata.Color) ? null : database.Metadata.Color,
                 UtcOrNull(database.Metadata.DatabaseNameChanged ?? default),
                 UtcOrNull(database.Metadata.DatabaseDescriptionChanged ?? default),
-                UtcOrNull(database.Metadata.SettingsChanged ?? default));
+                UtcOrNull(database.Metadata.SettingsChanged ?? default),
+                lastSelectedGroupPath, lastTopVisibleGroupPath);
         }
         catch
         {
@@ -544,6 +571,46 @@ public static class KdbxImportService
         Data = source.Data.ToArray(),
         LastModificationTime = source.LastModificationTime
     };
+
+    private static IReadOnlyList<string>? FindActiveGroupPath(KdbxGroup root, Guid targetId, Guid recycleBinId)
+    {
+        if (targetId == Guid.Empty) return null;
+
+        IReadOnlyList<string>? Search(KdbxGroup group, List<string> path, bool underRecycleBin)
+        {
+            bool inRecycleBin = underRecycleBin || (recycleBinId != Guid.Empty && group.Uuid == recycleBinId);
+            if (group.Uuid == targetId)
+                return inRecycleBin ? null : path.ToArray();
+
+            foreach (KdbxGroup child in group.Groups)
+            {
+                path.Add(child.Name);
+                IReadOnlyList<string>? result = Search(child, path, inRecycleBin);
+                path.RemoveAt(path.Count - 1);
+                if (result != null) return result;
+            }
+            return null;
+        }
+
+        return Search(root, [], false);
+    }
+
+    private static Guid? ResolveImportedGroupPath(IReadOnlyList<PwGroup> groups, Guid rootId, Guid importRootId,
+        IReadOnlyList<string>? path)
+    {
+        if (path == null) return null;
+        if (path.Count == 0) return rootId;
+
+        Guid currentId = importRootId;
+        foreach (string segment in path)
+        {
+            var matches = groups.Where(group => group.ParentId == currentId &&
+                group.Name.Equals(segment, StringComparison.OrdinalIgnoreCase) && !group.IsRecycleBin).ToArray();
+            if (matches.Length != 1) return null;
+            currentId = matches[0].Id;
+        }
+        return currentId;
+    }
 
     private static PwStandardFieldProtection ReadMemoryProtection(DgNet.Keepass.Metadata source)
     {
