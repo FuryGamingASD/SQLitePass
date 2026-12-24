@@ -73,7 +73,7 @@ public partial class VaultSecurityTests
         string xml = KeePassXml("""
             <Group><UUID>AAAAAAAAAAAAAAAAAAAAAA==</UUID><Name>Root</Name><Notes>synthetic source root notes</Notes>
               <Group><UUID>AQAAAAAAAAAAAAAAAAAAAA==</UUID><Name>Container</Name><Notes>synthetic source container notes</Notes>
-                <DefaultAutoTypeSequence>{USERNAME}{ENTER}</DefaultAutoTypeSequence>
+                <Icon>42</Icon><DefaultAutoTypeSequence>{USERNAME}{ENTER}</DefaultAutoTypeSequence>
                 <EnableAutoType>False</EnableAutoType>
                 <Group><UUID>AgAAAAAAAAAAAAAAAAAAAA==</UUID><Name>Nested empty</Name><Notes>synthetic nested notes</Notes>
                   <DefaultAutoTypeSequence>{PASSWORD}</DefaultAutoTypeSequence>
@@ -93,6 +93,7 @@ public partial class VaultSecurityTests
             Assert.Equal(3, plan.Groups.Count);
             Assert.Equal("synthetic source root notes", plan.RootGroupNotes);
             Assert.Equal(0, plan.Groups.Single(group => group.Path.SequenceEqual(["Container"])).SortOrder);
+            Assert.Equal(42, plan.Groups.Single(group => group.Path.SequenceEqual(["Container"])).IconIndex);
             Assert.Equal(0, plan.Groups.Single(group => group.Path.SequenceEqual(["Container", "Nested empty"])).SortOrder);
             Assert.Equal(1, plan.Groups.Single(group => group.Path.SequenceEqual(["Standalone empty"])).SortOrder);
             var result = await vault.Storage.ImportEntriesAsync(plan.Entries, vault.Root.Id, vault.Crypto,

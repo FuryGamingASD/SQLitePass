@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Icone standard dei gruppi XML del 24 dicembre 2026.** L’import KeePass XML legge `Icon` e `IconID`, valida gli indici nel range bounded 0–68 e completa il round-trip dell’icona standard dei gruppi creati. Test mirati passano **4/4**; la suite Debug resta **606/606**. Il conteggio atomico resta **48 voci = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
+
 **Ordine dei gruppi KeePass del 24 dicembre 2026.** I piani KDBX/XML conservano l’ordine bounded dei fratelli nel campo opzionale `VaultImportGroup.SortOrder`; i gruppi creati dal merge mantengono l’ordine usato dall’export e quelli già presenti non vengono modificati silenziosamente. Test mirati passano **15/15**; la suite Debug resta **606/606**. Il conteggio atomico resta **48 voci = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
 
 **Gruppo radice e trasferimento dei tempi KeePass del 24 dicembre 2026.** Le date `CreationTime`, `LastModificationTime`, `LastAccessTime`, `ExpiryTime`/`Expires`, `UsageCount` e `LocationChanged` del gruppo radice KDBX vengono applicate durante la creazione di un nuovo vault; i piani XML trasferiscono gli stessi campi nei gruppi creati dalle UI. La scrittura di interchange può preservare `UpdatedAt` tramite un parametro opzionale compatibile. Test mirati KDBX/XML passano **31/31**; la suite Debug resta **606/606**. Il conteggio atomico resta **48 voci = 15 complete, 26 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.

@@ -119,6 +119,7 @@ public static partial class ImportExportService
             string? groupSequence = ReadText(group, "DefaultAutoTypeSequence", required: false);
             string groupNotes = ReadText(group, "Notes", required: false) ?? string.Empty;
             string groupTags = ReadText(group, "Tags", required: false) ?? string.Empty;
+            int groupIconIndex = ReadInteger(group, "Icon", ReadInteger(group, "IconID", 0));
             Guid groupIconUuid = ReadUuid(SingleChild(group, "CustomIconUUID", required: false)) ?? Guid.Empty;
             bool? groupAutoType = ReadNullableBoolean(group, "EnableAutoType");
             bool? groupSearching = ReadNullableBoolean(group, "EnableSearching");
@@ -138,6 +139,8 @@ public static partial class ImportExportService
                 throw new InvalidDataException($"Le note del gruppo XML KeePass superano {PwGroup.MaximumNotesLength} unità UTF-16.");
             if (groupTags.Length > PwGroup.MaximumTagsLength || groupTags.Any(char.IsControl))
                 throw new InvalidDataException("I tag del gruppo XML KeePass non sono validi.");
+            if (groupIconIndex is < 0 or > 68)
+                throw new InvalidDataException("L’indice icona standard del gruppo XML KeePass non è supportato.");
             if (root) sourceRootNotes = groupNotes;
             if (root) sourceRootTags = groupTags;
             if (root) sourceRootAutoTypeSequence = groupSequence;
@@ -162,7 +165,7 @@ public static partial class ImportExportService
             if (!root && !trash)
                 groups.Add(new VaultImportGroup(currentPath.ToArray(),
                     string.IsNullOrWhiteSpace(groupSequence) ? null : groupSequence, groupAutoType, groupSearching, groupNotes,
-                    groupIconUuid, groupCreated, groupUpdated, Tags: groupTags,
+                    groupIconUuid, groupCreated, groupUpdated, groupIconIndex, Tags: groupTags,
                     LastAccessAt: groupAccessed, ExpiryDate: groupExpiry, UsageCount: groupUsage,
                     LocationChangedAt: groupLocationChanged, SortOrder: sortOrder));
 

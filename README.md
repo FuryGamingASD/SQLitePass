@@ -2,6 +2,8 @@
 
 SQLitePass is a local password manager for Windows x64 and Linux x64 built with .NET 10, Avalonia and SQLite.
 
+**24 December 2026 — KeePass XML group icons.** XML import now reads and validates standard group icon indices from `Icon`/`IconID`, completing the XML group presentation round-trip. The full Debug suite remains **606/606 tests**. [KeePass data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-2--interoperabilità-bidirezionale)
+
 **24 December 2026 — KeePass group order.** KDBX/XML imports now carry bounded sibling order into newly created SQLitePass groups, preserving the existing KDBX/XML export ordering contract without overwriting destination groups. The full Debug suite remains **606/606 tests**. [KeePass data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-1--modello-di-dominio-e-produttività)
 
 **24 December 2026 — KeePass group secondary times.** KDBX/XML import and export now preserve group creation/modification, access, expiry, usage-count and location-change metadata in additive Format 2 fields, including the KDBX root group; XML transfer copies the fields into newly created groups. Negative usage counts are rejected and existing destination groups are not silently overwritten. The full Debug suite remains **606/606 tests**. [KeePass data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-1--modello-di-dominio-e-produttività)
