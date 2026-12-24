@@ -1,5 +1,13 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 24 December 2026 (KDBX REF report alignment in progress)
+
+- Branch corrente: `codex/kdbx-reference-report`, derivato da `main` dopo il merge del PR #184. Le sole PR aperte sono Dependabot #25, #26 e #105; non sono state toccate. Phase 4 non è iniziata.
+- L’import KDBX conserva già i valori con `{REF:...}` e il resolver Auto-Type bounded li gestisce nello snapshot autenticato; è stato rimosso il report erroneo `KdbxUnsupportedKeePassReferences` che classificava questi valori come perdita. Sintassi malformata, cicli e target non risolti restano errori di input/runtime separati.
+- File toccati: `SQLitePass.Core/Services/KdbxImportService.cs`, `SQLitePass.Tests/KdbxImportTests.cs`, localizzazioni e test localizzazione, `README.md`, `CHANGELOG.md`, `docs/AUTOTYPE_ASSOCIATIONS.md`, matrice dati, catalogo, roadmap, parity e `HANDOFF.md`.
+- Verifica: test mirati KDBX/localizzazione **20/20**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **606/606**; build Release condivisa e Legacy WPF → **0 warning/0 errori**; suite Release → **606/606**; `git diff --check` → passato. Il verifier UI non è richiesto: nessun layout, rendering o hook desktop è cambiato.
+- Prossimi passi: commit, PR draft, CI completa, merge solo dopo check verdi, sincronizzazione `main` e aggiornamento handoff post-merge. Conteggio atomico invariato: **48 = 15 complete, 26 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
+
 # Session close — 24 December 2026 (group-tag editing merged)
 
 - PR #184 (`codex/group-tag-editing`) è stata resa pronta dopo tutti i check verdi e squash-mergiata in `main` come `21ac039` (`Add group tag editing to desktop clients (#184)`). Il ramo remoto è stato eliminato e `main` locale è sincronizzato con `origin/main`. Phase 4 non è iniziata; le sole PR aperte restano Dependabot #25, #26 e #105, intatte.

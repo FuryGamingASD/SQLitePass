@@ -721,7 +721,6 @@
   "KdbxUnsupportedFolderTags": "Les étiquettes de dossiers d’un fichier KDBX antérieur à la version 4.1 ne sont pas prises en charge.",
   "KdbxUnsupportedUsageAndMoveDates": "Compteurs d’utilisation et dates de déplacement : ils ne sont pas conservés.",
   "KdbxUnsupportedAttachmentProtectionFlags": "Protection des pièces jointes : le marqueur KeePass n’est pas conservé ; SQLitePass chiffre toujours les pièces jointes.",
-  "KdbxUnsupportedKeePassReferences": "Références KeePass : les valeurs sont conservées, mais les espaces réservés REF ne sont pas résolus.",
   "KdbxPreservedAttachments": "Noms et contenu binaire des pièces jointes",
   "KdbxUnsupportedDatabaseMetadata": "Les autres métadonnées globales, données de plug-in et éléments KDBX inconnus ne sont pas importés.",
   "KdbxPreservedDefaultUserName": "Nom d’utilisateur par défaut des nouvelles entrées",

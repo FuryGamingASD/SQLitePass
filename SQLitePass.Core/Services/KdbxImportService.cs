@@ -386,7 +386,6 @@ public static class KdbxImportService
                     ValidateCustomIconReference(entry.CustomIconUuid, customIconIds);
                     AddUnsupported("KdbxUnsupportedAutoTypeAssociations", Math.Max(0, entry.AutoType.Associations.Count - AutoTypeWindowMatcher.MaximumAssociations));
                     AddUnsupported("KdbxUnsupportedAttachmentDates", entry.Binaries.Count);
-                    AddUnsupported("KdbxUnsupportedKeePassReferences", entry.Strings.Values.Count(value => value.Value.Contains("{REF:", StringComparison.OrdinalIgnoreCase)));
                     AddUnsupported("KdbxUnsupportedHistoryBeyondLimit", Math.Max(0, entry.History.Count - 50));
                 }
 

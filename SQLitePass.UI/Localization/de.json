@@ -721,7 +721,6 @@
   "KdbxUnsupportedFolderTags": "Ordner-Schlagwörter aus einer KDBX-Datei vor Version 4.1 werden nicht unterstützt.",
   "KdbxUnsupportedUsageAndMoveDates": "Nutzungszähler und Verschiebedaten: Diese bleiben nicht erhalten.",
   "KdbxUnsupportedAttachmentProtectionFlags": "Anhangsschutz: Das KeePass-Kennzeichen bleibt nicht erhalten; SQLitePass verschlüsselt Anhänge immer.",
-  "KdbxUnsupportedKeePassReferences": "KeePass-Referenzen: Werte bleiben erhalten, aber REF-Platzhalter werden nicht aufgelöst.",
   "KdbxPreservedAttachments": "Namen und Binärinhalte der Anhänge",
   "KdbxUnsupportedDatabaseMetadata": "Weitere globale Datenbankmetadaten, Plug-in-Daten und unbekannte KDBX-Elemente werden nicht importiert.",
   "KdbxPreservedDefaultUserName": "Standardbenutzername für neue Einträge",
