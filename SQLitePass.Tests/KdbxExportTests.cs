@@ -139,7 +139,7 @@ public sealed class KdbxExportTests
             new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
         var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
         var general = groups.Single(group => group.Name == "General");
-        var nested = new PwGroup { ParentId = general.Id, Name = "Navigation target" };
+        var nested = new PwGroup { ParentId = general.Id, Name = "Navigation target", IconIndex = 17, IsExpanded = false };
         await session.Storage.SaveGroupAsync(nested, session.Crypto);
         var entry = new PwEntry { GroupId = general.Id, Title = "Navigation entry", Password = "synthetic-navigation-secret" };
         try
@@ -155,6 +155,8 @@ public sealed class KdbxExportTests
             exported.Open();
             Assert.Equal(nested.Id, exported.Metadata.LastSelectedGroupUuid);
             Assert.Equal(general.Id, exported.Metadata.LastTopVisibleGroupUuid);
+            Assert.Equal(17, exported.FindGroup("Navigation target")!.IconId);
+            Assert.False(exported.FindGroup("Navigation target")!.IsExpanded);
             Assert.Equal(entry.Id, exported.Metadata.LastSelectedEntryUuid);
             Assert.Equal(entry.Id, exported.Metadata.LastTopVisibleEntryUuid);
         }

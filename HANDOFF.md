@@ -1,5 +1,13 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 24 December 2026 (KDBX group presentation metadata batch)
+
+- Branch `codex/kdbx-group-presentation` is the next Phase 0–3 batch; Phase 4 is not started. KDBX import now carries bounded standard group icon indices and `IsExpanded` into newly created groups; export already mapped them and round-trip coverage verifies both. Existing destination groups are not silently overwritten.
+- The atomic catalog count remains **48 = 15 complete + 26 partial + 6 missing + 1 out of scope**, without complexity or impact weights. No SQLite schema migration, API break or desktop UI change is required.
+- Files changed: `SQLitePass.Core/Models/VaultImportGroup.cs`, `SQLitePass.Core/Database/VaultImport.cs`, `SQLitePass.Core/Services/KdbxImportService.cs`, `SQLitePass.Tests/KdbxImportTests.cs`, `SQLitePass.Tests/KdbxExportTests.cs`, `README.md`, `CHANGELOG.md`, `docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_GAP_ROADMAP.md`, `docs/audit/KEEPASS_PARITY.md`, `scripts/Verify-ReleaseArtifacts.ps1`.
+- Verification so far: targeted KDBX tests **27/27**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **604/604**; `git diff --check` → passed. Release test/build rerun is still required before PR.
+- Next: run Release test/build checks, commit this cohesive batch, open a draft PR, wait for required CI checks, merge only when green, delete the feature branch, synchronize `main`, and select the next implementable Phase 0–3 item. Real KeePass multi-version round trips, other KDBX properties, additional documented adapters and native accessibility/clipboard/Auto-Type matrices remain open. Leave Dependabot #25, #26 and #105 untouched.
+
 # Session close — 24 December 2026 (KDBX entry navigation metadata merged)
 
 - PR #180 (`codex/kdbx-entry-navigation`) passed both duplicate Linux/Windows Verify workflows, Analyze C#, Semgrep/OSS and Assemble; CodeQL and release attestation were skipped as accepted checks. It was marked ready and squash-merged into `main` as `c872d11` (`Preserve KDBX entry navigation metadata`). The remote feature branch was deleted, and local `main` is synchronized with `origin/main`.

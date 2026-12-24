@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-24 | KDBX group presentation metadata | KDBX import now carries bounded standard group icon indices and `IsExpanded` into newly created groups; export already mapped them and round-trip tests now verify both. Existing destination groups are not silently overwritten. | Real KeePass multi-version round trips and other unmodeled properties remain open. |
+
 | 2026-12-24 | KDBX entry navigation metadata | KDBX import/export preserves `LastSelectedEntry` and `LastTopVisibleEntry` through optional authenticated Format 2 metadata. Source UUIDs are transient mapping identities only; the destination stores authenticated SQLitePass entry IDs and export validates them. Focused KDBX tests pass; no schema migration or UI change is required. | Real KeePass multi-version round trips and other unmodeled properties remain open. |
 
 | 2026-12-24 | KDBX navigation metadata | KDBX import/export preserves `LastSelectedGroup` and `LastTopVisibleGroup` through optional authenticated Format 2 metadata. Import resolves source UUIDs by active group path into the new vault and fails closed for ambiguous or recycle-bin targets; export validates destination group IDs. Focused KDBX import/export tests pass; no schema migration or UI change is required. | Real KeePass multi-version round trips and other unmodeled properties remain open. |
