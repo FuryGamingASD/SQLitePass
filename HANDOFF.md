@@ -1,14 +1,14 @@
 # SQLitePass — handoff for a fresh Codex session
 
-# Session close — 24 December 2026 (KeePass group CustomData batch in progress)
+# Session close — 24 December 2026 (KeePass group CustomData merged)
 
-- Branch corrente: `codex/keepass-group-custom-data`, derivato da `main` dopo il merge di PR #201; Phase 4 non è iniziata e le sole PR preesistenti Dependabot #25, #26 e #105 non sono state toccate.
+- PR #202 (`codex/keepass-group-custom-data`) ha superato tutti i check richiesti, è stata resa ready e squash-mergiata in `main` come `b2e2c7f` (`Preserve KeePass group CustomData`). Il branch remoto funzionale è stato eliminato e `main` locale è sincronizzata. Le sole PR aperte restano Dependabot #25, #26 e #105, intatte; Phase 4 non è iniziata.
 - Il batch estende il supporto CustomData alle istanze `PwGroup` radice e attive: payload autenticato Format 2, KDBX 3/4, KeePass XML, piani di import e salvataggio con validazione bounded condivisa. I gruppi creati ricevono copie indipendenti; i gruppi esistenti non vengono sovrascritti silenziosamente.
 - Contratto sicurezza/interoperabilità: massimo 256 coppie, chiavi massimo 256 caratteri, valori massimo 16 KiB; duplicati, chiavi vuote e caratteri di controllo vengono rifiutati prima della materializzazione o della transazione. I piani puliscono note, tag e dizionari temporanei in `Dispose`/fallimento.
 - Test aggiunti alle regressioni esistenti: round-trip KDBX import/export, round-trip XML import/export, merge XML nel vault e rifiuto storage di CustomData gruppo invalido. Il conteggio dei test resta **614**, quindi `ExpectedTests=614` non cambia.
-- Verifica già eseguita: test mirati KDBX/XML **32/32**; build Core Debug senza warning/errori. Restano da eseguire suite completa, build Release condivisa/Legacy WPF, `git diff --check`, revisione finale dei documenti, commit, PR draft e CI.
+- Verifica completata: test mirati KDBX/XML **32/32**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **614/614**; build Release shared e Legacy WPF con `--warnaserror` → 0 warning/0 errori; suite Release → **614/614**; `git diff --check` passato. CI PR #202 verde per Analyze C#, Linux, Windows, Semgrep e Assemble; CodeQL/attestazione risultano `skipping` come previsto. UI verifier non richiesto perché non sono cambiati layout, rendering o hook desktop.
 - Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Restano aperti altri oggetti CustomData, proprietà KeePass non modellate e round-trip reali multi-versione.
-- Prossimi passi concreti: completare la verifica locale; aggiornare eventuali riferimenti numerici emersi dai test; commit unico del batch; aprire PR draft, attendere CI verde, rendere ready, squash-merge, sincronizzare `main` e aggiungere il session close finale.
+- Prossimo blocco: selezionare e chiudere un altro gap implementabile nelle fasi 0–3 da `KEEPASS_PARITY.md`/`KEEPASS_FEATURE_CATALOG.md`, senza toccare le PR Dependabot e senza avviare Phase 4.
 
 # Session close — 24 December 2026 (KeePass entry CustomData merged)
 
