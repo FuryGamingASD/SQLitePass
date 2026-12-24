@@ -2110,3 +2110,10 @@ Locked restores passed; Debug build passed with zero warnings/errors; focused te
 - Test aggiunto in `SQLitePass.Tests/ImportAndSettingsTests.cs` per chiavi UUID, sei pesi e rifiuto di array malformati; test mirato **1/1**, suite Debug **618/618**, build Debug shared **0 warning/0 errori** e `git diff --check` già passati. `ExpectedTests` aggiornato a **618**.
 - Documentazione aggiornata: `docs/KEYBOARD_ACCESSIBILITY.md`, README, CHANGELOG, parity/catalogo/roadmap e questo handoff. Il conteggio atomico resta **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi; la fase 1 resta parziale solo per le matrici native/accessibilità non ancora dimostrate.
 - Prossimi passi: eseguire le build Release e il verifier UI richiesti dal cambio di layout/persistenza desktop, poi aprire draft PR. Dopo il merge continuare con le attività ancora implementabili delle fasi 1–3; Phase 4 resta non iniziata.
+
+# Post-merge handoff — 24 December 2026 (WPF entry-column preferences)
+
+- PR #207 è stata resa ready e squash-mergiata in `main` come `bf9db34` dopo CI verde per Analyze C#, Linux, Windows, Semgrep e Assemble; CodeQL/attestazione risultano `skipping` come previsto.
+- Il batch è integrato: WPF persiste le sei larghezze colonna per `VaultId` con normalizzazione, debounce e flush; la suite verificata resta **618/618** e il verifier UI ha prodotto **1.560** casi sintetici. Il conteggio atomico resta **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
+- Phase 4 non è iniziata. Restano aperti nelle fasi 0–3 soltanto i residui espliciti del catalogo/checklist: gate KeePass reale multi-versione, altre proprietà/adapter modellabili, matrice nativa di accessibilità, Auto-Type nativo multipiattaforma, indicazione di clock TOTP e trasporto/packaging browser con threat model.
+- Prossimo blocco: selezionare e implementare un contratto locale della fase 3 senza inventare un percorso browser o una prova nativa non disponibile; aggiornare nuovamente tutti i report solo con evidenza verificata.
