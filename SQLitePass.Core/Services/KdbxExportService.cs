@@ -141,6 +141,8 @@ public static class KdbxExportService
                 throw new InvalidDataException($"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
             if ((group.Tags ?? string.Empty).Length > PwGroup.MaximumTagsLength || (group.Tags ?? string.Empty).Any(char.IsControl))
                 throw new InvalidDataException("I tag del gruppo superano il limite o contengono caratteri di controllo.");
+            if (group.UsageCount < 0)
+                throw new InvalidDataException("Il contatore di utilizzo KeePass del gruppo non può essere negativo.");
             AddEstimate(ref estimatedBytes, TextBytes(group.Name) * 4L + 256);
             AddEstimate(ref estimatedBytes, TextBytes(group.Notes ?? string.Empty) * 4L);
             CheckEstimate(estimatedBytes);
@@ -293,9 +295,11 @@ public static class KdbxExportService
         {
             CreationTime = Utc(source.CreatedAt),
             LastModificationTime = Utc(source.UpdatedAt),
-            LastAccessTime = Utc(source.UpdatedAt),
-            ExpiryTime = Utc(source.UpdatedAt),
-            LocationChanged = Utc(source.UpdatedAt)
+            LastAccessTime = Utc(source.LastAccessAt ?? source.UpdatedAt),
+            ExpiryTime = Utc(source.ExpiryDate ?? source.UpdatedAt),
+            Expires = source.ExpiryDate.HasValue,
+            UsageCount = source.UsageCount,
+            LocationChanged = Utc(source.LocationChangedAt ?? source.UpdatedAt)
         };
     }
 

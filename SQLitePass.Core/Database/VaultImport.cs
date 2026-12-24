@@ -85,6 +85,8 @@ public sealed partial class SqliteStorageProvider
                     IReadOnlyList<Guid>? sourceIconUuids, IReadOnlyList<DateTime?>? sourceCreatedAt,
                     IReadOnlyList<DateTime?>? sourceUpdatedAt, IReadOnlyList<int>? sourceIconIndexes,
                     IReadOnlyList<bool>? sourceExpandedStates, IReadOnlyList<string?>? sourceTags,
+                    IReadOnlyList<DateTime?>? sourceLastAccessAt, IReadOnlyList<DateTime?>? sourceExpiryDates,
+                    IReadOnlyList<int>? sourceUsageCounts, IReadOnlyList<DateTime?>? sourceLocationChangedAt,
                     int sourceSequenceOffset, bool applyExistingGroupNotes = false)
                     {
                         if (names.Count > 63) throw new InvalidDataException("Percorso delle cartelle troppo profondo.");
@@ -115,6 +117,14 @@ public sealed partial class SqliteStorageProvider
                                 sourceExpandedStates[sourceIndex];
                             string sourceTagText = sourceTags != null && sourceIndex < sourceTags.Count
                                 ? sourceTags[sourceIndex] ?? string.Empty : string.Empty;
+                            DateTime? sourceLastAccess = sourceLastAccessAt != null && sourceIndex < sourceLastAccessAt.Count
+                                ? sourceLastAccessAt[sourceIndex] : null;
+                            DateTime? sourceExpiry = sourceExpiryDates != null && sourceIndex < sourceExpiryDates.Count
+                                ? sourceExpiryDates[sourceIndex] : null;
+                            int sourceUsageCount = sourceUsageCounts != null && sourceIndex < sourceUsageCounts.Count
+                                ? sourceUsageCounts[sourceIndex] : 0;
+                            DateTime? sourceLocationChanged = sourceLocationChangedAt != null && sourceIndex < sourceLocationChangedAt.Count
+                                ? sourceLocationChangedAt[sourceIndex] : null;
                             if (string.IsNullOrWhiteSpace(name) || name.Length > 256)
                                 throw new InvalidDataException("Nome cartella non valido o superiore a 256 caratteri.");
                             if (children.TryGetValue(parent, out var siblings) && siblings.TryGetValue(name, out var matches))
@@ -157,7 +167,11 @@ public sealed partial class SqliteStorageProvider
                                     IconIndex = sourceIconIndex,
                                     IsExpanded = sourceIsExpanded,
                                     CreatedAt = sourceCreated ?? DateTime.UtcNow,
-                                    UpdatedAt = sourceUpdated ?? DateTime.UtcNow
+                                    UpdatedAt = sourceUpdated ?? DateTime.UtcNow,
+                                    LastAccessAt = sourceLastAccess,
+                                    ExpiryDate = sourceExpiry,
+                                    UsageCount = sourceUsageCount,
+                                    LocationChangedAt = sourceLocationChanged
                                 };
                                 WriteGroup(c, tx, group, key, metadata, preserveUpdatedAt: sourceUpdated.HasValue);
                                 group.Revision++;
@@ -186,6 +200,10 @@ public sealed partial class SqliteStorageProvider
                             Guid[] iconUuids = new Guid[importedGroup.Path.Count];
                             DateTime?[] createdAt = new DateTime?[importedGroup.Path.Count];
                             DateTime?[] updatedAt = new DateTime?[importedGroup.Path.Count];
+                            DateTime?[] lastAccessAt = new DateTime?[importedGroup.Path.Count];
+                            DateTime?[] expiryDates = new DateTime?[importedGroup.Path.Count];
+                            int[] usageCounts = new int[importedGroup.Path.Count];
+                            DateTime?[] locationChangedAt = new DateTime?[importedGroup.Path.Count];
                             int[] iconIndexes = new int[importedGroup.Path.Count];
                             bool[] expandedStates = new bool[importedGroup.Path.Count];
                             string?[] tags = new string?[importedGroup.Path.Count];
@@ -196,12 +214,17 @@ public sealed partial class SqliteStorageProvider
                             iconUuids[^1] = importedGroup.CustomIconUuid;
                             createdAt[^1] = importedGroup.CreatedAt;
                             updatedAt[^1] = importedGroup.UpdatedAt;
+                            lastAccessAt[^1] = importedGroup.LastAccessAt;
+                            expiryDates[^1] = importedGroup.ExpiryDate;
+                            usageCounts[^1] = importedGroup.UsageCount;
+                            locationChangedAt[^1] = importedGroup.LocationChangedAt;
                             iconIndexes[^1] = importedGroup.IconIndex;
                             expandedStates[^1] = importedGroup.IsExpanded;
                             tags[^1] = importedGroup.Tags;
                             EnsureGroupPath(importedGroup.Path, sequences, autoTypeRules, searchRules, notes,
                             iconUuids, createdAt, updatedAt, iconIndexes, expandedStates,
-                            tags, sourceSequenceOffset: 0, applyExistingGroupNotes: applyExistingGroupNotes);
+                            tags, lastAccessAt, expiryDates, usageCounts, locationChangedAt,
+                            sourceSequenceOffset: 0, applyExistingGroupNotes: applyExistingGroupNotes);
                         }
                     }
 
@@ -221,7 +244,8 @@ public sealed partial class SqliteStorageProvider
                         var (parent, sourceInheritedSequence) = EnsureGroupPath(names, sourceSequences,
                         sourceAutoTypeRules, sourceSearchRules, sourceNotes: null, sourceIconUuids: null,
                         sourceCreatedAt: null, sourceUpdatedAt: null, sourceIconIndexes: null,
-                        sourceExpandedStates: null, sourceTags: null, sourceSequenceOffset);
+                        sourceExpandedStates: null, sourceTags: null, sourceLastAccessAt: null, sourceExpiryDates: null,
+                        sourceUsageCounts: null, sourceLocationChangedAt: null, sourceSequenceOffset);
                         var copy = entry.DeepClone();
                         try
                         {

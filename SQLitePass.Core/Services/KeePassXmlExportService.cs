@@ -66,6 +66,8 @@ public static class KeePassXmlExportService
                     throw new InvalidDataException($"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
                 if ((group.Tags ?? string.Empty).Length > PwGroup.MaximumTagsLength || (group.Tags ?? string.Empty).Any(char.IsControl))
                     throw new InvalidDataException("I tag del gruppo superano il limite o contengono caratteri di controllo.");
+                if (group.UsageCount < 0)
+                    throw new InvalidDataException("Il contatore di utilizzo KeePass del gruppo non può essere negativo.");
                 ValidateCustomIconReference(group.CustomIconUuid, customIconIds);
                 activeIds.Add(group.Id);
             }
@@ -278,11 +280,11 @@ public static class KeePassXmlExportService
         writer.WriteStartElement("Times");
         WriteDate(writer, "CreationTime", group.CreatedAt);
         WriteDate(writer, "LastModificationTime", group.UpdatedAt);
-        WriteDate(writer, "LastAccessTime", group.UpdatedAt);
-        WriteDate(writer, "ExpiryTime", group.UpdatedAt);
-        writer.WriteElementString("Expires", "False");
-        writer.WriteElementString("UsageCount", "0");
-        WriteDate(writer, "LocationChanged", group.UpdatedAt);
+        WriteDate(writer, "LastAccessTime", group.LastAccessAt ?? group.UpdatedAt);
+        WriteDate(writer, "ExpiryTime", group.ExpiryDate ?? group.UpdatedAt);
+        writer.WriteElementString("Expires", XmlConvert.ToString(group.ExpiryDate.HasValue));
+        writer.WriteElementString("UsageCount", group.UsageCount.ToString(CultureInfo.InvariantCulture));
+        WriteDate(writer, "LocationChanged", group.LocationChangedAt ?? group.UpdatedAt);
         writer.WriteEndElement();
     }
 

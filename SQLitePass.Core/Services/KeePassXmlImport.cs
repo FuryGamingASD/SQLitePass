@@ -122,6 +122,16 @@ public static partial class ImportExportService
             Guid groupIconUuid = ReadUuid(SingleChild(group, "CustomIconUUID", required: false)) ?? Guid.Empty;
             bool? groupAutoType = ReadNullableBoolean(group, "EnableAutoType");
             bool? groupSearching = ReadNullableBoolean(group, "EnableSearching");
+            XElement? groupTimes = SingleChild(group, "Times", required: false);
+            DateTime groupCreated = ReadDate(groupTimes, "CreationTime") ?? DateTime.UtcNow;
+            DateTime groupUpdated = ReadDate(groupTimes, "LastModificationTime") ?? groupCreated;
+            DateTime? groupAccessed = ReadDate(groupTimes, "LastAccessTime");
+            bool groupExpires = ReadBoolean(groupTimes, "Expires", defaultValue: false);
+            DateTime? groupExpiry = groupExpires ? ReadDate(groupTimes, "ExpiryTime") : null;
+            int groupUsage = ReadInteger(groupTimes, "UsageCount", 0);
+            DateTime? groupLocationChanged = ReadDate(groupTimes, "LocationChanged");
+            if (groupUsage < 0)
+                throw new InvalidDataException("Il contatore di utilizzo del gruppo XML KeePass non può essere negativo.");
             if (groupSequence?.Length > 4096)
                 throw new InvalidDataException("La sequenza Auto-Type predefinita di un gruppo supera 4096 caratteri.");
             if (groupNotes.Length > PwGroup.MaximumNotesLength)
@@ -152,7 +162,9 @@ public static partial class ImportExportService
             if (!root && !trash)
                 groups.Add(new VaultImportGroup(currentPath.ToArray(),
                     string.IsNullOrWhiteSpace(groupSequence) ? null : groupSequence, groupAutoType, groupSearching, groupNotes,
-                    groupIconUuid, Tags: groupTags));
+                    groupIconUuid, groupCreated, groupUpdated, Tags: groupTags,
+                    LastAccessAt: groupAccessed, ExpiryDate: groupExpiry, UsageCount: groupUsage,
+                    LocationChangedAt: groupLocationChanged));
 
             var childNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (XElement entryElement in Children(group, "Entry"))

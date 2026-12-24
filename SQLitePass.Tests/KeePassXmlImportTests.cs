@@ -211,6 +211,7 @@ public partial class VaultSecurityTests
               <Group>
                 <UUID>{{Uuid(Guid.NewGuid())}}</UUID><Name>Accounts</Name><DefaultAutoTypeSequence>&#123;USERNAME&#125;&#123;ENTER&#125;</DefaultAutoTypeSequence>
                 <EnableAutoType>False</EnableAutoType><EnableSearching>True</EnableSearching>
+                <Times><CreationTime>2025-01-01T01:02:03Z</CreationTime><LastModificationTime>2025-01-01T02:03:04Z</LastModificationTime><LastAccessTime>2025-01-01T03:04:05Z</LastAccessTime><Expires>True</Expires><ExpiryTime>2026-01-01T03:04:05Z</ExpiryTime><UsageCount>9</UsageCount><LocationChanged>2025-01-01T04:05:06Z</LocationChanged></Times>
                 <Entry>
                   <UUID>{{Uuid(Guid.NewGuid())}}</UUID><IconID>12</IconID><Tags>work; shared</Tags>
                   <Times><CreationTime>2025-01-02T03:04:05Z</CreationTime><LastModificationTime>2025-02-03T04:05:06Z</LastModificationTime><LastAccessTime>2025-02-04T05:06:07Z</LastAccessTime><Expires>True</Expires><ExpiryTime>2026-03-04T05:06:07Z</ExpiryTime></Times>
@@ -229,7 +230,8 @@ public partial class VaultSecurityTests
             </Group>
             """, $"<RecycleBinUUID>{Uuid(vault.Trash.Id)}</RecycleBinUUID><Binaries><Binary ID=\"7\" Compressed=\"True\">{Convert.ToBase64String(compressedAttachment)}</Binary></Binaries>");
 
-        List<PwEntry> imported = ImportExportService.ImportFromKeePassXml(xml, vault.Root.Id);
+        using var importPlan = ImportExportService.ImportKeePassXmlWithMetadata(xml, vault.Root.Id);
+        List<PwEntry> imported = importPlan.Entries.ToList();
         try
         {
             PwEntry entry = Assert.Single(imported);
@@ -251,7 +253,8 @@ public partial class VaultSecurityTests
             Assert.Equal(attachment, entry.Attachments.Single().Data);
             Assert.Equal("Old title", Assert.Single(entry.History).Title);
 
-            var result = await vault.Storage.ImportEntriesAsync(imported, vault.Root.Id, vault.Crypto);
+            var result = await vault.Storage.ImportEntriesAsync(imported, vault.Root.Id, vault.Crypto,
+                sourceGroups: importPlan.Groups);
             Assert.Equal(1, result.EntriesImported);
             Assert.Equal(1, result.GroupsCreated);
             var page = await vault.Storage.LoadEntryPageAsync(vault.Crypto, new(SearchText: "Mail & identity"));
@@ -259,6 +262,11 @@ public partial class VaultSecurityTests
             Assert.Equal("Accounts", page.Groups.Single(group => group.Id == stored.GroupId).Name);
             Assert.False(page.Groups.Single(group => group.Id == stored.GroupId).EnableAutoType);
             Assert.True(page.Groups.Single(group => group.Id == stored.GroupId).EnableSearching);
+            var storedGroup = page.Groups.Single(group => group.Id == stored.GroupId);
+            Assert.Equal(new DateTime(2025, 1, 1, 3, 4, 5, DateTimeKind.Utc), storedGroup.LastAccessAt);
+            Assert.Equal(new DateTime(2026, 1, 1, 3, 4, 5, DateTimeKind.Utc), storedGroup.ExpiryDate);
+            Assert.Equal(9, storedGroup.UsageCount);
+            Assert.Equal(new DateTime(2025, 1, 1, 4, 5, 6, DateTimeKind.Utc), storedGroup.LocationChangedAt);
             Assert.Equal("{USERNAME}{ENTER}", await vault.Storage.LoadInheritedAutoTypeSequenceAsync(stored.GroupId, vault.Crypto));
             Assert.Empty((await vault.Storage.FindAutoTypeChoicesAsync(vault.Crypto, "Mail & identity")).Candidates);
             stored.ClearSecrets();

@@ -347,11 +347,15 @@ public static class KdbxImportService
                         throw new InvalidDataException("Il database KeePass contiene un nome di gruppo vuoto o superiore a 256 caratteri.");
                     if (group.IconId is < 0 or > 68)
                         throw new InvalidDataException("Il gruppo KeePass contiene un indice icona non supportato.");
+                    if (group.Times.UsageCount < 0)
+                        throw new InvalidDataException("Il contatore di utilizzo del gruppo KeePass non può essere negativo.");
                     groupSegments.Add(group.Name);
                     importedGroups.Add(new VaultImportGroup(groupSegments.ToArray(), group.DefaultAutoTypeSequence,
                         group.EnableAutoType, group.EnableSearching, groupNotes, group.CustomIconUuid,
                         UtcOrNull(group.Times.CreationTime), UtcOrNull(group.Times.LastModificationTime),
-                        Math.Max(0, group.IconId), group.IsExpanded, groupTags));
+                        Math.Max(0, group.IconId), group.IsExpanded, groupTags,
+                        UtcOrNull(group.Times.LastAccessTime), group.Times.Expires ? UtcOrNull(group.Times.ExpiryTime) : null,
+                        group.Times.UsageCount, UtcOrNull(group.Times.LocationChanged)));
                     if (group.DefaultAutoTypeSequence.Length > 4096)
                         throw new InvalidDataException("La sequenza Auto-Type predefinita di un gruppo supera 4096 caratteri.");
                     preservedGroupAutoTypeDefaults |= !string.IsNullOrEmpty(group.DefaultAutoTypeSequence);
