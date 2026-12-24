@@ -1,5 +1,12 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 24 December 2026 (root group times and XML transfer in progress)
+
+- Branch corrente: `codex/kdbx-root-group-times`, derivato da `main` dopo il merge del PR #186. Phase 4 non è iniziata; le sole PR aperte restano Dependabot #25, #26 e #105 e non sono state toccate.
+- Il batch preserva le date `Times` del gruppo radice KDBX nella creazione di un nuovo vault e mantiene i tempi secondari nei gruppi XML copiati dalle UI verso `VaultImportGroup`. `SaveGroupAsync`/`SaveGroupsBatchAsync` hanno un parametro opzionale compatibile per preservare `UpdatedAt` durante l’interchange.
+- Test mirati KDBX/XML: **31/31**. Build Debug completata con 0 warning/errori; restano da eseguire suite completa, build/test Release, aggiornamento finale del diff, commit, PR draft, CI, merge e chiusura dell’handoff.
+- Conteggio atomico invariato: **48 = 15 complete, 26 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Prossimo passo: completare i gate del batch e poi selezionare un altro item implementabile delle fasi 0–3; non avviare Phase 4.
+
 # Session close — 24 December 2026 (KDBX group secondary times merged)
 
 - PR #186 (`codex/kdbx-group-secondary-times`) ha superato tutti i check obbligatori ed è stata squash-mergiata in `main` come `e8ffe3218d6c7c3749dd5cdf7d38b207d88801d1` (`Preserve KeePass group secondary times (#186)`). Il ramo remoto è stato eliminato e `main` locale è sincronizzato con `origin/main`. Phase 4 non è iniziata; le sole PR aperte restano Dependabot #25, #26 e #105, intatte.

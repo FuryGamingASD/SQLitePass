@@ -358,7 +358,13 @@ public sealed class KdbxExportTests
         root.Notes = "synthetic exported root notes";
         root.Tags = "root;export";
         root.EnableSearching = false;
-        await session.Storage.SaveGroupAsync(root, session.Crypto);
+        root.CreatedAt = new DateTime(2026, 12, 17, 7, 14, 0, DateTimeKind.Utc);
+        root.UpdatedAt = new DateTime(2026, 12, 18, 8, 14, 0, DateTimeKind.Utc);
+        root.LastAccessAt = new DateTime(2026, 12, 19, 9, 14, 0, DateTimeKind.Utc);
+        root.ExpiryDate = new DateTime(2027, 12, 18, 8, 14, 0, DateTimeKind.Utc);
+        root.UsageCount = 17;
+        root.LocationChangedAt = new DateTime(2026, 12, 19, 10, 14, 0, DateTimeKind.Utc);
+        await session.Storage.SaveGroupAsync(root, session.Crypto, preserveUpdatedAt: true);
         var recycleBin = groups.Single(group => group.IsRecycleBin);
         recycleBin.Notes = "synthetic exported recycle notes";
         await session.Storage.SaveGroupAsync(recycleBin, session.Crypto);
@@ -449,6 +455,12 @@ public sealed class KdbxExportTests
         Assert.False(exported.RootGroup.EnableSearching);
         Assert.Equal("synthetic exported root notes", exported.RootGroup.Notes);
         Assert.Equal("root;export", exported.RootGroup.Tags);
+        Assert.Equal(new DateTime(2026, 12, 17, 7, 14, 0, DateTimeKind.Utc), exported.RootGroup.Times.CreationTime);
+        Assert.Equal(new DateTime(2026, 12, 18, 8, 14, 0, DateTimeKind.Utc), exported.RootGroup.Times.LastModificationTime);
+        Assert.Equal(new DateTime(2026, 12, 19, 9, 14, 0, DateTimeKind.Utc), exported.RootGroup.Times.LastAccessTime);
+        Assert.Equal(new DateTime(2027, 12, 18, 8, 14, 0, DateTimeKind.Utc), exported.RootGroup.Times.ExpiryTime);
+        Assert.Equal(17, exported.RootGroup.Times.UsageCount);
+        Assert.Equal(new DateTime(2026, 12, 19, 10, 14, 0, DateTimeKind.Utc), exported.RootGroup.Times.LocationChanged);
         Assert.Equal("synthetic exported recycle notes", exported.FindGroup("Recycle Bin")!.Notes);
         var exportedEntry = exported.FindEntry("KeePass export Ω");
         Assert.NotNull(exportedEntry);

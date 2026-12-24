@@ -977,13 +977,13 @@ public sealed partial class SqliteStorageProvider : IDisposable
         cmd.Parameters.AddWithValue("$payload", payload); cmd.Parameters.AddWithValue("$expected", expected); cmd.Parameters.AddWithValue("$next", expected + 1);
         if (cmd.ExecuteNonQuery() != 1) throw new VaultConflictException("Record modificato in un'altra sessione. Aggiornare e riprovare.");
     }
-    public Task SaveGroupAsync(PwGroup group, CryptoEngine crypto) => SaveGroupsBatchAsync([group], crypto);
-    public async Task SaveGroupsBatchAsync(IEnumerable<PwGroup> groups, CryptoEngine crypto)
+    public Task SaveGroupAsync(PwGroup group, CryptoEngine crypto, bool preserveUpdatedAt = false) => SaveGroupsBatchAsync([group], crypto, preserveUpdatedAt);
+    public async Task SaveGroupsBatchAsync(IEnumerable<PwGroup> groups, CryptoEngine crypto, bool preserveUpdatedAt = false)
     {
         CheckCrypto(crypto); var list = groups.ToList();
         await WriteAsync((c, tx, key, m) =>
         {
-            foreach (var group in list) WriteGroup(c, tx, group, key, m);
+            foreach (var group in list) WriteGroup(c, tx, group, key, m, preserveUpdatedAt);
             var all = ReadGroups(c, tx, key, m); ValidateTree(all, []);
             m.RootGroupId ??= all.FirstOrDefault(g => g.ParentId == null)?.Id;
             m.RecycleBinGroupId ??= list.FirstOrDefault(g => g.IsRecycleBin)?.Id;

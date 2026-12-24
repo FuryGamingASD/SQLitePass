@@ -24,7 +24,10 @@ public sealed class KdbxImportPlan : IDisposable
         DateTime? databaseNameChanged = null, DateTime? databaseDescriptionChanged = null,
         DateTime? settingsChanged = null, IReadOnlyList<string>? lastSelectedGroupPath = null,
         IReadOnlyList<string>? lastTopVisibleGroupPath = null, Guid? lastSelectedEntryUuid = null,
-        Guid? lastTopVisibleEntryUuid = null, string rootGroupTags = "")
+        Guid? lastTopVisibleEntryUuid = null, string rootGroupTags = "",
+        DateTime? rootGroupCreatedAt = null, DateTime? rootGroupUpdatedAt = null,
+        DateTime? rootGroupLastAccessAt = null, DateTime? rootGroupExpiryDate = null,
+        int? rootGroupUsageCount = null, DateTime? rootGroupLocationChangedAt = null)
     {
         _entries = entries;
         _customIcons = customIcons?.ToList() ?? [];
@@ -51,6 +54,12 @@ public sealed class KdbxImportPlan : IDisposable
         LastTopVisibleGroupPath = lastTopVisibleGroupPath;
         LastSelectedEntryUuid = lastSelectedEntryUuid;
         LastTopVisibleEntryUuid = lastTopVisibleEntryUuid;
+        RootGroupCreatedAt = rootGroupCreatedAt;
+        RootGroupUpdatedAt = rootGroupUpdatedAt;
+        RootGroupLastAccessAt = rootGroupLastAccessAt;
+        RootGroupExpiryDate = rootGroupExpiryDate;
+        RootGroupUsageCount = rootGroupUsageCount;
+        RootGroupLocationChangedAt = rootGroupLocationChangedAt;
         MasterKeyChangeRec = masterKeyChangeRec;
         MasterKeyChangeForce = masterKeyChangeForce;
         DefaultUserNameChanged = defaultUserNameChanged;
@@ -84,6 +93,12 @@ public sealed class KdbxImportPlan : IDisposable
     internal IReadOnlyList<string>? LastTopVisibleGroupPath { get; }
     internal Guid? LastSelectedEntryUuid { get; }
     internal Guid? LastTopVisibleEntryUuid { get; }
+    internal DateTime? RootGroupCreatedAt { get; }
+    internal DateTime? RootGroupUpdatedAt { get; }
+    internal DateTime? RootGroupLastAccessAt { get; }
+    internal DateTime? RootGroupExpiryDate { get; }
+    internal int? RootGroupUsageCount { get; }
+    internal DateTime? RootGroupLocationChangedAt { get; }
     internal int? MasterKeyChangeRec { get; }
     internal int? MasterKeyChangeForce { get; }
     internal DateTime? DefaultUserNameChanged { get; }
