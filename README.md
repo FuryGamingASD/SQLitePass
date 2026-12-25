@@ -1,5 +1,7 @@
 # SQLitePass
 
+**25 December 2026 — documented import adapters.** WPF and Avalonia now expose bounded importers for Enpass JSON, Mozilla Bookmarks JSON and Firefox Password Exporter CSV. Enpass folders/fields, bookmark paths/descriptions/tags and Password Exporter form metadata are mapped without executing source data; encrypted/obfuscated Password Exporter files are rejected. Focused tests pass **4/4** and the Debug suite target is **660/660**; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
 **25 December 2026 — Password Safe XML import.** WPF and Avalonia now expose a bounded Password Safe XML importer. Standard fields, dotted group paths, dates and source-specific fields are mapped without executing source commands; custom fields retain their protection marker. Focused tests pass **3/3** and the Debug suite target is **656/656**; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
 
 **25 December 2026 — KeePass and browser CSV file fixtures.** Checked-in synthetic files now exercise the bounded file-import path for KeePass CSV and Browser CSV, verifying standard fields, URL, notes and the KeePass group path. The focused regression passes **2/2** and the Debug suite target is **653/653**; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.

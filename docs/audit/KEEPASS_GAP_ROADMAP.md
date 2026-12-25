@@ -1,5 +1,7 @@
 # SQLitePass hardening and KeePass migration history
 
+| 2026-12-25 | Documented import adapters | Core, WPF e Avalonia espongono import bounded da file per Enpass JSON, Mozilla Bookmarks JSON e Firefox Password Exporter CSV. Test mirati **4/4**, suite Debug prevista **660/660**; Enpass conserva l’item originale protetto, Mozilla crea voci URL-only e Password Exporter rifiuta export cifrati/obfuscati. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. | Restano altri formati KeePass documentati, formati proprietari ambigui e verifiche con prodotti sorgente reali. |
+
 This document preserves the work log for security hardening and the initial KeePass migration support. For the current feature-by-feature assessment and development plan, see the [KeePass feature catalog](KEEPASS_FEATURE_CATALOG.md) and [parity roadmap](KEEPASS_PARITY.md).
 
 ## Progress log

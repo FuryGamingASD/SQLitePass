@@ -296,6 +296,9 @@
                 <MenuItem Header="{DynamicResource MenuImportKeePassXml}" Click="MenuImportKeePassXml_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportKeePassXml1}" Click="MenuImportKeePassXml1_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportBitwardenJson}" Click="MenuImportBitwardenJson_Click"/>
+                <MenuItem Header="{DynamicResource MenuImportEnpassJson}" Click="MenuImportEnpassJson_Click"/>
+                <MenuItem Header="{DynamicResource MenuImportMozillaBookmarksJson}" Click="MenuImportMozillaBookmarksJson_Click"/>
+                <MenuItem Header="{DynamicResource MenuImportFirefoxPasswordExporterCsv}" Click="MenuImportFirefoxPasswordExporterCsv_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportBrowserCsv}" Click="MenuImportBrowserCsv_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportLastPassCsv}" Click="MenuImportLastPassCsv_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportOnePasswordCsv}" Click="MenuImportOnePasswordCsv_Click"/>

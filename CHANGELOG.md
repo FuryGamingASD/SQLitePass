@@ -1,5 +1,7 @@
 # Changelog
 
+- Add bounded Enpass JSON, Mozilla Bookmarks JSON and Firefox Password Exporter CSV importers to both desktop clients. Enpass preserves the original item and non-modeled fields as protected data; Mozilla bookmarks remain URL-only; encrypted/obfuscated Password Exporter exports are rejected. Focused tests pass **4/4**, the Debug suite target is **660/660**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
 - Add bounded Password Safe XML import to Core, WPF and Avalonia. Standard fields, dotted group paths, dates and source-specific fields are mapped explicitly; source commands are never executed, custom fields preserve their sensitivity marker, malformed XML/DTD, duplicate fields and oversized values fail before materialization. Focused tests pass **3/3**, the Debug suite passes **656/656**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
 
 - Add checked-in synthetic KeePass CSV and browser CSV fixtures. A two-case file-import regression exercises `VaultImportFormat.KeePassCsv` and `VaultImportFormat.BrowserCsv` through the bounded pipeline, verifying standard fields, URL, notes and the KeePass group path; the Debug suite target is **653/653**. The atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.

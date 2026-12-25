@@ -38,6 +38,15 @@ public sealed partial class VaultWindow
     private async void ImportBitwarden_Click(object? sender, RoutedEventArgs e) =>
         await ImportVaultFileAsync(VaultImportFormat.BitwardenJson, PickImportPathAsync);
 
+    private async void ImportEnpass_Click(object? sender, RoutedEventArgs e) =>
+        await ImportVaultFileAsync(VaultImportFormat.EnpassJson, PickImportPathAsync);
+
+    private async void ImportMozillaBookmarks_Click(object? sender, RoutedEventArgs e) =>
+        await ImportVaultFileAsync(VaultImportFormat.MozillaBookmarksJson, PickImportPathAsync);
+
+    private async void ImportFirefoxPasswordExporter_Click(object? sender, RoutedEventArgs e) =>
+        await ImportVaultFileAsync(VaultImportFormat.FirefoxPasswordExporterCsv, PickImportPathAsync);
+
     private async void ImportBrowser_Click(object? sender, RoutedEventArgs e) =>
         await ImportVaultFileAsync(VaultImportFormat.BrowserCsv, PickImportPathAsync);
 
@@ -114,6 +123,9 @@ public sealed partial class VaultWindow
             string note = Text(format switch
             {
                 VaultImportFormat.BitwardenJson => "ImportBitwardenNote",
+                VaultImportFormat.EnpassJson => "ImportEnpassNote",
+                VaultImportFormat.MozillaBookmarksJson => "ImportMozillaBookmarksNote",
+                VaultImportFormat.FirefoxPasswordExporterCsv => "ImportFirefoxPasswordExporterNote",
                 VaultImportFormat.KeePassCsv => "ImportKeePassCsvNote",
                 VaultImportFormat.GenericCsv => "GenericCsvImportNote",
                 VaultImportFormat.OnePasswordProTsv => "OnePasswordProImportNote",
@@ -174,6 +186,9 @@ public sealed partial class VaultWindow
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlTitle",
                 VaultImportFormat.KeePassXml1 => "ImportKeePassXml1Title",
                 VaultImportFormat.BitwardenJson => "ImportBitwardenTitle",
+                VaultImportFormat.EnpassJson => "ImportEnpassTitle",
+                VaultImportFormat.MozillaBookmarksJson => "ImportMozillaBookmarksTitle",
+                VaultImportFormat.FirefoxPasswordExporterCsv => "ImportFirefoxPasswordExporterTitle",
                 VaultImportFormat.LastPassCsv => "ImportLastPassTitle",
                 VaultImportFormat.OnePasswordCsv => "ImportOnePasswordTitle",
                 VaultImportFormat.DashlaneCsv => "ImportDashlaneTitle",
@@ -184,6 +199,9 @@ public sealed partial class VaultWindow
             FileTypeFilter = [format switch
             {
                 VaultImportFormat.BitwardenJson => JsonFormat,
+                VaultImportFormat.EnpassJson => JsonFormat,
+                VaultImportFormat.MozillaBookmarksJson => JsonFormat,
+                VaultImportFormat.FirefoxPasswordExporterCsv => CsvFormat,
                 VaultImportFormat.KeePassXml => XmlFormat,
                 VaultImportFormat.KeePassXml1 => Xml1Format,
                 VaultImportFormat.CodeWalletTxt => CodeWalletTxtFormat,

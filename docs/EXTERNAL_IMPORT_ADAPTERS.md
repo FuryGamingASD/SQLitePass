@@ -12,6 +12,9 @@ SQLitePass mantiene i formati del vault e i parser KeePass esistenti separati da
 | Dashlane CSV | `name`, `username`, `password`, `url`, `note` | `collections` | custom fields protetti |
 | Keeper CSV | `Title`, `Login`, `Password`, `Website Address`, `Notes` | `Folder` | custom fields protetti |
 | Password Safe XML | `title`, `username`, `password`, `url`, `notes` | `group` dotted path | source-specific and XML custom fields protetti |
+| Enpass JSON | `title`, `fields.username`, `fields.password`, `fields.website` | first `folders` title | original item, TOTP and fields senza equivalente protetti |
+| Mozilla Bookmarks JSON | bookmark `title`, `uri`, `description`, `tags` | Firefox Places containers | nessun segreto; nodi non-bookmark ignorati |
+| Firefox Password Exporter CSV | `hostname`, `username`, `password` | non presente | form metadata nelle note; export cifrati/obfuscati rifiutati |
 
 ## CodeWallet TXT KeePass
 
@@ -20,6 +23,10 @@ KeePass's built-in CodeWallet TXT boundary is available as a separate import com
 ## Password Safe XML
 
 Password Safe XML is exposed as a separate bounded import command in both desktop clients. The parser requires the `passwordsafe` root, maps `title`, `username`, `password`, `url`, `notes` and the dotted `group` path, and accepts the documented creation/access/expiry timestamps. Password Safe source-specific values such as `twofactorkey`, `email`, `autotype`, `runcommand`, `symbols` and `kbshortcut`, plus XML custom fields, are retained as protected custom fields for review; they are never interpreted or executed. DTDs, external entities, duplicate custom names, invalid dates/booleans, control characters, oversized fields and more than 100,000 entries are rejected before materialization. The fixture and tests use synthetic values only.
+
+## Enpass JSON, Mozilla Bookmarks JSON e Firefox Password Exporter CSV
+
+I tre formati sono esposti come comandi separati in entrambi i client. Enpass JSON richiede un array `items`, ricostruisce la prima cartella, mappa i campi `username`, `password`, `url`/`website` e conserva l’elemento JSON originale in un custom field protetto; TOTP e attributi non rappresentati restano nelle note. Mozilla Bookmarks legge i nodi Firefox Places `text/x-moz-place`, crea voci URL-only e conserva percorso dei container, descrizione e tag; non tratta mai un bookmark come credenziale. Password Exporter richiede le sette colonne documentate, mappa `hostname`/utente/password e conserva i metadati del form nelle note; header `Encrypted: true` viene rifiutato. Tutti i parser hanno limite 32 MiB/100.000 voci, rifiutano JSON malformato, CSV ambiguo, controlli invalidi e valori oltre i limiti; fixture e test usano solo valori sintetici.
 
 Le intestazioni sono confrontate senza distinzione tra maiuscole e minuscole e con spazi normalizzati. `username` e `password` sono obbligatori; il titolo può essere ricavato dall’host dell’URL o dal nome utente. L’export CSV moderno di 1Password espone anche `tags`, che viene trasferito nel campo tag nativo; `one-time password`, stato preferito/archiviato e altri campi senza equivalente vengono mantenuti come custom fields protetti. Il template CSV Dashlane usa `name`, `username`, `password`, `url`, `note` e `collections`; `otpSecret`, il tipo dell’elemento e le altre colonne senza equivalente restano protetti. Il CSV Keeper usa `Folder`, `Title`, `Login`, `Password`, `Website Address`, `Notes`, `Shared Folder` e colonne custom; il percorso `Folder` viene trasferito al contesto gruppo e le colonne non mappate restano protette. Intestazioni duplicate, righe con un numero di colonne errato, nomi di colonna oltre 256 caratteri e formati incompleti vengono rifiutati prima di creare il piano di importazione.
 

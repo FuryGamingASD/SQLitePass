@@ -255,6 +255,9 @@
                             <MenuItem x:Name="ImportKeePassXml" Click="ImportKeePassXml_Click" />
                             <MenuItem x:Name="ImportKeePassXml1" Click="ImportKeePassXml1_Click" />
                             <MenuItem x:Name="ImportBitwarden" Click="ImportBitwarden_Click" />
+                            <MenuItem x:Name="ImportEnpass" Click="ImportEnpass_Click" />
+                            <MenuItem x:Name="ImportMozillaBookmarks" Click="ImportMozillaBookmarks_Click" />
+                            <MenuItem x:Name="ImportFirefoxPasswordExporter" Click="ImportFirefoxPasswordExporter_Click" />
                             <MenuItem x:Name="ImportBrowser" Click="ImportBrowser_Click" />
                             <MenuItem x:Name="ImportLastPass" Click="ImportLastPass_Click" />
                             <MenuItem x:Name="ImportOnePassword" Click="ImportOnePassword_Click" />
