@@ -1,9 +1,9 @@
 # SQLitePass — handoff for a fresh Codex session
 
-# Session update — 25 December 2026 (parity checkpoint synchronization — in progress)
+# Session close — 25 December 2026 (parity checkpoint synchronization — merged)
 
-- Sincronizzo il checkpoint aggregato di `docs/audit/KEEPASS_PARITY.md` con lo stato reale dopo i batch #221–#226: suite Debug/Release **653/653**, fixture file-based XML 1.x/2.x, KeePass/Browser CSV, Bitwarden JSON e cinque adapter CSV esterni. Nessun codice/schema/UI cambia; fase 4 resta non avviata.
-- Prossimi passi: verificare diff, commit e PR documentale, attendere CI, merge su `main` e mantenere il conteggio atomico **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Lasciare intatte le PR Dependabot #25, #26 e #105.
+- Il checkpoint aggregato di `docs/audit/KEEPASS_PARITY.md` è stato sincronizzato con lo stato reale dopo i batch #221–#226 tramite PR #227, squash-mergiata in `main` come `1834c3a`. Sono documentati suite Debug/Release **653/653**, fixture file-based XML 1.x/2.x, KeePass/Browser CSV, Bitwarden JSON e cinque adapter CSV esterni. Nessun codice/schema/UI cambia; fase 4 resta non avviata.
+- Verifica CI PR #227: Verify Linux/Windows duplicati, Analyze C# e Semgrep verdi; CodeQL/attest skipped secondo configurazione. Il conteggio atomico resta **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Lasciare intatte le PR Dependabot #25, #26 e #105.
 
 # Session close — 25 December 2026 (KeePass and browser CSV file fixtures — merged)
 
