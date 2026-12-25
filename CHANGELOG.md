@@ -1,5 +1,7 @@
 # Changelog
 
+- Add a regression for plain-text report export. TXT output replaces an existing destination atomically, keeps literal text instead of HTML escaping, excludes passwords unless explicit consent selected them, and cleans the private temporary file. The focused report tests and Debug suite target are **643/643**; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
 - Add a checked-in plaintext KeePass 1.x XML fixture containing only synthetic values. The file-based regression covers nested group paths, XML escaping, standard fields, standard icons and expiry dates through the bounded importer; the focused test passes **1/1** and the Debug suite target is **642/642**. The atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
 
 - Add a checked-in encrypted KDBX 4.1 fixture covering file-based import of synthetic password, tag, attachment, history and Recycle Bin data. The fixture test does not expose the password; the Debug suite target is **641/641**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
