@@ -8,12 +8,16 @@ namespace SQLitePass.Desktop;
 public sealed partial class VaultWindow
 {
     private static readonly FilePickerFileType CsvFormat = new("CSV") { Patterns = ["*.csv"] };
+    private static readonly FilePickerFileType CodeWalletTxtFormat = new("CodeWallet TXT") { Patterns = ["*.txt"] };
     private static readonly FilePickerFileType JsonFormat = new("JSON") { Patterns = ["*.json"] };
     private static readonly FilePickerFileType XmlFormat = new("KeePass XML 2.x") { Patterns = ["*.xml"] };
     private static readonly FilePickerFileType Xml1Format = new("KeePass XML 1.x") { Patterns = ["*.xml"] };
 
     private async void ImportKeePass_Click(object? sender, RoutedEventArgs e) =>
         await ImportVaultFileAsync(VaultImportFormat.KeePassCsv, PickImportPathAsync);
+
+    private async void ImportCodeWalletTxt_Click(object? sender, RoutedEventArgs e) =>
+        await ImportVaultFileAsync(VaultImportFormat.CodeWalletTxt, PickImportPathAsync);
 
     private async void ImportGenericCsv_Click(object? sender, RoutedEventArgs e) =>
         await ImportVaultFileAsync(VaultImportFormat.GenericCsv, PickImportPathAsync);
@@ -111,6 +115,7 @@ public sealed partial class VaultWindow
                 VaultImportFormat.OnePasswordProTsv => "OnePasswordProImportNote",
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlNote",
                 VaultImportFormat.KeePassXml1 => "ImportKeePassXml1Note",
+                VaultImportFormat.CodeWalletTxt => "ImportCodeWalletNote",
                 VaultImportFormat.LastPassCsv => "ImportLastPassNote",
                 VaultImportFormat.OnePasswordCsv => "ImportOnePasswordNote",
                 VaultImportFormat.DashlaneCsv => "ImportDashlaneNote",
@@ -158,6 +163,7 @@ public sealed partial class VaultWindow
             Title = Text(format switch
             {
                 VaultImportFormat.KeePassCsv => "ImportKeePassTitle",
+                VaultImportFormat.CodeWalletTxt => "ImportCodeWalletTitle",
                 VaultImportFormat.GenericCsv => "GenericCsvTitle",
                 VaultImportFormat.OnePasswordProTsv => "OnePasswordProTitle",
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlTitle",
@@ -175,6 +181,7 @@ public sealed partial class VaultWindow
                 VaultImportFormat.BitwardenJson => JsonFormat,
                 VaultImportFormat.KeePassXml => XmlFormat,
                 VaultImportFormat.KeePassXml1 => Xml1Format,
+                VaultImportFormat.CodeWalletTxt => CodeWalletTxtFormat,
                 _ => CsvFormat
             }]
         });

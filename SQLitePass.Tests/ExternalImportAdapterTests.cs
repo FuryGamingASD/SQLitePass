@@ -1,3 +1,4 @@
+using System.Text;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
 
@@ -14,6 +15,63 @@ public sealed class ExternalImportAdapterTests
         Assert.Contains(VaultImportFormat.KeeperCsv, ExternalImportAdapterRegistry.SupportedFormats);
         Assert.Contains(VaultImportFormat.NortonIdentitySafeCsv, ExternalImportAdapterRegistry.SupportedFormats);
         Assert.Equal(VaultImportFormat.LastPassCsv, ExternalImportAdapterRegistry.Get(VaultImportFormat.LastPassCsv).Format);
+    }
+
+    [Fact]
+    public void CodeWalletTxtMapsMultilineFieldsAndProtectsUnknownFields()
+    {
+        const string text = "*---------------------------------------------------\r\nPortal\r\n*---------------------------------------------------\r\nUser Name: synthetic-user\r\nPassword: synthetic-pass\r\nURL: https://portal.example\r\nNotes: first line\r\nsecond line\r\nRecovery Code: synthetic-recovery\r\n";
+
+        List<PwEntry> entries = ImportExportService.ImportFromCodeWalletTxt(text, Guid.NewGuid());
+        try
+        {
+            PwEntry entry = Assert.Single(entries);
+            Assert.Equal("Portal", entry.Title);
+            Assert.Equal("synthetic-user", entry.UserName);
+            Assert.Equal("synthetic-pass", entry.Password);
+            Assert.Equal("https://portal.example", entry.Url);
+            Assert.Equal("first line\nsecond line", entry.Notes);
+            PwCustomField field = Assert.Single(entry.CustomFields);
+            Assert.Equal("Recovery Code", field.Key);
+            Assert.Equal("synthetic-recovery", field.Value);
+            Assert.True(field.IsProtected);
+        }
+        finally
+        {
+            foreach (PwEntry entry in entries) entry.ClearSecrets();
+        }
+    }
+
+    [Fact]
+    public async Task CodeWalletFileImportRequiresUtf16AndRoutesTheFormat()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"sqlitepass-codewallet-{Guid.NewGuid():N}.txt");
+        try
+        {
+            const string text = "*---------------------------------------------------\nPortal\n*---------------------------------------------------\nUsername: synthetic-user\nPassword: synthetic-pass\n";
+            await File.WriteAllBytesAsync(path, new UnicodeEncoding(false, true).GetBytes(text));
+            using VaultFileImportPlan plan = await ImportExportService.ImportFromFilePlanAsync(path, VaultImportFormat.CodeWalletTxt, Guid.NewGuid());
+            List<PwEntry> entries = plan.TakeEntries();
+            try { Assert.Equal("Portal", Assert.Single(entries).Title); }
+            finally { foreach (PwEntry entry in entries) entry.ClearSecrets(); }
+
+            await File.WriteAllBytesAsync(path, Encoding.UTF8.GetBytes(text));
+            await Assert.ThrowsAsync<InvalidDataException>(() => ImportExportService.ImportFromFilePlanAsync(
+                path, VaultImportFormat.CodeWalletTxt, Guid.NewGuid()));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void CodeWalletTxtRejectsMalformedEncodingAndUnboundedFieldNames()
+    {
+        Assert.Throws<InvalidDataException>(() => ImportExportService.ImportFromCodeWalletTxt(
+            "Portal\nPassword: synthetic-pass\n", Guid.NewGuid()));
+        Assert.Throws<InvalidDataException>(() => ImportExportService.ImportFromCodeWalletTxt(
+            "*---------------------------------------------------\nPortal\n*---------------------------------------------------\n" + new string('x', 257) + ": value\n", Guid.NewGuid()));
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 # Changelog
 
+- Add a bounded KeePass CodeWallet UTF-16LE TXT importer to Core, WPF and Avalonia. Standard fields and multiline continuations are mapped, unknown fields remain protected custom fields, and invalid encoding or oversized values are rejected before materialization. The Debug suite target is 637 tests.
 - Add a bounded Norton Identity Safe CSV import adapter to Core, WPF and Avalonia. The official `url`, `username`, `password`, `name` and `group` columns map explicitly; unknown columns remain protected custom fields and invalid/ambiguous layouts fail before materialization. The Debug suite target is 634 tests.
 - Preserve optional KeePass source UUIDs for KDBX groups, entries and the Recycle Bin in the authenticated Format 2 payload. KDBX export reuses the retained UUIDs and remaps navigation metadata; empty or duplicate UUIDs are rejected before materialization. SQLitePass internal IDs remain unchanged and existing vaults require no migration. The Debug suite passes 633 tests.
 

@@ -5,7 +5,7 @@ using SQLitePass.Core.Models;
 
 namespace SQLitePass.Core.Services;
 
-public enum VaultImportFormat { KeePassCsv, KeePassXml, KeePassXml1, BitwardenJson, BrowserCsv, GenericCsv, OnePasswordProTsv, LastPassCsv, OnePasswordCsv, DashlaneCsv, KeeperCsv, NortonIdentitySafeCsv }
+public enum VaultImportFormat { KeePassCsv, KeePassXml, KeePassXml1, CodeWalletTxt, BitwardenJson, BrowserCsv, GenericCsv, OnePasswordProTsv, LastPassCsv, OnePasswordCsv, DashlaneCsv, KeeperCsv, NortonIdentitySafeCsv }
 
 public static partial class ImportExportService
 {
@@ -60,6 +60,10 @@ public static partial class ImportExportService
                 if (declaration.Success && !declaration.Groups[1].Value.Equals("utf-8", StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("I file XML KeePass devono dichiarare la codifica UTF-8.");
             }
+            else if (format == VaultImportFormat.CodeWalletTxt)
+            {
+                content = DecodeCodeWalletText(bytes);
+            }
             else
             {
                 using var data = new MemoryStream(bytes, writable: false);
@@ -96,6 +100,7 @@ public static partial class ImportExportService
                 items = format switch
                 {
                     VaultImportFormat.KeePassCsv => ImportFromKeePassCsv(content, destination),
+                    VaultImportFormat.CodeWalletTxt => ImportFromCodeWalletTxt(content, destination),
                     VaultImportFormat.BitwardenJson => ImportFromBitwardenJson(content, destination),
                     VaultImportFormat.BrowserCsv => ImportFromBrowserCsv(content, destination),
                     VaultImportFormat.GenericCsv or VaultImportFormat.OnePasswordProTsv => throw new ArgumentException("L’import CSV generico richiede opzioni e associazioni delle colonne.", nameof(format)),
