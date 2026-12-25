@@ -11,10 +11,15 @@ SQLitePass mantiene i formati del vault e i parser KeePass esistenti separati da
 | 1Password CSV | `title`, `username`, `password`, `website`, `notes`, `tags` | `vault` | custom fields protetti |
 | Dashlane CSV | `name`, `username`, `password`, `url`, `note` | `collections` | custom fields protetti |
 | Keeper CSV | `Title`, `Login`, `Password`, `Website Address`, `Notes` | `Folder` | custom fields protetti |
+| Password Safe XML | `title`, `username`, `password`, `url`, `notes` | `group` dotted path | source-specific and XML custom fields protetti |
 
 ## CodeWallet TXT KeePass
 
 KeePass's built-in CodeWallet TXT boundary is available as a separate import command in both desktop clients. The parser accepts the bounded UTF-16LE format with its fixed KeePass record separator, maps `Title`/`Name`, `User Name`/`Username`, `Password`, `URL` and `Notes`, and preserves unrecognized `Name: value` fields as protected custom fields. Continuation lines remain multiline values. Invalid encoding, malformed records, field names over 256 characters, values over 1 MiB and more than 100,000 records are rejected before the import plan is materialized. CodeWallet TXT does not carry groups, attachments, history or Auto-Type data.
+
+## Password Safe XML
+
+Password Safe XML is exposed as a separate bounded import command in both desktop clients. The parser requires the `passwordsafe` root, maps `title`, `username`, `password`, `url`, `notes` and the dotted `group` path, and accepts the documented creation/access/expiry timestamps. Password Safe source-specific values such as `twofactorkey`, `email`, `autotype`, `runcommand`, `symbols` and `kbshortcut`, plus XML custom fields, are retained as protected custom fields for review; they are never interpreted or executed. DTDs, external entities, duplicate custom names, invalid dates/booleans, control characters, oversized fields and more than 100,000 entries are rejected before materialization. The fixture and tests use synthetic values only.
 
 Le intestazioni sono confrontate senza distinzione tra maiuscole e minuscole e con spazi normalizzati. `username` e `password` sono obbligatori; il titolo può essere ricavato dall’host dell’URL o dal nome utente. L’export CSV moderno di 1Password espone anche `tags`, che viene trasferito nel campo tag nativo; `one-time password`, stato preferito/archiviato e altri campi senza equivalente vengono mantenuti come custom fields protetti. Il template CSV Dashlane usa `name`, `username`, `password`, `url`, `note` e `collections`; `otpSecret`, il tipo dell’elemento e le altre colonne senza equivalente restano protetti. Il CSV Keeper usa `Folder`, `Title`, `Login`, `Password`, `Website Address`, `Notes`, `Shared Folder` e colonne custom; il percorso `Folder` viene trasferito al contesto gruppo e le colonne non mappate restano protette. Intestazioni duplicate, righe con un numero di colonne errato, nomi di colonna oltre 256 caratteri e formati incompleti vengono rifiutati prima di creare il piano di importazione.
 

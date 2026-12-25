@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-25 | Password Safe XML import | Core, WPF e Avalonia importano Password Safe XML con limiti bounded, campi standard, percorsi gruppo puntati, date e campi sorgente protetti; DTD/entity, duplicati, controlli invalidi e valori sovradimensionati sono rifiutati prima della materializzazione. Test mirati **3/3**, suite Debug prevista **656/656**. | Restano altri formati documentati e verifiche con prodotti/versioni reali; i comandi sorgente non sono eseguiti. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |
+
 | 2026-12-25 | KeePass and browser CSV file fixtures | Due fixture checked-in con soli dati sintetici e test file-based **2/2** per `KeePassCsv` e `BrowserCsv`, con campi standard, URL, note e percorso gruppo KeePass. Suite Debug prevista **653/653**. | Restano i limiti dichiarati dei formati CSV e ulteriori verifiche con prodotti reali. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |
 
 | 2026-12-25 | KeePass XML 1.x fixture file-path alignment | Il test della fixture plaintext checked-in usa ora `ImportFromFileAsync` con `VaultImportFormat.KeePassXml1`, verificando dal file gruppi annidati, escaping, campi standard, icona e scadenza. Suite Debug invariata **651/651**. | Restano i limiti del formato XML 1.x e gli audit di ulteriori versioni/produttori. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |

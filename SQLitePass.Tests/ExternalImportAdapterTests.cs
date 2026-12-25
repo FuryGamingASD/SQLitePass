@@ -75,6 +75,62 @@ public sealed class ExternalImportAdapterTests
     }
 
     [Fact]
+    public void PasswordSafeXmlMapsCredentialFieldsGroupsDatesAndProtectedExtras()
+    {
+        const string xml = "<?xml version=\"1.0\"?><passwordsafe delimiter=\"»\"><entry><group>Personal.Web</group><title>Portal</title><username>synthetic-user</username><password>synthetic-pass</password><url>https://portal.example.invalid</url><notes>synthetic note</notes><ctimex>2026-01-02T03:04:05Z</ctimex><pmtimex>2026-01-03T03:04:05Z</pmtimex><xtimex>2027-01-02T03:04:05Z</xtimex><email>synthetic-email@example.invalid</email><autotype>\\u\\t\\p\\n</autotype><custom_fields><custom_field><name>Recovery Code</name><value>synthetic-recovery</value><sensitive>1</sensitive></custom_field></custom_fields></entry></passwordsafe>";
+
+        List<PwEntry> entries = ImportExportService.ImportFromPasswordSafeXml(xml, Guid.NewGuid());
+        try
+        {
+            PwEntry entry = Assert.Single(entries);
+            Assert.Equal("Portal", entry.Title);
+            Assert.Equal("synthetic-user", entry.UserName);
+            Assert.Equal("synthetic-pass", entry.Password);
+            Assert.Equal("https://portal.example.invalid", entry.Url);
+            Assert.Equal("Personal/Web", entry.SourceGroupPath);
+            Assert.Equal(new DateTime(2027, 1, 2, 3, 4, 5, DateTimeKind.Utc), entry.ExpiryDate);
+            Assert.Equal("synthetic-email@example.invalid", entry.CustomFields.Single(field => field.Key == "PasswordSafe.Email").Value);
+            Assert.True(entry.CustomFields.Single(field => field.Key == "PasswordSafe.Custom.Recovery Code").IsProtected);
+        }
+        finally { foreach (PwEntry entry in entries) entry.ClearSecrets(); }
+    }
+
+    [Fact]
+    public async Task PasswordSafeXmlFileFixtureUsesBoundedFilePipeline()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"sqlitepass-passwordsafe-{Guid.NewGuid():N}.xml");
+        try
+        {
+            await using Stream resource = typeof(ExternalImportAdapterTests).Assembly
+                .GetManifestResourceStream("SQLitePass.Tests.Fixtures.passwordsafe-synthetic.xml")
+                ?? throw new InvalidOperationException("The Password Safe fixture resource is missing.");
+            await using (var output = File.Create(path)) await resource.CopyToAsync(output);
+
+            using VaultFileImportPlan plan = await ImportExportService.ImportFromFilePlanAsync(
+                path, VaultImportFormat.PasswordSafeXml, Guid.NewGuid());
+            List<PwEntry> entries = plan.TakeEntries();
+            try
+            {
+                PwEntry entry = Assert.Single(entries);
+                Assert.Equal("Personal/Web", entry.SourceGroupPath);
+                Assert.Equal("synthetic-pass", entry.Password);
+                Assert.True(entry.CustomFields.Single(field => field.Key == "PasswordSafe.Custom.Recovery Code").IsProtected);
+            }
+            finally { foreach (PwEntry entry in entries) entry.ClearSecrets(); }
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
+    public void PasswordSafeXmlRejectsDtdAndAmbiguousCustomFields()
+    {
+        Assert.Throws<InvalidDataException>(() => ImportExportService.ImportFromPasswordSafeXml(
+            "<!DOCTYPE passwordsafe [<!ENTITY x SYSTEM 'file:///secret'>]><passwordsafe delimiter=\"»\"><entry><title>&x;</title><password>synthetic-pass</password></entry></passwordsafe>", Guid.NewGuid()));
+        Assert.Throws<InvalidDataException>(() => ImportExportService.ImportFromPasswordSafeXml(
+            "<passwordsafe delimiter=\"»\"><entry><title>Portal</title><password>synthetic-pass</password><custom_fields><custom_field><name>x</name><value>1</value></custom_field><custom_field><name>x</name><value>2</value></custom_field></custom_fields></entry></passwordsafe>", Guid.NewGuid()));
+    }
+
+    [Fact]
     public void LastPassAdapterMapsCoreFieldsGroupsAndProtectsUnmappedColumns()
     {
         const string csv = "url,username,password,extra,name,grouping,fav\n" +

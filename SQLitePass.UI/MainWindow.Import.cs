@@ -13,6 +13,7 @@ public partial class MainWindow
     private CancellationTokenSource? _importCancellation;
     private async void MenuImportCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.KeePassCsv);
     private async void MenuImportCodeWalletTxt_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.CodeWalletTxt);
+    private async void MenuImportPasswordSafeXml_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.PasswordSafeXml);
     private async void MenuImportGenericCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.GenericCsv);
     private async void MenuImportOnePasswordPro_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.OnePasswordProTsv);
     private async void MenuImportKeePassXml_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.KeePassXml);
@@ -34,6 +35,7 @@ public partial class MainWindow
             {
                 VaultImportFormat.KeePassCsv => "ImportKeePassTitle",
                 VaultImportFormat.CodeWalletTxt => "ImportCodeWalletTitle",
+                VaultImportFormat.PasswordSafeXml => "ImportPasswordSafeTitle",
                 VaultImportFormat.GenericCsv => "GenericCsvTitle",
                 VaultImportFormat.OnePasswordProTsv => "OnePasswordProTitle",
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlTitle",
@@ -52,6 +54,7 @@ public partial class MainWindow
                 VaultImportFormat.KeePassXml => "XML (*.xml)|*.xml",
                 VaultImportFormat.KeePassXml1 => "XML (*.xml)|*.xml",
                 VaultImportFormat.CodeWalletTxt => "CodeWallet TXT (*.txt)|*.txt",
+                VaultImportFormat.PasswordSafeXml => "Password Safe XML (*.xml)|*.xml",
                 _ => "CSV (*.csv)|*.csv"
             }
         };
@@ -116,6 +119,7 @@ public partial class MainWindow
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlNote",
                 VaultImportFormat.KeePassXml1 => "ImportKeePassXml1Note",
                 VaultImportFormat.CodeWalletTxt => "ImportCodeWalletNote",
+                VaultImportFormat.PasswordSafeXml => "ImportPasswordSafeNote",
                 VaultImportFormat.LastPassCsv => "ImportLastPassNote",
                 VaultImportFormat.OnePasswordCsv => "ImportOnePasswordNote",
                 VaultImportFormat.DashlaneCsv => "ImportDashlaneNote",

@@ -1,5 +1,13 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 25 December 2026 (Password Safe XML import — in progress)
+
+- Batch coeso della Fase 2 in corso sul branch `codex/password-safe-xml-import`. Core aggiunge un import Password Safe XML bounded; WPF e Avalonia espongono il comando dedicato. I campi specifici del sorgente, inclusi `runcommand` e `autotype`, sono conservati come custom fields protetti e non vengono mai eseguiti o interpretati; nessuna modifica a schema/Format 2 e fase 4 non iniziata.
+- Aggiunti fixture/test con soli valori sintetici, validazione DTD/entity, duplicati, date/boolean, caratteri di controllo, dimensioni e numero record; test mirati **3/3**, suite Debug **656/656**, suite Release **656/656**.
+- Build Release `SQLitePass.slnx` e `SQLitePass.LegacyWpf.slnx` con `--warnaserror` passate senza warning/errori; verifier UI headless `artifacts/verification/password-safe-xml-20261225` ha renderizzato **1.560** casi senza finestre o input desktop. `git diff --check` pulito.
+- Documentazione aggiornata in README, CHANGELOG, `docs/EXTERNAL_IMPORT_ADAPTERS.md`, `docs/audit/KEEPASS_PARITY.md`, `KEEPASS_FEATURE_CATALOG.md`, `KEEPASS_GAP_ROADMAP.md` e `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests=656`). Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
+- Prossimi passi: commit, PR draft, CI completa, merge squash, chiusura di questo handoff e selezione del successivo gap implementabile nelle fasi 0–3. Lasciare intatte le PR Dependabot #25, #26 e #105.
+
 # Session close — 25 December 2026 (parity checkpoint synchronization — merged)
 
 - Il checkpoint aggregato di `docs/audit/KEEPASS_PARITY.md` è stato sincronizzato con lo stato reale dopo i batch #221–#226 tramite PR #227, squash-mergiata in `main` come `1834c3a`. Sono documentati suite Debug/Release **653/653**, fixture file-based XML 1.x/2.x, KeePass/Browser CSV, Bitwarden JSON e cinque adapter CSV esterni. Nessun codice/schema/UI cambia; fase 4 resta non avviata.
