@@ -66,6 +66,27 @@ public sealed class KdbxImportTests
     }
 
     [Fact]
+    public async Task RejectsGroupNavigationThatDoesNotPointToADirectEntry()
+    {
+        using var scratch = new Scratch();
+        string source = System.IO.Path.Combine(scratch.Path, "invalid-group-navigation.kdbx");
+        using (var database = KdbxDatabase.Create(SourcePassword, new Settings
+        {
+            Cipher = CipherAlgorithm.ChaCha20,
+            Kdf = new Argon2Kdf(RandomNumberGenerator.GetBytes(16), 1, 8192, 1)
+        }))
+        {
+            var group = new KdbxGroup { Name = "Navigation fixture" };
+            group.AddEntry(new KdbxEntry { Title = "Direct entry" });
+            group.LastTopVisibleEntryUuid = Guid.NewGuid();
+            database.RootGroup.AddGroup(group);
+            database.SaveAs(source);
+        }
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => KdbxImportService.ReadAsync(source, SourcePassword));
+    }
+
+    [Fact]
     public void KdbxKeyOwnersClearBuffersWhenDisposedAndDerivationClearsCompositeKeyCopy()
     {
         var capturingKdf = new CapturingKdf();

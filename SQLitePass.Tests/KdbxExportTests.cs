@@ -31,6 +31,8 @@ public sealed class KdbxExportTests
         };
         try { await session.Storage.SaveEntryAsync(entry, session.Crypto); }
         finally { entry.ClearSecrets(); }
+        group.KeePassLastTopVisibleEntryId = entry.Id;
+        await session.Storage.SaveGroupAsync(group, session.Crypto);
         await session.Storage.SaveKeePassNavigationAsync(group.Id, group.Id);
         await session.Storage.SaveKeePassEntryNavigationAsync(entry.Id, entry.Id);
 
@@ -41,6 +43,7 @@ public sealed class KdbxExportTests
             exported.Open();
             Assert.Equal(groupKeePassUuid, exported.FindGroup("UUID fixture")!.Uuid);
             Assert.Equal(entryKeePassUuid, exported.FindEntry("UUID entry")!.Uuid);
+            Assert.Equal(entryKeePassUuid, exported.FindGroup("UUID fixture")!.LastTopVisibleEntryUuid);
             Assert.Equal(groupKeePassUuid, exported.Metadata.LastSelectedGroupUuid);
             Assert.Equal(entryKeePassUuid, exported.Metadata.LastSelectedEntryUuid);
         }
@@ -50,6 +53,7 @@ public sealed class KdbxExportTests
         Assert.Equal(groupKeePassUuid, plan.Groups.Single(group => group.Path[^1] == "UUID fixture").SourceKeePassUuid);
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedKeePassUuids");
         Assert.Contains("KdbxPreservedKeePassUuids", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedGroupNavigation", plan.Report.PreservedData);
 
         string importedPath = System.IO.Path.Combine(scratch.Path, "imported.kpd");
         using var destinationMaster = new MasterKey("Synthetic imported UUID test");
@@ -58,7 +62,13 @@ public sealed class KdbxExportTests
         var importedGroups = await importedSession.Storage.LoadAllGroupsAsync(importedSession.Crypto);
         Assert.Equal(groupKeePassUuid, importedGroups.Single(group => group.Name == "UUID fixture").KeePassUuid);
         var importedEntries = await importedSession.Storage.LoadEntriesAsync(null, importedSession.Crypto);
-        try { Assert.Equal(entryKeePassUuid, importedEntries.Single(entry => entry.Title == "UUID entry").KeePassUuid); }
+        try
+        {
+            PwEntry importedEntry = importedEntries.Single(entry => entry.Title == "UUID entry");
+            Assert.Equal(entryKeePassUuid, importedEntry.KeePassUuid);
+            var importedSnapshot = await importedSession.Storage.LoadSnapshotAsync(importedSession.Crypto);
+            Assert.Equal(importedEntry.Id, importedSnapshot.Groups.Single(group => group.Name == "UUID fixture").KeePassLastTopVisibleEntryId);
+        }
         finally { foreach (var importedEntry in importedEntries) importedEntry.ClearSecrets(); }
     }
 

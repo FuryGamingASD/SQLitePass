@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-25 | KDBX group navigation | `LastTopVisibleEntry` è conservato per i gruppi KDBX nel payload autenticato Format 2, con validazione del riferimento a una voce figlia diretta, rimappatura UUID→ID SQLitePass all’import e validazione all’export. Le regressioni di navigazione mirate passano **2/2**, suite Debug prevista **640/640**. | Restano le altre proprietà KDBX/XML non modellate, i limiti intenzionali e gli audit reali. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |
+
 | 2026-12-25 | KDBX outer-header Comment | Il campo `Comment` dell’header KDBX 3/4 viene letto con UTF-8 strict, limitato a 16 KiB e validato per i caratteri di controllo; il Core lo conserva nel payload autenticato Format 2 e lo riesporta nei profili KDBX 3/4. Il report usa `KdbxPreservedHeaderComment` e i test KDBX/localizzazione passano **19/19**. | Restano le altre proprietà KDBX non modellate, i limiti intenzionali e gli audit reali oltre il perimetro verificato. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |
 
 | 2026-12-25 | KDBX 4 PublicCustomData | Il reader/writer KDBX conserva il blocco header `PublicCustomData` come VariantMap opaco dopo parsing bounded; il Core lo trasferisce nel payload autenticato Format 2 durante import e export e lo passa al nuovo vault. KDBX 3 rifiuta la perdita, i buffer temporanei vengono azzerati e i test KDBX/localizzazione passano **35/35**. | Restano le altre proprietà KDBX non modellate, i limiti intenzionali e gli audit reali oltre il perimetro verificato. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |

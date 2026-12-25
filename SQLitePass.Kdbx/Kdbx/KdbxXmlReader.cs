@@ -210,6 +210,7 @@ public class KdbxXmlReader {
 			throw new InvalidDataException("KDBX group hierarchy exceeds the supported depth.");
 		var group = new Group {
 			Uuid            = ParseUuid(el.Element("UUID")?.Value),
+			LastTopVisibleEntryUuid = ParseUuid(el.Element("LastTopVisibleEntry")?.Value),
 			Name            = el.Element("Name")?.Value ?? "",
 			Notes           = el.Element("Notes")?.Value ?? "",
 			Tags            = el.Element("Tags")?.Value ?? "",
