@@ -32,6 +32,7 @@ public sealed partial class VaultWindow
         ImportOnePassword.Header = Text("MenuImportOnePasswordCsv");
         ImportDashlane.Header = Text("MenuImportDashlaneCsv");
         ImportKeeper.Header = Text("MenuImportKeeperCsv");
+        ImportNortonIdentitySafe.Header = Text("MenuImportNortonIdentitySafeCsv");
         ExportCsv.Header = Text("MenuExportCsv");
         ExportKeePassXml.Header = Text("MenuExportKeePassXml");
         ExportKeePassXml1.Header = Text("MenuExportKeePassXml1");
@@ -108,7 +109,7 @@ public sealed partial class VaultWindow
         AutoTypeEntry.IsEnabled = ToolbarAutoType.IsEnabled = _autoTypeAvailable && !_machinePolicy.DisableAutoType && oneEntry && !_query.OnlyRecycleBin;
         OpenUrlCommand.IsEnabled = ToolbarOpenUrl.IsEnabled = oneEntry && !string.IsNullOrWhiteSpace(selected?.Url) && !_query.OnlyRecycleBin;
         PreviewEstimateQuality.IsEnabled = PreviewReveal.IsEnabled = oneEntry && selected?.HasPassword == true && !_query.OnlyRecycleBin;
-        ImportKeePass.IsEnabled = ImportGenericCsv.IsEnabled = ImportOnePasswordPro.IsEnabled = ImportKeePassXml.IsEnabled = ImportKeePassXml1.IsEnabled = ImportBitwarden.IsEnabled = ImportBrowser.IsEnabled = ImportLastPass.IsEnabled = ImportOnePassword.IsEnabled = writable;
+        ImportKeePass.IsEnabled = ImportGenericCsv.IsEnabled = ImportOnePasswordPro.IsEnabled = ImportKeePassXml.IsEnabled = ImportKeePassXml1.IsEnabled = ImportBitwarden.IsEnabled = ImportBrowser.IsEnabled = ImportLastPass.IsEnabled = ImportOnePassword.IsEnabled = ImportDashlane.IsEnabled = ImportKeeper.IsEnabled = ImportNortonIdentitySafe.IsEnabled = writable;
         ExportCsv.IsEnabled = ExportKeePassXml.IsEnabled = ExportKeePassXml1.IsEnabled = ExportKdbx.IsEnabled = PrintReportCommand.IsEnabled = ExportReportCommand.IsEnabled = _session != null && !_machinePolicy.DisableExport;
         bool editableFolder = writable && folder is { IsRoot: false, IsRecycleBin: false };
         CreateFolder.IsEnabled = NewFolderCommand.IsEnabled = SidebarAddFolder.IsEnabled = writable && !_query.OnlyRecycleBin;

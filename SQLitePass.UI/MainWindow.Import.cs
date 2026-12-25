@@ -22,6 +22,7 @@ public partial class MainWindow
     private async void MenuImportOnePasswordCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.OnePasswordCsv);
     private async void MenuImportDashlaneCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.DashlaneCsv);
     private async void MenuImportKeeperCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.KeeperCsv);
+    private async void MenuImportNortonIdentitySafeCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.NortonIdentitySafeCsv);
 
     private async Task ImportFileAsync(VaultImportFormat format)
     {
@@ -40,6 +41,7 @@ public partial class MainWindow
                 VaultImportFormat.OnePasswordCsv => "ImportOnePasswordTitle",
                 VaultImportFormat.DashlaneCsv => "ImportDashlaneTitle",
                 VaultImportFormat.KeeperCsv => "ImportKeeperTitle",
+                VaultImportFormat.NortonIdentitySafeCsv => "ImportNortonIdentitySafeTitle",
                 _ => "ImportBrowserTitle"
             }),
             Filter = format switch
@@ -114,6 +116,7 @@ public partial class MainWindow
                 VaultImportFormat.OnePasswordCsv => "ImportOnePasswordNote",
                 VaultImportFormat.DashlaneCsv => "ImportDashlaneNote",
                 VaultImportFormat.KeeperCsv => "ImportKeeperNote",
+                VaultImportFormat.NortonIdentitySafeCsv => "ImportNortonIdentitySafeNote",
                 VaultImportFormat.GenericCsv => "GenericCsvImportNote",
                 VaultImportFormat.OnePasswordProTsv => "OnePasswordProImportNote",
                 _ => "ImportCsvNote"

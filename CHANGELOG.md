@@ -1,5 +1,6 @@
 # Changelog
 
+- Add a bounded Norton Identity Safe CSV import adapter to Core, WPF and Avalonia. The official `url`, `username`, `password`, `name` and `group` columns map explicitly; unknown columns remain protected custom fields and invalid/ambiguous layouts fail before materialization. The Debug suite target is 634 tests.
 - Preserve optional KeePass source UUIDs for KDBX groups, entries and the Recycle Bin in the authenticated Format 2 payload. KDBX export reuses the retained UUIDs and remaps navigation metadata; empty or duplicate UUIDs are rejected before materialization. SQLitePass internal IDs remain unchanged and existing vaults require no migration. The Debug suite passes 633 tests.
 
 - KeePass interoperability verification now covers the same rich synthetic KDBX scenario with real KeePass 2.61.1.0 and 2.60.0.0 in both directions. Groups, protected fields, attachments, history, Recycle Bin, tags, dates and Auto-Type pass without secret output; the phase-2 multi-version checklist item is closed while the broader KDBX atomic catalog item remains partial for unmodeled properties.

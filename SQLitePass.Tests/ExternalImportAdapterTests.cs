@@ -12,6 +12,7 @@ public sealed class ExternalImportAdapterTests
         Assert.Contains(VaultImportFormat.OnePasswordCsv, ExternalImportAdapterRegistry.SupportedFormats);
         Assert.Contains(VaultImportFormat.DashlaneCsv, ExternalImportAdapterRegistry.SupportedFormats);
         Assert.Contains(VaultImportFormat.KeeperCsv, ExternalImportAdapterRegistry.SupportedFormats);
+        Assert.Contains(VaultImportFormat.NortonIdentitySafeCsv, ExternalImportAdapterRegistry.SupportedFormats);
         Assert.Equal(VaultImportFormat.LastPassCsv, ExternalImportAdapterRegistry.Get(VaultImportFormat.LastPassCsv).Format);
     }
 
@@ -139,6 +140,29 @@ public sealed class ExternalImportAdapterTests
             Assert.Equal("Personal\\Work", entry.SourceGroupPath);
             Assert.Equal("Recovery Code,synthetic-value", entry.CustomFields.Single(field => field.Key == "Custom Fields").Value);
             Assert.All(entry.CustomFields, field => Assert.True(field.IsProtected));
+        }
+        finally
+        {
+            foreach (PwEntry entry in entries) entry.ClearSecrets();
+        }
+    }
+
+    [Fact]
+    public void NortonIdentitySafeAdapterMapsOfficialCredentialColumnsAndGroup()
+    {
+        const string csv = "url,username,password,name,group\n" +
+            "https://portal.example,synthetic-user,synthetic-pass,Portal,Personal\n";
+
+        List<PwEntry> entries = ExternalImportAdapterRegistry.Get(VaultImportFormat.NortonIdentitySafeCsv).Import(csv, Guid.NewGuid());
+        try
+        {
+            PwEntry entry = Assert.Single(entries);
+            Assert.Equal("Portal", entry.Title);
+            Assert.Equal("synthetic-user", entry.UserName);
+            Assert.Equal("synthetic-pass", entry.Password);
+            Assert.Equal("https://portal.example", entry.Url);
+            Assert.Equal("Personal", entry.SourceGroupPath);
+            Assert.Empty(entry.CustomFields);
         }
         finally
         {
