@@ -31,6 +31,7 @@
     <EmbeddedResource Include="Fixtures/legacy-schema.sql" />
     <EmbeddedResource Include="Fixtures/real-keepass-2.62-fixture.kdbx" LogicalName="SQLitePass.Tests.Fixtures.real-keepass-2.62-fixture.kdbx" />
     <EmbeddedResource Include="Fixtures/real-keepass-2.62-kdbx3-fixture.kdbx" LogicalName="SQLitePass.Tests.Fixtures.real-keepass-2.62-kdbx3-fixture.kdbx" />
+    <EmbeddedResource Include="Fixtures/rich-sqlitepass-kdbx41-fixture.kdbx" LogicalName="SQLitePass.Tests.Fixtures.rich-sqlitepass-kdbx41-fixture.kdbx" />
     <EmbeddedResource Include="Fixtures/keepass-2.61.1-xml-export.xml" LogicalName="SQLitePass.Tests.Fixtures.keepass-2.61.1-xml-export.xml" />
     <EmbeddedResource Include="..\SQLitePass.UI\**\*.xaml" Exclude="..\SQLitePass.UI\obj\**;..\SQLitePass.UI\bin\**" LogicalName="SQLitePass.UiSource.%(Filename)%(Extension)" WithCulture="false" />
     <EmbeddedResource Include="..\SQLitePass.UI\**\*.cs" Exclude="..\SQLitePass.UI\obj\**;..\SQLitePass.UI\bin\**;..\SQLitePass.UI\Properties\AssemblyInfo.cs" LogicalName="SQLitePass.UiSource.%(Filename)%(Extension)" WithCulture="false" />

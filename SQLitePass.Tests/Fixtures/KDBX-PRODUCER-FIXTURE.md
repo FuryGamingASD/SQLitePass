@@ -10,6 +10,8 @@
 
 The importer tests decrypt both fixtures with synthetic test passwords and check the KDBX version and imported entry fields. The passwords and synthetic field values are test data, not credentials.
 
+`rich-sqlitepass-kdbx41-fixture.kdbx` is a separate encrypted SQLitePass-generated KDBX 4.1 file fixture. It contains only synthetic data and is used to exercise the file-based import path with a password, tag, attachment, history revision and Recycle Bin entry. Its test password is `synthetic KDBX 4.1 fixture only`; the importer test first confirms that the encrypted bytes do not expose the password.
+
 ## Real KeePass boundary verification
 
 `scripts/Verify-KeePassRealInterop.ps1` runs under Windows PowerShell 5.1 because the installed KeePass 2.x executable targets the .NET Framework. It opens a supplied KDBX through the real `KeePassLib`, validates the rich fields selected by the switches, and invokes the net10 `SQLitePass.InteropVerifier` companion for the reverse import path. The companion reads the KDBX password from standard input and emits only structural results. Build it first with `dotnet build SQLitePass.InteropVerifier/SQLitePass.InteropVerifier.csproj`.

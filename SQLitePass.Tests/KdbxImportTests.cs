@@ -376,6 +376,31 @@ public sealed class KdbxImportTests
     }
 
     [Fact]
+    public async Task ImportsRichKdbx41FileFixtureWithoutExposingSecrets()
+    {
+        using var scratch = new Scratch();
+        string source = System.IO.Path.Combine(scratch.Path, "rich-kdbx41.kdbx");
+        string resource = typeof(KdbxImportTests).Assembly.GetManifestResourceNames()
+            .Single(name => name.EndsWith(".rich-sqlitepass-kdbx41-fixture.kdbx", StringComparison.Ordinal));
+        using (var fixture = typeof(KdbxImportTests).Assembly.GetManifestResourceStream(resource)!)
+        using (var output = File.Create(source))
+            await fixture.CopyToAsync(output);
+
+        byte[] encryptedSource = File.ReadAllBytes(source);
+        Assert.DoesNotContain("synthetic-password", Encoding.Latin1.GetString(encryptedSource));
+
+        using var plan = await KdbxImportService.ReadAsync(source, "synthetic KDBX 4.1 fixture only");
+        Assert.Equal("4.1", plan.Report.FormatVersion);
+        PwEntry entry = Assert.Single(plan.Entries, item => item.Title == "SQLitePass interop fixture");
+        Assert.Equal("synthetic;interop", entry.Tags);
+        Assert.Equal("synthetic-password", entry.Password);
+        Assert.Contains("KdbxPreservedAttachments", plan.Report.PreservedData);
+        Assert.NotEmpty(entry.Attachments);
+        Assert.NotEmpty(entry.History);
+        Assert.NotEmpty(plan.RecycleBinEntries);
+    }
+
+    [Fact]
     public async Task ReportsHistoryRemovedBySourceRetentionPolicy()
     {
         using var scratch = new Scratch();

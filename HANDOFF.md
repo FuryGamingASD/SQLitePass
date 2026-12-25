@@ -1,5 +1,12 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 25 December 2026 (KDBX 4.1 rich file fixture — in progress)
+
+- Aperto il prossimo batch coeso delle fasi 0–2 dalla `main` già sincronizzata: fixture cifrata `SQLitePass.Tests/Fixtures/rich-sqlitepass-kdbx41-fixture.kdbx`, generata dal writer SQLitePass con soli dati sintetici, e test di import da file. La fixture verifica password, tag, allegato, storico e Cestino; il test controlla prima che la password non compaia nei bytes cifrati.
+- File applicativi aggiunti/modificati: `SQLitePass.Tests/KdbxImportTests.cs`, `SQLitePass.Tests/SQLitePass.Tests.csproj`, fixture KDBX 4.1, `SQLitePass.Tests/Fixtures/KDBX-PRODUCER-FIXTURE.md`; documentazione e `scripts/Verify-ReleaseArtifacts.ps1` aggiornati a `ExpectedTests=641`. Nessuna modifica a schema SQLite, UI, Auto-Type o integrazioni browser.
+- Verifica già eseguita: test fixture mirato **1/1**, suite Debug **641/641**, build Release shared e Legacy WPF con `--warnaserror` senza warning/errori, suite Release **641/641**, `git diff --check` passato. Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
+- Prossimi passi: controllare il diff finale, committare sul branch `codex/kdbx-rich-fixture`, aprire draft PR, attendere i check CI, rendere ready, squash-merge, eliminare il branch, sincronizzare `main` e chiudere questo handoff con PR/hash. Phase 4 non è iniziata; non toccare le PR Dependabot #25, #26 e #105.
+
 # Session close — 25 December 2026 (KDBX per-group navigation — merged)
 
 - Batch fase 2 completato sul branch `codex/kdbx-group-navigation` e squash-mergiato in `main` tramite PR #217 come `f3679a1` (`Preserve KDBX per-group navigation`). Il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`.
