@@ -154,6 +154,41 @@ public sealed class ExternalImportAdapterTests
         }
     }
 
+    [Theory]
+    [InlineData("lastpass-synthetic.csv", VaultImportFormat.LastPassCsv, "Work")]
+    [InlineData("onepassword-synthetic.csv", VaultImportFormat.OnePasswordCsv, "Personal")]
+    [InlineData("dashlane-synthetic.csv", VaultImportFormat.DashlaneCsv, "Work")]
+    [InlineData("keeper-synthetic.csv", VaultImportFormat.KeeperCsv, "Personal\\Work")]
+    [InlineData("norton-identity-safe-synthetic.csv", VaultImportFormat.NortonIdentitySafeCsv, "Personal")]
+    public async Task FileFixturesRouteAllDocumentedExternalCsvAdapters(string fixture, VaultImportFormat format, string groupPath)
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"sqlitepass-external-fixture-{Guid.NewGuid():N}.csv");
+        try
+        {
+            await using Stream resource = typeof(ExternalImportAdapterTests).Assembly
+                .GetManifestResourceStream($"SQLitePass.Tests.Fixtures.{fixture}")
+                ?? throw new InvalidOperationException($"The external adapter fixture resource is missing: {fixture}.");
+            await using (var output = File.Create(path)) await resource.CopyToAsync(output);
+
+            using VaultFileImportPlan plan = await ImportExportService.ImportFromFilePlanAsync(path, format, Guid.NewGuid());
+            List<PwEntry> entries = plan.TakeEntries();
+            try
+            {
+                PwEntry entry = Assert.Single(entries);
+                Assert.Equal("Portal", entry.Title);
+                Assert.Equal("synthetic-user", entry.UserName);
+                Assert.Equal("synthetic-pass", entry.Password);
+                Assert.Equal(groupPath, entry.SourceGroupPath);
+                if (format == VaultImportFormat.NortonIdentitySafeCsv)
+                    Assert.Empty(entry.CustomFields);
+                else
+                    Assert.All(entry.CustomFields, field => Assert.True(field.IsProtected));
+            }
+            finally { foreach (PwEntry entry in entries) entry.ClearSecrets(); }
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
     [Fact]
     public void DashlaneAdapterMapsCredentialTemplateAndPreservesOtp()
     {

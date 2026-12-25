@@ -1,0 +1,2 @@
+url,username,password,extra,name,grouping,fav
+https://vault.example/login,synthetic-user,synthetic-pass,synthetic note,Portal,Work,1
