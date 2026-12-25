@@ -34,6 +34,7 @@
     <EmbeddedResource Include="Fixtures/rich-sqlitepass-kdbx41-fixture.kdbx" LogicalName="SQLitePass.Tests.Fixtures.rich-sqlitepass-kdbx41-fixture.kdbx" />
     <EmbeddedResource Include="Fixtures/keepass-2.61.1-xml-export.xml" LogicalName="SQLitePass.Tests.Fixtures.keepass-2.61.1-xml-export.xml" />
     <EmbeddedResource Include="Fixtures/keepass-1.x-synthetic-export.xml" LogicalName="SQLitePass.Tests.Fixtures.keepass-1.x-synthetic-export.xml" />
+    <EmbeddedResource Include="Fixtures/onepassword-pro-synthetic.tsv" LogicalName="SQLitePass.Tests.Fixtures.onepassword-pro-synthetic.tsv" />
     <EmbeddedResource Include="..\SQLitePass.UI\**\*.xaml" Exclude="..\SQLitePass.UI\obj\**;..\SQLitePass.UI\bin\**" LogicalName="SQLitePass.UiSource.%(Filename)%(Extension)" WithCulture="false" />
     <EmbeddedResource Include="..\SQLitePass.UI\**\*.cs" Exclude="..\SQLitePass.UI\obj\**;..\SQLitePass.UI\bin\**;..\SQLitePass.UI\Properties\AssemblyInfo.cs" LogicalName="SQLitePass.UiSource.%(Filename)%(Extension)" WithCulture="false" />
   </ItemGroup>

@@ -7,6 +7,51 @@ namespace SQLitePass.Tests;
 public sealed class GenericCsvImportTests
 {
     [Fact]
+    public async Task OnePasswordProProfileImportsCheckedInFileFixtureWithExplicitMappingAndFingerprint()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"sqlitepass-1pw-fixture-{Guid.NewGuid():N}.tsv");
+        try
+        {
+            await using Stream resource = typeof(GenericCsvImportTests).Assembly
+                .GetManifestResourceStream("SQLitePass.Tests.Fixtures.onepassword-pro-synthetic.tsv")
+                ?? throw new InvalidOperationException("The 1PW synthetic fixture resource is missing.");
+            await using (var output = File.Create(path)) await resource.CopyToAsync(output);
+
+            GenericCsvOptions options = ImportExportService.ApplyGenericCsvProfile(
+                new GenericCsvOptions(GenericCsvEncoding.Utf8, ',', null, true, true), GenericCsvProfile.OnePasswordProTsv);
+            GenericCsvPreview preview = await ImportExportService.PreviewGenericCsvAsync(path, options);
+            Assert.Equal(1, preview.RecordCount);
+            Assert.Equal(["1", "2", "3", "4", "5", "6"], preview.Columns);
+
+            GenericCsvColumn[] columns =
+            [
+                new(GenericCsvField.Title), new(GenericCsvField.UserName), new(GenericCsvField.Password),
+                new(GenericCsvField.Url), new(GenericCsvField.Notes), new(GenericCsvField.Custom, "SourceExtra")
+            ];
+            Guid target = Guid.NewGuid();
+            List<PwEntry> entries = await ImportExportService.ImportGenericCsvAsync(path, options, columns, target,
+                expectedFingerprint: preview.Fingerprint);
+            try
+            {
+                PwEntry entry = Assert.Single(entries);
+                Assert.Equal("SQLitePass 1PW fixture", entry.Title);
+                Assert.Equal("synthetic-password-1pw", entry.Password);
+                Assert.Equal(target, entry.GroupId);
+                PwCustomField custom = Assert.Single(entry.CustomFields);
+                Assert.Equal("SourceExtra", custom.Key);
+                Assert.Equal("synthetic-extra", custom.Value);
+                Assert.True(custom.IsProtected);
+            }
+            finally { foreach (PwEntry entry in entries) entry.ClearSecrets(); }
+
+            await File.AppendAllTextAsync(path, "\n");
+            await Assert.ThrowsAsync<InvalidDataException>(() => ImportExportService.ImportGenericCsvAsync(path, options, columns,
+                target, expectedFingerprint: preview.Fingerprint));
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
     public void OnePasswordProProfileFixesOnlyDocumentedLowLevelSettings()
     {
         var detected = new GenericCsvOptions(GenericCsvEncoding.Windows1252, ',', null, true, true, '/');
