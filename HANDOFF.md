@@ -1,5 +1,11 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 25 December 2026 (KeePass XML 1.x file fixture — in progress)
+
+- Aperto il batch coeso della Fase 2 sul branch `codex/keepass-xml1-file-fixture`: fixture plaintext `SQLitePass.Tests/Fixtures/keepass-1.x-synthetic-export.xml` con soli valori sintetici e regressione di import da risorsa embedded. Il test verifica percorsi gruppo annidati, escaping, campi standard, icone standard e scadenza; nessuna credenziale reale, nessuna modifica a schema/UI/Auto-Type/browser.
+- Documentazione prevista: README, CHANGELOG, `docs/audit/KEEPASS_PARITY.md`, `KEEPASS_FEATURE_CATALOG.md`, `KEEPASS_GAP_ROADMAP.md`, questo handoff e `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests=642`). Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
+- Prossimi passi: eseguire test mirato e suite Debug, `git diff --check`, build/test Release richiesti per il batch, aprire draft PR, attendere CI, rendere ready, squash-merge, eliminare il branch, sincronizzare `main` e chiudere questa sezione con PR/hash. Phase 4 non è iniziata; lasciare intatte le PR Dependabot #25, #26 e #105.
+
 # Session close — 25 December 2026 (KDBX 4.1 rich file fixture — merged)
 
 - Batch coeso delle fasi 0–2 completato sul branch `codex/kdbx-rich-fixture` e squash-mergiato in `main` tramite PR #218 come `1db2707e0f04f871c2b5b91cb097d39ef0d731df` (`Add rich KDBX 4.1 file fixture`). Il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`.

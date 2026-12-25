@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Fixture KeePass XML 1.x del 25 dicembre 2026.** Una fixture plaintext con soli valori sintetici esercita il percorso di import da file bounded per XML KeePass 1.x, inclusi percorsi di gruppo annidati, escaping XML, campi standard, icone standard e date di scadenza. Il test mirato passa **1/1** e la suite Debug prevista è **642/642**. L’unità XML resta parziale per i limiti intrinseci del formato e la verifica con prodotti/versioni ulteriori; il conteggio resta **48 voci = 16 complete, 25 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
+
 **Fixture KDBX 4.1 ricca del 25 dicembre 2026.** Una fixture cifrata generata dal writer SQLitePass con dati esclusivamente sintetici verifica l’import da file di password, tag, allegato, storico e Cestino senza esporre il segreto. Il test dedicato passa e la suite Debug prevista è **641/641**. La voce KDBX resta parziale per le proprietà non modellate e gli audit esterni; il conteggio resta **48 voci = 16 complete, 25 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
 
 **Commento dell’header KDBX del 25 dicembre 2026.** Il campo esterno `Comment` dei file KDBX 3/4 viene decodificato in UTF-8 strict, validato a 16 KiB, conservato nel payload autenticato Format 2 e riesportato. Caratteri di controllo non ammessi falliscono prima della scrittura; il report d’import è localizzato. Test mirati passano **19/19**. È una proprietà della voce KDBX già parziale, quindi il conteggio atomico non cambia: **48 voci = 16 complete, 25 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
