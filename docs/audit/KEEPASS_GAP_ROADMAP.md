@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-25 | 1PW / 1Password Pro TSV file fixture | Fixture headerless con soli dati sintetici e test file-based per fingerprint, mapping posizionale esplicito, custom field protetto per la colonna non mappata e rifiuto della sorgente modificata. Suite Debug prevista **644/644**. | Il formato richiede l’ordine originale e la prova con il prodotto sorgente reale; restano audit esterni. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |
+
 | 2026-12-25 | TXT report export regression | Il report plaintext sostituisce atomicamente la destinazione, conserva testo literal senza escaping HTML, esclude password non selezionate e pulisce il temporaneo privato. Test mirati report e suite Debug prevista **643/643**. | La prova su stampanti reali resta un gate esterno; HTML e TXT restano output plaintext da usare con conferma quando includono password. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |
 
 | 2026-12-25 | KeePass XML 1.x file fixture | Fixture plaintext con soli dati sintetici e test file-based per import bounded di XML KeePass 1.x: percorsi gruppo annidati, escaping, campi standard, icone e scadenza. Test mirato **1/1**, suite Debug prevista **642/642**. | XML 1.x resta limitato ai campi rappresentabili dal formato; ulteriori versioni/prodotti restano audit esterni. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |

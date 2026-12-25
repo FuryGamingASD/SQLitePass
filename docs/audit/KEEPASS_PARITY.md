@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+Aggiornamento fase 2 del 25 dicembre 2026: il profilo 1PW/1Password Pro dispone ora di una fixture TSV headerless checked-in con soli dati sintetici. La regressione esercita il percorso file, verifica fingerprint e mapping posizionale esplicito, conserva la colonna non mappata come custom field protetto e rifiuta la sorgente modificata; la suite Debug prevista passa **644/644**. La prova con il prodotto sorgente reale resta esterna.
+
 Aggiornamento fase 2 del 25 dicembre 2026: il report plaintext TXT ha ora una regressione file-based che verifica sostituzione atomica della destinazione, testo non HTML-escaped, esclusione predefinita delle password e pulizia del temporaneo privato. La suite Debug prevista passa **643/643**; la verifica con stampanti reali resta un gate esterno della voce stampa/report.
 
 Aggiornamento fase 2 del 25 dicembre 2026: il repository include ora una fixture plaintext KeePass 1.x con soli dati sintetici e una regressione file-based per l’import bounded. Il test verifica percorsi di gruppo annidati, escaping XML, campi standard, icone e date di scadenza senza introdurre credenziali reali; la suite Debug prevista passa **642/642**. Il contratto XML 1.x resta parziale per i campi non rappresentabili e per la verifica con ulteriori prodotti/versioni.

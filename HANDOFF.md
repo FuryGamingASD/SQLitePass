@@ -1,5 +1,11 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 25 December 2026 (1PW / 1Password Pro TSV fixture — in progress)
+
+- Aperto il batch coeso della Fase 2 sul branch `codex/onepassword-pro-tsv-fixture`: fixture headerless `SQLitePass.Tests/Fixtures/onepassword-pro-synthetic.tsv` con soli valori sintetici e regressione file-based del profilo `OnePasswordProTsv`. Il test verifica fingerprint, mapping posizionale esplicito, custom field protetto per la colonna non mappata e rifiuto della sorgente modificata; nessuna modifica a schema, UI o fase 4.
+- Documentazione prevista: README, CHANGELOG, `docs/audit/KEEPASS_PARITY.md`, `KEEPASS_FEATURE_CATALOG.md`, `KEEPASS_GAP_ROADMAP.md`, questo handoff e `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests=644`). Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
+- Prossimi passi: eseguire test mirato e suite Debug, `git diff --check`, build/test Release richiesti, aprire draft PR, attendere CI, rendere ready, squash-merge, eliminare il branch, sincronizzare `main` e chiudere questa sezione con PR/hash. Phase 4 non è iniziata; lasciare intatte le PR Dependabot #25, #26 e #105.
+
 # Session close — 25 December 2026 (TXT report export regression — merged)
 
 - Batch coeso della Fase 2 completato sul branch `codex/report-txt-file-export` e squash-mergiato in `main` tramite PR #220 come `c348ca8eab20ac0302981d0fac4c7b29b6c25ade` (`Cover TXT report file export`). Il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`.
