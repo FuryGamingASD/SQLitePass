@@ -1,5 +1,7 @@
 # Changelog
 
+- Preserve the KDBX outer-header `Comment` field for KDBX 3/4 through the authenticated Format 2 metadata payload. Strict UTF-8, a 16 KiB bounded length and control-character validation apply before storage/export; the import report and all supported localizations identify the preserved field. Focused KDBX/localization tests pass **19/19**; no schema migration is required and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
 - Preserve KDBX 4 `PublicCustomData` VariantMap bytes opaquely across KDBX import/export and the authenticated Format 2 metadata payload. The boundary validates the bounded VariantMap before retaining it, rejects the field for KDBX 3 export, and zeroizes temporary buffers on success and failure. Focused KDBX/localization tests pass **35/35**; no schema migration is required and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
 
 - Add a bounded KeePass CodeWallet UTF-16LE TXT importer to Core, WPF and Avalonia. Standard fields and multiline continuations are mapped, unknown fields remain protected custom fields, and invalid encoding or oversized values are rejected before materialization. The Debug suite target is 637 tests.

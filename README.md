@@ -1,5 +1,7 @@
 # SQLitePass
 
+**25 December 2026 — KDBX outer-header Comment boundary.** KDBX 3/4 header comments are now decoded with strict UTF-8, validated bounded, stored in authenticated Format 2 metadata, and emitted again on export. Import reports and all five localizations are aligned; the focused KDBX/localization tests pass **19/19** and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
 **25 December 2026 — KDBX 4 PublicCustomData boundary.** KDBX 4 `PublicCustomData` VariantMap bytes are now validated with bounded parsing, preserved opaquely in the authenticated Format 2 metadata, and emitted again on KDBX export. The import/export boundary and new-vault path zeroize temporary buffers; the focused KDBX/localization tests pass **35/35**. The atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
 
 **25 December 2026 — KeePass UUID boundary preservation.** KDBX import now retains source UUIDs for groups, entries and the Recycle Bin as optional authenticated Format 2 metadata, while SQLitePass internal IDs remain separate. KDBX export reuses those UUIDs and remaps navigation metadata consistently; empty or duplicate source UUIDs fail closed. The focused boundary tests cover export, import, new-vault creation, persistent reread and duplicate rejection; the Debug suite passes **633/633**. The atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.

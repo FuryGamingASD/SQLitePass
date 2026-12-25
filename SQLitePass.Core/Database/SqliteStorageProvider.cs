@@ -122,6 +122,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
         KeePassCustomData.Validate(m.KeePassCustomData, "I metadata CustomData KeePass");
         try { VaultMetadata.ValidateKeePassPublicCustomData(m.KeePassPublicCustomData); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I metadata PublicCustomData KeePass non sono validi.", error); }
+        try { VaultMetadata.ValidateKeePassHeaderComment(m.KeePassHeaderComment); }
+        catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("Il commento header KeePass non è valido.", error); }
         try { VaultMetadata.ValidateKeePassDeletedObjects(m.KeePassDeletedObjects); }
         catch (ArgumentException error) { throw new InvalidDataException("I tombstone DeletedObjects KeePass non sono validi.", error); }
         CryptoEngine.ValidateKdf(Convert.FromBase64String(m.SaltBase64), m.KdfIterations, m.KdfMemoryKb, m.KdfParallelism);
@@ -458,13 +460,14 @@ public sealed partial class SqliteStorageProvider : IDisposable
         int? maintenanceHistoryDays = null, string? databaseColor = null,
         DateTime? databaseNameChanged = null, DateTime? databaseDescriptionChanged = null,
         DateTime? settingsChanged = null, IReadOnlyDictionary<string, string>? customData = null,
-        IReadOnlyList<KeePassDeletedObject>? deletedObjects = null, byte[]? publicCustomData = null)
+        IReadOnlyList<KeePassDeletedObject>? deletedObjects = null, byte[]? publicCustomData = null, string? headerComment = null)
     {
         VaultMetadata.ValidateKeePassDatabaseProvenance(generator, masterKeyChanged, masterKeyChangeRec, masterKeyChangeForce,
             maintenanceHistoryDays, databaseColor);
         KeePassCustomData.Validate(customData, "KeePass metadata CustomData");
         VaultMetadata.ValidateKeePassDeletedObjects(deletedObjects);
         VaultMetadata.ValidateKeePassPublicCustomData(publicCustomData);
+        VaultMetadata.ValidateKeePassHeaderComment(headerComment);
         return WriteAsync((_, _, _, metadata) =>
         {
             metadata.KeePassGenerator = string.IsNullOrEmpty(generator) ? null : generator;
@@ -492,6 +495,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
             }
             if (publicCustomData != null)
                 metadata.KeePassPublicCustomData = publicCustomData.ToArray();
+            if (headerComment != null)
+                metadata.KeePassHeaderComment = headerComment;
         }, cancellationToken);
     }
 

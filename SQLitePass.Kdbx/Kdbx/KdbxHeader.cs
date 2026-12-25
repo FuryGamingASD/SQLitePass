@@ -34,6 +34,8 @@ public class KdbxHeader : IHeader, IDisposable {
 
 	public Guid   CipherId     { get; private set; }
 	public bool   IsCompressed { get; private set; }
+	/// <summary>Optional KDBX outer-header comment, preserved opaquely by the boundary.</summary>
+	public string? Comment      { get; set; }
 	public byte[] MasterSeed   { get; private set; } = [];
 	public byte[] EncryptionIV { get; private set; } = [];
 
@@ -132,6 +134,9 @@ public class KdbxHeader : IHeader, IDisposable {
 			bool retained = false;
 			try { switch (fieldId) {
 				case FieldId.EndOfHeader:         return h;
+				case FieldId.Comment:
+					h.Comment = new UTF8Encoding(false, true).GetString(data);
+					break;
 				case FieldId.CipherId:            h.CipherId            = GuidRfc4122.FromBytes(data); break;
 				case FieldId.CompressionFlags:    h.IsCompressed        = BinaryPrimitives.ReadUInt32LittleEndian(data) != 0; break;
 				case FieldId.MasterSeed:
@@ -247,6 +252,8 @@ public class KdbxHeader : IHeader, IDisposable {
 		WriteField(writer, FieldId.CipherId,         GuidRfc4122.ToBytes(CipherId),        v4);
 		WriteField(writer, FieldId.CompressionFlags, GetUInt32LE(IsCompressed ? 1u : 0u), v4);
 		WriteField(writer, FieldId.MasterSeed,       MasterSeed,                           v4);
+		if (Comment is { Length: > 0 })
+			WriteField(writer, FieldId.Comment, new UTF8Encoding(false, true).GetBytes(Comment), v4);
 
 		if (!v4) {
 			WriteField(writer, FieldId.TransformSeed,       TransformSeed!,                          v4);
