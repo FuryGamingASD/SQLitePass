@@ -1,5 +1,11 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 25 December 2026 (Bitwarden JSON file fixture — in progress)
+
+- Aperto il batch coeso della Fase 2 sul branch `codex/bitwarden-json-fixture`: fixture `SQLitePass.Tests/Fixtures/bitwarden-synthetic-export.json` con soli valori sintetici e regressione file-based del percorso `VaultImportFormat.BitwardenJson`. Il test verifica cartelle annidate, campi login, URI secondario, TOTP nelle note e custom fields protetti per dati carta/non modellati; nessuna modifica a schema, UI o fase 4.
+- Documentazione prevista: README, CHANGELOG, `docs/audit/KEEPASS_PARITY.md`, `KEEPASS_FEATURE_CATALOG.md`, `KEEPASS_GAP_ROADMAP.md`, questo handoff e `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests=645`). Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
+- Prossimi passi: eseguire suite Debug, `git diff --check`, build/test Release richiesti, aprire draft PR, attendere CI, rendere ready, squash-merge, eliminare il branch, sincronizzare `main` e chiudere questa sezione con PR/hash. Phase 4 non è iniziata; lasciare intatte le PR Dependabot #25, #26 e #105.
+
 # Session close — 25 December 2026 (1PW / 1Password Pro TSV fixture — merged)
 
 - Batch coeso della Fase 2 completato sul branch `codex/onepassword-pro-tsv-fixture` e squash-mergiato in `main` tramite PR #221 come `8e8b977e143ee162c03bc7249746ed690342c66b` ([PR 221](https://github.com/FuryGamingASD/SQLitePass/pull/221)). Il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`.

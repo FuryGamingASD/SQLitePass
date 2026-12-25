@@ -1,5 +1,7 @@
 # SQLitePass
 
+**25 December 2026 — Bitwarden JSON file fixture.** A checked-in synthetic export now exercises the bounded file import path for nested folders, login fields, secondary URIs, TOTP note retention and protected unknown card data. The focused regression and Debug suite target are **645/645**; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
 **25 December 2026 — 1PW / 1Password Pro TSV fixture.** A checked-in synthetic headerless TSV now exercises the explicit 1PW profile through the file path, including fingerprint verification, positional mapping and protected retention of an unmapped source column. The focused regression and Debug suite target are **644/644**; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
 
 **25 December 2026 — TXT report export regression.** The report writer now has an explicit regression for plain-text file export: it replaces an existing destination atomically, leaves HTML escaping disabled for TXT, excludes passwords unless selected with consent, and removes its private temporary file. The focused report tests and Debug suite target are **643/643**; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.

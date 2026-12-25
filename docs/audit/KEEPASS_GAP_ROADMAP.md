@@ -4,6 +4,8 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
+| 2026-12-25 | Bitwarden JSON file fixture | Fixture checked-in con soli dati sintetici e test file-based per cartelle annidate, campi login, URI secondario, TOTP nelle note e custom fields protetti per dati carta/non modellati. Test mirato **1/1**, suite Debug prevista **645/645**. | Restano altri formati documentati e verifiche con prodotti reali; gli allegati non presenti nell’export non sono ricostruibili. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |
+
 | 2026-12-25 | 1PW / 1Password Pro TSV file fixture | Fixture headerless con soli dati sintetici e test file-based per fingerprint, mapping posizionale esplicito, custom field protetto per la colonna non mappata e rifiuto della sorgente modificata. Suite Debug prevista **644/644**. | Il formato richiede l’ordine originale e la prova con il prodotto sorgente reale; restano audit esterni. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |
 
 | 2026-12-25 | TXT report export regression | Il report plaintext sostituisce atomicamente la destinazione, conserva testo literal senza escaping HTML, esclude password non selezionate e pulisce il temporaneo privato. Test mirati report e suite Debug prevista **643/643**. | La prova su stampanti reali resta un gate esterno; HTML e TXT restano output plaintext da usare con conferma quando includono password. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |

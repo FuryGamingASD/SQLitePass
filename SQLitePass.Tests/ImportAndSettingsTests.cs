@@ -6,6 +6,46 @@ namespace SQLitePass.Tests;
 
 public class ImportAndSettingsTests
 {
+    [Fact]
+    public async Task BitwardenImportsCheckedInFileFixtureWithNestedFoldersAndProtectedUnknownData()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"sqlitepass-bitwarden-fixture-{Guid.NewGuid():N}.json");
+        try
+        {
+            await using Stream resource = typeof(ImportAndSettingsTests).Assembly
+                .GetManifestResourceStream("SQLitePass.Tests.Fixtures.bitwarden-synthetic-export.json")
+                ?? throw new InvalidOperationException("The Bitwarden synthetic fixture resource is missing.");
+            await using (var output = File.Create(path)) await resource.CopyToAsync(output);
+
+            Guid target = Guid.NewGuid();
+            using VaultFileImportPlan plan = await ImportExportService.ImportFromFilePlanAsync(
+                path, VaultImportFormat.BitwardenJson, target);
+            List<PwEntry> entries = plan.TakeEntries();
+            try
+            {
+                Assert.Equal(2, entries.Count);
+                PwEntry login = Assert.Single(entries, entry => entry.Title == "Synthetic Bitwarden Login");
+                Assert.Equal(1, login.SourceItemType);
+                Assert.Equal("synthetic-bitwarden-user", login.UserName);
+                Assert.Equal("synthetic-password-bitwarden", login.Password);
+                Assert.Equal("https://example.invalid/bitwarden", login.Url);
+                Assert.Contains("synthetic Bitwarden note", login.Notes);
+                Assert.Contains("TOTP: synthetic-totp-seed", login.Notes);
+                Assert.Equal("Synthetic Accounts/Nested", login.SourceGroupPath);
+                Assert.Equal("https://example.invalid/bitwarden/secondary",
+                    login.CustomFields.Single(field => field.Key == "BitwardenUri:1").Value);
+                Assert.All(login.CustomFields, field => Assert.True(field.IsProtected));
+
+                PwEntry card = Assert.Single(entries, entry => entry.Title == "Synthetic Bitwarden Card");
+                Assert.Equal("synthetic-card-number", card.CustomFields.Single(field => field.Key == "BitwardenCard.number").Value);
+                Assert.Contains("futureProperty", card.CustomFields.Single(field => field.Key == "BitwardenOriginalJson").Value);
+                Assert.All(card.CustomFields, field => Assert.True(field.IsProtected));
+            }
+            finally { foreach (PwEntry entry in entries) entry.ClearSecrets(); }
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
     [Theory]
     [InlineData("{\"items\":{}}")]
     [InlineData("{\"items\":[null]}")]
