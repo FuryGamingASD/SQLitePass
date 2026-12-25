@@ -6,8 +6,8 @@ param(
     [string]$UiResultsDirectory = 'ui-editing',
     [string]$VulnerabilityResults = 'editing-nuget-vulnerabilities.json',
       # Keep aligned with the regression suite; the exact count also detects test discovery drift.
-      # The current 631 includes eight browser native-messaging framing regressions and five X11 global Auto-Type hotkey state regressions in addition to the WPF entry-column preference regression, multi-field clipboard actions, the 1PW/1Password Pro TSV profile and Bitwarden hardening, KDBX 3 reader/writer, KDBX chronology, maintenance, timestamp, navigation, XML metadata import/export, group presentation/validation, group batch expiry, KDBX 4.1 group tags, CSV custom-field round-trip, KeePass entry/group/metadata CustomData round-trips and DeletedObjects round-trips. The external KeePass interop verifier is a manual boundary harness and is intentionally not part of this test count.
-[ValidateRange(1, 100000)][int]$ExpectedTests = 631,
+      # The current 633 includes the KeePass UUID boundary round-trip and duplicate-UUID rejection in addition to eight browser native-messaging framing regressions and five X11 global Auto-Type hotkey state regressions in addition to the WPF entry-column preference regression, multi-field clipboard actions, the 1PW/1Password Pro TSV profile and Bitwarden hardening, KDBX 3 reader/writer, KDBX chronology, maintenance, timestamp, navigation, XML metadata import/export, group presentation/validation, group batch expiry, KDBX 4.1 group tags, CSV custom-field round-trip, KeePass entry/group/metadata CustomData round-trips and DeletedObjects round-trips. The external KeePass interop verifier is a manual boundary harness and is intentionally not part of this test count.
+[ValidateRange(1, 100000)][int]$ExpectedTests = 633,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1380,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )

@@ -115,7 +115,8 @@ public static class KdbxImportService
             if (!string.IsNullOrEmpty(plan.RootGroupNotes) || plan.RootGroupTags.Length != 0 || !string.IsNullOrWhiteSpace(plan.RootDefaultAutoTypeSequence) ||
                 plan.RootEnableAutoType.HasValue || plan.RootEnableSearching.HasValue || plan.RootGroupCreatedAt.HasValue ||
                 plan.RootGroupUpdatedAt.HasValue || plan.RootGroupLastAccessAt.HasValue || plan.RootGroupExpiryDate.HasValue ||
-                plan.RootGroupUsageCount.HasValue || plan.RootGroupLocationChangedAt.HasValue || plan.RootGroupCustomData.Count > 0)
+                plan.RootGroupUsageCount.HasValue || plan.RootGroupLocationChangedAt.HasValue || plan.RootGroupCustomData.Count > 0 ||
+                plan.RootGroupKeePassUuid.HasValue)
             {
                 PwGroup root = groups.Single(group => group.Id == rootId).DeepClone();
                 root.Notes = plan.RootGroupNotes;
@@ -130,6 +131,7 @@ public static class KdbxImportService
                 root.ExpiryDate = plan.RootGroupExpiryDate;
                 root.UsageCount = plan.RootGroupUsageCount ?? root.UsageCount;
                 root.LocationChangedAt = plan.RootGroupLocationChangedAt;
+                root.KeePassUuid = plan.RootGroupKeePassUuid;
                 root.CustomData.Clear();
                 foreach (var (key, value) in plan.RootGroupCustomData) root.CustomData.Add(key, value);
                 await staging.Storage.SaveGroupAsync(root, staging.Crypto, preserveUpdatedAt: true).ConfigureAwait(false);
@@ -146,8 +148,11 @@ public static class KdbxImportService
                 if (!string.IsNullOrEmpty(plan.RecycleBinNotes))
                 {
                     recycleGroup.Notes = plan.RecycleBinNotes;
-                    await staging.Storage.SaveGroupAsync(recycleGroup, staging.Crypto).ConfigureAwait(false);
                 }
+                if (plan.RecycleBinKeePassUuid.HasValue)
+                    recycleGroup.KeePassUuid = plan.RecycleBinKeePassUuid;
+                if (!string.IsNullOrEmpty(plan.RecycleBinNotes) || plan.RecycleBinKeePassUuid.HasValue)
+                    await staging.Storage.SaveGroupAsync(recycleGroup, staging.Crypto).ConfigureAwait(false);
                 if (plan.RecycleBinEntries.Count > 0)
                     await staging.Storage.ImportEntriesAsync(plan.RecycleBinEntries, recycleId, staging.Crypto,
                         cancellationToken, progress, allowRecycleBinTarget: true).ConfigureAwait(false);
@@ -330,6 +335,7 @@ public static class KdbxImportService
             var customIcons = database.Metadata.CustomIcons.Select(ConvertCustomIcon).ToArray();
             PwCustomIcon.ValidateCollection(customIcons);
             var customIconIds = customIcons.Select(icon => icon.Uuid).ToHashSet();
+            var sourceUuids = new HashSet<Guid>();
             bool preservedGroupBehaviorRules = database.RootGroup.EnableAutoType.HasValue || database.RootGroup.EnableSearching.HasValue;
             bool preservedGroupAutoTypeDefaults = !string.IsNullOrEmpty(database.RootGroup.DefaultAutoTypeSequence);
             rootGroupNotes = database.RootGroup.Notes ?? string.Empty;
@@ -348,9 +354,16 @@ public static class KdbxImportService
                     : count;
             }
 
+            void RegisterSourceUuid(Guid uuid, string objectType)
+            {
+                if (uuid == Guid.Empty || !sourceUuids.Add(uuid))
+                    throw new InvalidDataException($"Il database KeePass contiene un UUID {objectType} vuoto o duplicato.");
+            }
+
             void Walk(KdbxGroup group, int depth, bool root, bool underRecycleBin, int sourceSortOrder)
             {
                 token.ThrowIfCancellationRequested();
+                RegisterSourceUuid(group.Uuid, "gruppo");
                 if (!root && depth > MaximumDepth)
                     throw new InvalidDataException("La gerarchia KeePass supera i 63 livelli supportati.");
                 bool inRecycleBin = underRecycleBin || (recycleBinId != Guid.Empty && group.Uuid == recycleBinId);
@@ -389,7 +402,8 @@ public static class KdbxImportService
                         UtcOrNull(group.Times.CreationTime), UtcOrNull(group.Times.LastModificationTime),
                         Math.Max(0, group.IconId), group.IsExpanded, groupTags,
                         UtcOrNull(group.Times.LastAccessTime), group.Times.Expires ? UtcOrNull(group.Times.ExpiryTime) : null,
-                        group.Times.UsageCount, UtcOrNull(group.Times.LocationChanged), sourceSortOrder, group.CustomData));
+                        group.Times.UsageCount, UtcOrNull(group.Times.LocationChanged), sourceSortOrder, group.CustomData,
+                        group.Uuid));
                     if (group.DefaultAutoTypeSequence.Length > 4096)
                         throw new InvalidDataException("La sequenza Auto-Type predefinita di un gruppo supera 4096 caratteri.");
                     preservedGroupAutoTypeDefaults |= !string.IsNullOrEmpty(group.DefaultAutoTypeSequence);
@@ -409,6 +423,7 @@ public static class KdbxImportService
                 foreach (var entry in group.Entries)
                 {
                     token.ThrowIfCancellationRequested();
+                    RegisterSourceUuid(entry.Uuid, "voce");
                     preservedEntryCustomData |= entry.CustomData.Count > 0;
                     if (inRecycleBin)
                     {
@@ -488,8 +503,6 @@ public static class KdbxImportService
                 !preservedGroupCustomData && !preservedMetadataCustomData &&
                 recycleBinNotes.Length == 0 && recycleBinEntries.Count == 0)
                 throw new InvalidDataException("Il database KeePass non contiene voci o gruppi attivi da importare.");
-            AddUnsupported("KdbxUnsupportedKeePassUuids", entries.Count + recycleBinEntries.Count + groupCount);
-
             metadataCustomData = new Dictionary<string, string>(database.Metadata.CustomData, StringComparer.Ordinal);
             ClearSourceSensitiveData(database);
 
@@ -508,6 +521,7 @@ public static class KdbxImportService
                     "KdbxPreservedAttachments",
                     "KdbxPreservedHistory",
                     "KdbxPreservedAutoType",
+                    "KdbxPreservedKeePassUuids",
                     "KdbxPreservedDestinationEncryption"
                 }
                     .Concat(templatesPath != null ? ["KdbxPreservedTemplatesGroup"] : Array.Empty<string>())
@@ -560,7 +574,8 @@ public static class KdbxImportService
                 database.RootGroup.Times.Expires ? UtcOrNull(database.RootGroup.Times.ExpiryTime) : null,
                 database.RootGroup.Times.UsageCount, UtcOrNull(database.RootGroup.Times.LocationChanged),
                 database.Metadata.RecycleBinEnabled, recycleBinEntries, database.RootGroup.CustomData,
-                metadataCustomData, deletedObjects);
+                metadataCustomData, deletedObjects, database.RootGroup.Uuid,
+                recycleBinId == Guid.Empty ? null : recycleBinId);
             metadataCustomData.Clear();
             return importPlan;
         }
@@ -599,6 +614,7 @@ public static class KdbxImportService
         {
             Id = Guid.NewGuid(),
             SourceKeePassUuid = source.Uuid,
+            KeePassUuid = source.Uuid,
             GroupId = Guid.Empty,
             SourceGroupSegments = groupSegments.ToArray(),
             SourceGroupDefaultAutoTypeSequences = groupDefaultAutoTypeSequences.ToArray(),

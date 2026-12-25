@@ -12,6 +12,57 @@ namespace SQLitePass.Tests;
 public sealed class KdbxExportTests
 {
     [Fact]
+    public async Task KdbxBoundaryRetainsOptionalKeePassUuidsAndMapsNavigation()
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic KeePass UUID test");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
+        var general = groups.Single(group => group.Name == "General");
+        Guid groupKeePassUuid = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        Guid entryKeePassUuid = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+        var group = new PwGroup { ParentId = general.Id, Name = "UUID fixture", KeePassUuid = groupKeePassUuid };
+        await session.Storage.SaveGroupAsync(group, session.Crypto);
+        var entry = new PwEntry
+        {
+            GroupId = group.Id, Title = "UUID entry", UserName = "synthetic-user", Password = "synthetic-password",
+            KeePassUuid = entryKeePassUuid
+        };
+        try { await session.Storage.SaveEntryAsync(entry, session.Crypto); }
+        finally { entry.ClearSecrets(); }
+        await session.Storage.SaveKeePassNavigationAsync(group.Id, group.Id);
+        await session.Storage.SaveKeePassEntryNavigationAsync(entry.Id, entry.Id);
+
+        string destination = System.IO.Path.Combine(scratch.Path, "uuid.kdbx");
+        await session.Storage.ExportKdbxAsync(destination, session.Crypto, "Synthetic export password");
+        using (var exported = new KdbxDatabase(destination, "Synthetic export password"))
+        {
+            exported.Open();
+            Assert.Equal(groupKeePassUuid, exported.FindGroup("UUID fixture")!.Uuid);
+            Assert.Equal(entryKeePassUuid, exported.FindEntry("UUID entry")!.Uuid);
+            Assert.Equal(groupKeePassUuid, exported.Metadata.LastSelectedGroupUuid);
+            Assert.Equal(entryKeePassUuid, exported.Metadata.LastSelectedEntryUuid);
+        }
+
+        using var plan = await KdbxImportService.ReadAsync(destination, "Synthetic export password");
+        Assert.Equal(entryKeePassUuid, plan.Entries.Single(entry => entry.Title == "UUID entry").KeePassUuid);
+        Assert.Equal(groupKeePassUuid, plan.Groups.Single(group => group.Path[^1] == "UUID fixture").SourceKeePassUuid);
+        Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedKeePassUuids");
+        Assert.Contains("KdbxPreservedKeePassUuids", plan.Report.PreservedData);
+
+        string importedPath = System.IO.Path.Combine(scratch.Path, "imported.kpd");
+        using var destinationMaster = new MasterKey("Synthetic imported UUID test");
+        await using var importedSession = (await KdbxImportService.CreateNewVaultAsync(plan, importedPath,
+            destinationMaster, new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin")).Session;
+        var importedGroups = await importedSession.Storage.LoadAllGroupsAsync(importedSession.Crypto);
+        Assert.Equal(groupKeePassUuid, importedGroups.Single(group => group.Name == "UUID fixture").KeePassUuid);
+        var importedEntries = await importedSession.Storage.LoadEntriesAsync(null, importedSession.Crypto);
+        try { Assert.Equal(entryKeePassUuid, importedEntries.Single(entry => entry.Title == "UUID entry").KeePassUuid); }
+        finally { foreach (var importedEntry in importedEntries) importedEntry.ClearSecrets(); }
+    }
+
+    [Fact]
     public void DeletedObjectValidationRejectsEmptyAndDuplicateTombstones()
     {
         var uuid = Guid.Parse("44444444-4444-4444-4444-444444444444");
