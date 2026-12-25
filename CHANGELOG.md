@@ -1,5 +1,7 @@
 # Changelog
 
+- Preserve KDBX 4 `PublicCustomData` VariantMap bytes opaquely across KDBX import/export and the authenticated Format 2 metadata payload. The boundary validates the bounded VariantMap before retaining it, rejects the field for KDBX 3 export, and zeroizes temporary buffers on success and failure. Focused KDBX/localization tests pass **35/35**; no schema migration is required and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
 - Add a bounded KeePass CodeWallet UTF-16LE TXT importer to Core, WPF and Avalonia. Standard fields and multiline continuations are mapped, unknown fields remain protected custom fields, and invalid encoding or oversized values are rejected before materialization. The Debug suite target is 637 tests.
 - Add a bounded Norton Identity Safe CSV import adapter to Core, WPF and Avalonia. The official `url`, `username`, `password`, `name` and `group` columns map explicitly; unknown columns remain protected custom fields and invalid/ambiguous layouts fail before materialization. The Debug suite target is 634 tests.
 - Preserve optional KeePass source UUIDs for KDBX groups, entries and the Recycle Bin in the authenticated Format 2 payload. KDBX export reuses the retained UUIDs and remaps navigation metadata; empty or duplicate UUIDs are rejected before materialization. SQLitePass internal IDs remain unchanged and existing vaults require no migration. The Debug suite passes 633 tests.

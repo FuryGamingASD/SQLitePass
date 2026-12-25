@@ -1,5 +1,7 @@
 # SQLitePass
 
+**25 December 2026 — KDBX 4 PublicCustomData boundary.** KDBX 4 `PublicCustomData` VariantMap bytes are now validated with bounded parsing, preserved opaquely in the authenticated Format 2 metadata, and emitted again on KDBX export. The import/export boundary and new-vault path zeroize temporary buffers; the focused KDBX/localization tests pass **35/35**. The atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
 **25 December 2026 — KeePass UUID boundary preservation.** KDBX import now retains source UUIDs for groups, entries and the Recycle Bin as optional authenticated Format 2 metadata, while SQLitePass internal IDs remain separate. KDBX export reuses those UUIDs and remaps navigation metadata consistently; empty or duplicate source UUIDs fail closed. The focused boundary tests cover export, import, new-vault creation, persistent reread and duplicate rejection; the Debug suite passes **633/633**. The atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
 **25 December 2026 — CodeWallet TXT import.** Both desktop clients now expose KeePass's bounded UTF-16LE CodeWallet TXT importer. Standard fields and multiline continuations are mapped, unknown fields remain protected custom fields, and malformed encoding or oversized values fail before materialization. Focused tests pass **12/12** and the Debug suite passes **637/637**. [External import limits](docs/EXTERNAL_IMPORT_ADAPTERS.md) · [KeePass import/export reference](https://keepass.info/help/base/importexport.html)
 

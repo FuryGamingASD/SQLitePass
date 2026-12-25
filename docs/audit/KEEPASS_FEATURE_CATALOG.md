@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**PublicCustomData KDBX 4 del 25 dicembre 2026.** Il blocco header `PublicCustomData` viene conservato come VariantMap opaco e bounded nel payload autenticato Format 2 e nel round-trip KDBX 4. Il confine non interpreta i dati applicativi, valida la struttura prima della materializzazione e rifiuta l’export KDBX 3 che li perderebbe; i buffer temporanei vengono azzerati. Test mirati KDBX/localizzazione passano **35/35**. È una proprietà del catalogo KDBX già parziale, quindi il conteggio atomico non cambia: **48 voci = 16 complete, 25 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
+
 **Import CodeWallet TXT del 25 dicembre 2026.** WPF e Avalonia espongono il formato TXT CodeWallet integrato in KeePass, con parser UTF-16LE bounded, separatore fisso, mapping dei campi standard e continuazioni multilinea. I campi non riconosciuti diventano custom fields protetti; encoding, record e limiti di nome/valore vengono validati prima della materializzazione. Test mirati passano **12/12**; la suite Debug prevista è **637/637**.
 
 **Adapter Norton Identity Safe del 25 dicembre 2026.** Il registry bounded e le UI WPF/Avalonia espongono il CSV documentato da KeePass con le colonne `url`, `username`, `password`, `name` e `group`; le colonne non riconosciute restano custom fields protetti e le intestazioni duplicate/incomplete falliscono prima della materializzazione. Test mirati passano **9/9**; la suite Debug prevista è **634/634**.

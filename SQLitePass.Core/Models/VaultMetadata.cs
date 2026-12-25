@@ -11,6 +11,7 @@ namespace SQLitePass.Core.Models
         public const int MaximumVaultNameLength = 1024;
         public const int MaximumDescriptionLength = 16_384;
         public const int MaximumKeePassDeletedObjects = 100_000;
+        public const int MaximumKeePassPublicCustomDataBytes = 1 * 1024 * 1024;
 
         public Guid VaultId { get; set; } = Guid.NewGuid();
         public int FormatVersion { get; set; } = 2;
@@ -82,6 +83,9 @@ namespace SQLitePass.Core.Models
         public Dictionary<string, string> KeePassCustomData { get; set; } = new(StringComparer.Ordinal);
         /// <summary>Optional KeePass deletion tombstones preserved at the KDBX/XML boundary.</summary>
         public List<KeePassDeletedObject> KeePassDeletedObjects { get; set; } = [];
+        /// <summary>Opaque KDBX 4 PublicCustomData VariantMap bytes preserved by the boundary.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public byte[]? KeePassPublicCustomData { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
@@ -144,6 +148,12 @@ namespace SQLitePass.Core.Models
                     !uuids.Add(deleted.Uuid))
                     throw new ArgumentException("KeePass DeletedObjects contiene un tombstone nullo, invalido o duplicato.", nameof(deletedObjects));
             }
+        }
+
+        public static void ValidateKeePassPublicCustomData(byte[]? publicCustomData)
+        {
+            if (publicCustomData is { Length: > MaximumKeePassPublicCustomDataBytes })
+                throw new ArgumentOutOfRangeException(nameof(publicCustomData), $"KeePass PublicCustomData supera {MaximumKeePassPublicCustomDataBytes} byte.");
         }
     }
 }

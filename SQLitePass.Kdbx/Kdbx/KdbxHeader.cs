@@ -48,6 +48,8 @@ public class KdbxHeader : IHeader, IDisposable {
 
 	// KDBX 4.x
 	public VariantMap? KdfParameters { get; private set; }
+	/// <summary>Raw KDBX 4 PublicCustomData VariantMap bytes, preserved opaquely by the boundary.</summary>
+	public byte[]? PublicCustomData { get; set; }
 
 	private KdbxHeader() { }
 
@@ -163,7 +165,14 @@ public class KdbxHeader : IHeader, IDisposable {
 					h.KdfParameters?.ZeroizeByteArrays();
 					h.KdfParameters = VariantMap.Read(data);
 					break;
-				// Comment and PublicCustomData are ignored
+				case FieldId.PublicCustomData:
+					if (!v4) throw new InvalidDataException("PublicCustomData is only valid in KDBX 4.x headers.");
+					var publicMap = VariantMap.Read(data);
+					publicMap.ZeroizeByteArrays();
+					if (h.PublicCustomData != null) CryptographicOperations.ZeroMemory(h.PublicCustomData);
+					h.PublicCustomData = data;
+					retained = true;
+					break;
 			}
 			} finally { if (!retained) CryptographicOperations.ZeroMemory(data); }
 		} } catch { h.ZeroizeSensitiveData(); throw; }
@@ -204,6 +213,7 @@ public class KdbxHeader : IHeader, IDisposable {
 	internal void ZeroizeSensitiveData() {
 		CryptographicOperations.ZeroMemory(MasterSeed);
 		CryptographicOperations.ZeroMemory(EncryptionIV);
+		if (PublicCustomData != null) CryptographicOperations.ZeroMemory(PublicCustomData);
 		if (TransformSeed != null) CryptographicOperations.ZeroMemory(TransformSeed);
 		if (ProtectedStreamKey != null) CryptographicOperations.ZeroMemory(ProtectedStreamKey);
 		if (StreamStartBytes != null) CryptographicOperations.ZeroMemory(StreamStartBytes);
@@ -248,6 +258,11 @@ public class KdbxHeader : IHeader, IDisposable {
 		} else {
 			WriteField(writer, FieldId.EncryptionIV,  EncryptionIV,               v4);
 			WriteField(writer, FieldId.KdfParameters, KdfParameters!.Serialize(), v4);
+			if (PublicCustomData is { Length: > 0 }) {
+				var publicMap = VariantMap.Read(PublicCustomData);
+				publicMap.ZeroizeByteArrays();
+				WriteField(writer, FieldId.PublicCustomData, PublicCustomData, v4);
+			}
 		}
 
 		WriteField(writer, FieldId.EndOfHeader, [], v4);
