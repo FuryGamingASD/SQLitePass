@@ -1,5 +1,7 @@
 # SQLitePass
 
+**25 December 2026 — external CSV adapter fixtures.** Checked-in synthetic files now exercise the bounded file-import path for LastPass, 1Password, Dashlane, Keeper and Norton Identity Safe, including standard fields, group paths and protected unmapped data. The focused regression passes **5/5** and the Debug suite target is **650/650**; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
 **25 December 2026 — Bitwarden JSON file fixture.** A checked-in synthetic export now exercises the bounded file import path for nested folders, login fields, secondary URIs, TOTP note retention and protected unknown card data. The focused regression and Debug suite target are **645/645**; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
 
 **25 December 2026 — 1PW / 1Password Pro TSV fixture.** A checked-in synthetic headerless TSV now exercises the explicit 1PW profile through the file path, including fingerprint verification, positional mapping and protected retention of an unmapped source column. The focused regression and Debug suite target are **644/644**; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.

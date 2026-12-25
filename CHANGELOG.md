@@ -1,5 +1,7 @@
 # Changelog
 
+- Add checked-in synthetic CSV fixtures for LastPass, 1Password, Dashlane, Keeper and Norton Identity Safe. A five-case file-import regression routes every documented CSV adapter through the bounded registry path and verifies standard fields, group paths and protected unmapped data; the Debug suite target is **650/650**. The atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
 - Add a checked-in synthetic Bitwarden JSON export fixture. The bounded file import regression covers nested folders, login fields, a secondary URI, TOTP note retention, protected custom fields and unknown card data; the Debug suite target is **645/645**. The atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
 
 - Add a checked-in synthetic headerless 1PW / 1Password Pro TSV fixture. The explicit profile is exercised through the file path with fingerprint verification, positional mapping and protected retention of an unmapped source column; the focused regression and Debug suite target are **644/644**. The atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.

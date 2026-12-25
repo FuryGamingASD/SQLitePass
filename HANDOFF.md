@@ -1,5 +1,11 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 25 December 2026 (external CSV adapter file fixtures — in progress)
+
+- Aperto il batch coeso della Fase 2 sul branch `codex/external-csv-file-fixtures`: cinque fixture `SQLitePass.Tests/Fixtures/*-synthetic.csv` con soli valori sintetici e regressione file-based del registry per LastPass, 1Password, Dashlane, Keeper e Norton Identity Safe. Il test verifica campi standard, percorsi gruppo e custom fields protetti dove necessari; nessuna modifica a schema, UI o fase 4.
+- Documentazione prevista: README, CHANGELOG, `docs/audit/KEEPASS_PARITY.md`, `KEEPASS_FEATURE_CATALOG.md`, `KEEPASS_GAP_ROADMAP.md`, questo handoff e `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests=650`). Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
+- Prossimi passi: eseguire suite Debug, `git diff --check`, build/test Release richiesti, aprire draft PR, attendere CI, rendere ready, squash-merge, eliminare il branch, sincronizzare `main` e chiudere questa sezione con PR/hash. Phase 4 non è iniziata; lasciare intatte le PR Dependabot #25, #26 e #105.
+
 # Session close — 25 December 2026 (Bitwarden JSON file fixture — merged)
 
 - Batch coeso della Fase 2 completato sul branch `codex/bitwarden-json-fixture` e squash-mergiato in `main` tramite PR #222 come `aa0dec3` ([PR 222](https://github.com/FuryGamingASD/SQLitePass/pull/222)). Il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`.

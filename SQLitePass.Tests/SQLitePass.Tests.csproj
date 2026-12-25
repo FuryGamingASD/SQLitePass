@@ -36,6 +36,11 @@
     <EmbeddedResource Include="Fixtures/keepass-1.x-synthetic-export.xml" LogicalName="SQLitePass.Tests.Fixtures.keepass-1.x-synthetic-export.xml" />
     <EmbeddedResource Include="Fixtures/onepassword-pro-synthetic.tsv" LogicalName="SQLitePass.Tests.Fixtures.onepassword-pro-synthetic.tsv" />
     <EmbeddedResource Include="Fixtures/bitwarden-synthetic-export.json" LogicalName="SQLitePass.Tests.Fixtures.bitwarden-synthetic-export.json" />
+    <EmbeddedResource Include="Fixtures/lastpass-synthetic.csv" LogicalName="SQLitePass.Tests.Fixtures.lastpass-synthetic.csv" />
+    <EmbeddedResource Include="Fixtures/onepassword-synthetic.csv" LogicalName="SQLitePass.Tests.Fixtures.onepassword-synthetic.csv" />
+    <EmbeddedResource Include="Fixtures/dashlane-synthetic.csv" LogicalName="SQLitePass.Tests.Fixtures.dashlane-synthetic.csv" />
+    <EmbeddedResource Include="Fixtures/keeper-synthetic.csv" LogicalName="SQLitePass.Tests.Fixtures.keeper-synthetic.csv" />
+    <EmbeddedResource Include="Fixtures/norton-identity-safe-synthetic.csv" LogicalName="SQLitePass.Tests.Fixtures.norton-identity-safe-synthetic.csv" />
     <EmbeddedResource Include="..\SQLitePass.UI\**\*.xaml" Exclude="..\SQLitePass.UI\obj\**;..\SQLitePass.UI\bin\**" LogicalName="SQLitePass.UiSource.%(Filename)%(Extension)" WithCulture="false" />
     <EmbeddedResource Include="..\SQLitePass.UI\**\*.cs" Exclude="..\SQLitePass.UI\obj\**;..\SQLitePass.UI\bin\**;..\SQLitePass.UI\Properties\AssemblyInfo.cs" LogicalName="SQLitePass.UiSource.%(Filename)%(Extension)" WithCulture="false" />
   </ItemGroup>
