@@ -124,6 +124,49 @@ public sealed class KdbxExportTests
     }
 
     [Fact]
+    public async Task KdbxBoundaryPreservesOuterHeaderCommentThroughFormat2RoundTrip()
+    {
+        const string headerComment = "synthetic KDBX header comment\nsecond line";
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic header comment test");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        await session.Storage.SaveKeePassDatabaseProvenanceAsync(null, null, null, headerComment: headerComment);
+
+        string destination = System.IO.Path.Combine(scratch.Path, "header-comment.kdbx");
+        await session.Storage.ExportKdbxAsync(destination, session.Crypto, "Synthetic export password");
+        using (var exported = new KdbxDatabase(destination, "Synthetic export password"))
+        {
+            exported.Open();
+            Assert.Equal(headerComment, exported.HeaderComment);
+        }
+
+        using var plan = await KdbxImportService.ReadAsync(destination, "Synthetic export password");
+        Assert.Equal(headerComment, plan.HeaderComment);
+        Assert.Contains("KdbxPreservedHeaderComment", plan.Report.PreservedData);
+
+        string importedPath = System.IO.Path.Combine(scratch.Path, "imported.kpd");
+        using var destinationMaster = new MasterKey("Synthetic imported header comment test");
+        await using var importedSession = (await KdbxImportService.CreateNewVaultAsync(plan, importedPath,
+            destinationMaster, new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin")).Session;
+        Assert.Equal(headerComment, importedSession.Metadata.KeePassHeaderComment);
+
+        string kdbx3Path = System.IO.Path.Combine(scratch.Path, "header-comment-v3.kdbx");
+        await importedSession.Storage.ExportKdbxAsync(kdbx3Path, importedSession.Crypto, "Synthetic export password",
+            options: new KdbxExportOptions
+            {
+                Format = KdbxFormat.Kdbx3,
+                Cipher = CipherAlgorithm.Aes256Cbc,
+                InnerStreamAlgorithm = ProtectedStreamAlgorithm.Salsa20,
+                KeyDerivation = KdbxExportKeyDerivation.Aes,
+                AesKdfRounds = 1
+            });
+        using var exportedV3 = new KdbxDatabase(kdbx3Path, "Synthetic export password");
+        exportedV3.Open();
+        Assert.Equal(headerComment, exportedV3.HeaderComment);
+    }
+
+    [Fact]
     public async Task KdbxRoundTripPreservesDeletedObjectTombstones()
     {
         using var scratch = new Scratch();

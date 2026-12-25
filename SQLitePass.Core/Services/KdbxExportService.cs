@@ -116,6 +116,8 @@ public static class KdbxExportService
         KeePassCustomData.Validate(snapshot.Metadata.KeePassCustomData, "KeePass metadata CustomData");
         try { VaultMetadata.ValidateKeePassPublicCustomData(snapshot.Metadata.KeePassPublicCustomData); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I metadata PublicCustomData KeePass non sono validi per l’esportazione KDBX.", error); }
+        try { VaultMetadata.ValidateKeePassHeaderComment(snapshot.Metadata.KeePassHeaderComment); }
+        catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("Il commento header KeePass non è valido per l’esportazione KDBX.", error); }
         try { VaultMetadata.ValidateKeePassDeletedObjects(snapshot.Metadata.KeePassDeletedObjects); }
         catch (ArgumentException error) { throw new InvalidDataException("I tombstone DeletedObjects KeePass non sono validi per l’esportazione KDBX.", error); }
         PwCustomIcon.ValidateCollection(snapshot.Metadata.CustomIcons);
@@ -228,6 +230,7 @@ public static class KdbxExportService
             throw new InvalidDataException("La gerarchia del vault non contiene una radice valida.");
 
         database.Metadata.Name = snapshot.Metadata.VaultName;
+        database.HeaderComment = snapshot.Metadata.KeePassHeaderComment;
         if (snapshot.Metadata.KeePassPublicCustomData is { } publicCustomData)
         {
             if (database.Version < new DgNet.Keepass.Version(4, 0))

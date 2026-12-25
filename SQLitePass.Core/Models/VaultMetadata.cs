@@ -1,6 +1,7 @@
 using System;
 using System.Text.Json.Serialization;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace SQLitePass.Core.Models
 {
@@ -12,6 +13,7 @@ namespace SQLitePass.Core.Models
         public const int MaximumDescriptionLength = 16_384;
         public const int MaximumKeePassDeletedObjects = 100_000;
         public const int MaximumKeePassPublicCustomDataBytes = 1 * 1024 * 1024;
+        public const int MaximumKeePassHeaderCommentLength = 16_384;
 
         public Guid VaultId { get; set; } = Guid.NewGuid();
         public int FormatVersion { get; set; } = 2;
@@ -86,6 +88,9 @@ namespace SQLitePass.Core.Models
         /// <summary>Opaque KDBX 4 PublicCustomData VariantMap bytes preserved by the boundary.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public byte[]? KeePassPublicCustomData { get; set; }
+        /// <summary>Optional KDBX outer-header comment preserved at the interchange boundary.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? KeePassHeaderComment { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
@@ -154,6 +159,14 @@ namespace SQLitePass.Core.Models
         {
             if (publicCustomData is { Length: > MaximumKeePassPublicCustomDataBytes })
                 throw new ArgumentOutOfRangeException(nameof(publicCustomData), $"KeePass PublicCustomData supera {MaximumKeePassPublicCustomDataBytes} byte.");
+        }
+
+        public static void ValidateKeePassHeaderComment(string? comment)
+        {
+            if (comment is null) return;
+            if (comment.Length > MaximumKeePassHeaderCommentLength ||
+                comment.Any(character => char.IsControl(character) && character is not '\r' and not '\n' and not '\t'))
+                throw new ArgumentOutOfRangeException(nameof(comment), $"Il commento header KeePass supera {MaximumKeePassHeaderCommentLength} caratteri o contiene caratteri di controllo non ammessi.");
         }
     }
 }

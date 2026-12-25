@@ -15,6 +15,7 @@ public sealed class KdbxImportPlan : IDisposable
     private Dictionary<string, string> _metadataCustomData;
     private List<KeePassDeletedObject> _deletedObjects;
     private byte[]? _publicCustomData;
+    private string? _headerComment;
 
     internal KdbxImportPlan(List<PwEntry> entries, KdbxImportReport report, IReadOnlyList<string>? templatesPath = null,
         string defaultUserName = "", string rootDefaultAutoTypeSequence = "", bool? rootEnableAutoType = null,
@@ -38,7 +39,7 @@ public sealed class KdbxImportPlan : IDisposable
         IReadOnlyDictionary<string, string>? rootGroupCustomData = null,
         IReadOnlyDictionary<string, string>? metadataCustomData = null,
         IReadOnlyList<KeePassDeletedObject>? deletedObjects = null,
-        Guid? rootGroupKeePassUuid = null, Guid? recycleBinKeePassUuid = null, byte[]? publicCustomData = null)
+        Guid? rootGroupKeePassUuid = null, Guid? recycleBinKeePassUuid = null, byte[]? publicCustomData = null, string? headerComment = null)
     {
         _entries = entries;
         _recycleBinEntries = recycleBinEntries?.ToList() ?? [];
@@ -89,6 +90,7 @@ public sealed class KdbxImportPlan : IDisposable
         RootGroupKeePassUuid = rootGroupKeePassUuid;
         RecycleBinKeePassUuid = recycleBinKeePassUuid;
         _publicCustomData = publicCustomData?.ToArray();
+        _headerComment = headerComment;
     }
 
     public KdbxImportReport Report { get; }
@@ -135,6 +137,7 @@ public sealed class KdbxImportPlan : IDisposable
     internal Guid? RootGroupKeePassUuid { get; }
     internal Guid? RecycleBinKeePassUuid { get; }
     internal byte[]? PublicCustomData => _publicCustomData;
+    internal string? HeaderComment => _headerComment;
 
     internal IReadOnlyList<PwEntry> Entries => _entries ?? throw new ObjectDisposedException(nameof(KdbxImportPlan));
     internal IReadOnlyList<PwEntry> RecycleBinEntries => _recycleBinEntries ?? throw new ObjectDisposedException(nameof(KdbxImportPlan));
@@ -169,5 +172,6 @@ public sealed class KdbxImportPlan : IDisposable
         _deletedObjects.Clear();
         if (_publicCustomData != null) CryptographicOperations.ZeroMemory(_publicCustomData);
         _publicCustomData = null;
+        _headerComment = null;
     }
 }

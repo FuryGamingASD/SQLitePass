@@ -21,6 +21,7 @@ public class KdbxWriter {
 	public void WriteTo(Stream stream) {
 		var header = _db.Settings.ToHeader();
 		try {
+			header.Comment = _db.HeaderComment;
 			header.PublicCustomData = _db.PublicCustomData?.ToArray();
 			var psKey = RandomNumberGenerator.GetBytes(64);
 			using var ps = new ProtectedStream(_db.Settings.InnerStreamAlgorithm, psKey);

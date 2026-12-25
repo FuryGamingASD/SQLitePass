@@ -28,6 +28,7 @@ public class KdbxReader {
 		byte[]? headerBytes = null;
 		try {
 			header = KdbxHeader.Read(new BinaryReader(recording));
+			_db.HeaderComment = header.Comment;
 			if (header.PublicCustomData != null)
 				_db.PublicCustomData = header.PublicCustomData.ToArray();
 			headerBytes = recording.GetRecordedBytes();

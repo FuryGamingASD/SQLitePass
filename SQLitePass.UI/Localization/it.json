@@ -760,6 +760,7 @@
   "KdbxUnsupportedCustomIcons": "Icone personalizzate: riferimenti e dati immagine non vengono trasferiti.",
   "KdbxPreservedCustomIcons": "Icone personalizzate e relativi riferimenti conservati.",
   "KdbxPreservedPublicCustomData": "Dati personalizzati pubblici KeePass conservati in forma opaca.",
+  "KdbxPreservedHeaderComment": "Il commento dell’header KDBX KeePass viene conservato.",
   "KdbxUnsupportedAttachmentDates": "Date degli allegati: KeePass non le assegna individualmente; SQLitePass usa la data di importazione.",
   "KdbxPreservedActiveFolderHierarchy": "Gerarchia delle cartelle attive, incluse quelle vuote e i nomi Unicode",
   "KdbxUnsupportedKeePassUuids": "UUID KeePass: SQLitePass assegna nuovi identificatori a voci e cartelle.",

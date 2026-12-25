@@ -16,6 +16,8 @@ public class Database : IDisposable {
 
 	private DatabaseData? _data;
 	public Settings  Settings   { get; set; } = new();
+	/// <summary>Optional KDBX outer-header comment, when present.</summary>
+	public string? HeaderComment { get; set; }
 	/// <summary>Raw KDBX 4 PublicCustomData VariantMap bytes, when present.</summary>
 	public byte[]? PublicCustomData { get; set; }
 	public Version   Version    { get; internal set; } = new();
