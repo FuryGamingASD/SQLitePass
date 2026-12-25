@@ -1,5 +1,7 @@
 # SQLitePass
 
+**25 December 2026 — KeePass 1.x XML file-path alignment.** The checked-in synthetic XML 1.x fixture now runs through `ImportFromFileAsync` instead of direct string parsing, retaining bounded assertions for nested groups, escaping, standard fields, icons and expiry dates. The suite remains **651/651**; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
 **25 December 2026 — KeePass 2.x XML file fixture regression.** The checked-in XML export from KeePass 2.61.1 now runs through the bounded temporary-file import path, verifying Unicode title, protected password, URL, tag and group path. The focused regression and Debug suite target are **651/651**; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
 
 **25 December 2026 — external CSV adapter fixtures.** Checked-in synthetic files now exercise the bounded file-import path for LastPass, 1Password, Dashlane, Keeper and Norton Identity Safe, including standard fields, group paths and protected unmapped data. The focused regression passes **5/5** and the Debug suite target is **650/650**; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.

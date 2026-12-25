@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Allineamento del fixture KeePass XML 1.x al percorso file del 25 dicembre 2026.** Il test della fixture plaintext checked-in copia ora il resource in un file temporaneo e usa `ImportFromFileAsync` con `VaultImportFormat.KeePassXml1`, mantenendo le asserzioni bounded su gruppi annidati, escaping, campi standard, icona e scadenza. La suite Debug resta **651/651**; il conteggio resta **48 voci = 16 complete, 25 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
+
 **Fixture KeePass XML 2.x file-based del 25 dicembre 2026.** La fixture plaintext prodotta da KeePass 2.61.1 viene importata dal percorso file bounded e verifica titolo Unicode, password protetta, URL, tag e percorso gruppo. Il test mirato passa **1/1** e la suite Debug prevista è **651/651**. Restano ulteriori versioni/produttori reali e proprietà non rappresentate; il conteggio resta **48 voci = 16 complete, 25 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
 
 **Fixture CSV degli adapter esterni del 25 dicembre 2026.** Cinque fixture checked-in con soli dati sintetici esercitano da file il registry bounded per LastPass, 1Password, Dashlane, Keeper e Norton Identity Safe, verificando campi standard, percorsi gruppo e custom fields protetti dove necessari. Il test mirato passa **5/5** e la suite Debug prevista è **650/650**. Restano altri formati/prodotti reali; il conteggio resta **48 voci = 16 complete, 25 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.

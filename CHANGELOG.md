@@ -1,5 +1,7 @@
 # Changelog
 
+- Align the checked-in KeePass 1.x XML fixture regression with its name: the test now copies the synthetic resource to a temporary file and exercises `ImportFromFileAsync`/`VaultImportFormat.KeePassXml1`, while retaining the bounded field, escaping, icon and expiry assertions. The suite count remains **651/651** and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
 - Add a file-based regression for the checked-in KeePass 2.x XML fixture produced by KeePass 2.61.1. The bounded pipeline now verifies the real fixture through a temporary file, including Unicode title, protected password, URL, tag and group path; the Debug suite target is **651/651**. The atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
 
 - Add checked-in synthetic CSV fixtures for LastPass, 1Password, Dashlane, Keeper and Norton Identity Safe. A five-case file-import regression routes every documented CSV adapter through the bounded registry path and verifies standard fields, group paths and protected unmapped data; the Debug suite target is **650/650**. The atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
