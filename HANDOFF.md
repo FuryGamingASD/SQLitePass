@@ -1,5 +1,10 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 25 December 2026 (parity checkpoint synchronization — in progress)
+
+- Sincronizzo il checkpoint aggregato di `docs/audit/KEEPASS_PARITY.md` con lo stato reale dopo i batch #221–#226: suite Debug/Release **653/653**, fixture file-based XML 1.x/2.x, KeePass/Browser CSV, Bitwarden JSON e cinque adapter CSV esterni. Nessun codice/schema/UI cambia; fase 4 resta non avviata.
+- Prossimi passi: verificare diff, commit e PR documentale, attendere CI, merge su `main` e mantenere il conteggio atomico **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Lasciare intatte le PR Dependabot #25, #26 e #105.
+
 # Session close — 25 December 2026 (KeePass and browser CSV file fixtures — merged)
 
 - Batch coeso della Fase 2 completato sul branch `codex/csv-file-fixtures` e squash-mergiato in `main` tramite PR #226 come `7ce9a3e` ([PR 226](https://github.com/FuryGamingASD/SQLitePass/pull/226)). Il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`.
