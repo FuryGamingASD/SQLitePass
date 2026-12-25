@@ -1,6 +1,6 @@
 # Changelog
 
-- Preserve KeePass per-group `LastTopVisibleEntry` navigation through KDBX import/export and authenticated Format 2 metadata. References must identify a unique direct child entry; import remaps source UUIDs to SQLitePass IDs and export validates group membership. Focused navigation regressions pass **2/2**, the Debug suite target is **640/640**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+- Add a checked-in encrypted KDBX 4.1 fixture covering file-based import of synthetic password, tag, attachment, history and Recycle Bin data. The fixture test does not expose the password; the Debug suite target is **641/641**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
 
 - Preserve the KDBX outer-header `Comment` field for KDBX 3/4 through the authenticated Format 2 metadata payload. Strict UTF-8, a 16 KiB bounded length and control-character validation apply before storage/export; the import report and all supported localizations identify the preserved field. Focused KDBX/localization tests pass **19/19**; no schema migration is required and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
 
