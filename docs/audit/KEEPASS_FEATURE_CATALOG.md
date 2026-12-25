@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Fixture KeePass XML 2.x file-based del 25 dicembre 2026.** La fixture plaintext prodotta da KeePass 2.61.1 viene importata dal percorso file bounded e verifica titolo Unicode, password protetta, URL, tag e percorso gruppo. Il test mirato passa **1/1** e la suite Debug prevista è **651/651**. Restano ulteriori versioni/produttori reali e proprietà non rappresentate; il conteggio resta **48 voci = 16 complete, 25 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
+
 **Fixture CSV degli adapter esterni del 25 dicembre 2026.** Cinque fixture checked-in con soli dati sintetici esercitano da file il registry bounded per LastPass, 1Password, Dashlane, Keeper e Norton Identity Safe, verificando campi standard, percorsi gruppo e custom fields protetti dove necessari. Il test mirato passa **5/5** e la suite Debug prevista è **650/650**. Restano altri formati/prodotti reali; il conteggio resta **48 voci = 16 complete, 25 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
 
 **Fixture Bitwarden JSON del 25 dicembre 2026.** Una fixture checked-in con soli dati sintetici esercita il percorso bounded da file per cartelle annidate, campi login, URI secondario, TOTP conservato nelle note e dati carta/non modellati conservati come custom fields protetti. Il test mirato passa **1/1** e la suite Debug prevista è **645/645**. Restano ulteriori formati/prodotti reali e i limiti dichiarati degli allegati; il conteggio resta **48 voci = 16 complete, 25 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
