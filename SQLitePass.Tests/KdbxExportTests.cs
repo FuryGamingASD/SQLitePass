@@ -74,6 +74,56 @@ public sealed class KdbxExportTests
     }
 
     [Fact]
+    public async Task KdbxBoundaryPreservesPublicCustomDataThroughFormat2RoundTrip()
+    {
+        byte[] publicCustomData = CreatePublicCustomDataFixture();
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic public custom data test");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        await session.Storage.SaveKeePassDatabaseProvenanceAsync(null, null, null, publicCustomData: publicCustomData);
+
+        string destination = System.IO.Path.Combine(scratch.Path, "public-custom-data.kdbx");
+        await session.Storage.ExportKdbxAsync(destination, session.Crypto, "Synthetic export password");
+        using (var exported = new KdbxDatabase(destination, "Synthetic export password"))
+        {
+            exported.Open();
+            Assert.Equal(publicCustomData, exported.PublicCustomData);
+        }
+        string kdbx3Destination = System.IO.Path.Combine(scratch.Path, "public-custom-data-v3.kdbx");
+        await Assert.ThrowsAsync<InvalidDataException>(() => session.Storage.ExportKdbxAsync(kdbx3Destination, session.Crypto,
+            "Synthetic export password", options: new KdbxExportOptions { Format = KdbxFormat.Kdbx3 }));
+        Assert.False(File.Exists(kdbx3Destination));
+
+        using var plan = await KdbxImportService.ReadAsync(destination, "Synthetic export password");
+        Assert.Equal(publicCustomData, plan.PublicCustomData);
+        Assert.Contains("KdbxPreservedPublicCustomData", plan.Report.PreservedData);
+
+        string importedPath = System.IO.Path.Combine(scratch.Path, "imported.kpd");
+        using var destinationMaster = new MasterKey("Synthetic imported public custom data test");
+        await using var importedSession = (await KdbxImportService.CreateNewVaultAsync(plan, importedPath,
+            destinationMaster, new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin")).Session;
+        Assert.Equal(publicCustomData, importedSession.Metadata.KeePassPublicCustomData);
+    }
+
+    private static byte[] CreatePublicCustomDataFixture()
+    {
+        using var stream = new System.IO.MemoryStream();
+        using var writer = new System.IO.BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
+        byte[] key = Encoding.UTF8.GetBytes("Synthetic.PublicCustomData");
+        byte[] value = Encoding.UTF8.GetBytes("synthetic-value");
+        writer.Write((ushort)0x0100);
+        writer.Write((byte)0x18);
+        writer.Write((uint)key.Length);
+        writer.Write(key);
+        writer.Write((uint)value.Length);
+        writer.Write(value);
+        writer.Write((byte)0x00);
+        writer.Flush();
+        return stream.ToArray();
+    }
+
+    [Fact]
     public async Task KdbxRoundTripPreservesDeletedObjectTombstones()
     {
         using var scratch = new Scratch();

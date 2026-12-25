@@ -16,6 +16,8 @@ public class Database : IDisposable {
 
 	private DatabaseData? _data;
 	public Settings  Settings   { get; set; } = new();
+	/// <summary>Raw KDBX 4 PublicCustomData VariantMap bytes, when present.</summary>
+	public byte[]? PublicCustomData { get; set; }
 	public Version   Version    { get; internal set; } = new();
 	public bool      HasChanges { get; private set; }
 
@@ -143,6 +145,8 @@ public class Database : IDisposable {
 	protected virtual void Dispose(bool disposing) {
 		if (disposing) {
 			_key.Dispose();
+			if (PublicCustomData != null) CryptographicOperations.ZeroMemory(PublicCustomData);
+			PublicCustomData = null;
 			_data = null;
 		}
 	}

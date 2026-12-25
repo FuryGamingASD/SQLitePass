@@ -114,6 +114,8 @@ public static class KdbxExportService
             snapshot.Metadata.KeePassDatabaseColor); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I metadata di provenienza KeePass non sono validi.", error); }
         KeePassCustomData.Validate(snapshot.Metadata.KeePassCustomData, "KeePass metadata CustomData");
+        try { VaultMetadata.ValidateKeePassPublicCustomData(snapshot.Metadata.KeePassPublicCustomData); }
+        catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I metadata PublicCustomData KeePass non sono validi per l’esportazione KDBX.", error); }
         try { VaultMetadata.ValidateKeePassDeletedObjects(snapshot.Metadata.KeePassDeletedObjects); }
         catch (ArgumentException error) { throw new InvalidDataException("I tombstone DeletedObjects KeePass non sono validi per l’esportazione KDBX.", error); }
         PwCustomIcon.ValidateCollection(snapshot.Metadata.CustomIcons);
@@ -226,6 +228,12 @@ public static class KdbxExportService
             throw new InvalidDataException("La gerarchia del vault non contiene una radice valida.");
 
         database.Metadata.Name = snapshot.Metadata.VaultName;
+        if (snapshot.Metadata.KeePassPublicCustomData is { } publicCustomData)
+        {
+            if (database.Version < new DgNet.Keepass.Version(4, 0))
+                throw new InvalidDataException("KeePass PublicCustomData richiede un profilo KDBX 4.x.");
+            database.PublicCustomData = publicCustomData.ToArray();
+        }
         database.Metadata.Description = snapshot.Metadata.Description;
         database.Metadata.DefaultUserName = snapshot.Metadata.DefaultUserName;
         database.Metadata.MaintenanceHistoryDays = snapshot.Metadata.KeePassMaintenanceHistoryDays ?? 365;
@@ -482,6 +490,8 @@ public static class KdbxExportService
             ClearGroup(database.RootGroup);
             database.Metadata.Name = database.Metadata.Description = database.Metadata.DefaultUserName = string.Empty;
             database.Metadata.CustomData.Clear();
+            if (database.PublicCustomData != null) CryptographicOperations.ZeroMemory(database.PublicCustomData);
+            database.PublicCustomData = null;
             foreach (var icon in database.Metadata.CustomIcons) CryptographicOperations.ZeroMemory(icon.Data);
             database.Metadata.CustomIcons.Clear();
         }

@@ -759,6 +759,7 @@
   "KdbxUnsupportedHistoryRetention": "History items removed by the source database's configured retention limits",
   "KdbxUnsupportedCustomIcons": "Custom icons: references and image data are not transferred.",
   "KdbxPreservedCustomIcons": "Custom icons and their references are preserved.",
+  "KdbxPreservedPublicCustomData": "KeePass public custom data is preserved opaquely.",
   "KdbxUnsupportedAttachmentDates": "Attachment dates: KeePass assigns none individually; SQLitePass uses the import time.",
   "KdbxPreservedActiveFolderHierarchy": "Active folder hierarchy, including empty groups where present and Unicode names",
   "KdbxUnsupportedKeePassUuids": "KeePass UUIDs: SQLitePass assigns new identifiers to entries and groups.",
