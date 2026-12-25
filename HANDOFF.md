@@ -1,5 +1,13 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session close — 25 December 2026 (documented import adapters — ready for PR)
+
+- Batch coeso della Fase 2 sul branch `codex/documented-import-adapters`; la fase 4 non è iniziata. Core aggiunge import bounded da file per Enpass JSON, Mozilla Bookmarks JSON e Firefox Password Exporter CSV; WPF e Avalonia espongono i tre comandi con filtri e cinque localizzazioni aggiornate.
+- Enpass ricostruisce la prima cartella, mappa username/password/URL e conserva item originale, TOTP e attributi non modellati come dati protetti; Mozilla importa solo bookmark URL con percorso/descrizione/tag; Password Exporter mappa le sette colonne documentate, conserva i metadata form nelle note e rifiuta header `Encrypted: true`.
+- Fixture `enpass-synthetic-export.json`, `mozilla-bookmarks-synthetic.json` e `firefox-password-exporter-synthetic.csv` contengono solo valori sintetici. Test mirati **4/4**, suite Debug **660/660**, suite Release **660/660**, build Release `SQLitePass.slnx` e `SQLitePass.LegacyWpf.slnx` con **0 warning / 0 errori**, verifier UI headless `artifacts/verification/documented-import-adapters-20261225` con **1.560** casi, `git diff --check` pulito.
+- Documentazione aggiornata in README, CHANGELOG, `docs/EXTERNAL_IMPORT_ADAPTERS.md`, `docs/audit/KEEPASS_PARITY.md`, `KEEPASS_FEATURE_CATALOG.md`, `KEEPASS_GAP_ROADMAP.md` e `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests=660`). Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
+- Esito del batch: pronto per commit/PR draft e verifica CI. Dopo il merge, aggiornare questa sezione con numero PR/commit, attendere tutti i check, segnare PR ready, squash-mergiare, eliminare il branch e sincronizzare `main`. Prossimo lavoro: continuare solo con altri gap implementabili delle fasi 0–3; non iniziare la fase 4 e lasciare intatte le PR Dependabot #25, #26 e #105.
+
 # Session close — 25 December 2026 (Password Safe XML import — merged)
 
 - Batch coeso della Fase 2 completato sul branch `codex/password-safe-xml-import` e squash-mergiato in `main` tramite PR #228 come `1a63fac` ([PR 228](https://github.com/FuryGamingASD/SQLitePass/pull/228)). Il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`.

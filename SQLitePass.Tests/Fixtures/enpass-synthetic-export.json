@@ -1,0 +1,21 @@
+{
+  "folders": [
+    { "uuid": "folder-synthetic", "title": "Synthetic Accounts" }
+  ],
+  "items": [
+    {
+      "title": "Synthetic Enpass Login",
+      "folders": ["folder-synthetic"],
+      "createdAt": 1760000000,
+      "updated_at": 1760000100,
+      "note": "synthetic Enpass note",
+      "fields": [
+        { "label": "username", "value": "synthetic-enpass-user" },
+        { "label": "password", "value": "synthetic-enpass-password" },
+        { "label": "website", "value": "https://example.invalid/enpass" },
+        { "label": "TOTP", "value": "synthetic-enpass-totp" },
+        { "label": "Recovery code", "value": "synthetic-recovery" }
+      ]
+    }
+  ]
+}

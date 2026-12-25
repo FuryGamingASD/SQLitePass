@@ -1,0 +1,20 @@
+{
+  "title": "",
+  "type": "text/x-moz-place-container",
+  "root": "placesRoot",
+  "children": [
+    {
+      "title": "Synthetic Menu",
+      "type": "text/x-moz-place-container",
+      "children": [
+        {
+          "title": "Synthetic Bookmark",
+          "type": "text/x-moz-place",
+          "uri": "https://example.invalid/bookmark",
+          "description": "synthetic bookmark note",
+          "tags": "synthetic,fixture"
+        }
+      ]
+    }
+  ]
+}

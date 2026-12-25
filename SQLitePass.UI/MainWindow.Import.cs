@@ -19,6 +19,9 @@ public partial class MainWindow
     private async void MenuImportKeePassXml_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.KeePassXml);
     private async void MenuImportKeePassXml1_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.KeePassXml1);
     private async void MenuImportBitwardenJson_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.BitwardenJson);
+    private async void MenuImportEnpassJson_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.EnpassJson);
+    private async void MenuImportMozillaBookmarksJson_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.MozillaBookmarksJson);
+    private async void MenuImportFirefoxPasswordExporterCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.FirefoxPasswordExporterCsv);
     private async void MenuImportBrowserCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.BrowserCsv);
     private async void MenuImportLastPassCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.LastPassCsv);
     private async void MenuImportOnePasswordCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.OnePasswordCsv);
@@ -41,6 +44,9 @@ public partial class MainWindow
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlTitle",
                 VaultImportFormat.KeePassXml1 => "ImportKeePassXml1Title",
                 VaultImportFormat.BitwardenJson => "ImportBitwardenTitle",
+                VaultImportFormat.EnpassJson => "ImportEnpassTitle",
+                VaultImportFormat.MozillaBookmarksJson => "ImportMozillaBookmarksTitle",
+                VaultImportFormat.FirefoxPasswordExporterCsv => "ImportFirefoxPasswordExporterTitle",
                 VaultImportFormat.LastPassCsv => "ImportLastPassTitle",
                 VaultImportFormat.OnePasswordCsv => "ImportOnePasswordTitle",
                 VaultImportFormat.DashlaneCsv => "ImportDashlaneTitle",
@@ -51,6 +57,9 @@ public partial class MainWindow
             Filter = format switch
             {
                 VaultImportFormat.BitwardenJson => "JSON (*.json)|*.json",
+                VaultImportFormat.EnpassJson => "JSON (*.json)|*.json",
+                VaultImportFormat.MozillaBookmarksJson => "JSON (*.json)|*.json",
+                VaultImportFormat.FirefoxPasswordExporterCsv => "CSV (*.csv)|*.csv",
                 VaultImportFormat.KeePassXml => "XML (*.xml)|*.xml",
                 VaultImportFormat.KeePassXml1 => "XML (*.xml)|*.xml",
                 VaultImportFormat.CodeWalletTxt => "CodeWallet TXT (*.txt)|*.txt",
@@ -116,6 +125,9 @@ public partial class MainWindow
             string note = LocalizationManager.GetString(format switch
             {
                 VaultImportFormat.BitwardenJson => "ImportBitwardenNote",
+                VaultImportFormat.EnpassJson => "ImportEnpassNote",
+                VaultImportFormat.MozillaBookmarksJson => "ImportMozillaBookmarksNote",
+                VaultImportFormat.FirefoxPasswordExporterCsv => "ImportFirefoxPasswordExporterNote",
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlNote",
                 VaultImportFormat.KeePassXml1 => "ImportKeePassXml1Note",
                 VaultImportFormat.CodeWalletTxt => "ImportCodeWalletNote",
