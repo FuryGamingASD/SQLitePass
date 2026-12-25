@@ -1,10 +1,13 @@
 # SQLitePass — handoff for a fresh Codex session
 
-# Session update — 25 December 2026 (TXT report export regression — in progress)
+# Session close — 25 December 2026 (TXT report export regression — merged)
 
-- Aperto il batch coeso della Fase 2 sul branch `codex/report-txt-file-export`: regressione del percorso `VaultPrintReportService.WriteFileAsync` per output TXT. Il test verifica sostituzione atomica della destinazione, testo literal senza escaping HTML, esclusione della password non selezionata e pulizia del temporaneo privato; nessuna modifica a schema, UI o fase 4.
-- Documentazione prevista: README, CHANGELOG, `docs/audit/KEEPASS_PARITY.md`, `KEEPASS_FEATURE_CATALOG.md`, `KEEPASS_GAP_ROADMAP.md`, questo handoff e `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests=643`). Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
-- Prossimi passi: eseguire test mirato e suite Debug, `git diff --check`, build/test Release richiesti, aprire draft PR, attendere CI, rendere ready, squash-merge, eliminare il branch, sincronizzare `main` e chiudere questa sezione con PR/hash. Phase 4 non è iniziata; lasciare intatte le PR Dependabot #25, #26 e #105.
+- Batch coeso della Fase 2 completato sul branch `codex/report-txt-file-export` e squash-mergiato in `main` tramite PR #220 come `c348ca8eab20ac0302981d0fac4c7b29b6c25ade` (`Cover TXT report file export`). Il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`.
+- Aggiunta la regressione del percorso `VaultPrintReportService.WriteFileAsync` per output TXT. Il test verifica sostituzione atomica della destinazione, testo literal senza escaping HTML, esclusione della password non selezionata e pulizia del temporaneo privato; nessuna modifica a schema/UI/Auto-Type/browser.
+- File applicativi/documentali toccati: `SQLitePass.Tests/VaultPrintReportTests.cs`, README, CHANGELOG, catalogo/parity/roadmap e `scripts/Verify-ReleaseArtifacts.ps1` aggiornato a `ExpectedTests=643`.
+- Verifica locale: test report mirato **1/1**; suite Debug **643/643**; build Release shared e Legacy WPF con `--warnaserror` senza warning/errori; suite Release **643/643**; `git diff --check` passato. CI PR #220: entrambi i run duplicati del workflow Verify hanno concluso con Linux, Windows e Assemble verdi; Analyze C# e Semgrep verdi; CodeQL/attestazione `skipping` come previsto.
+- Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. La regressione rafforza l’evidenza TXT/HTML ma non chiude la prova su stampanti fisiche, che resta un gate esterno. Phase 4 non è iniziata; non toccare le PR Dependabot #25, #26 e #105.
+- Prossimo passo: selezionare il successivo gap implementabile delle fasi 0–3, mantenendo batch coesivi e completando comportamento, test, audit/catalogo, changelog, roadmap, handoff e verifica CI prima di procedere oltre.
 
 # Session close — 25 December 2026 (KeePass XML 1.x file fixture — merged)
 
