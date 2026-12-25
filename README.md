@@ -1,5 +1,7 @@
 # SQLitePass
 
+**25 December 2026 — TXT report export regression.** The report writer now has an explicit regression for plain-text file export: it replaces an existing destination atomically, leaves HTML escaping disabled for TXT, excludes passwords unless selected with consent, and removes its private temporary file. The focused report tests and Debug suite target are **643/643**; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
 **25 December 2026 — KeePass 1.x XML file fixture.** A checked-in plaintext fixture containing only synthetic values now exercises the bounded file import path for KeePass 1.x XML, including nested group paths, escaping, standard fields, icons and expiry dates. The focused regression passes **1/1**, the Debug suite target is **642/642**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
 
 **25 December 2026 — KDBX 4.1 rich fixture.** A checked-in encrypted KDBX 4.1 fixture now exercises the file-based import path with synthetic password, tag, attachment, history and Recycle Bin data; the fixture test passes without exposing the password. The Debug suite target is **641/641**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.

@@ -1,5 +1,11 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 25 December 2026 (TXT report export regression — in progress)
+
+- Aperto il batch coeso della Fase 2 sul branch `codex/report-txt-file-export`: regressione del percorso `VaultPrintReportService.WriteFileAsync` per output TXT. Il test verifica sostituzione atomica della destinazione, testo literal senza escaping HTML, esclusione della password non selezionata e pulizia del temporaneo privato; nessuna modifica a schema, UI o fase 4.
+- Documentazione prevista: README, CHANGELOG, `docs/audit/KEEPASS_PARITY.md`, `KEEPASS_FEATURE_CATALOG.md`, `KEEPASS_GAP_ROADMAP.md`, questo handoff e `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests=643`). Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
+- Prossimi passi: eseguire test mirato e suite Debug, `git diff --check`, build/test Release richiesti, aprire draft PR, attendere CI, rendere ready, squash-merge, eliminare il branch, sincronizzare `main` e chiudere questa sezione con PR/hash. Phase 4 non è iniziata; lasciare intatte le PR Dependabot #25, #26 e #105.
+
 # Session close — 25 December 2026 (KeePass XML 1.x file fixture — merged)
 
 - Batch coeso della Fase 2 completato sul branch `codex/keepass-xml1-file-fixture` e squash-mergiato in `main` tramite PR #219 come `380bb37a1ae0e37fedfce8665b3073129c50eeca` (`Add KeePass XML 1.x file fixture`). Il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`.

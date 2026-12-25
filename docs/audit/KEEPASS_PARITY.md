@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+Aggiornamento fase 2 del 25 dicembre 2026: il report plaintext TXT ha ora una regressione file-based che verifica sostituzione atomica della destinazione, testo non HTML-escaped, esclusione predefinita delle password e pulizia del temporaneo privato. La suite Debug prevista passa **643/643**; la verifica con stampanti reali resta un gate esterno della voce stampa/report.
+
 Aggiornamento fase 2 del 25 dicembre 2026: il repository include ora una fixture plaintext KeePass 1.x con soli dati sintetici e una regressione file-based per l’import bounded. Il test verifica percorsi di gruppo annidati, escaping XML, campi standard, icone e date di scadenza senza introdurre credenziali reali; la suite Debug prevista passa **642/642**. Il contratto XML 1.x resta parziale per i campi non rappresentabili e per la verifica con ulteriori prodotti/versioni.
 
 Aggiornamento fase 2 del 25 dicembre 2026: il repository include ora una fixture KDBX 4.1 cifrata, generata dal writer SQLitePass con soli dati sintetici, che verifica il percorso di import da file per password, tag, allegato, storico e Cestino senza esporre la password. La suite Debug prevista è **641/641**. La navigazione `LastTopVisibleEntry` per gruppo resta conservata e validata come descritto sotto; il conteggio atomico resta **48 = 16 complete, 25 parziali, 6 mancanti e 1 fuori ambito**, senza pesi. Phase 4 non è iniziata.
