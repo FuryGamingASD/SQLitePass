@@ -1,5 +1,7 @@
 # Changelog
 
+- Add a file-based regression for the checked-in KeePass 2.x XML fixture produced by KeePass 2.61.1. The bounded pipeline now verifies the real fixture through a temporary file, including Unicode title, protected password, URL, tag and group path; the Debug suite target is **651/651**. The atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
 - Add checked-in synthetic CSV fixtures for LastPass, 1Password, Dashlane, Keeper and Norton Identity Safe. A five-case file-import regression routes every documented CSV adapter through the bounded registry path and verifies standard fields, group paths and protected unmapped data; the Debug suite target is **650/650**. The atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
 
 - Add a checked-in synthetic Bitwarden JSON export fixture. The bounded file import regression covers nested folders, login fields, a secondary URI, TOTP note retention, protected custom fields and unknown card data; the Debug suite target is **645/645**. The atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.

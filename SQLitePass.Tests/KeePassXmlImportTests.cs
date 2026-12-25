@@ -537,6 +537,35 @@ public partial class VaultSecurityTests
     }
 
     [Fact]
+    public async Task KeePassXml2CheckedInFixtureImportsThroughBoundedFilePipeline()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"sqlitepass-keepass-xml2-fixture-{Guid.NewGuid():N}.xml");
+        try
+        {
+            await using Stream resource = typeof(VaultSecurityTests).Assembly
+                .GetManifestResourceStream("SQLitePass.Tests.Fixtures.keepass-2.61.1-xml-export.xml")
+                ?? throw new InvalidOperationException("The KeePass XML 2.x fixture resource is missing.");
+            await using (var output = File.Create(path)) await resource.CopyToAsync(output);
+
+            using VaultFileImportPlan plan = await ImportExportService.ImportFromFilePlanAsync(
+                path, VaultImportFormat.KeePassXml, Guid.NewGuid());
+            List<PwEntry> imported = plan.TakeEntries();
+            try
+            {
+                PwEntry entry = Assert.Single(imported);
+                Assert.Equal("KeePass 2.62 Ω fixture", entry.Title);
+                Assert.Equal("synthetic-user", entry.UserName);
+                Assert.Equal("synthetic-password-2.62", entry.Password);
+                Assert.Equal("https://example.invalid/keepass-2.62", entry.Url);
+                Assert.Equal("synthetic", entry.Tags);
+                Assert.Equal("Accounts Ω", Assert.Single(entry.SourceGroupSegments!));
+            }
+            finally { foreach (PwEntry entry in imported) entry.ClearSecrets(); }
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
     public void KeePassXmlImportRejectsDuplicateEntryCustomData()
     {
         string xml = KeePassXml("<Group><Name>Root</Name><Entry>" +
