@@ -1,12 +1,13 @@
 # SQLitePass — handoff for a fresh Codex session
 
-# Session update — 25 December 2026 (Password Safe XML import — in progress)
+# Session close — 25 December 2026 (Password Safe XML import — merged)
 
-- Batch coeso della Fase 2 in corso sul branch `codex/password-safe-xml-import`. Core aggiunge un import Password Safe XML bounded; WPF e Avalonia espongono il comando dedicato. I campi specifici del sorgente, inclusi `runcommand` e `autotype`, sono conservati come custom fields protetti e non vengono mai eseguiti o interpretati; nessuna modifica a schema/Format 2 e fase 4 non iniziata.
-- Aggiunti fixture/test con soli valori sintetici, validazione DTD/entity, duplicati, date/boolean, caratteri di controllo, dimensioni e numero record; test mirati **3/3**, suite Debug **656/656**, suite Release **656/656**.
-- Build Release `SQLitePass.slnx` e `SQLitePass.LegacyWpf.slnx` con `--warnaserror` passate senza warning/errori; verifier UI headless `artifacts/verification/password-safe-xml-20261225` ha renderizzato **1.560** casi senza finestre o input desktop. `git diff --check` pulito.
-- Documentazione aggiornata in README, CHANGELOG, `docs/EXTERNAL_IMPORT_ADAPTERS.md`, `docs/audit/KEEPASS_PARITY.md`, `KEEPASS_FEATURE_CATALOG.md`, `KEEPASS_GAP_ROADMAP.md` e `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests=656`). Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
-- Prossimi passi: commit, PR draft, CI completa, merge squash, chiusura di questo handoff e selezione del successivo gap implementabile nelle fasi 0–3. Lasciare intatte le PR Dependabot #25, #26 e #105.
+- Batch coeso della Fase 2 completato sul branch `codex/password-safe-xml-import` e squash-mergiato in `main` tramite PR #228 come `1a63fac` ([PR 228](https://github.com/FuryGamingASD/SQLitePass/pull/228)). Il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`.
+- Core aggiunge un import Password Safe XML bounded; WPF e Avalonia espongono il comando localizzato. Campi standard, percorso gruppo puntato, date e custom fields XML sono mappati esplicitamente. `runcommand`, `autotype` e gli altri campi specifici del sorgente sono conservati come dati protetti per revisione e non vengono mai eseguiti o interpretati. Nessuna modifica a schema/Format 2; fase 4 non è iniziata.
+- Aggiunti fixture/test con soli valori sintetici e validazione DTD/entity, duplicati, date/boolean, caratteri di controllo, dimensioni e numero record. Verifica locale: test mirati **3/3**, suite Debug **656/656**, suite Release **656/656**, build Release `SQLitePass.slnx` e `SQLitePass.LegacyWpf.slnx` con `--warnaserror` e **0 warning / 0 errori**, `git diff --check` pulito.
+- Il verifier UI headless `artifacts/verification/password-safe-xml-20261225` ha renderizzato **1.560** casi senza finestre o input desktop. I check PR Linux/Windows, Analyze C#, Semgrep e Assemble sono verdi; CodeQL/attestazione sono skipped secondo configurazione. Il primo duplicato Windows push ha esposto un test Avalonia flaky esistente e Coverlet su un carattere di controllo; il rerun è stato richiesto separatamente e non modifica il risultato PR.
+- Documentazione aggiornata in README, CHANGELOG, `docs/EXTERNAL_IMPORT_ADAPTERS.md`, `docs/audit/KEEPASS_PARITY.md`, `KEEPASS_FEATURE_CATALOG.md`, `KEEPASS_GAP_ROADMAP.md`, questo handoff e `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests=656`). Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
+- Prossimo passo: selezionare il successivo gap implementabile nelle fasi 0–3, mantenendo batch coesivi ed evidenza automatizzata; non iniziare la fase 4. Lasciare intatte le PR Dependabot #25, #26 e #105.
 
 # Session close — 25 December 2026 (parity checkpoint synchronization — merged)
 
