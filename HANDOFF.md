@@ -1,5 +1,11 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 25 December 2026 (KeePass and browser CSV file fixtures — in progress)
+
+- Aperto il batch coeso della Fase 2 sul branch `codex/csv-file-fixtures`: fixture `SQLitePass.Tests/Fixtures/keepass-synthetic.csv` e `browser-synthetic.csv` con soli valori sintetici e regressione file-based per `VaultImportFormat.KeePassCsv` e `VaultImportFormat.BrowserCsv`. Il test verifica campi standard, URL, note e percorso gruppo KeePass; nessuna modifica a schema, UI o fase 4.
+- Documentazione prevista: README, CHANGELOG, `docs/audit/KEEPASS_PARITY.md`, `KEEPASS_FEATURE_CATALOG.md`, `KEEPASS_GAP_ROADMAP.md`, questo handoff e `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests=653`). Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
+- Prossimi passi: eseguire suite Debug, `git diff --check`, build/test Release richiesti, aprire draft PR, attendere CI, rendere ready, squash-merge, eliminare il branch, sincronizzare `main` e chiudere questa sezione con PR/hash. Phase 4 non è iniziata; lasciare intatte le PR Dependabot #25, #26 e #105.
+
 # Session close — 25 December 2026 (KeePass XML 1.x file-path alignment — merged)
 
 - Batch coeso della Fase 2 completato sul branch `codex/keepass-xml1-file-path` e squash-mergiato in `main` tramite PR #225 come `1f7e21a` ([PR 225](https://github.com/FuryGamingASD/SQLitePass/pull/225)). Il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`.

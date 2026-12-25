@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+Aggiornamento fase 2 del 25 dicembre 2026: sono state aggiunte fixture CSV checked-in con soli dati sintetici per KeePass CSV e Browser CSV. La regressione a due casi attraversa il percorso file bounded e verifica campi standard, URL, note e percorso gruppo KeePass; il test mirato passa **2/2** e la suite Debug prevista passa **653/653**.
+
 Aggiornamento fase 2 del 25 dicembre 2026: il test della fixture KeePass XML 1.x checked-in usa ora realmente `ImportFromFileAsync` con `VaultImportFormat.KeePassXml1`, invece di fermarsi alla deserializzazione da stringa. Restano verificate le stesse proprietà bounded — gruppi annidati, escaping, campi standard, icona e scadenza — e la suite Debug prevista resta **651/651**.
 
 Aggiornamento fase 2 del 25 dicembre 2026: la fixture XML KeePass 2.x prodotta da KeePass 2.61.1 viene ora copiata in un file temporaneo e importata attraverso il percorso bounded completo. La regressione verifica titolo Unicode, password protetta, URL, tag e percorso gruppo; il test mirato passa **1/1** e la suite Debug prevista passa **651/651**. Restano ulteriori versioni/produttori come gate esterni.

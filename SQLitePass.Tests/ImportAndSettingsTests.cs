@@ -6,6 +6,36 @@ namespace SQLitePass.Tests;
 
 public class ImportAndSettingsTests
 {
+    [Theory]
+    [InlineData("keepass-synthetic.csv", VaultImportFormat.KeePassCsv, "Portal", "Synthetic Accounts\\Mail", "synthetic note")]
+    [InlineData("browser-synthetic.csv", VaultImportFormat.BrowserCsv, "Synthetic Portal", "", "synthetic browser note")]
+    public async Task CheckedInCsvFixturesImportThroughBoundedFilePipeline(
+        string fixture, VaultImportFormat format, string title, string groupPath, string notes)
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"sqlitepass-csv-fixture-{Guid.NewGuid():N}.csv");
+        try
+        {
+            await using Stream resource = typeof(ImportAndSettingsTests).Assembly
+                .GetManifestResourceStream($"SQLitePass.Tests.Fixtures.{fixture}")
+                ?? throw new InvalidOperationException($"The CSV fixture resource is missing: {fixture}.");
+            await using (var output = File.Create(path)) await resource.CopyToAsync(output);
+
+            List<PwEntry> entries = await ImportExportService.ImportFromFileAsync(path, format, Guid.NewGuid());
+            try
+            {
+                PwEntry entry = Assert.Single(entries);
+                Assert.Equal(title, entry.Title);
+                Assert.Equal("synthetic-user", entry.UserName);
+                Assert.Equal("synthetic-pass", entry.Password);
+                Assert.Equal("https://portal.example", entry.Url);
+                Assert.Equal(notes, entry.Notes);
+                Assert.Equal(groupPath, entry.SourceGroupPath ?? string.Empty);
+            }
+            finally { foreach (PwEntry entry in entries) entry.ClearSecrets(); }
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
     [Fact]
     public async Task BitwardenImportsCheckedInFileFixtureWithNestedFoldersAndProtectedUnknownData()
     {
