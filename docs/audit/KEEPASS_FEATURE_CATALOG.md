@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Import Password Safe XML del 25 dicembre 2026.** Core, WPF e Avalonia espongono un import bounded per il formato XML Password Safe: campi standard, percorsi gruppo puntati, date e campi specifici sorgente sono mappati esplicitamente; comandi sorgente non vengono mai eseguiti e i custom fields mantengono il marker di protezione. Test mirati **3/3**, suite Debug **656/656**. Il conteggio resta **48 voci = 16 complete, 25 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
+
 **Fixture CSV KeePass e Browser del 25 dicembre 2026.** Due fixture checked-in con soli dati sintetici esercitano da file `VaultImportFormat.KeePassCsv` e `VaultImportFormat.BrowserCsv`, verificando campi standard, URL, note e percorso gruppo KeePass. Il test mirato passa **2/2** e la suite Debug prevista è **653/653**; il conteggio resta **48 voci = 16 complete, 25 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
 
 **Allineamento del fixture KeePass XML 1.x al percorso file del 25 dicembre 2026.** Il test della fixture plaintext checked-in copia ora il resource in un file temporaneo e usa `ImportFromFileAsync` con `VaultImportFormat.KeePassXml1`, mantenendo le asserzioni bounded su gruppi annidati, escaping, campi standard, icona e scadenza. La suite Debug resta **651/651**; il conteggio resta **48 voci = 16 complete, 25 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.

@@ -23,6 +23,7 @@ public sealed partial class VaultWindow
         ChangeCredential.Header = Text("MenuChangeMasterPassword");
         ImportKeePass.Header = Text("MenuImportCsv");
         ImportCodeWalletTxt.Header = Text("MenuImportCodeWalletTxt");
+        ImportPasswordSafeXml.Header = Text("MenuImportPasswordSafeXml");
         ImportGenericCsv.Header = Text("MenuImportGenericCsv");
         ImportOnePasswordPro.Header = Text("MenuImportOnePasswordPro");
         ImportKeePassXml.Header = Text("MenuImportKeePassXml");
@@ -110,7 +111,7 @@ public sealed partial class VaultWindow
         AutoTypeEntry.IsEnabled = ToolbarAutoType.IsEnabled = _autoTypeAvailable && !_machinePolicy.DisableAutoType && oneEntry && !_query.OnlyRecycleBin;
         OpenUrlCommand.IsEnabled = ToolbarOpenUrl.IsEnabled = oneEntry && !string.IsNullOrWhiteSpace(selected?.Url) && !_query.OnlyRecycleBin;
         PreviewEstimateQuality.IsEnabled = PreviewReveal.IsEnabled = oneEntry && selected?.HasPassword == true && !_query.OnlyRecycleBin;
-        ImportKeePass.IsEnabled = ImportCodeWalletTxt.IsEnabled = ImportGenericCsv.IsEnabled = ImportOnePasswordPro.IsEnabled = ImportKeePassXml.IsEnabled = ImportKeePassXml1.IsEnabled = ImportBitwarden.IsEnabled = ImportBrowser.IsEnabled = ImportLastPass.IsEnabled = ImportOnePassword.IsEnabled = ImportDashlane.IsEnabled = ImportKeeper.IsEnabled = ImportNortonIdentitySafe.IsEnabled = writable;
+        ImportKeePass.IsEnabled = ImportCodeWalletTxt.IsEnabled = ImportPasswordSafeXml.IsEnabled = ImportGenericCsv.IsEnabled = ImportOnePasswordPro.IsEnabled = ImportKeePassXml.IsEnabled = ImportKeePassXml1.IsEnabled = ImportBitwarden.IsEnabled = ImportBrowser.IsEnabled = ImportLastPass.IsEnabled = ImportOnePassword.IsEnabled = ImportDashlane.IsEnabled = ImportKeeper.IsEnabled = ImportNortonIdentitySafe.IsEnabled = writable;
         ExportCsv.IsEnabled = ExportKeePassXml.IsEnabled = ExportKeePassXml1.IsEnabled = ExportKdbx.IsEnabled = PrintReportCommand.IsEnabled = ExportReportCommand.IsEnabled = _session != null && !_machinePolicy.DisableExport;
         bool editableFolder = writable && folder is { IsRoot: false, IsRecycleBin: false };
         CreateFolder.IsEnabled = NewFolderCommand.IsEnabled = SidebarAddFolder.IsEnabled = writable && !_query.OnlyRecycleBin;

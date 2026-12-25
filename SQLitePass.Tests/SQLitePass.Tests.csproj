@@ -43,6 +43,7 @@
     <EmbeddedResource Include="Fixtures/norton-identity-safe-synthetic.csv" LogicalName="SQLitePass.Tests.Fixtures.norton-identity-safe-synthetic.csv" />
     <EmbeddedResource Include="Fixtures/keepass-synthetic.csv" LogicalName="SQLitePass.Tests.Fixtures.keepass-synthetic.csv" />
     <EmbeddedResource Include="Fixtures/browser-synthetic.csv" LogicalName="SQLitePass.Tests.Fixtures.browser-synthetic.csv" />
+    <EmbeddedResource Include="Fixtures/passwordsafe-synthetic.xml" LogicalName="SQLitePass.Tests.Fixtures.passwordsafe-synthetic.xml" />
     <EmbeddedResource Include="..\SQLitePass.UI\**\*.xaml" Exclude="..\SQLitePass.UI\obj\**;..\SQLitePass.UI\bin\**" LogicalName="SQLitePass.UiSource.%(Filename)%(Extension)" WithCulture="false" />
     <EmbeddedResource Include="..\SQLitePass.UI\**\*.cs" Exclude="..\SQLitePass.UI\obj\**;..\SQLitePass.UI\bin\**;..\SQLitePass.UI\Properties\AssemblyInfo.cs" LogicalName="SQLitePass.UiSource.%(Filename)%(Extension)" WithCulture="false" />
   </ItemGroup>
