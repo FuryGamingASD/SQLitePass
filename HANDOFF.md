@@ -1,10 +1,12 @@
 # SQLitePass — handoff for a fresh Codex session
 
-# Session update — 25 December 2026 (KeePass and browser CSV file fixtures — in progress)
+# Session close — 25 December 2026 (KeePass and browser CSV file fixtures — merged)
 
-- Aperto il batch coeso della Fase 2 sul branch `codex/csv-file-fixtures`: fixture `SQLitePass.Tests/Fixtures/keepass-synthetic.csv` e `browser-synthetic.csv` con soli valori sintetici e regressione file-based per `VaultImportFormat.KeePassCsv` e `VaultImportFormat.BrowserCsv`. Il test verifica campi standard, URL, note e percorso gruppo KeePass; nessuna modifica a schema, UI o fase 4.
-- Documentazione prevista: README, CHANGELOG, `docs/audit/KEEPASS_PARITY.md`, `KEEPASS_FEATURE_CATALOG.md`, `KEEPASS_GAP_ROADMAP.md`, questo handoff e `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests=653`). Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
-- Prossimi passi: eseguire suite Debug, `git diff --check`, build/test Release richiesti, aprire draft PR, attendere CI, rendere ready, squash-merge, eliminare il branch, sincronizzare `main` e chiudere questa sezione con PR/hash. Phase 4 non è iniziata; lasciare intatte le PR Dependabot #25, #26 e #105.
+- Batch coeso della Fase 2 completato sul branch `codex/csv-file-fixtures` e squash-mergiato in `main` tramite PR #226 come `7ce9a3e` ([PR 226](https://github.com/FuryGamingASD/SQLitePass/pull/226)). Il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`.
+- Aggiunte fixture `SQLitePass.Tests/Fixtures/keepass-synthetic.csv` e `browser-synthetic.csv` con soli valori sintetici e regressione file-based per `VaultImportFormat.KeePassCsv` e `VaultImportFormat.BrowserCsv`. Il test verifica campi standard, URL, note e percorso gruppo KeePass; nessuna modifica a schema, UI o fase 4.
+- Verifica locale: test mirato **2/2**, suite Debug **653/653**, suite Release **653/653**, build Release `SQLitePass.slnx` e `SQLitePass.LegacyWpf.slnx` con **0 warning / 0 errori**, `git diff --check` pulito. CI PR #226: Linux/Windows duplicati, Analyze C#, Semgrep e Assemble verdi; CodeQL/attest skipped secondo configurazione.
+- Documentazione aggiornata in README, CHANGELOG, `docs/audit/KEEPASS_PARITY.md`, `KEEPASS_FEATURE_CATALOG.md`, `KEEPASS_GAP_ROADMAP.md`, questo handoff e `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests=653`). Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. I limiti dei formati CSV e gli audit reali restano espliciti.
+- Prossimo passo: selezionare il successivo batch concreto ancora aperto nelle fasi 0–3, mantenendo la stessa evidenza automatizzata e senza iniziare la fase 4. Lasciare intatte le PR Dependabot #25, #26 e #105.
 
 # Session close — 25 December 2026 (KeePass XML 1.x file-path alignment — merged)
 
