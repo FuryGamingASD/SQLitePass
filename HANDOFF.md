@@ -1,10 +1,12 @@
 # SQLitePass — handoff for a fresh Codex session
 
-# Session update — 25 December 2026 (Bitwarden JSON file fixture — in progress)
+# Session close — 25 December 2026 (Bitwarden JSON file fixture — merged)
 
-- Aperto il batch coeso della Fase 2 sul branch `codex/bitwarden-json-fixture`: fixture `SQLitePass.Tests/Fixtures/bitwarden-synthetic-export.json` con soli valori sintetici e regressione file-based del percorso `VaultImportFormat.BitwardenJson`. Il test verifica cartelle annidate, campi login, URI secondario, TOTP nelle note e custom fields protetti per dati carta/non modellati; nessuna modifica a schema, UI o fase 4.
-- Documentazione prevista: README, CHANGELOG, `docs/audit/KEEPASS_PARITY.md`, `KEEPASS_FEATURE_CATALOG.md`, `KEEPASS_GAP_ROADMAP.md`, questo handoff e `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests=645`). Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
-- Prossimi passi: eseguire suite Debug, `git diff --check`, build/test Release richiesti, aprire draft PR, attendere CI, rendere ready, squash-merge, eliminare il branch, sincronizzare `main` e chiudere questa sezione con PR/hash. Phase 4 non è iniziata; lasciare intatte le PR Dependabot #25, #26 e #105.
+- Batch coeso della Fase 2 completato sul branch `codex/bitwarden-json-fixture` e squash-mergiato in `main` tramite PR #222 come `aa0dec3` ([PR 222](https://github.com/FuryGamingASD/SQLitePass/pull/222)). Il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`.
+- Aggiunta fixture `SQLitePass.Tests/Fixtures/bitwarden-synthetic-export.json` con soli valori sintetici e regressione file-based del percorso `VaultImportFormat.BitwardenJson`: cartelle annidate, campi login, URI secondario, TOTP conservato nelle note e custom fields protetti per dati carta/non modellati. Nessuna modifica a schema, UI o fase 4.
+- Verifica locale: test mirato **1/1**, suite Debug **645/645**, suite Release **645/645**, build Release `SQLitePass.slnx` e `SQLitePass.LegacyWpf.slnx` con **0 warning / 0 errori**, `git diff --check` pulito. CI PR #222: Linux/Windows duplicati, Analyze C#, Semgrep e Assemble verdi; CodeQL/attest skipped secondo configurazione.
+- Documentazione aggiornata in README, CHANGELOG, `docs/audit/KEEPASS_PARITY.md`, `KEEPASS_FEATURE_CATALOG.md`, `KEEPASS_GAP_ROADMAP.md`, questo handoff e `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests=645`). Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. La validazione con il prodotto sorgente reale resta un gate esterno.
+- Prossimo passo: selezionare il successivo batch concreto ancora aperto nelle fasi 0–3, mantenendo la stessa evidenza automatizzata e senza iniziare la fase 4. Lasciare intatte le PR Dependabot #25, #26 e #105.
 
 # Session close — 25 December 2026 (1PW / 1Password Pro TSV fixture — merged)
 
