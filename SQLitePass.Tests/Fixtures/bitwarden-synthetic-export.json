@@ -1,0 +1,33 @@
+{
+  "encrypted": false,
+  "folders": [
+    { "id": "folder-root", "name": "Synthetic Accounts" },
+    { "id": "folder-child", "name": "Nested", "parentFolderId": "folder-root" }
+  ],
+  "items": [
+    {
+      "type": 1,
+      "name": "Synthetic Bitwarden Login",
+      "folderId": "folder-child",
+      "notes": "synthetic Bitwarden note",
+      "login": {
+        "username": "synthetic-bitwarden-user",
+        "password": "synthetic-password-bitwarden",
+        "uris": [
+          { "uri": "https://example.invalid/bitwarden" },
+          { "uri": "https://example.invalid/bitwarden/secondary" }
+        ],
+        "totp": "synthetic-totp-seed"
+      },
+      "fields": [
+        { "name": "RecoveryCode", "value": "synthetic-recovery", "type": 1 }
+      ]
+    },
+    {
+      "type": 3,
+      "name": "Synthetic Bitwarden Card",
+      "card": { "number": "synthetic-card-number" },
+      "futureProperty": { "value": "synthetic-future-value" }
+    }
+  ]
+}
