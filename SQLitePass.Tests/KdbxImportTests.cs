@@ -44,6 +44,28 @@ public sealed class KdbxImportTests
     private const string SourcePassword = "synthetic KDBX fixture only";
 
     [Fact]
+    public async Task RejectsDuplicateKeePassUuidsBeforeBuildingAnImportPlan()
+    {
+        using var scratch = new Scratch();
+        string source = System.IO.Path.Combine(scratch.Path, "duplicate-uuids.kdbx");
+        Guid duplicateUuid = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
+        using (var database = KdbxDatabase.Create(SourcePassword, new Settings
+        {
+            Cipher = CipherAlgorithm.ChaCha20,
+            Kdf = new Argon2Kdf(RandomNumberGenerator.GetBytes(16), 1, 8192, 1)
+        }))
+        {
+            var group = new KdbxGroup { Name = "Duplicate UUID group", Uuid = duplicateUuid };
+            group.AddEntry(new KdbxEntry { Title = "Duplicate UUID entry", Uuid = duplicateUuid });
+            database.RootGroup.AddGroup(group);
+            database.SaveAs(source);
+        }
+
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() => KdbxImportService.ReadAsync(source, SourcePassword));
+        Assert.Contains("duplicato", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void KdbxKeyOwnersClearBuffersWhenDisposedAndDerivationClearsCompositeKeyCopy()
     {
         var capturingKdf = new CapturingKdf();

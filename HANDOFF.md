@@ -1,5 +1,15 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# Session update — 25 December 2026 (KeePass UUID boundary in progress)
+
+- Branch corrente: `codex/keepass-uuid-preservation`, derivato da `main` pulita al merge `367184d`. Phase 4 non è iniziata; le PR Dependabot #25, #26 e #105 restano intatte.
+- Batch fase 2: l’import KDBX valida UUID sorgente non vuoti e univoci e conserva `KeePassUuid` opzionale per gruppi, voci, radice e Cestino nel payload autenticato Format 2. Gli ID interni SQLitePass non cambiano. L’export KDBX riusa gli UUID conservati e rimappa coerentemente Recycle Bin, gruppo modelli e navigazione `LastSelected`/`LastTopVisible`.
+- Sicurezza/compatibilità: UUID vuoti o duplicati sono input invalidi; i vault Format 2 precedenti non hanno il campo e usano il fallback `Id`. Nessuna migrazione distruttiva, nessuna credenziale nei test o nei log, nessuna modifica a XML/1.x oltre al contratto esistente.
+- File applicativi: `PwEntry`, `PwGroup`, `VaultImportGroup`, `VaultImport`, `KdbxImportPlan`, `KdbxImportService`, `KdbxExportService`; test `KdbxExportTests`. Documentazione: README, CHANGELOG, matrice dati, parity, catalogo, roadmap e `scripts/Verify-ReleaseArtifacts.ps1`.
+- Verifica locale: test mirati KDBX **32/32** (inclusa la regressione UUID duplicati); suite Debug `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **633/633**; build Core Debug senza warning/errori; build Release condiviso e Legacy WPF con `--warnaserror` senza warning/errori; suite Release → **633/633**; `git diff --check` passato. Verifier UI non richiesto (nessuna modifica UI); CI non ancora eseguita per questo batch.
+- Conteggio atomico invariato e aggiornato senza pesi: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**. Le fasi 0–3 restano in lavorazione sulle proprietà/interoperabilità residue; Phase 4 resta esplicitamente fuori scope.
+- Prossimi passi: eseguire build/test Release e gli eventuali check UI proporzionati, controllare il diff, commit/push, aprire draft PR, attendere CI verde, poi ready/squash merge e aggiornare questo handoff con commit/PR. Restano manuali/esterni screen reader, stampanti, Wayland, deriva UTC, ulteriori prodotti/versioni e browser credentials threat review.
+
 # Session close — 24 December 2026 (KeePass real multi-version gate closed)
 
 - PR #211 (`codex/keepass-multiversion-audit`) ha superato Analyze C#, Linux, Windows, Semgrep e Assemble; CodeQL/attestazione sono `skipping` come previsto. È stata resa ready e squash-mergiata in `main` come `919f8b0` (`Close KeePass multi-version interop audit`); il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`.

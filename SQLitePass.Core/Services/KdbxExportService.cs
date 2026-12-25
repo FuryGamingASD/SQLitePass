@@ -135,6 +135,20 @@ public static class KdbxExportService
         if (snapshot.Groups.Count is < 1 or > MaximumGroups + 1)
             throw new InvalidDataException("L’esportazione KDBX supporta al massimo 10.000 gruppi più la radice.");
 
+        var exportedUuids = new HashSet<Guid>();
+        foreach (var group in snapshot.Groups)
+        {
+            Guid uuid = group.KeePassUuid ?? group.Id;
+            if (uuid == Guid.Empty || !exportedUuids.Add(uuid))
+                throw new InvalidDataException("Il vault contiene UUID KeePass vuoti o duplicati.");
+        }
+        foreach (var entry in snapshot.Entries)
+        {
+            Guid uuid = entry.KeePassUuid ?? entry.Id;
+            if (uuid == Guid.Empty || !exportedUuids.Add(uuid))
+                throw new InvalidDataException("Il vault contiene UUID KeePass vuoti o duplicati.");
+        }
+
         long estimatedBytes = 0;
         foreach (var group in snapshot.Groups)
         {
@@ -206,6 +220,8 @@ public static class KdbxExportService
             throw new InvalidDataException("I tag dei gruppi richiedono un profilo KDBX 4.1 o successivo.");
         Guid rootId = snapshot.Metadata.RootGroupId ?? throw new InvalidDataException("Il vault non contiene l’identificatore della radice.");
         var sourceGroups = snapshot.Groups.ToDictionary(group => group.Id);
+        var groupUuids = snapshot.Groups.ToDictionary(group => group.Id, group => group.KeePassUuid ?? group.Id);
+        var entryUuids = snapshot.Entries.ToDictionary(entry => entry.Id, entry => entry.KeePassUuid ?? entry.Id);
         if (!sourceGroups.TryGetValue(rootId, out var sourceRoot) || sourceRoot.ParentId.HasValue || !sourceRoot.IsRoot)
             throw new InvalidDataException("La gerarchia del vault non contiene una radice valida.");
 
@@ -219,8 +235,10 @@ public static class KdbxExportService
         database.Metadata.SettingsChanged = snapshot.Metadata.KeePassSettingsChanged;
         bool recycleBinEnabled = snapshot.Metadata.KeePassRecycleBinEnabled ?? snapshot.Metadata.RecycleBinGroupId.HasValue;
         database.Metadata.RecycleBinEnabled = recycleBinEnabled;
-        database.Metadata.RecycleBinUuid = recycleBinEnabled ? snapshot.Metadata.RecycleBinGroupId ?? Guid.Empty : Guid.Empty;
-        database.Metadata.EntryTemplatesGroupUuid = snapshot.Groups.SingleOrDefault(g => g.IsEntryTemplatesGroup)?.Id ?? Guid.Empty;
+        database.Metadata.RecycleBinUuid = recycleBinEnabled && snapshot.Metadata.RecycleBinGroupId is Guid recycleBinId
+            ? groupUuids[recycleBinId] : Guid.Empty;
+        database.Metadata.EntryTemplatesGroupUuid = snapshot.Groups.SingleOrDefault(g => g.IsEntryTemplatesGroup) is { } templates
+            ? groupUuids[templates.Id] : Guid.Empty;
         database.Metadata.HistoryMaxItems = snapshot.Metadata.EffectiveHistoryMaxItems;
         database.Metadata.HistoryMaxSize = snapshot.Metadata.EffectiveHistoryMaxSize;
         database.Metadata.Generator = snapshot.Metadata.KeePassGenerator ?? string.Empty;
@@ -237,10 +255,14 @@ public static class KdbxExportService
             {
                 Uuid = deleted.Uuid, DeletionTime = Utc(deleted.DeletedAt)
             });
-        database.Metadata.LastSelectedGroupUuid = snapshot.Metadata.KeePassLastSelectedGroupId ?? Guid.Empty;
-        database.Metadata.LastTopVisibleGroupUuid = snapshot.Metadata.KeePassLastTopVisibleGroupId ?? Guid.Empty;
-        database.Metadata.LastSelectedEntryUuid = snapshot.Metadata.KeePassLastSelectedEntryId ?? Guid.Empty;
-        database.Metadata.LastTopVisibleEntryUuid = snapshot.Metadata.KeePassLastTopVisibleEntryId ?? Guid.Empty;
+        database.Metadata.LastSelectedGroupUuid = snapshot.Metadata.KeePassLastSelectedGroupId is Guid selectedGroup
+            ? groupUuids[selectedGroup] : Guid.Empty;
+        database.Metadata.LastTopVisibleGroupUuid = snapshot.Metadata.KeePassLastTopVisibleGroupId is Guid topGroup
+            ? groupUuids[topGroup] : Guid.Empty;
+        database.Metadata.LastSelectedEntryUuid = snapshot.Metadata.KeePassLastSelectedEntryId is Guid selectedEntry
+            ? entryUuids[selectedEntry] : Guid.Empty;
+        database.Metadata.LastTopVisibleEntryUuid = snapshot.Metadata.KeePassLastTopVisibleEntryId is Guid topEntry
+            ? entryUuids[topEntry] : Guid.Empty;
         PwStandardFieldProtection memoryProtection = snapshot.Metadata.KeePassMemoryProtection ?? PwStandardFieldProtection.Password;
         database.Metadata.ProtectTitle = memoryProtection.HasFlag(PwStandardFieldProtection.Title);
         database.Metadata.ProtectUserName = memoryProtection.HasFlag(PwStandardFieldProtection.UserName);
@@ -253,7 +275,7 @@ public static class KdbxExportService
                 Uuid = icon.Uuid, Name = icon.Name, Data = icon.Data.ToArray(),
                 LastModificationTime = icon.LastModificationTime
             });
-        CopyGroup(sourceRoot, database.RootGroup);
+        CopyGroup(sourceRoot, database.RootGroup, groupUuids[sourceRoot.Id]);
         var groupsById = new Dictionary<Guid, KdbxGroup> { [rootId] = database.RootGroup };
         var inheritedSequences = new Dictionary<Guid, string?> { [rootId] = sourceRoot.DefaultAutoTypeSequence };
         var childrenByParent = snapshot.Groups.Where(group => group.ParentId.HasValue)
@@ -269,7 +291,7 @@ public static class KdbxExportService
             {
                 if (groupsById.ContainsKey(child.Id)) throw new InvalidDataException("Il vault contiene gruppi duplicati o ciclici.");
                 var target = new KdbxGroup();
-                CopyGroup(child, target);
+                CopyGroup(child, target, groupUuids[child.Id]);
                 targetParent.AddGroup(target);
                 groupsById.Add(child.Id, target);
                 inheritedSequences.Add(child.Id, child.DefaultAutoTypeSequence ?? inheritedSequences[parentId]);
@@ -286,7 +308,7 @@ public static class KdbxExportService
             token.ThrowIfCancellationRequested();
             if (!groupsById.TryGetValue(entry.GroupId, out var destinationGroup))
                 throw new InvalidDataException("Una voce del vault non appartiene a un gruppo esportabile.");
-            var converted = ConvertEntry(entry, inheritedSequences[entry.GroupId], includeHistory: true);
+            var converted = ConvertEntry(entry, inheritedSequences[entry.GroupId], entryUuids[entry.Id], includeHistory: true);
             try { destinationGroup.AddEntry(converted); }
             catch
             {
@@ -296,9 +318,9 @@ public static class KdbxExportService
         }
     }
 
-    private static void CopyGroup(PwGroup source, KdbxGroup destination)
+    private static void CopyGroup(PwGroup source, KdbxGroup destination, Guid kdbxUuid)
     {
-        destination.Uuid = source.Id;
+        destination.Uuid = kdbxUuid;
         destination.CustomIconUuid = source.CustomIconUuid;
         destination.Name = source.Name;
         destination.Notes = source.Notes ?? string.Empty;
@@ -322,11 +344,11 @@ public static class KdbxExportService
         };
     }
 
-    private static KdbxEntry ConvertEntry(PwEntry source, string? inheritedGroupSequence, bool includeHistory)
+    private static KdbxEntry ConvertEntry(PwEntry source, string? inheritedGroupSequence, Guid kdbxUuid, bool includeHistory)
     {
         var destination = new KdbxEntry
         {
-            Uuid = source.Id,
+            Uuid = kdbxUuid,
             CustomIconUuid = source.CustomIconUuid,
             IconId = Math.Max(0, source.IconIndex),
             Tags = source.Tags,
@@ -396,8 +418,8 @@ public static class KdbxExportService
                     var previous = EntrySerialization.Deserialize(history.SnapshotJson);
                     try
                     {
-                        var snapshot = ConvertEntry(previous, inheritedGroupSequence, includeHistory: false);
-                        snapshot.Uuid = source.Id;
+                        var snapshot = ConvertEntry(previous, inheritedGroupSequence, kdbxUuid, includeHistory: false);
+                        snapshot.Uuid = kdbxUuid;
                         snapshot.Times.LastModificationTime = Utc(history.SavedAt);
                         destination.History.Add(snapshot);
                     }

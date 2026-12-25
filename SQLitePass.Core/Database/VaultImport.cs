@@ -91,7 +91,7 @@ public sealed partial class SqliteStorageProvider
                     IReadOnlyList<DateTime?>? sourceLastAccessAt, IReadOnlyList<DateTime?>? sourceExpiryDates,
                     IReadOnlyList<int>? sourceUsageCounts, IReadOnlyList<DateTime?>? sourceLocationChangedAt,
                     IReadOnlyList<int?>? sourceSortOrders, IReadOnlyDictionary<string, string>? sourceCustomData,
-                    int sourceSequenceOffset, bool applyExistingGroupNotes = false)
+                    Guid? sourceKeePassUuid, int sourceSequenceOffset, bool applyExistingGroupNotes = false)
                     {
                         if (names.Count > 63) throw new InvalidDataException("Percorso delle cartelle troppo profondo.");
                         Guid parent = target.Id;
@@ -164,6 +164,7 @@ public sealed partial class SqliteStorageProvider
                                 {
                                     Name = name,
                                     ParentId = parent,
+                                    KeePassUuid = nameIndex == names.Count - 1 ? sourceKeePassUuid : null,
                                     DefaultAutoTypeSequence = groupSequence,
                                     EnableAutoType = sourceAutoTypeRule,
                                     EnableSearching = sourceSearchRule,
@@ -235,7 +236,8 @@ public sealed partial class SqliteStorageProvider
                             EnsureGroupPath(importedGroup.Path, sequences, autoTypeRules, searchRules, notes,
                             iconUuids, createdAt, updatedAt, iconIndexes, expandedStates,
                             tags, lastAccessAt, expiryDates, usageCounts, locationChangedAt, sortOrders,
-                            importedGroup.CustomData, sourceSequenceOffset: 0, applyExistingGroupNotes: applyExistingGroupNotes);
+                            importedGroup.CustomData, importedGroup.SourceKeePassUuid, sourceSequenceOffset: 0,
+                            applyExistingGroupNotes: applyExistingGroupNotes);
                         }
                     }
 
@@ -256,7 +258,8 @@ public sealed partial class SqliteStorageProvider
                         sourceAutoTypeRules, sourceSearchRules, sourceNotes: null, sourceIconUuids: null,
                         sourceCreatedAt: null, sourceUpdatedAt: null, sourceIconIndexes: null,
                         sourceExpandedStates: null, sourceTags: null, sourceLastAccessAt: null, sourceExpiryDates: null,
-                        sourceUsageCounts: null, sourceLocationChangedAt: null, sourceSortOrders: null, sourceCustomData: null, sourceSequenceOffset);
+                        sourceUsageCounts: null, sourceLocationChangedAt: null, sourceSortOrders: null, sourceCustomData: null,
+                        sourceKeePassUuid: null, sourceSequenceOffset);
                         var copy = entry.DeepClone();
                         try
                         {

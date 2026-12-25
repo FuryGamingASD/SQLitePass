@@ -24,6 +24,9 @@ namespace SQLitePass.Core.Models
         public Guid Id { get; set; } = Guid.NewGuid();
         public Guid? ParentId { get; set; }
         public Guid CustomIconUuid { get; set; }
+        /// <summary>Optional source KeePass UUID retained for KDBX boundary round-trips.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public Guid? KeePassUuid { get; set; }
         public long Revision { get; set; }
         public bool IsRecycleBin { get; set; }
         public bool IsRoot { get; set; }
@@ -33,6 +36,7 @@ namespace SQLitePass.Core.Models
             var copy = new PwGroup
             {
                 Id = Id, ParentId = ParentId, CustomIconUuid = CustomIconUuid, Revision = Revision, IsRecycleBin = IsRecycleBin, IsRoot = IsRoot,
+                KeePassUuid = KeePassUuid,
                 IsEntryTemplatesGroup = IsEntryTemplatesGroup,
                 Name = Name, Notes = Notes, Tags = Tags, IconIndex = IconIndex, IsExpanded = IsExpanded, IsSelected = IsSelected, SortOrder = SortOrder,
                 DefaultAutoTypeSequence = DefaultAutoTypeSequence,

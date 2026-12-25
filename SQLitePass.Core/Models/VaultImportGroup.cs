@@ -8,7 +8,8 @@ public sealed record VaultImportGroup
         Guid CustomIconUuid = default, DateTime? CreatedAt = null, DateTime? UpdatedAt = null,
         int IconIndex = 0, bool IsExpanded = true, string Tags = "", DateTime? LastAccessAt = null,
         DateTime? ExpiryDate = null, int UsageCount = 0, DateTime? LocationChangedAt = null,
-        int? SortOrder = null, IReadOnlyDictionary<string, string>? CustomData = null)
+        int? SortOrder = null, IReadOnlyDictionary<string, string>? CustomData = null,
+        Guid? SourceKeePassUuid = null)
     {
         this.Path = Path;
         this.DefaultAutoTypeSequence = DefaultAutoTypeSequence;
@@ -28,6 +29,7 @@ public sealed record VaultImportGroup
         this.SortOrder = SortOrder;
         this.CustomData = CustomData is null ? new Dictionary<string, string>(StringComparer.Ordinal) :
             new Dictionary<string, string>(CustomData, StringComparer.Ordinal);
+        this.SourceKeePassUuid = SourceKeePassUuid;
     }
 
     public IReadOnlyList<string> Path { get; init; }
@@ -47,6 +49,7 @@ public sealed record VaultImportGroup
     public DateTime? LocationChangedAt { get; init; }
     public int? SortOrder { get; init; }
     public Dictionary<string, string> CustomData { get; init; }
+    public Guid? SourceKeePassUuid { get; init; }
 
     public void Deconstruct(out IReadOnlyList<string> Path, out string? DefaultAutoTypeSequence,
         out bool? EnableAutoType, out bool? EnableSearching)
