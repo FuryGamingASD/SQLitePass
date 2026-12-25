@@ -6,10 +6,11 @@ param(
     [string]$UiResultsDirectory = 'ui-editing',
     [string]$VulnerabilityResults = 'editing-nuget-vulnerabilities.json',
       # Keep aligned with the regression suite; the exact count also detects test discovery drift.
+      # The current batch adds checked-in KeePass CSV and browser CSV file fixtures with two bounded import cases.
       # The checked-in KeePass XML 1.x fixture regression now exercises the bounded file import path directly; the count remains 651.
       # The current batch adds the checked-in KeePass 2.x XML fixture through the bounded file-import pipeline.
       # The current 651 includes that file regression in addition to the five checked-in external CSV fixtures and file-import regressions for LastPass, 1Password, Dashlane, Keeper and Norton Identity Safe, the checked-in Bitwarden JSON fixture and bounded nested-folder/protected-data regression, the checked-in 1PW/1Password Pro TSV fixture and fingerprint/mapping regression, the TXT report atomic replacement regression, the checked-in KeePass 1.x XML file fixture, the encrypted KDBX 4.1 rich file fixture, the bounded KeePass CodeWallet UTF-16LE TXT importer, KDBX PublicCustomData and outer-header Comment round-trips, group-level LastTopVisibleEntry navigation round-trip and invalid-reference rejection, Norton Identity Safe CSV adapter, KeePass UUID boundary round-trip and duplicate-UUID rejection, eight browser native-messaging framing regressions and five X11 global Auto-Type hotkey state regressions in addition to the WPF entry-column preference regression, multi-field clipboard actions, the 1PW/1Password Pro TSV profile and Bitwarden hardening, KDBX 3 reader/writer, KDBX chronology, maintenance, timestamp, navigation, XML metadata import/export, group presentation/validation, group batch expiry, KDBX 4.1 group tags, CSV custom-field round-trip, KeePass entry/group/metadata CustomData round-trips and DeletedObjects round-trips. The external KeePass interop verifier is a manual boundary harness and is intentionally not part of this test count.
-[ValidateRange(1, 100000)][int]$ExpectedTests = 651,
+[ValidateRange(1, 100000)][int]$ExpectedTests = 653,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1380,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )
