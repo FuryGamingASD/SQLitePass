@@ -1,13 +1,13 @@
 # SQLitePass — handoff for a fresh Codex session
 
-# Session close — 25 December 2026 (KDBX outer-header Comment batch — ready for PR)
+# Session close — 25 December 2026 (KDBX outer-header Comment batch — merged)
 
-- Batch fase 2 implementato sul branch `codex/kdbx-header-comment`: il campo `Comment` dell’header esterno KDBX 3/4 viene decodificato con UTF-8 strict, validato a 16 KiB con rifiuto dei caratteri di controllo non ammessi, trasferito nel payload autenticato SQLite Format 2 durante import/export e riemesso nei due profili KDBX. I vault Format 2 precedenti non richiedono migrazioni.
+- Batch fase 2 implementato sul branch `codex/kdbx-header-comment` e squash-mergiato in `main` tramite PR #216 come `fb859d9` (`Preserve KDBX header comments`); il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`. Il campo `Comment` dell’header esterno KDBX 3/4 viene decodificato con UTF-8 strict, validato a 16 KiB con rifiuto dei caratteri di controllo non ammessi, trasferito nel payload autenticato SQLite Format 2 durante import/export e riemesso nei due profili KDBX. I vault Format 2 precedenti non richiedono migrazioni.
 - Il report d’import aggiunge `KdbxPreservedHeaderComment`; le cinque localizzazioni sono allineate. Il nuovo test verifica KDBX 4, import plan, creazione di un nuovo vault, persistenza Format 2 e riesportazione KDBX 3 con il profilo AES-KDF/Salsa20 richiesto.
 - File applicativi: `SQLitePass.Kdbx/Kdbx/KdbxHeader.cs`, `Database.cs`, `KdbxReader.cs`, `KdbxWriter.cs`; `SQLitePass.Core/Models/VaultMetadata.cs`, `Database/SqliteStorageProvider.cs`, `Services/KdbxExportService.cs`, `KdbxImportPlan.cs`, `KdbxImportService.cs`. Test: `SQLitePass.Tests/KdbxExportTests.cs`, `LocalizationTests.cs`. Documentazione: README, CHANGELOG, matrice dati, parity, catalogo, roadmap, questo handoff e `scripts/Verify-ReleaseArtifacts.ps1`.
 - Verifica: test mirati KDBX/localizzazione **19/19**; `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **639/639**; `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror` → 0 warning/0 errori; `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror` → 0 warning/0 errori; `dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal` → **639/639**; `git diff --check` passato.
 - Conteggio atomico ricalcolato senza pesi: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**. Il commento header chiude un’altra proprietà della voce KDBX già parziale e non aggiunge una nuova unità atomica. Phase 4 non è iniziata.
-- Prossimo passo operativo: eseguire commit, draft PR, attesa di tutti i check CI, ready, squash merge, eliminazione branch remoto, sincronizzazione `main` e aggiornamento post-merge di questo handoff. Restano aperti altri gap implementabili delle fasi 0–3; non toccare le PR Dependabot #25, #26 e #105.
+- CI PR #216: Analyze C#, Linux, Windows, Semgrep, Assemble e i check di packaging sono passati; CodeQL/attestazione sono `skipping` come previsto. Dopo il merge, `main` è stata aggiornata con `git pull --ff-only`. Restano aperti altri gap implementabili delle fasi 0–3; non toccare le PR Dependabot #25, #26 e #105.
 
 # Session close — 25 December 2026 (KDBX 4 PublicCustomData batch — merged)
 
