@@ -27,6 +27,9 @@ namespace SQLitePass.Core.Models
         /// <summary>Optional source KeePass UUID retained for KDBX boundary round-trips.</summary>
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public Guid? KeePassUuid { get; set; }
+        /// <summary>Optional KeePass UUID of the last visible direct child entry in this group.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public Guid? KeePassLastTopVisibleEntryId { get; set; }
         public long Revision { get; set; }
         public bool IsRecycleBin { get; set; }
         public bool IsRoot { get; set; }
@@ -37,6 +40,7 @@ namespace SQLitePass.Core.Models
             {
                 Id = Id, ParentId = ParentId, CustomIconUuid = CustomIconUuid, Revision = Revision, IsRecycleBin = IsRecycleBin, IsRoot = IsRoot,
                 KeePassUuid = KeePassUuid,
+                KeePassLastTopVisibleEntryId = KeePassLastTopVisibleEntryId,
                 IsEntryTemplatesGroup = IsEntryTemplatesGroup,
                 Name = Name, Notes = Notes, Tags = Tags, IconIndex = IconIndex, IsExpanded = IsExpanded, IsSelected = IsSelected, SortOrder = SortOrder,
                 DefaultAutoTypeSequence = DefaultAutoTypeSequence,

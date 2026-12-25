@@ -334,6 +334,7 @@ public static class KdbxImportService
             catch (ArgumentException error) { throw new InvalidDataException("I tombstone DeletedObjects KDBX non sono validi.", error); }
             bool groupTagsSupported = database.Version >= new DgNet.Keepass.Version(4, 1);
             bool preservedGroupTags = false;
+            bool preservedGroupNavigation = false;
             bool preservedGroupCustomData = false;
             bool preservedEntryCustomData = false;
             KeePassCustomData.Validate(database.Metadata.CustomData, "KDBX metadata CustomData");
@@ -377,6 +378,9 @@ public static class KdbxImportService
                 string groupTags = groupTagsSupported ? group.Tags ?? string.Empty : string.Empty;
                 if ((group.Tags ?? string.Empty).Length > PwGroup.MaximumTagsLength)
                     throw new InvalidDataException("I tag del gruppo KDBX superano 4096 caratteri.");
+                if (group.LastTopVisibleEntryUuid != Guid.Empty &&
+                    group.Entries.Count(entry => entry.Uuid == group.LastTopVisibleEntryUuid) != 1)
+                    throw new InvalidDataException("La voce visibile del gruppo KeePass non è una voce figlia diretta univoca.");
                 KeePassCustomData.Validate(group.CustomData, "KDBX group CustomData");
                 if (!groupTagsSupported && !string.IsNullOrEmpty(group.Tags))
                     AddUnsupported("KdbxUnsupportedFolderTags", 1);
@@ -402,6 +406,7 @@ public static class KdbxImportService
                         throw new InvalidDataException("Il gruppo KeePass contiene un indice icona non supportato.");
                     if (group.Times.UsageCount < 0)
                         throw new InvalidDataException("Il contatore di utilizzo del gruppo KeePass non può essere negativo.");
+                    preservedGroupNavigation |= group.LastTopVisibleEntryUuid != Guid.Empty;
                     groupSegments.Add(group.Name);
                     importedGroups.Add(new VaultImportGroup(groupSegments.ToArray(), group.DefaultAutoTypeSequence,
                         group.EnableAutoType, group.EnableSearching, groupNotes, group.CustomIconUuid,
@@ -409,7 +414,7 @@ public static class KdbxImportService
                         Math.Max(0, group.IconId), group.IsExpanded, groupTags,
                         UtcOrNull(group.Times.LastAccessTime), group.Times.Expires ? UtcOrNull(group.Times.ExpiryTime) : null,
                         group.Times.UsageCount, UtcOrNull(group.Times.LocationChanged), sourceSortOrder, group.CustomData,
-                        group.Uuid));
+                        group.Uuid, group.LastTopVisibleEntryUuid == Guid.Empty ? null : group.LastTopVisibleEntryUuid));
                     if (group.DefaultAutoTypeSequence.Length > 4096)
                         throw new InvalidDataException("La sequenza Auto-Type predefinita di un gruppo supera 4096 caratteri.");
                     preservedGroupAutoTypeDefaults |= !string.IsNullOrEmpty(group.DefaultAutoTypeSequence);
@@ -425,6 +430,9 @@ public static class KdbxImportService
                     preservedGroupCustomData |= group.CustomData.Count > 0;
                     ValidateCustomIconReference(group.CustomIconUuid, customIconIds);
                 }
+
+                if (group.LastTopVisibleEntryUuid != Guid.Empty && (root || inRecycleBin))
+                    AddUnsupported("KdbxUnsupportedNavigationEntry", 1);
 
                 foreach (var entry in group.Entries)
                 {
@@ -537,6 +545,7 @@ public static class KdbxImportService
                     .Concat(preservedGroupBehaviorRules ? ["KdbxPreservedGroupBehaviorRules"] : Array.Empty<string>())
                     .Concat(preservedGroupNotes ? ["KdbxPreservedGroupNotes"] : Array.Empty<string>())
                     .Concat(preservedGroupTags || rootGroupTags.Length > 0 ? ["KdbxPreservedGroupTags"] : Array.Empty<string>())
+                    .Concat(preservedGroupNavigation ? ["KdbxPreservedGroupNavigation"] : Array.Empty<string>())
                     .Concat(preservedGroupCustomData ? ["KdbxPreservedGroupCustomData"] : Array.Empty<string>())
                     .Concat(preservedMetadataCustomData ? ["KdbxPreservedMetadataCustomData"] : Array.Empty<string>())
                     .Concat(deletedObjects.Count == 0 ? Array.Empty<string>() : ["KdbxPreservedDeletedObjects"])

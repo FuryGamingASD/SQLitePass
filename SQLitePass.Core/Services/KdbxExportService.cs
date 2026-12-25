@@ -134,6 +134,12 @@ public static class KdbxExportService
             throw new InvalidDataException("La voce KeePass selezionata non appartiene al vault esportato.");
         if (snapshot.Metadata.KeePassLastTopVisibleEntryId is Guid topVisibleEntry && !entryIds.Contains(topVisibleEntry))
             throw new InvalidDataException("La voce KeePass visibile non appartiene al vault esportato.");
+        var entriesByGroup = snapshot.Entries.GroupBy(entry => entry.GroupId)
+            .ToDictionary(group => group.Key, group => group.Select(entry => entry.Id).ToHashSet());
+        foreach (var group in snapshot.Groups)
+            if (group.KeePassLastTopVisibleEntryId is Guid topVisibleGroupEntry &&
+                (!entriesByGroup.TryGetValue(group.Id, out var directEntries) || !directEntries.Contains(topVisibleGroupEntry)))
+                throw new InvalidDataException("La voce visibile del gruppo KeePass non è una voce figlia diretta del gruppo esportato.");
         if (snapshot.Entries.Count > MaximumEntries)
             throw new InvalidDataException("L’esportazione KDBX supporta al massimo 100.000 voci.");
         if (snapshot.Groups.Count is < 1 or > MaximumGroups + 1)
@@ -286,7 +292,7 @@ public static class KdbxExportService
                 Uuid = icon.Uuid, Name = icon.Name, Data = icon.Data.ToArray(),
                 LastModificationTime = icon.LastModificationTime
             });
-        CopyGroup(sourceRoot, database.RootGroup, groupUuids[sourceRoot.Id]);
+        CopyGroup(sourceRoot, database.RootGroup, groupUuids[sourceRoot.Id], entryUuids);
         var groupsById = new Dictionary<Guid, KdbxGroup> { [rootId] = database.RootGroup };
         var inheritedSequences = new Dictionary<Guid, string?> { [rootId] = sourceRoot.DefaultAutoTypeSequence };
         var childrenByParent = snapshot.Groups.Where(group => group.ParentId.HasValue)
@@ -302,7 +308,7 @@ public static class KdbxExportService
             {
                 if (groupsById.ContainsKey(child.Id)) throw new InvalidDataException("Il vault contiene gruppi duplicati o ciclici.");
                 var target = new KdbxGroup();
-                CopyGroup(child, target, groupUuids[child.Id]);
+                CopyGroup(child, target, groupUuids[child.Id], entryUuids);
                 targetParent.AddGroup(target);
                 groupsById.Add(child.Id, target);
                 inheritedSequences.Add(child.Id, child.DefaultAutoTypeSequence ?? inheritedSequences[parentId]);
@@ -329,7 +335,8 @@ public static class KdbxExportService
         }
     }
 
-    private static void CopyGroup(PwGroup source, KdbxGroup destination, Guid kdbxUuid)
+    private static void CopyGroup(PwGroup source, KdbxGroup destination, Guid kdbxUuid,
+        IReadOnlyDictionary<Guid, Guid> entryUuids)
     {
         destination.Uuid = kdbxUuid;
         destination.CustomIconUuid = source.CustomIconUuid;
@@ -341,6 +348,8 @@ public static class KdbxExportService
         destination.DefaultAutoTypeSequence = source.DefaultAutoTypeSequence ?? string.Empty;
         destination.EnableAutoType = source.EnableAutoType;
         destination.EnableSearching = source.EnableSearching;
+        destination.LastTopVisibleEntryUuid = source.KeePassLastTopVisibleEntryId is Guid entryId
+            ? entryUuids[entryId] : Guid.Empty;
         KeePassCustomData.Validate(source.CustomData, nameof(source.CustomData));
         foreach (var (key, value) in source.CustomData) destination.CustomData.Add(key, value);
         destination.Times = new Times

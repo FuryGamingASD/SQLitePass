@@ -36,6 +36,7 @@ public sealed partial class SqliteStorageProvider
             }
             int createdCount = 0;
             var sourceEntryIds = new Dictionary<Guid, Guid>();
+            var sourceGroupIds = new Dictionary<Guid, Guid>();
             await WriteAsync((c, tx, key, metadata) =>
             {
                 var existingIcons = DecryptCustomIcons(metadata, key);
@@ -187,6 +188,8 @@ public sealed partial class SqliteStorageProvider
                                 group.Revision++;
                                 groups.Add(group);
                                 groupsById.Add(group.Id, group);
+                                if (nameIndex == names.Count - 1 && sourceKeePassUuid is Guid sourceGroupUuid && sourceGroupUuid != Guid.Empty)
+                                    sourceGroupIds[sourceGroupUuid] = group.Id;
                                 Index(group);
                                 parent = group.Id;
                             }
@@ -285,6 +288,25 @@ public sealed partial class SqliteStorageProvider
                         }
                         finally { copy.ClearSecrets(); }
                         if ((index + 1) % 50 == 0 || index + 1 == source.Count) progress?.Report(new(index + 1, source.Count));
+                    }
+                    if (sourceGroups != null)
+                    {
+                        foreach (VaultImportGroup importedGroup in sourceGroups)
+                        {
+                            if (importedGroup.LastTopVisibleEntrySourceKeePassUuid is not Guid sourceEntryUuid ||
+                                importedGroup.SourceKeePassUuid is not Guid sourceGroupUuid)
+                                continue;
+                            if (!sourceGroupIds.TryGetValue(sourceGroupUuid, out Guid groupId) ||
+                                !sourceEntryIds.TryGetValue(sourceEntryUuid, out Guid entryId))
+                                throw new InvalidDataException("La voce visibile del gruppo KeePass non è stata importata in modo univoco.");
+                            PwGroup group = groupsById[groupId];
+                            if (!source.Any(entry => entry.SourceKeePassUuid == sourceEntryUuid &&
+                                entry.SourceGroupSegments?.SequenceEqual(importedGroup.Path) == true))
+                                throw new InvalidDataException("La voce visibile del gruppo KeePass non appartiene al gruppo importato.");
+                            group.KeePassLastTopVisibleEntryId = entryId;
+                            WriteGroup(c, tx, group, key, metadata);
+                            group.Revision++;
+                        }
                     }
                     if (templatesGroupSegments != null)
                     {

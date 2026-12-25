@@ -13,6 +13,8 @@ public class Group {
 	public Group?    ParentGroup => _pg;
 
 	public Guid   Uuid            { get; set; } = Guid.NewGuid();
+	/// <summary>UUID of the last visible direct child entry, when supplied by KeePass.</summary>
+	public Guid   LastTopVisibleEntryUuid { get; set; }
 	public string Name            { get; set; } = "";
 	public string Notes           { get; set; } = "";
 	public string Tags            { get; set; } = "";
