@@ -1,10 +1,13 @@
 # SQLitePass — handoff for a fresh Codex session
 
-# Session update — 25 December 2026 (KeePass XML 1.x file fixture — in progress)
+# Session close — 25 December 2026 (KeePass XML 1.x file fixture — merged)
 
-- Aperto il batch coeso della Fase 2 sul branch `codex/keepass-xml1-file-fixture`: fixture plaintext `SQLitePass.Tests/Fixtures/keepass-1.x-synthetic-export.xml` con soli valori sintetici e regressione di import da risorsa embedded. Il test verifica percorsi gruppo annidati, escaping, campi standard, icone standard e scadenza; nessuna credenziale reale, nessuna modifica a schema/UI/Auto-Type/browser.
-- Documentazione prevista: README, CHANGELOG, `docs/audit/KEEPASS_PARITY.md`, `KEEPASS_FEATURE_CATALOG.md`, `KEEPASS_GAP_ROADMAP.md`, questo handoff e `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests=642`). Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
-- Prossimi passi: eseguire test mirato e suite Debug, `git diff --check`, build/test Release richiesti per il batch, aprire draft PR, attendere CI, rendere ready, squash-merge, eliminare il branch, sincronizzare `main` e chiudere questa sezione con PR/hash. Phase 4 non è iniziata; lasciare intatte le PR Dependabot #25, #26 e #105.
+- Batch coeso della Fase 2 completato sul branch `codex/keepass-xml1-file-fixture` e squash-mergiato in `main` tramite PR #219 come `380bb37a1ae0e37fedfce8665b3073129c50eeca` (`Add KeePass XML 1.x file fixture`). Il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`.
+- Aggiunta la fixture plaintext `SQLitePass.Tests/Fixtures/keepass-1.x-synthetic-export.xml`, con soli valori sintetici, e la regressione di import da risorsa embedded. Il test verifica percorsi gruppo annidati, escaping XML, campi standard, icone standard e scadenza; nessuna credenziale reale, nessuna modifica a schema/UI/Auto-Type/browser.
+- File applicativi/documentali toccati: fixture, `SQLitePass.Tests/KeePassXml1ExportTests.cs`, `SQLitePass.Tests/SQLitePass.Tests.csproj`, README, CHANGELOG, catalogo/parity/roadmap e `scripts/Verify-ReleaseArtifacts.ps1` aggiornato a `ExpectedTests=642`.
+- Verifica locale: test fixture mirato **1/1**; suite Debug **642/642**; build Release shared e Legacy WPF con `--warnaserror` senza warning/errori; suite Release **642/642**; `git diff --check` passato. CI PR #219: entrambi i run duplicati del workflow Verify hanno concluso con Linux, Windows e Assemble verdi; Analyze C# e Semgrep verdi; CodeQL/attestazione `skipping` come previsto.
+- Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. La fixture chiude l’evidenza file-based XML 1.x ma non l’intera voce, che resta parziale per i limiti del formato e gli audit reali ulteriori. Phase 4 non è iniziata; non toccare le PR Dependabot #25, #26 e #105.
+- Prossimo passo: selezionare il successivo gap implementabile delle fasi 0–3, mantenendo batch coesivi e completando comportamento, test, audit/catalogo, changelog, roadmap, handoff e verifica CI prima di procedere oltre.
 
 # Session close — 25 December 2026 (KDBX 4.1 rich file fixture — merged)
 
