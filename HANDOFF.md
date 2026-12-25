@@ -1,13 +1,16 @@
 # SQLitePass — handoff for a fresh Codex session
 
-# Session update — 25 December 2026 (KDBX per-group navigation — in progress)
+# Session close — 25 December 2026 (KDBX per-group navigation — merged)
+
+- Batch fase 2 completato sul branch `codex/kdbx-group-navigation` e squash-mergiato in `main` tramite PR #217 come `f3679a1` (`Preserve KDBX per-group navigation`). Il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`.
 
 - Aperto il branch `codex/kdbx-group-navigation` dalla `main` sincronizzata per chiudere un residuo implementabile della fase 2 senza avviare la fase 4. Il boundary KDBX ora legge/scrive `Group/LastTopVisibleEntry`; `PwGroup.KeePassLastTopVisibleEntryId` è un campo additivo opzionale del payload autenticato Format 2 e i vault precedenti non richiedono migrazione.
 - L’import valida che il riferimento sia un UUID non ambiguo di una voce figlia diretta, conserva il riferimento nei `VaultImportGroup`, lo rimappa all’ID SQLitePass durante la transazione `ImportEntriesAsync` e lo persiste sul gruppo creato. L’export valida che l’ID appartenga al gruppo diretto prima di produrre KDBX. I riferimenti del gruppo radice o del Cestino vengono trattati come perdita controllata (`KdbxUnsupportedNavigationEntry`) perché il flusso di creazione li trasferisce in un contesto differente; non vengono associati silenziosamente a una voce errata.
 - Test aggiunti/aggiornati: round-trip UUID/navigazione KDBX con export → import plan → nuovo vault → rilettura persistente e rifiuto di un riferimento diretto invalido. Le regressioni di navigazione mirate passano **2/2** e la suite Debug completa passa **640/640**. `dotnet build SQLitePass.Core/SQLitePass.Core.csproj --no-restore --verbosity minimal` passa senza warning/errori; `git diff --check` passa.
 - Documentazione già allineata in `README.md`, `CHANGELOG.md`, `docs/audit/KEEPASS_PARITY.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `docs/audit/KEEPASS_GAP_ROADMAP.md`, `docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md` e `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests=640`). Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
 - File applicativi toccati: `SQLitePass.Kdbx/Models/Group.cs`, reader/writer XML KDBX, `PwGroup`, `VaultImportGroup`, `KdbxImportPlan`, `KdbxImportService`, `KdbxExportService`, `VaultImport`; test `KdbxExportTests` e `KdbxImportTests`. Nessuna modifica UI, rendering, clipboard o hook Auto-Type; UI verifier non è richiesto per questo batch.
-- Prossimi passi obbligatori prima della PR: eseguire build Release shared e Legacy WPF con `--warnaserror`, suite Release, controllare il diff finale, committare, aprire draft PR, attendere tutti i check CI, rendere ready, squash-merge, eliminare il branch e sincronizzare `main`; quindi aggiornare questo handoff con hash/PR post-merge. Dopo il merge, scegliere un altro gap implementabile delle fasi 0–3. Non toccare le PR Dependabot #25, #26 e #105.
+- Verifica pre-merge: `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` → **640/640**; build Release shared e Legacy WPF con `--warnaserror` → 0 warning/0 errori; suite Release → **640/640**; regressioni di navigazione mirate → **2/2**; `git diff --check` passato. CI PR #217: Analyze C#, Linux, Windows, Semgrep, Assemble e i check di packaging sono passati; CodeQL/attestazione sono `skipping` come previsto. Il primo job Windows aveva fallito per una verifica nativa Auto-Type intermittente, poi il rerun dello stesso commit è passato.
+- Dopo il merge, scegliere un altro gap implementabile delle fasi 0–3. Non toccare le PR Dependabot #25, #26 e #105; Phase 4 non è iniziata.
 
 # Session close — 25 December 2026 (KDBX outer-header Comment batch — merged)
 
