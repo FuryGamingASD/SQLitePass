@@ -1,10 +1,12 @@
 # SQLitePass — handoff for a fresh Codex session
 
-# Session update — 25 December 2026 (KeePass XML 1.x file-path alignment — in progress)
+# Session close — 25 December 2026 (KeePass XML 1.x file-path alignment — merged)
 
-- Aperto un batch coeso della Fase 2 sul branch `codex/keepass-xml1-file-path`: il test della fixture `SQLitePass.Tests/Fixtures/keepass-1.x-synthetic-export.xml` copia ora il resource in un file temporaneo e usa `ImportFromFileAsync` con `VaultImportFormat.KeePassXml1`, invece di importare direttamente una stringa. Le asserzioni bounded su gruppi annidati, escaping, campi standard, icona e scadenza restano invariate; nessuna modifica a schema, UI o fase 4.
-- Documentazione prevista: README, CHANGELOG, `docs/audit/KEEPASS_PARITY.md`, `KEEPASS_FEATURE_CATALOG.md`, `KEEPASS_GAP_ROADMAP.md`, questo handoff e `scripts/Verify-ReleaseArtifacts.ps1`; conteggio suite invariato **651/651**. Conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
-- Prossimi passi: eseguire suite Debug e Release, `git diff --check`, aprire draft PR, attendere CI, rendere ready, squash-merge, eliminare il branch, sincronizzare `main` e chiudere questa sezione con PR/hash. Phase 4 non è iniziata; lasciare intatte le PR Dependabot #25, #26 e #105.
+- Batch coeso della Fase 2 completato sul branch `codex/keepass-xml1-file-path` e squash-mergiato in `main` tramite PR #225 come `1f7e21a` ([PR 225](https://github.com/FuryGamingASD/SQLitePass/pull/225)). Il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`.
+- Il test della fixture `SQLitePass.Tests/Fixtures/keepass-1.x-synthetic-export.xml` copia ora il resource in un file temporaneo e usa `ImportFromFileAsync` con `VaultImportFormat.KeePassXml1`, invece di importare direttamente una stringa. Le asserzioni bounded su gruppi annidati, escaping, campi standard, icona e scadenza restano invariate; nessuna modifica a schema, UI o fase 4.
+- Verifica locale: test mirato **1/1**, suite Debug **651/651**, suite Release **651/651**, build Release `SQLitePass.slnx` e `SQLitePass.LegacyWpf.slnx` con **0 warning / 0 errori**, `git diff --check` pulito. CI PR #225: Linux/Windows duplicati, Analyze C#, Semgrep e Assemble verdi; CodeQL/attest skipped secondo configurazione.
+- Documentazione aggiornata in README, CHANGELOG, `docs/audit/KEEPASS_PARITY.md`, `KEEPASS_FEATURE_CATALOG.md`, `KEEPASS_GAP_ROADMAP.md`, questo handoff e `scripts/Verify-ReleaseArtifacts.ps1`. Conteggio suite invariato **651/651**; conteggio atomico invariato: **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi. Ulteriori versioni/produttori restano gate esterni.
+- Prossimo passo: selezionare il successivo batch concreto ancora aperto nelle fasi 0–3, mantenendo la stessa evidenza automatizzata e senza iniziare la fase 4. Lasciare intatte le PR Dependabot #25, #26 e #105.
 
 # Session close — 25 December 2026 (KeePass XML 2.x file fixture — merged)
 
