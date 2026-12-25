@@ -9,6 +9,35 @@ namespace SQLitePass.Tests;
 public sealed class KeePassXml1ExportTests
 {
     [Fact]
+    public async Task ImportsCheckedInKeePassXml1FileFixtureWithBoundedPlaintextFields()
+    {
+        await using Stream resource = typeof(KeePassXml1ExportTests).Assembly
+            .GetManifestResourceStream("SQLitePass.Tests.Fixtures.keepass-1.x-synthetic-export.xml")
+            ?? throw new InvalidOperationException("The KeePass XML 1.x fixture resource is missing.");
+        using var reader = new StreamReader(resource, new UTF8Encoding(false, true));
+        string xml = await reader.ReadToEndAsync();
+
+        List<PwEntry> imported = ImportExportService.ImportFromKeePassXml1(xml, Guid.NewGuid());
+        try
+        {
+            Assert.Equal(2, imported.Count);
+            PwEntry first = Assert.Single(imported, item => item.Title == "SQLitePass XML 1.x fixture");
+            Assert.Equal("synthetic-password-xml1", first.Password);
+            Assert.Equal(["Accounts", "XML & Legacy"], first.SourceGroupSegments);
+            Assert.Equal(12, first.IconIndex);
+            Assert.Equal(new DateTime(2030, 4, 5, 6, 7, 8, DateTimeKind.Utc), first.ExpiryDate);
+
+            PwEntry second = Assert.Single(imported, item => item.Title == "SQLitePass XML 1.x second fixture");
+            Assert.Equal(["General"], second.SourceGroupSegments);
+            Assert.Null(second.ExpiryDate);
+        }
+        finally
+        {
+            foreach (PwEntry entry in imported) entry.ClearSecrets();
+        }
+    }
+
+    [Fact]
     public async Task ExportsKeePassXml1WithEscapingGroupsDatesAndRoundTrips()
     {
         string directory = Path.Combine(Path.GetTempPath(), "sqlitepass-keepass-xml1-" + Guid.NewGuid().ToString("N"));
