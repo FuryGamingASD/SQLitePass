@@ -7,6 +7,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RuntimeIdentifiers>win-x64;linux-x64</RuntimeIdentifiers>
+    <!-- Avalonia's transitive Linux runtime must match the managed SkiaSharp ABI. -->
+    <SkiaSharpVersion>4.159.0</SkiaSharpVersion>
     <ApplicationIcon>../SQLitePass.UI/Resources/app.ico</ApplicationIcon>
     <UpdateSigningPublicKeyBase64 Condition="'$(UpdateSigningPublicKeyBase64)' == ''">$(UPDATE_SIGNING_PUBLIC_KEY)</UpdateSigningPublicKeyBase64>
   </PropertyGroup>
@@ -22,7 +24,8 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
     <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.3.1" />
     <PackageReference Include="Microsoft.Win32.SystemEvents" Version="11.0.1" />
-    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <PackageReference Include="SkiaSharp" Version="$(SkiaSharpVersion)" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="$(SkiaSharpVersion)" />
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2" />
     <PackageReference Include="Velopack" Version="1.2.161" />
     <PackageReference Include="ZXing.Net" Version="0.16.11" />

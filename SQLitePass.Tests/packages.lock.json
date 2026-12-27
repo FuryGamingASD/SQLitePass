@@ -276,8 +276,8 @@
       },
       "SkiaSharp.NativeAssets.Linux": {
         "type": "Transitive",
-        "resolved": "3.119.4",
-        "contentHash": "UAyVzbqNfZsZbKbzj68zXLyUyF/SbTKmzTfOO6qDu++dtIUMMTzPBe8oOuzU/DiewpfKoUUlOSsJmqWc6blxBw=="
+        "resolved": "4.159.0",
+        "contentHash": "gnBYeymB1iHntdZJEDEOcELRGjZnXRypMLTvL2xVg73AOFJpasPsdhhjd+eZNuhougZTfUeMty1SqW4Zrafz5A=="
       },
       "SkiaSharp.NativeAssets.macOS": {
         "type": "Transitive",
@@ -401,6 +401,7 @@
           "Microsoft.Windows.CsWinRT": "[2.3.1, )",
           "SQLitePass.Core": "[1.3.1, )",
           "SkiaSharp": "[4.159.0, )",
+          "SkiaSharp.NativeAssets.Linux": "[4.159.0, )",
           "Tmds.DBus.Protocol": "[0.95.2, )",
           "Velopack": "[1.2.161, )",
           "ZXing.Net": "[0.16.11, )"
@@ -455,8 +456,8 @@
       },
       "SkiaSharp.NativeAssets.Linux": {
         "type": "Transitive",
-        "resolved": "3.119.4",
-        "contentHash": "UAyVzbqNfZsZbKbzj68zXLyUyF/SbTKmzTfOO6qDu++dtIUMMTzPBe8oOuzU/DiewpfKoUUlOSsJmqWc6blxBw=="
+        "resolved": "4.159.0",
+        "contentHash": "gnBYeymB1iHntdZJEDEOcELRGjZnXRypMLTvL2xVg73AOFJpasPsdhhjd+eZNuhougZTfUeMty1SqW4Zrafz5A=="
       },
       "SkiaSharp.NativeAssets.macOS": {
         "type": "Transitive",
