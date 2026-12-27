@@ -1,5 +1,10 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# 27 dicembre 2026 — Chiusura allineamento Avalonia
+
+- #232 Headless integrata in beb86d3, #231 Desktop in 4045307, entrambi i rami remoti eliminati dopo i check. #233 Fluent rigenerata da Dependabot con il lock dei test, poi riallineata a main correggendo i conflitti nel progetto Desktop e nel lock dei test. Desktop, Fluent e Headless risultano a 12.2.2. Aggiornata docs/THIRD_PARTY_NOTICES.md.
+- Restore locked, build Release shared con zero warning, suite Release 660/660, startup Windows con profilo temporaneo e diff pulito. Attendere entrambi i job di verifica e assemblaggio prima di integrare #233. Segue Fase 0.
+
 # 27 dicembre 2026 — Allineamento dipendenze Avalonia
 
 - Integrate #105 (9d608a9), #230 (e80f950) e #26 (d282692, nessuna ulteriore modifica dopo #25). Entrambi i job per piattaforma e assemblaggio, Analyze C# e Semgrep superati. Eliminati i rispettivi rami remoti.

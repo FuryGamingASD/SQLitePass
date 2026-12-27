@@ -4,7 +4,7 @@ SQLitePass is distributed under GPL-3.0. Runtime dependencies retain their own l
 
 | Component | Version | Declared license |
 | --- | --- | --- |
-| Avalonia desktop UI and Fluent theme | 12.2.0 | MIT |
+| Avalonia desktop UI and Fluent theme | 12.2.2 | MIT |
 | SkiaSharp and Windows/Linux native assets | 4.159.0 | MIT |
 | ZXing.Net QR decoding | 0.16.11 | Apache-2.0 |
 | MicroCom.Runtime | 0.11.7 | MIT |
