@@ -1,5 +1,11 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# 27 dicembre 2026 — Allineamento CI di #25 e #26
+
+- La richiesta corrente include le PR Dependabot aperte e supera l'indicazione del 25 dicembre. Main pulita aggiornata a e3bb11a. Entrambi i job Analyze C# fallivano per il disallineamento 4.39.3/4.39.7.
+- Sul ramo di #25, .github/workflows/codeql.yml usa lo stesso pin di #26 anche per analyze. In .github/dependabot.yml il gruppo codeql-analysis mantiene insieme init e analyze. Nessuna modifica a permessi o condizioni dei check. #26 risulta ridondante dopo l'integrazione della coppia.
+- Restore locked, parsing di entrambi gli YAML, confronto automatico dei pin e del gruppo, git diff --check superati. Attendere CI prima del merge. Segue #105 (Linux usa libSkiaSharp 119 con binding 159), poi Fase 0, matrice fixture KDBX 3.1/4.0/4.1.
+
 # Session close — 25 December 2026 (documented import adapters — merged)
 
 - Batch coeso della Fase 2 completato sul branch `codex/documented-import-adapters` e squash-mergiato in `main` tramite PR #229 come `9011e129bde0cd320aef8ad95d6996797c74efac` ([PR 229](https://github.com/FuryGamingASD/SQLitePass/pull/229)); il branch funzionale è stato eliminato e `main` è sincronizzata con `origin/main`. La fase 4 non è iniziata.
