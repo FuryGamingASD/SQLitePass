@@ -1,5 +1,11 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# 27 dicembre 2026 — Runtime Linux di SkiaSharp (#105)
+
+- #25 integrata con squash 39f77f9, ramo remoto eliminato. Analyze C#, Semgrep, verifica e assemblaggio Windows/Linux verdi. Il riepilogo CodeQL neutro segnala la configurazione storica /language:csharp assente anche prima di #25. Il caricamento dei risultati correnti ha avuto successo. L'unica riga di #26 è già in main.
+- Branch di #105 aggiornato con main. SQLitePass.Desktop.csproj usa una versione comune per SkiaSharp e NativeAssets.Linux. Aggiornati i lock Desktop e Tests e docs/THIRD_PARTY_NOTICES.md. Il runtime indiretto Linux 119 causava il fallimento di OtpQrImageDecoderTests con i binding 159.
+- Restore locked, build Release shared e WPF senza warning, QR 5/5, Debug e Release 660/660, startup Avalonia Windows con profilo temporaneo e verifier WPF 1.560 casi (artifacts/verification/skia-pair-20261227-153511874). Hash di libSkiaSharp.so nel publish linux-x64 identico al pacchetto nativo 4.159.0. Diff pulito. Attendere la CI Linux e Windows prima del merge. Segue Fase 0, matrice fixture indipendenti.
+
 # 27 dicembre 2026 — Allineamento CI di #25 e #26
 
 - La richiesta corrente include le PR Dependabot aperte e supera l'indicazione del 25 dicembre. Main pulita aggiornata a e3bb11a. Entrambi i job Analyze C# fallivano per il disallineamento 4.39.3/4.39.7.
