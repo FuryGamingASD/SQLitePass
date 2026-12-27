@@ -1,5 +1,7 @@
 # Matrice dei contratti dati KeePass
 
+**Verifica del 27 dicembre 2026.** La [matrice di fixture indipendenti](../../SQLitePass.Tests/Fixtures/KDBX-PRODUCER-FIXTURE.md) verifica gruppi ordinari e voci in KDBX 3.1, 4.0 e 4.1. Le asserzioni sulle icone, sui tag e sullo stato espanso dei gruppi ordinari non dimostrano la conservazione delle stesse proprietà per radice e Cestino.
+
 Questa matrice è il contratto esplicito tra i modelli SQLitePass e gli oggetti KDBX. `Conservato` significa che il campo viene importato ed esportato nel percorso supportato; `Conservato con limiti` identifica un limite documentato e verificato; `Perdita controllata` significa che il valore non viene copiato, viene conteggiato nel report e non viene scartato in silenzio.
 
 Le prove automatiche principali sono `KdbxImportTests` e `KdbxExportTests`. Le fixture sintetiche non contengono credenziali reali: usano valori con prefisso `synthetic-` e destinazioni `.invalid`.

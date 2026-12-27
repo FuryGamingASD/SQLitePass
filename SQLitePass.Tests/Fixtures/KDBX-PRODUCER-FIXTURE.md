@@ -12,6 +12,17 @@ The importer tests decrypt both fixtures with synthetic test passwords and check
 
 `rich-sqlitepass-kdbx41-fixture.kdbx` is a separate encrypted SQLitePass-generated KDBX 4.1 file fixture. It contains only synthetic data and is used to exercise the file-based import path with a password, tag, attachment, history revision and Recycle Bin entry. Its test password is `synthetic KDBX 4.1 fixture only`; the importer test first confirms that the encrypted bytes do not expose the password.
 
+## Independent KDBX 4.1 fixture
+
+KeePass 2.61.1.0 wrote `real-keepass-2.61.1-kdbx41-fixture.kdbx` from the checked-in KeePass 2.62 KDBX 4.0 file. Its SHA-256 is `37B0EEDC7CF2BCEC37AB6BE9ED631144701E6DCF41908F5B4683D37E0F6DAA70`. The original synthetic title and test password remain unchanged. With Windows PowerShell 5.1, run `create-keepass-kdbx41-fixture.ps1 -KeePassExePath <path-to-KeePass.exe> -OutputPath <new-file>`. The script checks the source hash, refuses to replace an existing file and verifies the 4.1 header. The new icon UUID and database salts vary across runs.
+
+| Producer | KDBX | Group and icon coverage |
+| --- | --- | --- |
+| KeePass 2.62 | 3.1 and 4.0 | Unicode name and notes, open folder icon, expanded group, search and Auto-Type enabled, default sequence |
+| KeePass 2.61.1 | 4.1 | Same group settings with a collapsed group, a group tag and a named PNG referenced by both group and entry |
+
+`ImportsRichKeePassProducerFixtureIntoAuthenticatedVault` checks each import plan and the authenticated snapshot of its new vault. It verifies the entry, protected password and attachment, history revision, tag, Auto-Type association and parent group. The source bytes must stay unchanged. On 27 December 2026, `Verify-KeePassRealInterop.ps1` also opened all three files through KeePass 2.61.1.0 and the Core verifier using the options below with each source path.
+
 ## Real KeePass boundary verification
 
 `scripts/Verify-KeePassRealInterop.ps1` runs under Windows PowerShell 5.1 because the installed KeePass 2.x executable targets the .NET Framework. It opens a supplied KDBX through the real `KeePassLib`, validates the rich fields selected by the switches, and invokes the net10 `SQLitePass.InteropVerifier` companion for the reverse import path. The companion reads the KDBX password from standard input and emits only structural results. Build it first with `dotnet build SQLitePass.InteropVerifier/SQLitePass.InteropVerifier.csproj`.

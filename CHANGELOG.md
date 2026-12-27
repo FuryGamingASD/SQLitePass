@@ -1,5 +1,7 @@
 # Changelog
 
+- Complete the Phase 0 fixture matrix with a KeePass 2.61.1 KDBX 4.1 file and shared checks for three KeePass-produced versions. The 661 tests include checks for preserved group and entry icons, protection flags and history after vault creation. Correct the catalog count for the adapters already introduced in #168.
+
 - Add bounded Enpass JSON, Mozilla Bookmarks JSON and Firefox Password Exporter CSV importers to both desktop clients. Enpass preserves the original item and non-modeled fields as protected data; Mozilla bookmarks remain URL-only; encrypted/obfuscated Password Exporter exports are rejected. Focused tests pass **4/4**, the Debug suite target is **660/660**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
 
 - Add bounded Password Safe XML import to Core, WPF and Avalonia. Standard fields, dotted group paths, dates and source-specific fields are mapped explicitly; source commands are never executed, custom fields preserve their sensitivity marker, malformed XML/DTD, duplicate fields and oversized values fail before materialization. Focused tests pass **3/3**, the Debug suite passes **656/656**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
