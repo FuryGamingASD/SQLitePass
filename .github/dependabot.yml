@@ -8,6 +8,11 @@ updates:
       default-days: 7
   - package-ecosystem: github-actions
     directory: /
+    groups:
+      codeql-analysis:
+        patterns:
+          - "github/codeql-action/init"
+          - "github/codeql-action/analyze"
     schedule:
       interval: monthly
     cooldown:
