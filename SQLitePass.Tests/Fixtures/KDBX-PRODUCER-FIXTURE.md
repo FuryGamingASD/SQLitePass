@@ -1,5 +1,9 @@
 # Independent KeePass producer fixture
 
+## Disabled recycle-bin verification
+
+Build the Debug interop verifier, then use its `create-export <new-vault> <new-kdbx> --disabled-recycle-bin` command with a synthetic password on stdin. Pass the resulting file as `-KeePassKdbxPath` to the real KeePass verification script below, with the same synthetic password, default title and tag, and `-RequireDisabledRecycleBin -RequireHistory -RequireAttachment`. KeePassLib checks that recycling is off, the bin UUID resolves to one collapsed group with one deleted entry, the tag survives and the effective search and Auto-Type permissions are both off. The Core reader also checks the recycle-bin list. This scenario passed with KeePass 2.61.1.0 on 27 December 2026.
+
 `real-keepass-2.62-fixture.kdbx` and `real-keepass-2.62-kdbx3-fixture.kdbx` are encrypted, synthetic databases created by KeePass 2.62 using its KeePassLib writer. The fixtures include synthetic entries and Unicode text; they contain no real user data and no plaintext KDBX file is stored.
 
 - Official KeePass 2.62 distribution archive SHA-256: `49b008e4ca9e9db9cb22e1173ec0f7676235b5309d7b47213cf81010cd1bbeed`

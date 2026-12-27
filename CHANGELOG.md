@@ -1,5 +1,7 @@
 # Changelog
 
+- Fix a KDBX round-trip that could reactivate deleted entries when recycling was disabled. Preserve root and recycle-bin metadata with revision checks. Tests cover invalid group references, protected import, empty and populated bins, and verification with KeePass 2.61.1. Debug and Release pass 671/671.
+
 - Complete the Phase 0 fixture matrix with a KeePass 2.61.1 KDBX 4.1 file and shared checks for three KeePass-produced versions. The 661 tests include checks for preserved group and entry icons, protection flags and history after vault creation. Correct the catalog count for the adapters already introduced in #168.
 
 - Add bounded Enpass JSON, Mozilla Bookmarks JSON and Firefox Password Exporter CSV importers to both desktop clients. Enpass preserves the original item and non-modeled fields as protected data; Mozilla bookmarks remain URL-only; encrypted/obfuscated Password Exporter exports are rejected. Focused tests pass **4/4**, the Debug suite target is **660/660**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.

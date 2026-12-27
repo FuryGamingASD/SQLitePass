@@ -1,5 +1,7 @@
 # SQLitePass hardening and KeePass migration history
 
+**27 December 2026 · KDBX system groups.** Imported root and recycle-bin properties now use the same validated projection as ordinary groups. The disabled, populated bin keeps its identity on export with search and Auto-Type disabled. Verified with KeePass 2.61.1.0 and 671/671 Debug and Release tests. The 24 December empty-UUID rule now applies only to an empty disabled bin.
+
 **27 December 2026 · Phase 0 complete.** KeePass-produced KDBX 3.1, 4.0 and 4.1 files passed the real KeePass reader and the SQLitePass import checks. Debug and Release passed 661/661. The corrected [inventory](KEEPASS_FEATURE_CATALOG.md) contains 16 complete, 26 partial, 5 missing and 1 out of scope. Phase 1 starts with group metadata and history.
 
 | 2026-12-25 | Documented import adapters | Core, WPF e Avalonia espongono import bounded da file per Enpass JSON, Mozilla Bookmarks JSON e Firefox Password Exporter CSV. Test mirati **4/4**, suite Debug prevista **660/660**; Enpass conserva l’item originale protetto, Mozilla crea voci URL-only e Password Exporter rifiuta export cifrati/obfuscati. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. | Restano altri formati KeePass documentati, formati proprietari ambigui e verifiche con prodotti sorgente reali. |

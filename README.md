@@ -1,5 +1,7 @@
 # SQLitePass
 
+**27 December 2026 — KDBX system groups.** Imports into new vaults now keep root and recycle-bin icons, tags, dates and group settings. When recycling is disabled, an export with deleted entries retains the bin UUID and disables search and Auto-Type on that group. Earlier exports with a missing bin UUID may expose deleted entries as active on reimport. Review those files before using them. [Details](docs/GROUP_NOTES.md).
+
 **27 December 2026 — KeePass fixtures.** Phase 0 now covers encrypted files from KeePass for KDBX 3.1, 4.0 and 4.1. Tests verify the import plan and the authenticated vault, including history, protected attachments, group settings, Auto-Type and icons. See the [fixture guide](SQLitePass.Tests/Fixtures/KDBX-PRODUCER-FIXTURE.md) and [remaining interoperability limits](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md).
 
 **25 December 2026 — documented import adapters.** WPF and Avalonia now expose bounded importers for Enpass JSON, Mozilla Bookmarks JSON and Firefox Password Exporter CSV. Enpass folders/fields, bookmark paths/descriptions/tags and Password Exporter form metadata are mapped without executing source data; encrypted/obfuscated Password Exporter files are rejected. Focused tests pass **4/4** and the Debug suite target is **660/660**; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
@@ -57,7 +59,7 @@ The phase-0 round-trip criterion is now closed in both directions: the harness h
 
 **24 December 2026 — KeePass recycle-bin entries.** KDBX import now carries deleted entries into the protected SQLitePass recycle bin of a new vault instead of dropping them; the entries remain inactive and no source recycle-bin child groups are recreated. The targeted KDBX import tests pass **15/15** and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
 
-**24 December 2026 — KeePass recycle-bin metadata.** KDBX import/export now preserves the source `RecycleBinEnabled` switch in optional authenticated Format 2 metadata; legacy vaults fall back to the existing recycle-bin behavior, and an explicitly disabled export clears `RecycleBinUuid`. The targeted KDBX regression tests pass **27/27**; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
+**24 December 2026 — KeePass recycle-bin metadata.** KDBX import/export now preserves the source `RecycleBinEnabled` switch in optional authenticated Format 2 metadata; legacy vaults fall back to the existing recycle-bin behavior, and the original behavior of clearing `RecycleBinUuid` for every disabled export was corrected on 27 December. The targeted KDBX regression tests pass **27/27**; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
 
 **24 December 2026 — KDBX import report precision.** KDBX staging no longer reports modeled database metadata as an unconditional unsupported loss; the report now reserves `KdbxUnsupported*` entries for actual bounded losses, while source UUID remapping, binary dates, history limits and excluded recycle-bin content remain explicit. The import regression confirms the false positive is absent.
 

@@ -1,5 +1,11 @@
 # Group notes and tags
 
+## System groups on KDBX import and export
+
+A new SQLitePass vault keeps its local root and recycle-bin identities and localized names. The import applies their source UUIDs, icons, expanded state, notes, tags, dates, usage counts, custom data, search rules and Auto-Type defaults together in a revision-checked transaction. The system bin cannot contain subgroups. Entries in nested deleted groups are flattened into that bin. Per-group navigation to a direct entry in a system group remains a reported loss.
+
+Disabling recycling controls future deletions. An empty disabled bin exports with an empty UUID. A populated disabled bin exports with its UUID, search disabled and Auto-Type disabled, so SQLitePass can still recognize deleted entries when reading the file. The entries remain present in the encrypted file. Any reader with the key can access them. For older exports with an empty bin UUID, review the entries before use or export again from the original vault. SQLitePass does not guess the bin from its name.
+
 SQLitePass stores notes on each group, including the root group and recycle bin. WPF and Avalonia expose the field in the group editor. Notes are limited to 1,048,576 UTF-16 code units.
 
 Group payloads are serialized inside the existing authenticated encrypted SQLite storage. The optional JSON property reads as an empty string in older vaults, so this feature does not require a database schema or vault migration. Oversized values are rejected when saving or loading a group.
@@ -8,7 +14,7 @@ Group payloads are serialized inside the existing authenticated encrypted SQLite
 
 WPF and Avalonia expose bounded group tags in both the single-group editor and the batch editor. A batch tag change is explicit: unchecked groups or an unchecked Tags property remain unchanged. The Core accepts at most 4,096 UTF-16 code units and rejects control characters before the existing revision-checked atomic save. Tags are stored as delimited text, matching KeePass group tags; the exact tag filter also considers tags inherited from parent groups.
 
-The encrypted Format 2 field is additive and reads as empty for older vaults. KDBX 4.1 and KeePass XML preserve root and active-group tags. KDBX 3.x export fails closed when tags are present, rather than silently discarding them.
+The encrypted Format 2 field is additive and reads as empty for older vaults. KDBX 4.1 also preserves recycle-bin tags. KeePass XML carries root and active-group tags. KDBX 3.x export fails closed when tags are present, rather than silently discarding them.
 
 ## KeePass exchange
 
@@ -27,4 +33,4 @@ See the [advanced search guide](ADVANCED_SEARCH.md), [Auto-Type limits](AUTOTYPE
 
 ## Verification
 
-The shared and legacy WPF Release builds passed with warnings treated as errors. The test suite passed 458 of 458 tests, and the WPF layout verifier rendered 1,380 cases.
+The system group regression suite covers malformed icons, counters, tags and Auto-Type defaults, a root/bin UUID collision, a metadata-only database, and reimport of deleted entries. The Release suite passes 671/671.
