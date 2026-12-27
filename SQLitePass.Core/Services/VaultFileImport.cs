@@ -5,7 +5,7 @@ using SQLitePass.Core.Models;
 
 namespace SQLitePass.Core.Services;
 
-public enum VaultImportFormat { KeePassCsv, KeePassXml, KeePassXml1, BitwardenJson, BrowserCsv, GenericCsv, LastPassCsv, OnePasswordCsv, DashlaneCsv, KeeperCsv }
+public enum VaultImportFormat { KeePassCsv, KeePassXml, KeePassXml1, CodeWalletTxt, PasswordSafeXml, BitwardenJson, BrowserCsv, EnpassJson, MozillaBookmarksJson, FirefoxPasswordExporterCsv, GenericCsv, OnePasswordProTsv, LastPassCsv, OnePasswordCsv, DashlaneCsv, KeeperCsv, NortonIdentitySafeCsv }
 
 public static partial class ImportExportService
 {
@@ -28,9 +28,13 @@ public static partial class ImportExportService
         if (length > maximumBytes) throw new InvalidDataException("The import file exceeds 32 MB.");
         byte[] bytes = new byte[(int)length];
         List<PwEntry>? items = null;
+        List<PwEntry>? recycleBinEntries = null;
         string rootGroupNotes = string.Empty;
         IReadOnlyList<VaultImportGroup>? groups = null;
         List<PwCustomIcon>? customIcons = null;
+        KeePassXmlImportMetadata? sourceMetadata = null;
+        string rootGroupTags = string.Empty;
+        IReadOnlyDictionary<string, string>? rootGroupCustomData = null;
         try
         {
             stream.ReadExactly(bytes);
@@ -56,6 +60,10 @@ public static partial class ImportExportService
                 if (declaration.Success && !declaration.Groups[1].Value.Equals("utf-8", StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("I file XML KeePass devono dichiarare la codifica UTF-8.");
             }
+            else if (format == VaultImportFormat.CodeWalletTxt)
+            {
+                content = DecodeCodeWalletText(bytes);
+            }
             else
             {
                 using var data = new MemoryStream(bytes, writable: false);
@@ -70,15 +78,21 @@ public static partial class ImportExportService
             {
                 using var xmlPlan = ImportKeePassXmlWithMetadata(content, destination, token);
                 items = xmlPlan.TakeEntries();
+                recycleBinEntries = xmlPlan.TakeRecycleBinEntries();
+                sourceMetadata = xmlPlan.TakeSourceMetadata();
                 customIcons = xmlPlan.TakeCustomIcons();
                 templatesGroupPath = xmlPlan.TemplatesGroupPath;
                 templatesGroupReferenceUnsupported = xmlPlan.TemplatesGroupReferenceUnsupported;
                 rootEnableAutoType = xmlPlan.RootEnableAutoType;
                 rootEnableSearching = xmlPlan.RootEnableSearching;
                 rootGroupNotes = xmlPlan.RootGroupNotes;
+                rootGroupTags = xmlPlan.RootGroupTags;
+                rootGroupCustomData = new Dictionary<string, string>(xmlPlan.RootGroupCustomData, StringComparer.Ordinal);
                 groups = xmlPlan.Groups.Select(group => new VaultImportGroup(group.Path.ToArray(),
                     group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes,
-                    group.CustomIconUuid)).ToArray();
+                    group.CustomIconUuid, group.CreatedAt, group.UpdatedAt, group.IconIndex, group.IsExpanded,
+                    group.Tags, group.LastAccessAt, group.ExpiryDate, group.UsageCount, group.LocationChangedAt,
+                    group.SortOrder, group.CustomData)).ToArray();
             }
             else if (format == VaultImportFormat.KeePassXml1)
                 items = ImportFromKeePassXml1(content, destination, token);
@@ -86,24 +100,34 @@ public static partial class ImportExportService
                 items = format switch
                 {
                     VaultImportFormat.KeePassCsv => ImportFromKeePassCsv(content, destination),
+                    VaultImportFormat.CodeWalletTxt => ImportFromCodeWalletTxt(content, destination),
+                    VaultImportFormat.PasswordSafeXml => ImportFromPasswordSafeXml(content, destination),
                     VaultImportFormat.BitwardenJson => ImportFromBitwardenJson(content, destination),
                     VaultImportFormat.BrowserCsv => ImportFromBrowserCsv(content, destination),
-                    VaultImportFormat.GenericCsv => throw new ArgumentException("L’import CSV generico richiede opzioni e associazioni delle colonne.", nameof(format)),
-                    VaultImportFormat.LastPassCsv or VaultImportFormat.OnePasswordCsv or VaultImportFormat.DashlaneCsv or VaultImportFormat.KeeperCsv =>
+                    VaultImportFormat.EnpassJson => ImportFromEnpassJson(content, destination),
+                    VaultImportFormat.MozillaBookmarksJson => ImportFromMozillaBookmarksJson(content, destination),
+                    VaultImportFormat.FirefoxPasswordExporterCsv => ImportFromFirefoxPasswordExporterCsv(content, destination),
+                    VaultImportFormat.GenericCsv or VaultImportFormat.OnePasswordProTsv => throw new ArgumentException("L’import CSV generico richiede opzioni e associazioni delle colonne.", nameof(format)),
+                    VaultImportFormat.LastPassCsv or VaultImportFormat.OnePasswordCsv or VaultImportFormat.DashlaneCsv or VaultImportFormat.KeeperCsv or VaultImportFormat.NortonIdentitySafeCsv =>
                         ExternalImportAdapterRegistry.Get(format).Import(content, destination),
                     _ => throw new ArgumentOutOfRangeException(nameof(format))
                 };
             token.ThrowIfCancellationRequested();
             return new VaultFileImportPlan(items, templatesGroupPath, templatesGroupReferenceUnsupported,
-                rootEnableAutoType, rootEnableSearching, groups, rootGroupNotes, customIcons);
+                rootEnableAutoType, rootEnableSearching, groups, rootGroupNotes, customIcons, rootGroupTags,
+                sourceMetadata, rootGroupCustomData, recycleBinEntries);
         }
         catch
         {
             if (items != null) foreach (var entry in items) entry.ClearSecrets();
-            if (groups != null) foreach (VaultImportGroup group in groups) group.ClearNotes();
+            if (recycleBinEntries != null) foreach (var entry in recycleBinEntries) entry.ClearSecrets();
+            if (groups != null) foreach (VaultImportGroup group in groups) { group.ClearNotes(); group.ClearTags(); group.ClearCustomData(); }
             if (customIcons != null) foreach (PwCustomIcon icon in customIcons) icon.Clear();
             customIcons?.Clear();
+            sourceMetadata?.Dispose();
             rootGroupNotes = string.Empty;
+            rootGroupTags = string.Empty;
+            rootGroupCustomData = null;
             throw;
         }
         finally { CryptographicOperations.ZeroMemory(bytes); }

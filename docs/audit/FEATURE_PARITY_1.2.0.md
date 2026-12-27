@@ -1,5 +1,19 @@
 # Parità funzionale di SQLitePass dalla 1.0.0 alla 1.2.0
 
+Aggiornamento del 24 dicembre 2026: i metadata globali KeePass `Meta/CustomData` sono ora conservati nel payload Format 2 e nei round-trip KDBX/XML con limiti bounded condivisi. L’import XML li mostra per revisione senza applicarli al vault esistente; test mirati KDBX/XML passano 32/32 e non serve una migrazione SQLite. Restano aperti altri oggetti/proprietà non modellati e la verifica reale multi-versione.
+
+Aggiornamento del 24 dicembre 2026: il `CustomData` dei gruppi KeePass è ora conservato per gruppi radice e attivi nel payload Format 2 e nei round-trip KDBX/XML. L’import verso gruppi creati e la scrittura autenticata condividono limiti bounded e rifiuto fail-closed; la suite Debug resta 614/614 e non serve una migrazione SQLite. Restano aperti altri oggetti CustomData, proprietà non modellate e verifiche reali multi-versione.
+
+Aggiornamento del 24 dicembre 2026: le voci KeePass conservano ora il blocco `CustomData` bounded nel payload Format 2 e nei round-trip KDBX/XML. Il limite e la validazione fail-closed coprono chiavi duplicate/vuote, caratteri di controllo e valori oltre 16 KiB; test mirati KDBX/XML passano 32/32, la suite Debug passa 614/614 e non serve una migrazione SQLite. Restano aperti gli altri oggetti CustomData e la verifica reale multi-versione.
+
+Aggiornamento del 24 dicembre 2026: il boundary KDBX conserva `RecycleBinEnabled` nell’import di un nuovo vault e nell’export, usando un campo opzionale del metadata autenticato Format 2. Un valore esplicitamente falso emette un UUID Cestino vuoto; i vault legacy mantengono il fallback storico. Test KDBX mirati passano 27/27; restano aperte le altre proprietà non modellate e la verifica reale multi-versione.
+
+Aggiornamento del 24 dicembre 2026: il report d’import KDBX non segnala più metadata già modellati come `KdbxUnsupportedDatabaseMetadata` in modo incondizionato; i test verificano che il report conservi solo perdite effettive. Le proprietà KeePass non modellate e i round-trip con prodotti reali restano esplicitamente aperti.
+
+Aggiornamento del 24 dicembre 2026: il contratto di modifica batch delle voci è completo per tutte le proprietà utente supportate in WPF/Avalonia — campi standard, URL alternativo, tag, colori, protezioni, icone, Auto-Type, associazioni per finestra, scadenza e custom field per chiave esatta. Validazione Core, controllo revisioni, snapshot selettivi e preservazione di allegati/cronologia sono coperti dai test esistenti; allegati e cronologia restano intenzionalmente fuori dall’editing batch.
+
+Aggiornamento del 24 dicembre 2026: il menu contestuale della voce nei client WPF e Avalonia consente ora di copiare titolo, nome utente, password, URL e note con la stessa pulizia temporizzata e lo stesso lease fail-closed della clipboard protetta. OTP, generatore e Auto-Type restano flussi separati; la verifica UI usa valori sintetici e non dimostra l’interazione con una finestra desktop reale.
+
 Aggiornamento del 23 dicembre 2026: il payload SQLitePass e il boundary KDBX conservano `ForegroundColor` e `BackgroundColor` delle voci, con accettazione limitata a valori vuoti o `#RRGGBB`; test di import/export coprono il round-trip e non viene introdotta una migrazione.
 
 Aggiornamento del 23 dicembre 2026: Auto-Type amplia i placeholder locali con `{ENV_APPDATA}`, `{ENV_LOCALAPPDATA}`, `{ENV_PROGRAMFILES}`, `{ENV_USERPROFILE}` e `{ENV_WINDIR}`. I valori sono letti dal solo contesto locale bounded, diventano testo vuoto quando assenti e non leggono il vault né avviano processi; la suite di riferimento passa 576/576 test.

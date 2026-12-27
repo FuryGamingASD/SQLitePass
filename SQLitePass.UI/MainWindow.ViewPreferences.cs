@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -12,13 +13,93 @@ public partial class MainWindow
     private readonly Dictionary<string, bool> _groupExpansion = new();
     private readonly Dictionary<string, bool> _pendingGroupExpansion = new();
     private readonly DispatcherTimer _groupExpansionTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
+    private readonly DispatcherTimer _entryColumnWidthTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
     private Task _groupExpansionSave = Task.CompletedTask;
+    private Task _entryColumnWidthSave = Task.CompletedTask;
     private bool _viewPreferencesClosing;
+    private bool _entryColumnWidthsLoaded;
+    private bool _entryColumnWidthsApplying;
+    private double[] _entryColumnWidths = [200, 160, 140, 210, 300, 135];
+    private double[]? _pendingEntryColumnWidths;
 
     private void InitializeViewPreferences()
     {
         foreach (var pair in AppSettingsManager.Load().GroupExpansion) _groupExpansion[pair.Key] = pair.Value;
         _groupExpansionTimer.Tick += SaveGroupExpansion_Tick;
+        _entryColumnWidthTimer.Tick += SaveEntryColumnWidths_Tick;
+        DgEntries.Loaded += LoadEntryColumnWidths;
+        DgEntries.LayoutUpdated += EntryColumns_LayoutUpdated;
+    }
+
+    private void LoadEntryColumnWidths(object? sender, RoutedEventArgs e)
+    {
+        DgEntries.Loaded -= LoadEntryColumnWidths;
+        string key = _metadata.VaultId.ToString("N");
+        if (AppSettingsManager.Load().EntryColumnWidths.TryGetValue(key, out var saved) && saved is { Length: 6 })
+            _entryColumnWidths = NormalizeEntryColumnWidths(saved);
+        else _entryColumnWidths = NormalizeEntryColumnWidths(_entryColumnWidths);
+
+        ApplyEntryColumnWidths();
+        _entryColumnWidthsLoaded = true;
+    }
+
+    private static double[] NormalizeEntryColumnWidths(IReadOnlyList<double> widths)
+    {
+        if (widths.Count != 6 || widths.Any(width => !double.IsFinite(width) || width <= 0))
+            return [1d / 6, 1d / 6, 1d / 6, 1d / 6, 1d / 6, 1d / 6];
+
+        double total = widths.Sum();
+        if (!double.IsFinite(total) || total <= 0) return [1d / 6, 1d / 6, 1d / 6, 1d / 6, 1d / 6, 1d / 6];
+        return widths.Select(width => width / total).ToArray();
+    }
+
+    private void ApplyEntryColumnWidths()
+    {
+        if (DgEntries.Columns.Count != 6) return;
+        _entryColumnWidthsApplying = true;
+        try
+        {
+            double[] normalized = NormalizeEntryColumnWidths(_entryColumnWidths);
+            for (int i = 0; i < normalized.Length; i++)
+                DgEntries.Columns[i].Width = new DataGridLength(normalized[i], DataGridLengthUnitType.Star);
+            _entryColumnWidths = normalized;
+        }
+        finally { _entryColumnWidthsApplying = false; }
+    }
+
+    private void EntryColumns_LayoutUpdated(object? sender, EventArgs e)
+    {
+        if (!_entryColumnWidthsLoaded || _entryColumnWidthsApplying || _isLocked || _viewPreferencesClosing || DgEntries.Columns.Count != 6) return;
+        double[] actual = DgEntries.Columns.Select(column => column.ActualWidth).ToArray();
+        if (actual.Any(width => !double.IsFinite(width) || width <= 0)) return;
+        double[] normalized = NormalizeEntryColumnWidths(actual);
+        if (normalized.Zip(_entryColumnWidths, (current, previous) => Math.Abs(current - previous)).Any(delta => delta > 0.01))
+        {
+            _entryColumnWidths = normalized;
+            _pendingEntryColumnWidths = (double[])normalized.Clone();
+            _entryColumnWidthTimer.Stop(); _entryColumnWidthTimer.Start();
+        }
+    }
+
+    private async void SaveEntryColumnWidths_Tick(object? sender, EventArgs e)
+    {
+        _entryColumnWidthTimer.Stop();
+        if (_viewPreferencesClosing || _pendingEntryColumnWidths is not { } pending) return;
+        if (!_entryColumnWidthSave.IsCompleted) { _entryColumnWidthTimer.Start(); return; }
+        string key = _metadata.VaultId.ToString("N");
+        double[] values = (double[])pending.Clone();
+        try
+        {
+            _entryColumnWidthSave = Task.Run(() => AppSettingsManager.Update(settings => settings.EntryColumnWidths[key] = values));
+            await _entryColumnWidthSave;
+            if (_pendingEntryColumnWidths != null && _pendingEntryColumnWidths.SequenceEqual(values)) _pendingEntryColumnWidths = null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLogger.LogWarning("Larghezze delle colonne non salvate.");
+            if (!_isLocked && !_viewPreferencesClosing) TxtOperationStatus.Text = LocalizationManager.GetString("ColumnWidthSaveWarning");
+        }
+        if (!_viewPreferencesClosing && _pendingEntryColumnWidths != null) _entryColumnWidthTimer.Start();
     }
 
     private void ApplyGroupExpansion(IEnumerable<PwGroup> groups, Guid vaultId)
@@ -66,10 +147,25 @@ public partial class MainWindow
     private void FlushViewPreferences()
     {
         _viewPreferencesClosing = true; _groupExpansionTimer.Stop();
+        _entryColumnWidthTimer.Stop();
         try { _groupExpansionSave.GetAwaiter().GetResult(); }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { AppLogger.LogWarning("Salvataggio dello stato cartelle non completato."); }
-        if (_pendingGroupExpansion.Count == 0) return;
-        try { PersistExpansion(new(_pendingGroupExpansion)); _pendingGroupExpansion.Clear(); }
-        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { AppLogger.LogWarning("Stato delle cartelle non salvato alla chiusura."); }
+        if (_pendingGroupExpansion.Count > 0)
+        {
+            try { PersistExpansion(new(_pendingGroupExpansion)); _pendingGroupExpansion.Clear(); }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { AppLogger.LogWarning("Stato delle cartelle non salvato alla chiusura."); }
+        }
+
+        try
+        {
+            _entryColumnWidthSave.GetAwaiter().GetResult();
+            if (_pendingEntryColumnWidths is { } pending)
+            {
+                string key = _metadata.VaultId.ToString("N");
+                AppSettingsManager.Update(settings => settings.EntryColumnWidths[key] = (double[])pending.Clone());
+                _pendingEntryColumnWidths = null;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { AppLogger.LogWarning("Larghezze delle colonne non salvate alla chiusura."); }
     }
 }

@@ -1,0 +1,2 @@
+name,username,password,url,note,collections,otpSecret,Type
+Portal,synthetic-user,synthetic-pass,https://portal.example,synthetic note,Work,synthetic-otp,Login

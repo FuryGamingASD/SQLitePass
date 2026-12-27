@@ -68,6 +68,27 @@ public sealed class VaultPrintReportTests
         Assert.Empty(Directory.GetFiles(scratch.Path, ".SQLitePass-report-*.tmp"));
     }
 
+    [Fact]
+    public async Task TextReportUsesPlainTextAndReplacesDestinationAtomically()
+    {
+        using var scratch = new TemporaryDirectory();
+        var root = new PwGroup { Id = Guid.NewGuid(), Name = "Root", IsRoot = true };
+        var entry = new PwEntry { GroupId = root.Id, Title = "<Mail>", Password = "synthetic-password", Notes = "a & b" };
+        using var report = VaultPrintReportService.Render(new VaultSnapshot(new VaultMetadata { VaultName = "<Vault>" }, [root], [entry]),
+            new VaultPrintOptions(VaultPrintMode.Table, VaultPrintFields.Title | VaultPrintFields.Notes));
+        string destination = Path.Combine(scratch.Path, "report.txt");
+        await File.WriteAllTextAsync(destination, "old report");
+
+        await VaultPrintReportService.WriteFileAsync(destination, report, html: false);
+
+        string text = await File.ReadAllTextAsync(destination);
+        Assert.Contains("<Mail>", text, StringComparison.Ordinal);
+        Assert.Contains("a & b", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("&lt;Mail&gt;", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("synthetic-password", text, StringComparison.Ordinal);
+        Assert.Empty(Directory.GetFiles(scratch.Path, ".SQLitePass-report-*.tmp"));
+    }
+
     private sealed class TemporaryDirectory : IDisposable
     {
         public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "SQLitePass-print-test-" + Guid.NewGuid().ToString("N"));

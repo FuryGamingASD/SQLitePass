@@ -24,6 +24,9 @@ public sealed partial class VaultWindow
 
     private async void CopyUser_Click(object? sender, RoutedEventArgs e) => await CopyEntryFieldAsync(password: false);
     private async void CopyPassword_Click(object? sender, RoutedEventArgs e) => await CopyEntryFieldAsync(password: true);
+    private async void CopyTitle_Click(object? sender, RoutedEventArgs e) => await CopyEntryFieldAsync(EntryClipboardField.Title);
+    private async void CopyUrl_Click(object? sender, RoutedEventArgs e) => await CopyEntryFieldAsync(EntryClipboardField.Url);
+    private async void CopyNotes_Click(object? sender, RoutedEventArgs e) => await CopyEntryFieldAsync(EntryClipboardField.Notes);
     private async void ShowTimeOtp_Click(object? sender, RoutedEventArgs e) => await ShowTimeOtpAsync();
     private async void CopyTimeOtp_Click(object? sender, RoutedEventArgs e) => await CopyTimeOtpAsync();
     private async void ShowHmacOtp_Click(object? sender, RoutedEventArgs e) => await ShowHmacOtpAsync();
@@ -135,6 +138,38 @@ public sealed partial class VaultWindow
             bool copied = await clipboard.CopyAsync(value, TimeSpan.FromSeconds(seconds), token);
             token.ThrowIfCancellationRequested();
             ClipboardStatus.Text = copied ? Text("ClipboardCopiedFor", Text(password ? "ColPassword" : "ColUserName"), seconds) : ClipboardCopyFailureText(clipboard);
+        }
+        finally { value = string.Empty; }
+    });
+
+    private enum EntryClipboardField { Title, Url, Notes }
+
+    private Task CopyEntryFieldAsync(EntryClipboardField field, EntryRow? target = null) => RunOperationAsync(async token =>
+    {
+        var row = target ?? Entries.SelectedItem as EntryRow;
+        if (_clipboard is not { } clipboard || _query.OnlyRecycleBin || row == null) return;
+        string value = field switch
+        {
+            EntryClipboardField.Title => row.Title,
+            EntryClipboardField.Url => row.Url,
+            EntryClipboardField.Notes => row.Notes,
+            _ => string.Empty
+        };
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            if (value.Length == 0) return;
+            int seconds = Math.Clamp(_settings.ClipboardClearSeconds, 3, 300);
+            bool copied = await clipboard.CopyAsync(value, TimeSpan.FromSeconds(seconds), token);
+            token.ThrowIfCancellationRequested();
+            string label = field switch
+            {
+                EntryClipboardField.Title => "TbCopyTitle",
+                EntryClipboardField.Url => "TbCopyUrl",
+                EntryClipboardField.Notes => "TbCopyNotes",
+                _ => "ClipboardText"
+            };
+            ClipboardStatus.Text = copied ? Text("ClipboardCopiedFor", Text(label), seconds) : ClipboardCopyFailureText(clipboard);
         }
         finally { value = string.Empty; }
     });

@@ -6,8 +6,9 @@ param(
     [string]$UiResultsDirectory = 'ui-editing',
     [string]$VulnerabilityResults = 'editing-nuget-vulnerabilities.json',
       # Keep aligned with the regression suite; the exact count also detects test discovery drift.
-      # The current 604 includes Bitwarden hardening, KDBX 3 reader/writer, KDBX chronology, maintenance, timestamp, navigation, group presentation and validation metadata batches.
-[ValidateRange(1, 100000)][int]$ExpectedTests = 604,
+      # The current batch adds bounded Enpass JSON, Mozilla Bookmarks JSON and Firefox Password Exporter CSV file-import cases.
+      # The external KeePass interop verifier is a manual boundary harness and is intentionally not part of this test count.
+[ValidateRange(1, 100000)][int]$ExpectedTests = 660,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1380,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )

@@ -1,6 +1,7 @@
 using System;
 using System.Text.Json.Serialization;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace SQLitePass.Core.Models
 {
@@ -10,6 +11,9 @@ namespace SQLitePass.Core.Models
         public const long DefaultHistoryMaxSize = 6L * 1024 * 1024;
         public const int MaximumVaultNameLength = 1024;
         public const int MaximumDescriptionLength = 16_384;
+        public const int MaximumKeePassDeletedObjects = 100_000;
+        public const int MaximumKeePassPublicCustomDataBytes = 1 * 1024 * 1024;
+        public const int MaximumKeePassHeaderCommentLength = 16_384;
 
         public Guid VaultId { get; set; } = Guid.NewGuid();
         public int FormatVersion { get; set; } = 2;
@@ -74,6 +78,19 @@ namespace SQLitePass.Core.Models
         public DateTime? KeePassRecycleBinChanged { get; set; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DateTime? KeePassEntryTemplatesGroupChanged { get; set; }
+        /// <summary>Optional KeePass recycle-bin switch preserved at the KDBX boundary.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? KeePassRecycleBinEnabled { get; set; }
+        /// <summary>Optional KeePass global Meta/CustomData preserved at the KDBX/XML boundary.</summary>
+        public Dictionary<string, string> KeePassCustomData { get; set; } = new(StringComparer.Ordinal);
+        /// <summary>Optional KeePass deletion tombstones preserved at the KDBX/XML boundary.</summary>
+        public List<KeePassDeletedObject> KeePassDeletedObjects { get; set; } = [];
+        /// <summary>Opaque KDBX 4 PublicCustomData VariantMap bytes preserved by the boundary.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public byte[]? KeePassPublicCustomData { get; set; }
+        /// <summary>Optional KDBX outer-header comment preserved at the interchange boundary.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? KeePassHeaderComment { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
@@ -121,6 +138,35 @@ namespace SQLitePass.Core.Models
                 throw new ArgumentOutOfRangeException(nameof(masterKeyChangeRec), "MasterKeyChangeRec non può essere inferiore a -1.");
             if (masterKeyChangeForce is < -1)
                 throw new ArgumentOutOfRangeException(nameof(masterKeyChangeForce), "MasterKeyChangeForce non può essere inferiore a -1.");
+        }
+
+        public static void ValidateKeePassDeletedObjects(IReadOnlyCollection<KeePassDeletedObject>? deletedObjects)
+        {
+            if (deletedObjects is null) return;
+            if (deletedObjects.Count > MaximumKeePassDeletedObjects)
+                throw new ArgumentOutOfRangeException(nameof(deletedObjects), $"KeePass DeletedObjects supera {MaximumKeePassDeletedObjects} elementi.");
+
+            var uuids = new HashSet<Guid>();
+            foreach (KeePassDeletedObject? deleted in deletedObjects)
+            {
+                if (deleted is null || deleted.Uuid == Guid.Empty || deleted.DeletedAt == default ||
+                    !uuids.Add(deleted.Uuid))
+                    throw new ArgumentException("KeePass DeletedObjects contiene un tombstone nullo, invalido o duplicato.", nameof(deletedObjects));
+            }
+        }
+
+        public static void ValidateKeePassPublicCustomData(byte[]? publicCustomData)
+        {
+            if (publicCustomData is { Length: > MaximumKeePassPublicCustomDataBytes })
+                throw new ArgumentOutOfRangeException(nameof(publicCustomData), $"KeePass PublicCustomData supera {MaximumKeePassPublicCustomDataBytes} byte.");
+        }
+
+        public static void ValidateKeePassHeaderComment(string? comment)
+        {
+            if (comment is null) return;
+            if (comment.Length > MaximumKeePassHeaderCommentLength ||
+                comment.Any(character => char.IsControl(character) && character is not '\r' and not '\n' and not '\t'))
+                throw new ArgumentOutOfRangeException(nameof(comment), $"Il commento header KeePass supera {MaximumKeePassHeaderCommentLength} caratteri o contiene caratteri di controllo non ammessi.");
         }
     }
 }

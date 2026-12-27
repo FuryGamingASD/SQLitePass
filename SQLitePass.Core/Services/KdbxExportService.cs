@@ -113,6 +113,13 @@ public static class KdbxExportService
             snapshot.Metadata.KeePassMasterKeyChangeForce, snapshot.Metadata.KeePassMaintenanceHistoryDays,
             snapshot.Metadata.KeePassDatabaseColor); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I metadata di provenienza KeePass non sono validi.", error); }
+        KeePassCustomData.Validate(snapshot.Metadata.KeePassCustomData, "KeePass metadata CustomData");
+        try { VaultMetadata.ValidateKeePassPublicCustomData(snapshot.Metadata.KeePassPublicCustomData); }
+        catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I metadata PublicCustomData KeePass non sono validi per l’esportazione KDBX.", error); }
+        try { VaultMetadata.ValidateKeePassHeaderComment(snapshot.Metadata.KeePassHeaderComment); }
+        catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("Il commento header KeePass non è valido per l’esportazione KDBX.", error); }
+        try { VaultMetadata.ValidateKeePassDeletedObjects(snapshot.Metadata.KeePassDeletedObjects); }
+        catch (ArgumentException error) { throw new InvalidDataException("I tombstone DeletedObjects KeePass non sono validi per l’esportazione KDBX.", error); }
         PwCustomIcon.ValidateCollection(snapshot.Metadata.CustomIcons);
         var customIconIds = snapshot.Metadata.CustomIcons.Select(icon => icon.Uuid).ToHashSet();
         foreach (var group in snapshot.Groups) ValidateCustomIconReference(group.CustomIconUuid, customIconIds);
@@ -127,10 +134,30 @@ public static class KdbxExportService
             throw new InvalidDataException("La voce KeePass selezionata non appartiene al vault esportato.");
         if (snapshot.Metadata.KeePassLastTopVisibleEntryId is Guid topVisibleEntry && !entryIds.Contains(topVisibleEntry))
             throw new InvalidDataException("La voce KeePass visibile non appartiene al vault esportato.");
+        var entriesByGroup = snapshot.Entries.GroupBy(entry => entry.GroupId)
+            .ToDictionary(group => group.Key, group => group.Select(entry => entry.Id).ToHashSet());
+        foreach (var group in snapshot.Groups)
+            if (group.KeePassLastTopVisibleEntryId is Guid topVisibleGroupEntry &&
+                (!entriesByGroup.TryGetValue(group.Id, out var directEntries) || !directEntries.Contains(topVisibleGroupEntry)))
+                throw new InvalidDataException("La voce visibile del gruppo KeePass non è una voce figlia diretta del gruppo esportato.");
         if (snapshot.Entries.Count > MaximumEntries)
             throw new InvalidDataException("L’esportazione KDBX supporta al massimo 100.000 voci.");
         if (snapshot.Groups.Count is < 1 or > MaximumGroups + 1)
             throw new InvalidDataException("L’esportazione KDBX supporta al massimo 10.000 gruppi più la radice.");
+
+        var exportedUuids = new HashSet<Guid>();
+        foreach (var group in snapshot.Groups)
+        {
+            Guid uuid = group.KeePassUuid ?? group.Id;
+            if (uuid == Guid.Empty || !exportedUuids.Add(uuid))
+                throw new InvalidDataException("Il vault contiene UUID KeePass vuoti o duplicati.");
+        }
+        foreach (var entry in snapshot.Entries)
+        {
+            Guid uuid = entry.KeePassUuid ?? entry.Id;
+            if (uuid == Guid.Empty || !exportedUuids.Add(uuid))
+                throw new InvalidDataException("Il vault contiene UUID KeePass vuoti o duplicati.");
+        }
 
         long estimatedBytes = 0;
         foreach (var group in snapshot.Groups)
@@ -139,16 +166,24 @@ public static class KdbxExportService
                 throw new InvalidDataException("Il gruppo contiene un indice icona standard non supportato.");
             if ((group.Notes ?? string.Empty).Length > PwGroup.MaximumNotesLength)
                 throw new InvalidDataException($"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
+            if ((group.Tags ?? string.Empty).Length > PwGroup.MaximumTagsLength || (group.Tags ?? string.Empty).Any(char.IsControl))
+                throw new InvalidDataException("I tag del gruppo superano il limite o contengono caratteri di controllo.");
+            KeePassCustomData.Validate(group.CustomData, nameof(group.CustomData));
+            if (group.UsageCount < 0)
+                throw new InvalidDataException("Il contatore di utilizzo KeePass del gruppo non può essere negativo.");
             AddEstimate(ref estimatedBytes, TextBytes(group.Name) * 4L + 256);
             AddEstimate(ref estimatedBytes, TextBytes(group.Notes ?? string.Empty) * 4L);
             CheckEstimate(estimatedBytes);
         }
         foreach (var icon in snapshot.Metadata.CustomIcons)
             AddEstimate(ref estimatedBytes, 256L + icon.Data.Length * 4L);
+        foreach (var (key, value) in snapshot.Metadata.KeePassCustomData)
+            AddEstimate(ref estimatedBytes, 128L + ((long)TextBytes(key) + TextBytes(value)) * 4L);
         foreach (var entry in snapshot.Entries)
         {
             PwEntry.ValidateColor(entry.ForegroundColor, nameof(entry.ForegroundColor));
             PwEntry.ValidateColor(entry.BackgroundColor, nameof(entry.BackgroundColor));
+            KeePassCustomData.Validate(entry.CustomData, nameof(entry.CustomData));
             AddEntryEstimate(ref estimatedBytes, entry, includeHistory: true);
             CheckEstimate(estimatedBytes);
         }
@@ -163,6 +198,8 @@ public static class KdbxExportService
         AddEstimate(ref total, 1024 + textBytes * 4L);
         foreach (var field in entry.CustomFields)
             AddEstimate(ref total, 128 + ((long)TextBytes(field.Key) + TextBytes(field.Value)) * 4L);
+        foreach (var (key, value) in entry.CustomData)
+            AddEstimate(ref total, 128 + ((long)TextBytes(key) + TextBytes(value)) * 4L);
         foreach (var attachment in entry.Attachments)
             AddEstimate(ref total, 128 + ((attachment.Data.LongLength + 2) / 3) * 4);
         if (!includeHistory) return;
@@ -189,12 +226,23 @@ public static class KdbxExportService
 
     private static void PopulateDatabase(KdbxDatabase database, VaultSnapshot snapshot, CancellationToken token)
     {
+        if (database.Version < new DgNet.Keepass.Version(4, 1) && snapshot.Groups.Any(group => !string.IsNullOrEmpty(group.Tags)))
+            throw new InvalidDataException("I tag dei gruppi richiedono un profilo KDBX 4.1 o successivo.");
         Guid rootId = snapshot.Metadata.RootGroupId ?? throw new InvalidDataException("Il vault non contiene l’identificatore della radice.");
         var sourceGroups = snapshot.Groups.ToDictionary(group => group.Id);
+        var groupUuids = snapshot.Groups.ToDictionary(group => group.Id, group => group.KeePassUuid ?? group.Id);
+        var entryUuids = snapshot.Entries.ToDictionary(entry => entry.Id, entry => entry.KeePassUuid ?? entry.Id);
         if (!sourceGroups.TryGetValue(rootId, out var sourceRoot) || sourceRoot.ParentId.HasValue || !sourceRoot.IsRoot)
             throw new InvalidDataException("La gerarchia del vault non contiene una radice valida.");
 
         database.Metadata.Name = snapshot.Metadata.VaultName;
+        database.HeaderComment = snapshot.Metadata.KeePassHeaderComment;
+        if (snapshot.Metadata.KeePassPublicCustomData is { } publicCustomData)
+        {
+            if (database.Version < new DgNet.Keepass.Version(4, 0))
+                throw new InvalidDataException("KeePass PublicCustomData richiede un profilo KDBX 4.x.");
+            database.PublicCustomData = publicCustomData.ToArray();
+        }
         database.Metadata.Description = snapshot.Metadata.Description;
         database.Metadata.DefaultUserName = snapshot.Metadata.DefaultUserName;
         database.Metadata.MaintenanceHistoryDays = snapshot.Metadata.KeePassMaintenanceHistoryDays ?? 365;
@@ -202,9 +250,12 @@ public static class KdbxExportService
         database.Metadata.DatabaseNameChanged = snapshot.Metadata.KeePassDatabaseNameChanged;
         database.Metadata.DatabaseDescriptionChanged = snapshot.Metadata.KeePassDatabaseDescriptionChanged;
         database.Metadata.SettingsChanged = snapshot.Metadata.KeePassSettingsChanged;
-        database.Metadata.RecycleBinEnabled = snapshot.Metadata.RecycleBinGroupId.HasValue;
-        database.Metadata.RecycleBinUuid = snapshot.Metadata.RecycleBinGroupId ?? Guid.Empty;
-        database.Metadata.EntryTemplatesGroupUuid = snapshot.Groups.SingleOrDefault(g => g.IsEntryTemplatesGroup)?.Id ?? Guid.Empty;
+        bool recycleBinEnabled = snapshot.Metadata.KeePassRecycleBinEnabled ?? snapshot.Metadata.RecycleBinGroupId.HasValue;
+        database.Metadata.RecycleBinEnabled = recycleBinEnabled;
+        database.Metadata.RecycleBinUuid = recycleBinEnabled && snapshot.Metadata.RecycleBinGroupId is Guid recycleBinId
+            ? groupUuids[recycleBinId] : Guid.Empty;
+        database.Metadata.EntryTemplatesGroupUuid = snapshot.Groups.SingleOrDefault(g => g.IsEntryTemplatesGroup) is { } templates
+            ? groupUuids[templates.Id] : Guid.Empty;
         database.Metadata.HistoryMaxItems = snapshot.Metadata.EffectiveHistoryMaxItems;
         database.Metadata.HistoryMaxSize = snapshot.Metadata.EffectiveHistoryMaxSize;
         database.Metadata.Generator = snapshot.Metadata.KeePassGenerator ?? string.Empty;
@@ -214,10 +265,21 @@ public static class KdbxExportService
         database.Metadata.DefaultUserNameChanged = snapshot.Metadata.KeePassDefaultUserNameChanged;
         database.Metadata.RecycleBinChanged = snapshot.Metadata.KeePassRecycleBinChanged;
         database.Metadata.EntryTemplatesGroupChanged = snapshot.Metadata.KeePassEntryTemplatesGroupChanged;
-        database.Metadata.LastSelectedGroupUuid = snapshot.Metadata.KeePassLastSelectedGroupId ?? Guid.Empty;
-        database.Metadata.LastTopVisibleGroupUuid = snapshot.Metadata.KeePassLastTopVisibleGroupId ?? Guid.Empty;
-        database.Metadata.LastSelectedEntryUuid = snapshot.Metadata.KeePassLastSelectedEntryId ?? Guid.Empty;
-        database.Metadata.LastTopVisibleEntryUuid = snapshot.Metadata.KeePassLastTopVisibleEntryId ?? Guid.Empty;
+        foreach (var (key, value) in snapshot.Metadata.KeePassCustomData)
+            database.Metadata.CustomData.Add(key, value);
+        foreach (var deleted in snapshot.Metadata.KeePassDeletedObjects)
+            database.Metadata.DeletedObjects.Add(new DgNet.Keepass.DeletedObject
+            {
+                Uuid = deleted.Uuid, DeletionTime = Utc(deleted.DeletedAt)
+            });
+        database.Metadata.LastSelectedGroupUuid = snapshot.Metadata.KeePassLastSelectedGroupId is Guid selectedGroup
+            ? groupUuids[selectedGroup] : Guid.Empty;
+        database.Metadata.LastTopVisibleGroupUuid = snapshot.Metadata.KeePassLastTopVisibleGroupId is Guid topGroup
+            ? groupUuids[topGroup] : Guid.Empty;
+        database.Metadata.LastSelectedEntryUuid = snapshot.Metadata.KeePassLastSelectedEntryId is Guid selectedEntry
+            ? entryUuids[selectedEntry] : Guid.Empty;
+        database.Metadata.LastTopVisibleEntryUuid = snapshot.Metadata.KeePassLastTopVisibleEntryId is Guid topEntry
+            ? entryUuids[topEntry] : Guid.Empty;
         PwStandardFieldProtection memoryProtection = snapshot.Metadata.KeePassMemoryProtection ?? PwStandardFieldProtection.Password;
         database.Metadata.ProtectTitle = memoryProtection.HasFlag(PwStandardFieldProtection.Title);
         database.Metadata.ProtectUserName = memoryProtection.HasFlag(PwStandardFieldProtection.UserName);
@@ -230,7 +292,7 @@ public static class KdbxExportService
                 Uuid = icon.Uuid, Name = icon.Name, Data = icon.Data.ToArray(),
                 LastModificationTime = icon.LastModificationTime
             });
-        CopyGroup(sourceRoot, database.RootGroup);
+        CopyGroup(sourceRoot, database.RootGroup, groupUuids[sourceRoot.Id], entryUuids);
         var groupsById = new Dictionary<Guid, KdbxGroup> { [rootId] = database.RootGroup };
         var inheritedSequences = new Dictionary<Guid, string?> { [rootId] = sourceRoot.DefaultAutoTypeSequence };
         var childrenByParent = snapshot.Groups.Where(group => group.ParentId.HasValue)
@@ -246,7 +308,7 @@ public static class KdbxExportService
             {
                 if (groupsById.ContainsKey(child.Id)) throw new InvalidDataException("Il vault contiene gruppi duplicati o ciclici.");
                 var target = new KdbxGroup();
-                CopyGroup(child, target);
+                CopyGroup(child, target, groupUuids[child.Id], entryUuids);
                 targetParent.AddGroup(target);
                 groupsById.Add(child.Id, target);
                 inheritedSequences.Add(child.Id, child.DefaultAutoTypeSequence ?? inheritedSequences[parentId]);
@@ -263,7 +325,7 @@ public static class KdbxExportService
             token.ThrowIfCancellationRequested();
             if (!groupsById.TryGetValue(entry.GroupId, out var destinationGroup))
                 throw new InvalidDataException("Una voce del vault non appartiene a un gruppo esportabile.");
-            var converted = ConvertEntry(entry, inheritedSequences[entry.GroupId], includeHistory: true);
+            var converted = ConvertEntry(entry, inheritedSequences[entry.GroupId], entryUuids[entry.Id], includeHistory: true);
             try { destinationGroup.AddEntry(converted); }
             catch
             {
@@ -273,32 +335,40 @@ public static class KdbxExportService
         }
     }
 
-    private static void CopyGroup(PwGroup source, KdbxGroup destination)
+    private static void CopyGroup(PwGroup source, KdbxGroup destination, Guid kdbxUuid,
+        IReadOnlyDictionary<Guid, Guid> entryUuids)
     {
-        destination.Uuid = source.Id;
+        destination.Uuid = kdbxUuid;
         destination.CustomIconUuid = source.CustomIconUuid;
         destination.Name = source.Name;
         destination.Notes = source.Notes ?? string.Empty;
+        destination.Tags = source.Tags ?? string.Empty;
         destination.IconId = Math.Max(0, source.IconIndex);
         destination.IsExpanded = source.IsExpanded;
         destination.DefaultAutoTypeSequence = source.DefaultAutoTypeSequence ?? string.Empty;
         destination.EnableAutoType = source.EnableAutoType;
         destination.EnableSearching = source.EnableSearching;
+        destination.LastTopVisibleEntryUuid = source.KeePassLastTopVisibleEntryId is Guid entryId
+            ? entryUuids[entryId] : Guid.Empty;
+        KeePassCustomData.Validate(source.CustomData, nameof(source.CustomData));
+        foreach (var (key, value) in source.CustomData) destination.CustomData.Add(key, value);
         destination.Times = new Times
         {
             CreationTime = Utc(source.CreatedAt),
             LastModificationTime = Utc(source.UpdatedAt),
-            LastAccessTime = Utc(source.UpdatedAt),
-            ExpiryTime = Utc(source.UpdatedAt),
-            LocationChanged = Utc(source.UpdatedAt)
+            LastAccessTime = Utc(source.LastAccessAt ?? source.UpdatedAt),
+            ExpiryTime = Utc(source.ExpiryDate ?? source.UpdatedAt),
+            Expires = source.ExpiryDate.HasValue,
+            UsageCount = source.UsageCount,
+            LocationChanged = Utc(source.LocationChangedAt ?? source.UpdatedAt)
         };
     }
 
-    private static KdbxEntry ConvertEntry(PwEntry source, string? inheritedGroupSequence, bool includeHistory)
+    private static KdbxEntry ConvertEntry(PwEntry source, string? inheritedGroupSequence, Guid kdbxUuid, bool includeHistory)
     {
         var destination = new KdbxEntry
         {
-            Uuid = source.Id,
+            Uuid = kdbxUuid,
             CustomIconUuid = source.CustomIconUuid,
             IconId = Math.Max(0, source.IconIndex),
             Tags = source.Tags,
@@ -348,6 +418,8 @@ public static class KdbxExportService
                     throw new InvalidDataException("Una voce contiene un nome di campo personalizzato vuoto o duplicato.");
                 destination.Strings.Add(field.Key, new EntryString { Value = field.Value, Protected = field.IsProtected });
             }
+            KeePassCustomData.Validate(source.CustomData, nameof(source.CustomData));
+            foreach (var (key, value) in source.CustomData) destination.CustomData.Add(key, value);
 
             foreach (var attachment in source.Attachments)
                 destination.Binaries.Add(new EntryBinary
@@ -366,8 +438,8 @@ public static class KdbxExportService
                     var previous = EntrySerialization.Deserialize(history.SnapshotJson);
                     try
                     {
-                        var snapshot = ConvertEntry(previous, inheritedGroupSequence, includeHistory: false);
-                        snapshot.Uuid = source.Id;
+                        var snapshot = ConvertEntry(previous, inheritedGroupSequence, kdbxUuid, includeHistory: false);
+                        snapshot.Uuid = kdbxUuid;
                         snapshot.Times.LastModificationTime = Utc(history.SavedAt);
                         destination.History.Add(snapshot);
                     }
@@ -421,6 +493,7 @@ public static class KdbxExportService
         void ClearGroup(KdbxGroup group)
         {
             group.Name = group.Notes = string.Empty;
+            group.CustomData.Clear();
             foreach (var entry in group.Entries) ClearKdbxEntry(entry);
             foreach (var child in group.Groups) ClearGroup(child);
         }
@@ -428,6 +501,9 @@ public static class KdbxExportService
         {
             ClearGroup(database.RootGroup);
             database.Metadata.Name = database.Metadata.Description = database.Metadata.DefaultUserName = string.Empty;
+            database.Metadata.CustomData.Clear();
+            if (database.PublicCustomData != null) CryptographicOperations.ZeroMemory(database.PublicCustomData);
+            database.PublicCustomData = null;
             foreach (var icon in database.Metadata.CustomIcons) CryptographicOperations.ZeroMemory(icon.Data);
             database.Metadata.CustomIcons.Clear();
         }
@@ -438,6 +514,7 @@ public static class KdbxExportService
     {
         foreach (var field in entry.Strings.Values) field.Value = string.Empty;
         entry.Strings.Clear();
+        entry.CustomData.Clear();
         foreach (var binary in entry.Binaries)
         {
             CryptographicOperations.ZeroMemory(binary.Data);

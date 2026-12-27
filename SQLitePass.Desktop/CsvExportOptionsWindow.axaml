@@ -1,13 +1,14 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="SQLitePass.Desktop.CsvExportOptionsWindow"
-        Width="460" Height="300" CanResize="False" WindowStartupLocation="CenterOwner"
+        Width="460" Height="340" CanResize="False" WindowStartupLocation="CenterOwner"
         Background="{DynamicResource AppBg}">
   <StackPanel Margin="24" Spacing="12">
     <TextBlock x:Name="Description" TextWrapping="Wrap" Margin="0,0,0,8" />
     <CheckBox x:Name="IncludeGroup" />
     <CheckBox x:Name="IncludeUrl" />
     <CheckBox x:Name="IncludeNotes" />
+    <CheckBox x:Name="IncludeCustomFields" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,8,0,0">
       <Button x:Name="Cancel" MinWidth="90" IsCancel="True" />
       <Button x:Name="Apply" MinWidth="110" IsDefault="True" Click="Apply_Click" />

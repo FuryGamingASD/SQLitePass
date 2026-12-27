@@ -8,6 +8,8 @@ namespace SQLitePass.Desktop;
 public sealed partial class VaultWindow
 {
     private static readonly FilePickerFileType CsvFormat = new("CSV") { Patterns = ["*.csv"] };
+    private static readonly FilePickerFileType CodeWalletTxtFormat = new("CodeWallet TXT") { Patterns = ["*.txt"] };
+    private static readonly FilePickerFileType PasswordSafeXmlFormat = new("Password Safe XML") { Patterns = ["*.xml"] };
     private static readonly FilePickerFileType JsonFormat = new("JSON") { Patterns = ["*.json"] };
     private static readonly FilePickerFileType XmlFormat = new("KeePass XML 2.x") { Patterns = ["*.xml"] };
     private static readonly FilePickerFileType Xml1Format = new("KeePass XML 1.x") { Patterns = ["*.xml"] };
@@ -15,8 +17,17 @@ public sealed partial class VaultWindow
     private async void ImportKeePass_Click(object? sender, RoutedEventArgs e) =>
         await ImportVaultFileAsync(VaultImportFormat.KeePassCsv, PickImportPathAsync);
 
+    private async void ImportCodeWalletTxt_Click(object? sender, RoutedEventArgs e) =>
+        await ImportVaultFileAsync(VaultImportFormat.CodeWalletTxt, PickImportPathAsync);
+
+    private async void ImportPasswordSafeXml_Click(object? sender, RoutedEventArgs e) =>
+        await ImportVaultFileAsync(VaultImportFormat.PasswordSafeXml, PickImportPathAsync);
+
     private async void ImportGenericCsv_Click(object? sender, RoutedEventArgs e) =>
         await ImportVaultFileAsync(VaultImportFormat.GenericCsv, PickImportPathAsync);
+
+    private async void ImportOnePasswordPro_Click(object? sender, RoutedEventArgs e) =>
+        await ImportVaultFileAsync(VaultImportFormat.OnePasswordProTsv, PickImportPathAsync);
 
     private async void ImportKeePassXml_Click(object? sender, RoutedEventArgs e) =>
         await ImportVaultFileAsync(VaultImportFormat.KeePassXml, PickImportPathAsync);
@@ -26,6 +37,15 @@ public sealed partial class VaultWindow
 
     private async void ImportBitwarden_Click(object? sender, RoutedEventArgs e) =>
         await ImportVaultFileAsync(VaultImportFormat.BitwardenJson, PickImportPathAsync);
+
+    private async void ImportEnpass_Click(object? sender, RoutedEventArgs e) =>
+        await ImportVaultFileAsync(VaultImportFormat.EnpassJson, PickImportPathAsync);
+
+    private async void ImportMozillaBookmarks_Click(object? sender, RoutedEventArgs e) =>
+        await ImportVaultFileAsync(VaultImportFormat.MozillaBookmarksJson, PickImportPathAsync);
+
+    private async void ImportFirefoxPasswordExporter_Click(object? sender, RoutedEventArgs e) =>
+        await ImportVaultFileAsync(VaultImportFormat.FirefoxPasswordExporterCsv, PickImportPathAsync);
 
     private async void ImportBrowser_Click(object? sender, RoutedEventArgs e) =>
         await ImportVaultFileAsync(VaultImportFormat.BrowserCsv, PickImportPathAsync);
@@ -42,6 +62,9 @@ public sealed partial class VaultWindow
     private async void ImportKeeper_Click(object? sender, RoutedEventArgs e) =>
         await ImportVaultFileAsync(VaultImportFormat.KeeperCsv, PickImportPathAsync);
 
+    private async void ImportNortonIdentitySafe_Click(object? sender, RoutedEventArgs e) =>
+        await ImportVaultFileAsync(VaultImportFormat.NortonIdentitySafeCsv, PickImportPathAsync);
+
     internal Task ImportVaultFileAsync(VaultImportFormat format, Func<VaultImportFormat, Task<string?>> chooseSource) => RunOperationAsync(async token =>
     {
         if (_session is not { } session || session.Storage.IsReadOnly) return;
@@ -57,11 +80,14 @@ public sealed partial class VaultWindow
         IReadOnlyList<VaultImportGroup>? sourceGroups = null;
         IReadOnlyList<PwCustomIcon>? sourceCustomIcons = null;
         string rootGroupNotes = string.Empty;
+        string rootGroupTags = string.Empty;
+        IReadOnlyDictionary<string, string>? rootGroupCustomData = null;
         bool templatesGroupReferenceUnsupported = false;
         bool rootGroupBehaviorNotApplied = false;
-        if (format == VaultImportFormat.GenericCsv)
+        if (format is VaultImportFormat.GenericCsv or VaultImportFormat.OnePasswordProTsv)
         {
-            var dialog = new GenericCsvDialog(source, key => Text(key));
+            GenericCsvProfile profile = format == VaultImportFormat.OnePasswordProTsv ? GenericCsvProfile.OnePasswordProTsv : GenericCsvProfile.None;
+            var dialog = new GenericCsvDialog(source, key => Text(key), profile);
             ProtectDialog(dialog);
             GenericCsvSelection? selection = await dialog.ShowDialog<GenericCsvSelection?>(this);
             token.ThrowIfCancellationRequested();
@@ -75,16 +101,21 @@ public sealed partial class VaultWindow
             templatesGroupSegments = plan.TemplatesGroupPath;
             sourceGroups = plan.Groups.Select(group => new VaultImportGroup(group.Path.ToArray(),
                 group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes,
-                group.CustomIconUuid)).ToArray();
+                group.CustomIconUuid, group.CreatedAt, group.UpdatedAt, group.IconIndex, group.IsExpanded,
+                group.Tags, group.LastAccessAt, group.ExpiryDate, group.UsageCount, group.LocationChangedAt,
+                group.SortOrder, group.CustomData)).ToArray();
             sourceCustomIcons = plan.TakeCustomIcons();
             rootGroupNotes = plan.RootGroupNotes;
+            rootGroupTags = plan.RootGroupTags;
+            rootGroupCustomData = plan.RootGroupCustomData;
             templatesGroupReferenceUnsupported = plan.TemplatesGroupReferenceUnsupported;
             rootGroupBehaviorNotApplied = plan.RootEnableAutoType.HasValue || plan.RootEnableSearching.HasValue;
         }
         else imported = await ImportExportService.ImportFromFileAsync(source, format, target, token);
         try
         {
-            if (imported.Count == 0 && templatesGroupSegments == null && sourceGroups is not { Count: > 0 })
+            if (imported.Count == 0 && templatesGroupSegments == null && sourceGroups is not { Count: > 0 } &&
+                rootGroupTags.Length == 0 && rootGroupCustomData is not { Count: > 0 })
             {
                 StatusText.Text = Text("ImportNoEntries");
                 return;
@@ -92,14 +123,20 @@ public sealed partial class VaultWindow
             string note = Text(format switch
             {
                 VaultImportFormat.BitwardenJson => "ImportBitwardenNote",
+                VaultImportFormat.EnpassJson => "ImportEnpassNote",
+                VaultImportFormat.MozillaBookmarksJson => "ImportMozillaBookmarksNote",
+                VaultImportFormat.FirefoxPasswordExporterCsv => "ImportFirefoxPasswordExporterNote",
                 VaultImportFormat.KeePassCsv => "ImportKeePassCsvNote",
                 VaultImportFormat.GenericCsv => "GenericCsvImportNote",
+                VaultImportFormat.OnePasswordProTsv => "OnePasswordProImportNote",
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlNote",
                 VaultImportFormat.KeePassXml1 => "ImportKeePassXml1Note",
+                VaultImportFormat.CodeWalletTxt => "ImportCodeWalletNote",
                 VaultImportFormat.LastPassCsv => "ImportLastPassNote",
                 VaultImportFormat.OnePasswordCsv => "ImportOnePasswordNote",
                 VaultImportFormat.DashlaneCsv => "ImportDashlaneNote",
                 VaultImportFormat.KeeperCsv => "ImportKeeperNote",
+                VaultImportFormat.NortonIdentitySafeCsv => "ImportNortonIdentitySafeNote",
                 _ => "ImportBrowserCsvNote"
             });
             if (format == VaultImportFormat.BitwardenJson)
@@ -111,6 +148,8 @@ public sealed partial class VaultWindow
             if (templatesGroupReferenceUnsupported) note += "\n\n" + Text("ImportTemplatesUnsupported");
             if (rootGroupBehaviorNotApplied) note += "\n\n" + Text("ImportRootGroupRulesNotApplied");
             if (rootGroupNotes.Length > 0) note += "\n\n" + Text("ImportRootGroupNotesNotApplied");
+            if (rootGroupTags.Length > 0) note += "\n\n" + Text("ImportRootGroupTagsNotApplied");
+            if (rootGroupCustomData is { Count: > 0 }) note += "\n\n" + Text("ImportRootGroupCustomDataNotApplied");
             if (!await ConfirmAsync(Text("ImportReview"), Text("ImportConfirm", imported.Count, note))) return;
             token.ThrowIfCancellationRequested();
 
@@ -126,9 +165,10 @@ public sealed partial class VaultWindow
         finally
         {
             foreach (var entry in imported) entry.ClearSecrets();
-            if (sourceGroups != null) foreach (VaultImportGroup group in sourceGroups) group.ClearNotes();
+            if (sourceGroups != null) foreach (VaultImportGroup group in sourceGroups) { group.ClearNotes(); group.ClearTags(); }
             if (sourceCustomIcons != null) foreach (PwCustomIcon icon in sourceCustomIcons) icon.Clear();
             rootGroupNotes = string.Empty;
+            rootGroupTags = string.Empty;
         }
     }, canCancel: true);
 
@@ -139,21 +179,33 @@ public sealed partial class VaultWindow
             Title = Text(format switch
             {
                 VaultImportFormat.KeePassCsv => "ImportKeePassTitle",
+                VaultImportFormat.CodeWalletTxt => "ImportCodeWalletTitle",
+                VaultImportFormat.PasswordSafeXml => "ImportPasswordSafeTitle",
                 VaultImportFormat.GenericCsv => "GenericCsvTitle",
+                VaultImportFormat.OnePasswordProTsv => "OnePasswordProTitle",
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlTitle",
                 VaultImportFormat.KeePassXml1 => "ImportKeePassXml1Title",
                 VaultImportFormat.BitwardenJson => "ImportBitwardenTitle",
+                VaultImportFormat.EnpassJson => "ImportEnpassTitle",
+                VaultImportFormat.MozillaBookmarksJson => "ImportMozillaBookmarksTitle",
+                VaultImportFormat.FirefoxPasswordExporterCsv => "ImportFirefoxPasswordExporterTitle",
                 VaultImportFormat.LastPassCsv => "ImportLastPassTitle",
                 VaultImportFormat.OnePasswordCsv => "ImportOnePasswordTitle",
                 VaultImportFormat.DashlaneCsv => "ImportDashlaneTitle",
                 VaultImportFormat.KeeperCsv => "ImportKeeperTitle",
+                VaultImportFormat.NortonIdentitySafeCsv => "ImportNortonIdentitySafeTitle",
                 _ => "ImportBrowserTitle"
             }),
             FileTypeFilter = [format switch
             {
                 VaultImportFormat.BitwardenJson => JsonFormat,
+                VaultImportFormat.EnpassJson => JsonFormat,
+                VaultImportFormat.MozillaBookmarksJson => JsonFormat,
+                VaultImportFormat.FirefoxPasswordExporterCsv => CsvFormat,
                 VaultImportFormat.KeePassXml => XmlFormat,
                 VaultImportFormat.KeePassXml1 => Xml1Format,
+                VaultImportFormat.CodeWalletTxt => CodeWalletTxtFormat,
+                VaultImportFormat.PasswordSafeXml => PasswordSafeXmlFormat,
                 _ => CsvFormat
             }]
         });

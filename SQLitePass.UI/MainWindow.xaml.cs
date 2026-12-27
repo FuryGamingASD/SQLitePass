@@ -395,11 +395,17 @@ namespace SQLitePass.UI
 
             CmCopyUser.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.UserName);
             CmCopyPassword.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.Password);
+            CmCopyTitle.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.Title);
+            CmCopyUrl.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.Url);
+            CmCopyNotes.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.Notes);
             CmOpenUrl.IsEnabled = singleSelection && !inTrash && !string.IsNullOrWhiteSpace(_selectedEntry?.Url);
             CmAutoType.IsEnabled = singleSelection && !inTrash && (!string.IsNullOrWhiteSpace(_selectedEntry?.UserName) || !string.IsNullOrWhiteSpace(_selectedEntry?.Password));
 
             CmCopyUser.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
             CmCopyPassword.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
+            CmCopyTitle.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
+            CmCopyUrl.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
+            CmCopyNotes.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
             CmOpenUrl.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
             CmAutoType.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
             CmSep1.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
@@ -1079,6 +1085,7 @@ namespace SQLitePass.UI
                     Name = dlg.GroupName,
                     ParentId = parentId,
                     Notes = groupNotes,
+                    Tags = dlg.GroupTags,
                     CustomIconUuid = dlg.CustomIconUuid ?? Guid.Empty
                 };
 
@@ -1108,7 +1115,7 @@ namespace SQLitePass.UI
 
             var selected = _selectedGroup;
             var dlg = new GroupEditDialog(selected.Name, selected.DefaultAutoTypeSequence,
-                selected.EnableAutoType, selected.EnableSearching, selected.Notes, _metadata.CustomIcons,
+                selected.EnableAutoType, selected.EnableSearching, selected.Notes, selected.Tags, _metadata.CustomIcons,
                 selected.CustomIconUuid == Guid.Empty ? null : selected.CustomIconUuid) { Owner = this };
             if (dlg.ShowDialog() == true)
             {
@@ -1116,6 +1123,7 @@ namespace SQLitePass.UI
                 if (_isLocked || generation != _sessionGeneration) return;
                 var draft = selected.DeepClone(); draft.Name = dlg.GroupName; draft.DefaultAutoTypeSequence = dlg.DefaultAutoTypeSequence;
                 draft.Notes = groupNotes;
+                draft.Tags = dlg.GroupTags;
                 draft.EnableAutoType = dlg.EnableAutoType; draft.EnableSearching = dlg.EnableSearching;
                 draft.CustomIconUuid = dlg.CustomIconUuid ?? Guid.Empty;
                 try
@@ -1182,6 +1190,18 @@ namespace SQLitePass.UI
             {
                 _clipboardCoordinator.CopyWithAutoClear(_selectedEntry.Password, LocalizationManager.GetString("ColPassword"));
             }
+        }
+
+        private void BtnCopyTitle_Click(object sender, RoutedEventArgs e) => CopyEntryField(_selectedEntry?.Title, "TbCopyTitle");
+
+        private void BtnCopyUrl_Click(object sender, RoutedEventArgs e) => CopyEntryField(_selectedEntry?.Url, "TbCopyUrl");
+
+        private void BtnCopyNotes_Click(object sender, RoutedEventArgs e) => CopyEntryField(_selectedEntry?.Notes, "TbCopyNotes");
+
+        private void CopyEntryField(string? value, string descriptionKey)
+        {
+            if (_isLocked || _isLocking || DgEntries.SelectedItems.Count != 1 || string.IsNullOrEmpty(value)) return;
+            _clipboardCoordinator.CopyWithAutoClear(value, LocalizationManager.GetString(descriptionKey));
         }
 
         private void BtnClearClipboard_Click(object sender, RoutedEventArgs e)

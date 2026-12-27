@@ -58,12 +58,16 @@ public static class KeePassXmlExportService
             token.ThrowIfCancellationRequested();
             if (depth > MaximumDepth) throw new InvalidDataException("La gerarchia XML KeePass supera i 63 livelli supportati.");
             if (!reached.Add(group.Id)) throw new InvalidDataException("La gerarchia del vault contiene gruppi duplicati o ciclici.");
-            bool isExcluded = excluded || group.Id == recycleBinId || group.IsRecycleBin;
+            bool isExcluded = excluded;
             if (!isExcluded)
             {
                 ValidateGroupName(group.Name, allowEmpty: group.IsRoot);
                 if ((group.Notes ?? string.Empty).Length > PwGroup.MaximumNotesLength)
                     throw new InvalidDataException($"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
+                if ((group.Tags ?? string.Empty).Length > PwGroup.MaximumTagsLength || (group.Tags ?? string.Empty).Any(char.IsControl))
+                    throw new InvalidDataException("I tag del gruppo superano il limite o contengono caratteri di controllo.");
+                if (group.UsageCount < 0)
+                    throw new InvalidDataException("Il contatore di utilizzo KeePass del gruppo non può essere negativo.");
                 ValidateCustomIconReference(group.CustomIconUuid, customIconIds);
                 activeIds.Add(group.Id);
             }
@@ -80,6 +84,28 @@ public static class KeePassXmlExportService
             .ToDictionary(group => group.Key, group => group.OrderBy(entry => entry.Title, StringComparer.OrdinalIgnoreCase).ToArray());
         foreach (PwEntry entry in snapshot.Entries)
             if (!groups.ContainsKey(entry.GroupId)) throw new InvalidDataException("Una voce del vault non appartiene a un gruppo valido.");
+        try
+        {
+            VaultMetadata.ValidateKeePassMemoryProtection(snapshot.Metadata.KeePassMemoryProtection);
+            VaultMetadata.ValidateKeePassDatabaseProvenance(snapshot.Metadata.KeePassGenerator,
+                snapshot.Metadata.KeePassMasterKeyChanged, snapshot.Metadata.KeePassMasterKeyChangeRec,
+                snapshot.Metadata.KeePassMasterKeyChangeForce, snapshot.Metadata.KeePassMaintenanceHistoryDays,
+                snapshot.Metadata.KeePassDatabaseColor);
+        }
+        catch (ArgumentOutOfRangeException error)
+        {
+            throw new InvalidDataException("I metadata KeePass non sono validi per l’esportazione XML.", error);
+        }
+        KeePassCustomData.Validate(snapshot.Metadata.KeePassCustomData, "KeePass metadata CustomData");
+        try { VaultMetadata.ValidateKeePassDeletedObjects(snapshot.Metadata.KeePassDeletedObjects); }
+        catch (ArgumentException error) { throw new InvalidDataException("I tombstone DeletedObjects KeePass non sono validi per l’esportazione XML.", error); }
+        if (snapshot.Metadata.KeePassLastSelectedGroupId is Guid selectedGroup && !activeIds.Contains(selectedGroup) ||
+            snapshot.Metadata.KeePassLastTopVisibleGroupId is Guid topVisibleGroup && !activeIds.Contains(topVisibleGroup))
+            throw new InvalidDataException("Il riferimento di navigazione al gruppo KeePass non appartiene all’XML esportato.");
+        var activeEntryIds = entriesByGroup.Values.SelectMany(entries => entries).Select(entry => entry.Id).ToHashSet();
+        if (snapshot.Metadata.KeePassLastSelectedEntryId is Guid selectedEntry && !activeEntryIds.Contains(selectedEntry) ||
+            snapshot.Metadata.KeePassLastTopVisibleEntryId is Guid topVisibleEntry && !activeEntryIds.Contains(topVisibleEntry))
+            throw new InvalidDataException("Il riferimento di navigazione alla voce KeePass non appartiene all’XML esportato.");
 
         string temporary = Path.Combine(Path.GetDirectoryName(destination)!, ".SQLitePass-keepass-xml-export-" + Guid.NewGuid().ToString("N") + ".tmp");
         long attachmentBytes = 0;
@@ -103,8 +129,15 @@ public static class KeePassXmlExportService
                 writer.WriteStartElement("Root");
                 WriteGroup(writer, root, depth: 0, inheritedGroupSequence: null);
                 progress?.Report(writtenEntries);
-                writer.WriteStartElement("DeletedObjects");
                 writer.WriteEndElement();
+                writer.WriteStartElement("DeletedObjects");
+                foreach (KeePassDeletedObject deleted in snapshot.Metadata.KeePassDeletedObjects)
+                {
+                    writer.WriteStartElement("Object");
+                    writer.WriteElementString("UUID", Uuid(deleted.Uuid));
+                    WriteDate(writer, "DeletionTime", deleted.DeletedAt);
+                    writer.WriteEndElement();
+                }
                 writer.WriteEndElement();
                 writer.WriteEndElement();
                 writer.WriteEndDocument();
@@ -125,10 +158,31 @@ public static class KeePassXmlExportService
         void WriteMetadata(XmlWriter writer)
         {
             writer.WriteStartElement("Meta");
-            writer.WriteElementString("Generator", "SQLitePass");
+            writer.WriteElementString("Generator", snapshot.Metadata.KeePassGenerator ?? "SQLitePass");
+            WriteOptionalDate(writer, "SettingsChanged", snapshot.Metadata.KeePassSettingsChanged);
             writer.WriteElementString("DatabaseName", snapshot.Metadata.VaultName);
+            WriteOptionalDate(writer, "DatabaseNameChanged", snapshot.Metadata.KeePassDatabaseNameChanged);
             writer.WriteElementString("DatabaseDescription", snapshot.Metadata.Description);
+            WriteOptionalDate(writer, "DatabaseDescriptionChanged", snapshot.Metadata.KeePassDatabaseDescriptionChanged);
             writer.WriteElementString("DefaultUserName", snapshot.Metadata.DefaultUserName);
+            WriteOptionalDate(writer, "DefaultUserNameChanged", snapshot.Metadata.KeePassDefaultUserNameChanged);
+            writer.WriteElementString("MaintenanceHistoryDays", (snapshot.Metadata.KeePassMaintenanceHistoryDays ?? 365).ToString(CultureInfo.InvariantCulture));
+            writer.WriteElementString("Color", snapshot.Metadata.KeePassDatabaseColor ?? string.Empty);
+            if (snapshot.Metadata.KeePassCustomData.Count > 0)
+            {
+                writer.WriteStartElement("CustomData");
+                foreach (var (key, value) in snapshot.Metadata.KeePassCustomData)
+                {
+                    writer.WriteStartElement("Item");
+                    writer.WriteElementString("Key", key);
+                    writer.WriteElementString("Value", value);
+                    writer.WriteEndElement();
+                }
+                writer.WriteEndElement();
+            }
+            WriteOptionalDate(writer, "MasterKeyChanged", snapshot.Metadata.KeePassMasterKeyChanged);
+            writer.WriteElementString("MasterKeyChangeRec", (snapshot.Metadata.KeePassMasterKeyChangeRec ?? -1).ToString(CultureInfo.InvariantCulture));
+            writer.WriteElementString("MasterKeyChangeForce", (snapshot.Metadata.KeePassMasterKeyChangeForce ?? -1).ToString(CultureInfo.InvariantCulture));
             if (snapshot.Metadata.CustomIcons.Count > 0)
             {
                 writer.WriteStartElement("CustomIcons");
@@ -154,13 +208,20 @@ public static class KeePassXmlExportService
             writer.WriteElementString("ProtectURL", memoryProtection.HasFlag(PwStandardFieldProtection.Url) ? "True" : "False");
             writer.WriteElementString("ProtectNotes", memoryProtection.HasFlag(PwStandardFieldProtection.Notes) ? "True" : "False");
             writer.WriteEndElement();
-            writer.WriteElementString("RecycleBinEnabled", "False");
-            writer.WriteElementString("EntryTemplatesGroup", Uuid(snapshot.Groups.SingleOrDefault(g => g.IsEntryTemplatesGroup)?.Id ?? Guid.Empty));
+            Guid? recycleBinId = snapshot.Metadata.RecycleBinGroupId ?? snapshot.Groups.FirstOrDefault(g => g.IsRecycleBin)?.Id;
+            writer.WriteElementString("RecycleBinEnabled", recycleBinId.HasValue ? "True" : "False");
+            if (recycleBinId.HasValue) writer.WriteElementString("RecycleBinUUID", Uuid(recycleBinId.Value));
+            WriteOptionalDate(writer, "RecycleBinChanged", snapshot.Metadata.KeePassRecycleBinChanged);
+            Guid? templatesGroupId = snapshot.Groups.SingleOrDefault(g => g.IsEntryTemplatesGroup)?.Id;
+            writer.WriteElementString("EntryTemplatesGroup", Uuid(templatesGroupId ?? Guid.Empty));
+            WriteOptionalDate(writer, "EntryTemplatesGroupChanged", snapshot.Metadata.KeePassEntryTemplatesGroupChanged);
             writer.WriteElementString("HistoryMaxItems", snapshot.Metadata.EffectiveHistoryMaxItems.ToString(CultureInfo.InvariantCulture));
             writer.WriteElementString("HistoryMaxSize", snapshot.Metadata.EffectiveHistoryMaxSize.ToString(CultureInfo.InvariantCulture));
+            WriteOptionalUuid(writer, "LastSelectedGroup", snapshot.Metadata.KeePassLastSelectedGroupId);
+            WriteOptionalUuid(writer, "LastTopVisibleGroup", snapshot.Metadata.KeePassLastTopVisibleGroupId);
+            WriteOptionalUuid(writer, "LastSelectedEntry", snapshot.Metadata.KeePassLastSelectedEntryId);
+            WriteOptionalUuid(writer, "LastTopVisibleEntry", snapshot.Metadata.KeePassLastTopVisibleEntryId);
             writer.WriteStartElement("Binaries");
-            writer.WriteEndElement();
-            writer.WriteStartElement("CustomData");
             writer.WriteEndElement();
             writer.WriteEndElement();
         }
@@ -173,6 +234,7 @@ public static class KeePassXmlExportService
             writer.WriteElementString("UUID", Uuid(group.Id));
             writer.WriteElementString("Name", group.Name);
             writer.WriteElementString("Notes", group.Notes ?? string.Empty);
+            if (!string.IsNullOrEmpty(group.Tags)) writer.WriteElementString("Tags", group.Tags);
             writer.WriteElementString("IconID", StandardGroupIcon(group.IconIndex).ToString(CultureInfo.InvariantCulture));
             WriteGroupTimes(writer, group);
             if (group.CustomIconUuid != Guid.Empty)
@@ -184,6 +246,19 @@ public static class KeePassXmlExportService
                 ? (group.EnableAutoType.Value ? "True" : "False") : "Null");
             writer.WriteElementString("EnableSearching", group.EnableSearching.HasValue
                 ? (group.EnableSearching.Value ? "True" : "False") : "Null");
+            KeePassCustomData.Validate(group.CustomData, nameof(group.CustomData));
+            if (group.CustomData.Count > 0)
+            {
+                writer.WriteStartElement("CustomData");
+                foreach (var (key, value) in group.CustomData)
+                {
+                    writer.WriteStartElement("Item");
+                    writer.WriteElementString("Key", key);
+                    writer.WriteElementString("Value", value);
+                    writer.WriteEndElement();
+                }
+                writer.WriteEndElement();
+            }
 
             if (entriesByGroup.TryGetValue(group.Id, out PwEntry[]? entries))
             {
@@ -222,6 +297,19 @@ public static class KeePassXmlExportService
             WriteString(writer, "Notes", entry.Notes, StandardFieldProtected(entry, PwStandardFieldProtection.Notes, legacyDefault: false));
             foreach (PwCustomField field in entry.CustomFields)
                 WriteString(writer, field.Key, field.Value, field.IsProtected);
+            KeePassCustomData.Validate(entry.CustomData, nameof(entry.CustomData));
+            if (entry.CustomData.Count > 0)
+            {
+                writer.WriteStartElement("CustomData");
+                foreach (var (key, value) in entry.CustomData)
+                {
+                    writer.WriteStartElement("Item");
+                    writer.WriteElementString("Key", key);
+                    writer.WriteElementString("Value", value);
+                    writer.WriteEndElement();
+                }
+                writer.WriteEndElement();
+            }
             WriteAutoType(writer, entry, inheritedGroupSequence);
             WriteAttachments(writer, entry.Attachments, ref attachmentBytes);
 
@@ -275,11 +363,11 @@ public static class KeePassXmlExportService
         writer.WriteStartElement("Times");
         WriteDate(writer, "CreationTime", group.CreatedAt);
         WriteDate(writer, "LastModificationTime", group.UpdatedAt);
-        WriteDate(writer, "LastAccessTime", group.UpdatedAt);
-        WriteDate(writer, "ExpiryTime", group.UpdatedAt);
-        writer.WriteElementString("Expires", "False");
-        writer.WriteElementString("UsageCount", "0");
-        WriteDate(writer, "LocationChanged", group.UpdatedAt);
+        WriteDate(writer, "LastAccessTime", group.LastAccessAt ?? group.UpdatedAt);
+        WriteDate(writer, "ExpiryTime", group.ExpiryDate ?? group.UpdatedAt);
+        writer.WriteElementString("Expires", XmlConvert.ToString(group.ExpiryDate.HasValue));
+        writer.WriteElementString("UsageCount", group.UsageCount.ToString(CultureInfo.InvariantCulture));
+        WriteDate(writer, "LocationChanged", group.LocationChangedAt ?? group.UpdatedAt);
         writer.WriteEndElement();
     }
 
@@ -298,6 +386,16 @@ public static class KeePassXmlExportService
 
     private static void WriteDate(XmlWriter writer, string name, DateTime value) =>
         writer.WriteElementString(name, XmlConvert.ToString(Utc(value), XmlDateTimeSerializationMode.Utc));
+
+    private static void WriteOptionalDate(XmlWriter writer, string name, DateTime? value)
+    {
+        if (value.HasValue) WriteDate(writer, name, value.Value);
+    }
+
+    private static void WriteOptionalUuid(XmlWriter writer, string name, Guid? value)
+    {
+        if (value.HasValue) writer.WriteElementString(name, Uuid(value.Value));
+    }
 
     private static void WriteString(XmlWriter writer, string key, string? value, bool protectInMemory)
     {

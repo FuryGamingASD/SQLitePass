@@ -6,7 +6,10 @@ public sealed record VaultImportGroup
     public VaultImportGroup(IReadOnlyList<string> Path, string? DefaultAutoTypeSequence = null,
         bool? EnableAutoType = null, bool? EnableSearching = null, string? Notes = null,
         Guid CustomIconUuid = default, DateTime? CreatedAt = null, DateTime? UpdatedAt = null,
-        int IconIndex = 0, bool IsExpanded = true)
+        int IconIndex = 0, bool IsExpanded = true, string Tags = "", DateTime? LastAccessAt = null,
+        DateTime? ExpiryDate = null, int UsageCount = 0, DateTime? LocationChangedAt = null,
+        int? SortOrder = null, IReadOnlyDictionary<string, string>? CustomData = null,
+        Guid? SourceKeePassUuid = null, Guid? LastTopVisibleEntrySourceKeePassUuid = null)
     {
         this.Path = Path;
         this.DefaultAutoTypeSequence = DefaultAutoTypeSequence;
@@ -18,6 +21,16 @@ public sealed record VaultImportGroup
         this.UpdatedAt = UpdatedAt;
         this.IconIndex = IconIndex;
         this.IsExpanded = IsExpanded;
+        this.Tags = Tags ?? string.Empty;
+        this.LastAccessAt = LastAccessAt;
+        this.ExpiryDate = ExpiryDate;
+        this.UsageCount = UsageCount;
+        this.LocationChangedAt = LocationChangedAt;
+        this.SortOrder = SortOrder;
+        this.CustomData = CustomData is null ? new Dictionary<string, string>(StringComparer.Ordinal) :
+            new Dictionary<string, string>(CustomData, StringComparer.Ordinal);
+        this.SourceKeePassUuid = SourceKeePassUuid;
+        this.LastTopVisibleEntrySourceKeePassUuid = LastTopVisibleEntrySourceKeePassUuid;
     }
 
     public IReadOnlyList<string> Path { get; init; }
@@ -30,6 +43,15 @@ public sealed record VaultImportGroup
     public DateTime? UpdatedAt { get; init; }
     public int IconIndex { get; init; }
     public bool IsExpanded { get; init; }
+    public string Tags { get; private set; }
+    public DateTime? LastAccessAt { get; init; }
+    public DateTime? ExpiryDate { get; init; }
+    public int UsageCount { get; init; }
+    public DateTime? LocationChangedAt { get; init; }
+    public int? SortOrder { get; init; }
+    public Dictionary<string, string> CustomData { get; init; }
+    public Guid? SourceKeePassUuid { get; init; }
+    public Guid? LastTopVisibleEntrySourceKeePassUuid { get; init; }
 
     public void Deconstruct(out IReadOnlyList<string> Path, out string? DefaultAutoTypeSequence,
         out bool? EnableAutoType, out bool? EnableSearching)
@@ -41,4 +63,6 @@ public sealed record VaultImportGroup
     }
 
     public void ClearNotes() => Notes = string.Empty;
+    public void ClearTags() => Tags = string.Empty;
+    public void ClearCustomData() => CustomData.Clear();
 }

@@ -94,7 +94,36 @@ public class KdbxXmlReader {
 			ProtectUrl        = ParseBool(el.Element("MemoryProtection")?.Element("ProtectURL")?.Value, false),
 			ProtectNotes      = ParseBool(el.Element("MemoryProtection")?.Element("ProtectNotes")?.Value, false),
 			CustomIcons       = ParseCustomIcons(el.Element("CustomIcons")),
+			CustomData        = ParseCustomData(el.Element("CustomData")),
+			DeletedObjects    = ParseDeletedObjects(el.Element("DeletedObjects")),
 		};
+	}
+
+	private List<DeletedObject> ParseDeletedObjects(XElement? el) {
+		var result = new List<DeletedObject>();
+		if (el == null) return result;
+		foreach (var item in el.Elements("Object")) {
+			Guid uuid = ParseUuid(item.Element("UUID")?.Value);
+			DateTime deletionTime = ParseDate(item.Element("DeletionTime")?.Value);
+			if (uuid == Guid.Empty || deletionTime == DateTime.MinValue || result.Any(existing => existing.Uuid == uuid))
+				throw new InvalidDataException("KDBX DeletedObjects contiene un tombstone invalido o duplicato.");
+			result.Add(new DeletedObject { Uuid = uuid, DeletionTime = deletionTime });
+			if (result.Count > 100_000)
+				throw new InvalidDataException("KDBX DeletedObjects supera il limite supportato.");
+		}
+		return result;
+	}
+
+	private Dictionary<string, string> ParseCustomData(XElement? el) {
+		var data = new Dictionary<string, string>(StringComparer.Ordinal);
+		if (el == null) return data;
+		foreach (var item in el.Elements("Item")) {
+			string? key = item.Element("Key")?.Value;
+			string? value = item.Element("Value")?.Value;
+			if (key == null || value == null || !data.TryAdd(key, value))
+				throw new InvalidDataException("Invalid KeePass metadata CustomData.");
+		}
+		return data;
 	}
 
 	// ── Custom icons ──────────────────────────────────────────────────────────
@@ -181,8 +210,10 @@ public class KdbxXmlReader {
 			throw new InvalidDataException("KDBX group hierarchy exceeds the supported depth.");
 		var group = new Group {
 			Uuid            = ParseUuid(el.Element("UUID")?.Value),
+			LastTopVisibleEntryUuid = ParseUuid(el.Element("LastTopVisibleEntry")?.Value),
 			Name            = el.Element("Name")?.Value ?? "",
 			Notes           = el.Element("Notes")?.Value ?? "",
+			Tags            = el.Element("Tags")?.Value ?? "",
 			DefaultAutoTypeSequence = el.Element("DefaultAutoTypeSequence")?.Value ?? "",
 			IconId          = ParseInt(el.Element("IconID")?.Value, 0),
 			CustomIconUuid  = ParseUuid(el.Element("CustomIconUUID")?.Value),
@@ -191,6 +222,7 @@ public class KdbxXmlReader {
 			EnableSearching = ParseBoolNullable(el.Element("EnableSearching")?.Value),
 			Times           = ParseTimes(el.Element("Times")),
 		};
+		ParseCustomData(el.Element("CustomData"), group.CustomData);
 
 		// Iterate children in document order so ProtectedStream position stays consistent
 		foreach (var child in el.Elements()) {
@@ -242,6 +274,7 @@ public class KdbxXmlReader {
 
 			entry.Strings[key] = new EntryString { Value = value, Protected = isProtected };
 		}
+		ParseCustomData(el.Element("CustomData"), entry.CustomData);
 
 		// Binaries — resolve pool index from <Value Ref="N"/>
 		foreach (var binEl in el.Elements("Binary")) {
@@ -267,6 +300,19 @@ public class KdbxXmlReader {
 		}
 
 		return entry;
+	}
+
+	private static void ParseCustomData(XElement? element, Dictionary<string, string> destination) {
+		if (element == null) return;
+		if (element.Elements("Item").Count() > 256)
+			throw new InvalidDataException("KDBX entry CustomData exceeds the supported item limit.");
+		foreach (var item in element.Elements("Item")) {
+			string key = item.Element("Key")?.Value ?? "";
+			string value = item.Element("Value")?.Value ?? "";
+			if (string.IsNullOrWhiteSpace(key) || key.Length > 256 || key.Any(char.IsControl) ||
+				value.Length > 16 * 1024 || value.Any(char.IsControl) || !destination.TryAdd(key, value))
+				throw new InvalidDataException("KDBX entry CustomData contains an invalid or duplicate item.");
+		}
 	}
 
 	// ── AutoType ──────────────────────────────────────────────────────────────

@@ -43,13 +43,14 @@ public sealed class LocalizationTests
         string[] keys =
         [
             "KdbxPreservedActiveFolderHierarchy", "KdbxPreservedStandardEntryFields", "KdbxPreservedCustomFields",
-            "KdbxPreservedTagsIconsAndDates", "KdbxPreservedAttachments", "KdbxPreservedHistory",
-            "KdbxPreservedAutoType", "KdbxPreservedDestinationEncryption", "KdbxPreservedDefaultUserName", "KdbxPreservedDatabaseName", "KdbxPreservedDatabaseDescription", "KdbxPreservedGroupAutoTypeDefaults", "KdbxPreservedGroupNotes", "KdbxUnsupportedGroupNotes",
-            "ImportRootGroupNotesNotApplied", "LblGroupNotes",
+            "KdbxPreservedTagsIconsAndDates", "KdbxPreservedAttachments", "KdbxPreservedHistory", "KdbxPreservedRecycleBinEnabled", "KdbxPreservedRecycleBinEntries",
+            "KdbxPreservedAutoType", "KdbxPreservedDestinationEncryption", "KdbxPreservedDefaultUserName", "KdbxPreservedDatabaseName", "KdbxPreservedDatabaseDescription", "KdbxPreservedGroupAutoTypeDefaults", "KdbxPreservedGroupNotes", "KdbxPreservedGroupTags", "KdbxUnsupportedGroupNotes",
+            "ImportRootGroupNotesNotApplied", "ImportRootGroupTagsNotApplied", "LblGroupNotes", "LblGroupTags", "GroupBatchEditTags",
             "KdbxUnsupportedCustomIcons", "KdbxPreservedCustomIcons", "KdbxUnsupportedGroupDates",
+            "KdbxPreservedPublicCustomData", "KdbxPreservedHeaderComment",
             "KdbxUnsupportedDefaultFolderIcons", "KdbxUnsupportedAutoTypeSequences", "KdbxUnsupportedAlternateColorsAndUrls",
             "KdbxUnsupportedAutoTypeAssociations", "KdbxUnsupportedAdvancedAutoType", "KdbxUnsupportedAttachmentProtectionFlags",
-            "KdbxUnsupportedAttachmentDates", "KdbxUnsupportedStandardFieldProtectionFlags", "KdbxUnsupportedKeePassReferences",
+            "KdbxUnsupportedAttachmentDates", "KdbxUnsupportedStandardFieldProtectionFlags",
             "KdbxUnsupportedHistoryBeyondLimit", "KdbxUnsupportedUsageAndMoveDates",
             "KdbxUnsupportedRecycleBinEntries", "KdbxUnsupportedDatabaseMetadata", "KdbxUnsupportedFolderTags",
             "AdvancedSearchAttachmentNames", "AdvancedSearchAttachmentContent", "AdvancedSearchHistory",

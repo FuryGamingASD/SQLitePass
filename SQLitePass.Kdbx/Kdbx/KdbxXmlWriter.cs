@@ -96,6 +96,12 @@ public class KdbxXmlWriter {
 			}
 			el.Add(iconsEl);
 		}
+		if (meta.CustomData.Count > 0) {
+			var customDataEl = new XElement("CustomData");
+			foreach (var (key, value) in meta.CustomData)
+				customDataEl.Add(new XElement("Item", new XElement("Key", key), new XElement("Value", value)));
+			el.Add(customDataEl);
+		}
 		if (!string.IsNullOrEmpty(meta.Generator))
 			el.Add(new XElement("Generator", meta.Generator));
 		if (meta.MasterKeyChanged.HasValue)
@@ -104,6 +110,14 @@ public class KdbxXmlWriter {
 			el.Add(new XElement("MasterKeyChangeRec", meta.MasterKeyChangeRec));
 		if (meta.MasterKeyChangeForce != 0)
 			el.Add(new XElement("MasterKeyChangeForce", meta.MasterKeyChangeForce));
+		if (meta.DeletedObjects.Count > 0) {
+			var deletedObjects = new XElement("DeletedObjects");
+			foreach (var deleted in meta.DeletedObjects)
+				deletedObjects.Add(new XElement("Object",
+					new XElement("UUID", GuidToBase64(deleted.Uuid)),
+					new XElement("DeletionTime", FormatDate(deleted.DeletionTime))));
+			el.Add(deletedObjects);
+		}
 
 		// V3: binary pool lives in <Meta><Binaries>; V4: it goes in the inner header
 		if (!_isV4 && _binaryPool.Count > 0) {
@@ -161,6 +175,16 @@ public class KdbxXmlWriter {
 			el.Add(new XElement("EnableAutoType",  group.EnableAutoType.Value  ? "True" : "False"));
 		if (group.EnableSearching.HasValue)
 			el.Add(new XElement("EnableSearching", group.EnableSearching.Value ? "True" : "False"));
+		if (group.LastTopVisibleEntryUuid != Guid.Empty)
+			el.Add(new XElement("LastTopVisibleEntry", GuidToBase64(group.LastTopVisibleEntryUuid)));
+		if (_db.Version >= new DgNet.Keepass.Version(4, 1) && !string.IsNullOrEmpty(group.Tags))
+			el.Add(new XElement("Tags", group.Tags));
+		if (group.CustomData.Count > 0) {
+			var customData = new XElement("CustomData");
+			foreach (var (key, value) in group.CustomData)
+				customData.Add(new XElement("Item", new XElement("Key", key), new XElement("Value", value)));
+			el.Add(customData);
+		}
 
 		foreach (var entry in group.Entries)
 			el.Add(WriteEntry(entry));
@@ -207,6 +231,12 @@ public class KdbxXmlWriter {
 				new XElement("Key",   key),
 				valEl
 			));
+		}
+		if (entry.CustomData.Count > 0) {
+			var customData = new XElement("CustomData");
+			foreach (var (key, value) in entry.CustomData)
+				customData.Add(new XElement("Item", new XElement("Key", key), new XElement("Value", value)));
+			el.Add(customData);
 		}
 
 		// Binaries — write pool index as <Value Ref="N"/>

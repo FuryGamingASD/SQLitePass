@@ -4,4 +4,5 @@
   <Project Path="SQLitePass.Desktop/SQLitePass.Desktop.csproj" />
   <Project Path="SQLitePass.Tests/SQLitePass.Tests.csproj" />
   <Project Path="SQLitePass.TestHost/SQLitePass.TestHost.csproj" />
+  <Project Path="SQLitePass.InteropVerifier/SQLitePass.InteropVerifier.csproj" />
 </Solution>

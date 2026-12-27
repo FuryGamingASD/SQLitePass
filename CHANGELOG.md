@@ -1,5 +1,91 @@
 # Changelog
 
+- Add bounded Enpass JSON, Mozilla Bookmarks JSON and Firefox Password Exporter CSV importers to both desktop clients. Enpass preserves the original item and non-modeled fields as protected data; Mozilla bookmarks remain URL-only; encrypted/obfuscated Password Exporter exports are rejected. Focused tests pass **4/4**, the Debug suite target is **660/660**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
+- Add bounded Password Safe XML import to Core, WPF and Avalonia. Standard fields, dotted group paths, dates and source-specific fields are mapped explicitly; source commands are never executed, custom fields preserve their sensitivity marker, malformed XML/DTD, duplicate fields and oversized values fail before materialization. Focused tests pass **3/3**, the Debug suite passes **656/656**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
+- Add checked-in synthetic KeePass CSV and browser CSV fixtures. A two-case file-import regression exercises `VaultImportFormat.KeePassCsv` and `VaultImportFormat.BrowserCsv` through the bounded pipeline, verifying standard fields, URL, notes and the KeePass group path; the Debug suite target is **653/653**. The atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
+- Align the checked-in KeePass 1.x XML fixture regression with its name: the test now copies the synthetic resource to a temporary file and exercises `ImportFromFileAsync`/`VaultImportFormat.KeePassXml1`, while retaining the bounded field, escaping, icon and expiry assertions. The suite count remains **651/651** and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
+- Add a file-based regression for the checked-in KeePass 2.x XML fixture produced by KeePass 2.61.1. The bounded pipeline now verifies the real fixture through a temporary file, including Unicode title, protected password, URL, tag and group path; the Debug suite target is **651/651**. The atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
+- Add checked-in synthetic CSV fixtures for LastPass, 1Password, Dashlane, Keeper and Norton Identity Safe. A five-case file-import regression routes every documented CSV adapter through the bounded registry path and verifies standard fields, group paths and protected unmapped data; the Debug suite target is **650/650**. The atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
+- Add a checked-in synthetic Bitwarden JSON export fixture. The bounded file import regression covers nested folders, login fields, a secondary URI, TOTP note retention, protected custom fields and unknown card data; the Debug suite target is **645/645**. The atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
+- Add a checked-in synthetic headerless 1PW / 1Password Pro TSV fixture. The explicit profile is exercised through the file path with fingerprint verification, positional mapping and protected retention of an unmapped source column; the focused regression and Debug suite target are **644/644**. The atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
+- Add a regression for plain-text report export. TXT output replaces an existing destination atomically, keeps literal text instead of HTML escaping, excludes passwords unless explicit consent selected them, and cleans the private temporary file. The focused report tests and Debug suite target are **643/643**; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
+- Add a checked-in plaintext KeePass 1.x XML fixture containing only synthetic values. The file-based regression covers nested group paths, XML escaping, standard fields, standard icons and expiry dates through the bounded importer; the focused test passes **1/1** and the Debug suite target is **642/642**. The atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
+- Add a checked-in encrypted KDBX 4.1 fixture covering file-based import of synthetic password, tag, attachment, history and Recycle Bin data. The fixture test does not expose the password; the Debug suite target is **641/641**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
+- Preserve the KDBX outer-header `Comment` field for KDBX 3/4 through the authenticated Format 2 metadata payload. Strict UTF-8, a 16 KiB bounded length and control-character validation apply before storage/export; the import report and all supported localizations identify the preserved field. Focused KDBX/localization tests pass **19/19**; no schema migration is required and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
+- Preserve KDBX 4 `PublicCustomData` VariantMap bytes opaquely across KDBX import/export and the authenticated Format 2 metadata payload. The boundary validates the bounded VariantMap before retaining it, rejects the field for KDBX 3 export, and zeroizes temporary buffers on success and failure. Focused KDBX/localization tests pass **35/35**; no schema migration is required and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
+
+- Add a bounded KeePass CodeWallet UTF-16LE TXT importer to Core, WPF and Avalonia. Standard fields and multiline continuations are mapped, unknown fields remain protected custom fields, and invalid encoding or oversized values are rejected before materialization. The Debug suite target is 637 tests.
+- Add a bounded Norton Identity Safe CSV import adapter to Core, WPF and Avalonia. The official `url`, `username`, `password`, `name` and `group` columns map explicitly; unknown columns remain protected custom fields and invalid/ambiguous layouts fail before materialization. The Debug suite target is 634 tests.
+- Preserve optional KeePass source UUIDs for KDBX groups, entries and the Recycle Bin in the authenticated Format 2 payload. KDBX export reuses the retained UUIDs and remaps navigation metadata; empty or duplicate UUIDs are rejected before materialization. SQLitePass internal IDs remain unchanged and existing vaults require no migration. The Debug suite passes 633 tests.
+
+- KeePass interoperability verification now covers the same rich synthetic KDBX scenario with real KeePass 2.61.1.0 and 2.60.0.0 in both directions. Groups, protected fields, attachments, history, Recycle Bin, tags, dates and Auto-Type pass without secret output; the phase-2 multi-version checklist item is closed while the broader KDBX atomic catalog item remains partial for unmodeled properties.
+
+- Defined a Core-only browser native-messaging framing prerequisite: version-1 little-endian length-prefixed UTF-8 JSON, bounded envelope fields, non-secret payload objects and an allowlist for `hello`, `authorize` and `error` only. Truncated, oversized, invalid and credential-bearing frames fail closed; no extension, native host, permission or credential delivery was added. Focused tests pass **8/8**, the Debug suite target is **631/631**, and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
+
+- KeePass XML 2.x export/import now preserves Recycle Bin entries: exports include the `RecycleBinUUID` group, and imports stage its entries into the protected SQLitePass Recycle Bin without activating them or recreating child groups. XML 1.x remains active-entry-only; focused XML tests pass **5/5** and the full Debug suite remains **631/631**.
+
+- Added `scripts/Verify-KeePassRealInterop.ps1` and `SQLitePass.InteropVerifier` for reproducible real-KeePass boundary checks. The harness uses KeePass 2.x `KeePassLib` for the Windows-side open/export path and SQLitePass Core for the reverse import path, checks the rich payload contract without logging secrets, and records the installed KeePass version. The local run passed with KeePass **2.61.1.0** and synthetic data; more KeePass versions remain required before the parity gate can close.
+
+- Closed the phase-0 bidirectional round-trip criterion with the real-KeePass harness: SQLitePass → KDBX → KeePass and KeePass → KDBX → SQLitePass both pass for the installed KeePass 2.61.1.0 / KeePass 2.62 fixture combination. The phase-2 multi-version gate remains open and the atomic catalog count stays **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**, without complexity or impact weighting.
+
+- WPF now restores and saves the six entry-grid column widths per vault UUID, with finite-positive normalization, debounced local settings writes and a close-time flush. This completes the local column-preference behavior shared with Avalonia; the Debug suite passes **618/618** and the atomic catalog count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
+
+- Avalonia now registers global Auto-Type `Ctrl+Alt+A` on local Linux X11 sessions as well as Windows. The X11 listener accepts only the expected modifier state, rejects remote/absent displays, cleans up its grab deterministically and leaves entry-triggered Auto-Type as the fallback; targeted state tests pass **5/5**, the Debug suite passes **623/623**, and the atomic catalog count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
+
+- Preserve bounded KeePass `DeletedObjects` tombstones in authenticated Format 2 metadata and KDBX 3/4. KeePass XML export now writes the root-level section and XML import exposes it for review; duplicate/invalid/oversized tombstones are rejected before materialization. No schema migration is required and the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing and 1 out of scope**.
+
+- Preserve bounded KeePass global `Meta/CustomData` key/value pairs in encrypted Format 2, KDBX 3/4 and KeePass XML. Import, export and authenticated storage writes share the duplicate/control-character/size limits; XML import exposes source metadata for review without overwriting an existing vault. Targeted KDBX/XML regressions pass **32/32** and the Debug suite remains **614/614**; no schema migration is required.
+
+- Preserve bounded KeePass group `CustomData` key/value pairs for root and active groups in encrypted Format 2, KDBX 3/4 and KeePass XML. Import, export and authenticated storage writes validate the same duplicate/control-character/size limits as entry CustomData; existing tests remain **614/614** and no schema migration is required.
+
+- Preserve bounded KeePass entry `CustomData` key/value pairs in encrypted Format 2, KDBX 3/4 and KeePass XML. Duplicate keys, control characters and oversized values are rejected before materialization; existing vaults require no schema migration, targeted KDBX/XML regressions pass **32/32**, and the Debug suite passes **614/614**.
+
+- KDBX import now preserves deleted entries by placing them in the protected SQLitePass recycle bin of a newly created vault. Entries remain inactive, child groups under the source recycle bin are intentionally flattened into the system recycle bin, and the previous unsupported-loss report is removed; targeted KDBX import tests pass **15/15**.
+
+- KDBX import/export now preserves KeePass `RecycleBinEnabled` in optional authenticated Format 2 metadata. Legacy vaults retain the previous fallback behavior, while an explicit disabled value exports `RecycleBinEnabled=False` and an empty `RecycleBinUuid`; targeted KDBX regressions pass **27/27**.
+
+- KDBX import staging no longer emits the generic `KdbxUnsupportedDatabaseMetadata` loss for metadata already modeled and validated by SQLitePass. The report now keeps only actual bounded losses, with a regression test covering the false-positive path.
+
+- Completed the supported entry batch-editing contract across WPF and Avalonia: standard fields, alternate URL, tags, colors, KeePass protection markers, icons, Auto-Type, window associations, expiry and exact-key custom fields. Core validation, revision checks, selective snapshots and attachment/history preservation are covered by existing Core/Avalonia tests; attachments and history remain intentionally outside batch editing.
+
+- WPF and Avalonia now expose timed, fail-closed copy actions for the selected entry's title, username, password, URL and notes. The actions reuse the existing native clipboard privacy and ownership lease, while OTP, generator and Auto-Type clipboard flows remain separate. The UI regression uses synthetic values only; no SQLite Format 2 change is required.
+
+- Added an explicit WPF/Avalonia import profile for legacy 1PW / 1Password Pro tab-delimited, headerless exports. The profile applies KeePass's documented tab/quoted/no-header settings and requires an explicit mapping for every column; it never guesses the source field order. Format 2 and existing generic/external CSV contracts remain unchanged.
+
+- WPF and Avalonia now allow setting or clearing the existing group expiry date in the batch group editor. The Core validates and applies only explicitly selected properties through the existing atomic, revision-checked save; the full Debug suite remains **610/610**.
+
+- KeePass XML import now exposes bounded source `Meta` data for review without overwriting destination-global metadata; invalid global values fail before entry materialization. XML export preserves the same modeled metadata, and the full Debug suite at that batch was **610/610**.
+
+- KeePass CSV export now has an explicit opt-in SQLitePass extension column, `SQLitePassCustomFields`, preserving bounded custom-field values and protection markers on reimport. Existing CSV output remains byte-compatible by default; malformed, duplicate, reserved or oversized payloads fail before mutation. WPF and Avalonia expose the option, and the full Debug suite target is **610/610**.
+
+- Complete KeePass XML group presentation round-trip for `IsExpanded`; absent XML values retain the backward-compatible expanded default. Targeted XML tests pass **4/4** and the full suite target remains **606/606**.
+
+- Complete KeePass XML group presentation round-trip for standard icon indices. `Icon` and the writer-compatible `IconID` are accepted only in the bounded 0–68 range; malformed values fail as import validation. Targeted XML tests pass **4/4** and the full suite target remains **606/606**.
+
+- Preserve bounded KeePass sibling order when KDBX/XML import plans create groups. Existing destination groups remain unchanged, and the optional `VaultImportGroup.SortOrder` field keeps older callers compatible. Targeted import tests pass **15/15**; the full suite target remains **606/606**.
+
+- Preserve KeePass root-group times during KDBX new-vault imports and retain all group times when XML import plans are copied into UI transfer payloads. The additive Format 2 fields remain backward-compatible; `SaveGroupAsync` now has an optional `preserveUpdatedAt` flag for faithful interchange writes. Targeted KDBX/XML tests pass **31/31** and the full suite remains **606/606**.
+
+- Preserve KeePass group secondary times and usage metadata: KDBX/XML now round-trip `LastAccessTime`, `ExpiryTime`/`Expires`, `UsageCount` and `LocationChanged` through additive Format 2 fields. Negative usage counts fail closed and existing destination groups are not silently overwritten; the full suite remains **606/606** tests.
+
+- Align KDBX import reporting with the supported Auto-Type reference contract: string values containing valid KeePass `{REF:...}` placeholders are preserved without the obsolete `KdbxUnsupportedKeePassReferences` loss report. Malformed, cyclic or unresolved references still fail during bounded Auto-Type preparation; the full suite remains **606/606** tests.
+
+- WPF and Avalonia now allow editing bounded group tags in the single-group and batch editors. Core validation rejects oversized/control-character input before the existing atomic revision-checked save, while unselected batch groups/properties remain unchanged. The full Debug suite passes **606/606** tests; no SQLite Format 2 migration is required. See [group notes and tags](docs/GROUP_NOTES.md).
+
+- Preserve bounded KeePass 4.1 group tags through the encrypted SQLitePass group payload and KDBX/XML boundaries. Exact tag filtering includes inherited parent-group tags; KDBX 3.x fails closed instead of silently discarding tags. The full suite target is **605/605** tests; no schema migration is required.
+
 - Tighten KDBX group icon validation to the supported 0–68 range and remove the obsolete unsupported-data report for standard icons now preserved by import. The full suite remains **604/604** tests.
 
 - Preserve KeePass group `IconId` and `IsExpanded` during KDBX import for newly created groups, while retaining the existing export mapping and avoiding silent overwrites of existing destination groups. The full suite remains **604/604** tests; no schema or UI change is required.

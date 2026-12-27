@@ -1,0 +1,125 @@
+using System.Text.Json;
+using SQLitePass.Core.Crypto;
+using SQLitePass.Core.Models;
+using SQLitePass.Core.Services;
+
+if (args.Length > 0 && string.Equals(args[0], "create-export", StringComparison.Ordinal))
+{
+    if (args.Length != 3)
+    {
+        Console.Error.WriteLine("Usage: SQLitePass.InteropVerifier create-export <sqlite-vault> <kdbx-output>");
+        return 2;
+    }
+
+    string vaultPath = Path.GetFullPath(args[1]);
+    string exportPath = Path.GetFullPath(args[2]);
+    string exportPassword = Console.ReadLine() ?? throw new InvalidDataException("The export password must be supplied on stdin.");
+    await CreateSyntheticExportAsync(vaultPath, exportPath, exportPassword);
+    Console.WriteLine(JsonSerializer.Serialize(new { Label = "SQLitePass synthetic export", Path = exportPath }));
+    return 0;
+}
+
+if (args.Length != 6)
+{
+    Console.Error.WriteLine("Usage: SQLitePass.InteropVerifier <kdbx> <title> <tag> <requireAttachment> <requireHistory> <requireRecycleBin>");
+    return 2;
+}
+
+string sourcePath = Path.GetFullPath(args[0]);
+string expectedTitle = args[1];
+string expectedTag = args[2];
+bool requireAttachment = args[3] == "1";
+bool requireHistory = args[4] == "1";
+bool requireRecycleBin = args[5] == "1";
+string password = Console.ReadLine() ?? throw new InvalidDataException("The KDBX password must be supplied on stdin.");
+
+KdbxImportPlan? plan = null;
+try
+{
+    plan = await KdbxImportService.ReadAsync(sourcePath, password);
+    var entries = plan.Entries;
+    var recycleBinEntries = plan.RecycleBinEntries;
+    var groups = plan.Groups;
+
+    PwEntry entry = entries.SingleOrDefault(item => item.Title == expectedTitle)
+        ?? throw new InvalidDataException($"SQLitePass import did not produce the expected entry '{expectedTitle}'.");
+    if (!entry.Tags.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Contains(expectedTag, StringComparer.Ordinal))
+        throw new InvalidDataException($"SQLitePass import lost the expected tag '{expectedTag}'.");
+    if (string.IsNullOrWhiteSpace(entry.AutoTypeSequence))
+        throw new InvalidDataException("SQLitePass import lost Auto-Type.");
+    if (requireAttachment && entry.Attachments.Count == 0)
+        throw new InvalidDataException("SQLitePass import lost attachments.");
+    if (requireHistory && entry.History.Count == 0)
+        throw new InvalidDataException("SQLitePass import lost history.");
+    if (requireRecycleBin && recycleBinEntries.Count == 0)
+        throw new InvalidDataException("SQLitePass import lost recycle-bin entries.");
+
+    Console.WriteLine(JsonSerializer.Serialize(new
+    {
+        Label = "KeePass KDBX -> SQLitePass import plan",
+        Entry = entry.Title,
+        Groups = groups.Count,
+        Attachments = entry.Attachments.Count,
+        History = entry.History.Count,
+        HasRecycleBin = recycleBinEntries.Count > 0,
+        Tags = entry.Tags.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length,
+        AutoType = entry.AutoTypeSequence,
+        CreationTimeUtc = entry.CreatedAt.ToUniversalTime().ToString("O")
+    }));
+    return 0;
+}
+finally
+{
+    plan?.Dispose();
+}
+
+static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath, string password)
+{
+    if (File.Exists(vaultPath) || File.Exists(exportPath))
+        throw new IOException("The verifier refuses to overwrite an existing file.");
+
+    using var master = new MasterKey(password);
+    await using var session = await VaultSession.CreateAsync(
+        vaultPath,
+        master,
+        new AppSettings { EnableDualFileBackup = false },
+        "General",
+        "Recycle Bin");
+    var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
+    PwGroup general = groups.Single(group => !group.IsRoot && !group.IsRecycleBin);
+    PwGroup recycleBin = groups.Single(group => group.IsRecycleBin);
+    var entry = new PwEntry
+    {
+        GroupId = general.Id,
+        Title = "SQLitePass interop fixture",
+        UserName = "synthetic-user",
+        Password = "synthetic-password",
+        Url = "https://example.invalid/sqlitepass-interop",
+        Notes = "synthetic interoperability fixture",
+        Tags = "synthetic;interop",
+        AutoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}",
+        CreatedAt = new DateTime(2026, 12, 24, 12, 0, 0, DateTimeKind.Utc),
+        UpdatedAt = new DateTime(2026, 12, 24, 12, 1, 0, DateTimeKind.Utc)
+    };
+    entry.Attachments.Add(new PwAttachment
+    {
+        FileName = "synthetic-attachment.txt",
+        Data = "synthetic attachment"u8.ToArray(),
+        IsProtected = true
+    });
+    entry.History.Add(entry.CreateHistorySnapshot());
+    try { await session.Storage.SaveEntryAsync(entry, session.Crypto); }
+    finally { entry.ClearSecrets(); }
+
+    var deleted = new PwEntry
+    {
+        GroupId = recycleBin.Id,
+        Title = "SQLitePass deleted interop fixture",
+        Password = "synthetic-deleted-password"
+    };
+    try { await session.Storage.SaveEntryAsync(deleted, session.Crypto); }
+    finally { deleted.ClearSecrets(); }
+
+    await session.Storage.ExportKdbxAsync(exportPath, session.Crypto, password);
+}

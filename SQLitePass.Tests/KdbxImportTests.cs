@@ -44,6 +44,49 @@ public sealed class KdbxImportTests
     private const string SourcePassword = "synthetic KDBX fixture only";
 
     [Fact]
+    public async Task RejectsDuplicateKeePassUuidsBeforeBuildingAnImportPlan()
+    {
+        using var scratch = new Scratch();
+        string source = System.IO.Path.Combine(scratch.Path, "duplicate-uuids.kdbx");
+        Guid duplicateUuid = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
+        using (var database = KdbxDatabase.Create(SourcePassword, new Settings
+        {
+            Cipher = CipherAlgorithm.ChaCha20,
+            Kdf = new Argon2Kdf(RandomNumberGenerator.GetBytes(16), 1, 8192, 1)
+        }))
+        {
+            var group = new KdbxGroup { Name = "Duplicate UUID group", Uuid = duplicateUuid };
+            group.AddEntry(new KdbxEntry { Title = "Duplicate UUID entry", Uuid = duplicateUuid });
+            database.RootGroup.AddGroup(group);
+            database.SaveAs(source);
+        }
+
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() => KdbxImportService.ReadAsync(source, SourcePassword));
+        Assert.Contains("duplicato", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task RejectsGroupNavigationThatDoesNotPointToADirectEntry()
+    {
+        using var scratch = new Scratch();
+        string source = System.IO.Path.Combine(scratch.Path, "invalid-group-navigation.kdbx");
+        using (var database = KdbxDatabase.Create(SourcePassword, new Settings
+        {
+            Cipher = CipherAlgorithm.ChaCha20,
+            Kdf = new Argon2Kdf(RandomNumberGenerator.GetBytes(16), 1, 8192, 1)
+        }))
+        {
+            var group = new KdbxGroup { Name = "Navigation fixture" };
+            group.AddEntry(new KdbxEntry { Title = "Direct entry" });
+            group.LastTopVisibleEntryUuid = Guid.NewGuid();
+            database.RootGroup.AddGroup(group);
+            database.SaveAs(source);
+        }
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => KdbxImportService.ReadAsync(source, SourcePassword));
+    }
+
+    [Fact]
     public void KdbxKeyOwnersClearBuffersWhenDisposedAndDerivationClearsCompositeKeyCopy()
     {
         var capturingKdf = new CapturingKdf();
@@ -94,7 +137,8 @@ public sealed class KdbxImportTests
         Assert.Equal("4.1", plan.Report.FormatVersion);
         Assert.Equal(1, plan.Report.EntriesImported);
         Assert.Equal(2, plan.Report.GroupsImported);
-        Assert.Equal(1, plan.Report.RecycleBinEntriesSkipped);
+        Assert.Equal(0, plan.Report.RecycleBinEntriesSkipped);
+        Assert.Single(plan.RecycleBinEntries);
         Assert.Contains("KdbxPreservedAttachments", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedDefaultUserName", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedDatabaseDescription", plan.Report.PreservedData);
@@ -102,14 +146,20 @@ public sealed class KdbxImportTests
         Assert.Contains("KdbxPreservedGroupNotes", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedGroupAutoTypeDefaults", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedGroupBehaviorRules", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedGroupTags", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedRecycleBinEntries", plan.Report.PreservedData);
         Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedGroupNotes" && item.Count == 1);
-        Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedRecycleBinEntries" && item.Count == 1);
+        Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedRecycleBinEntries");
+        Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedDatabaseMetadata");
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedAttachmentProtectionFlags");
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedDefaultFolderIcons");
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedUsageAndMoveDates");
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedGroupDates");
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedStandardFieldProtectionFlags");
         Assert.Contains("KdbxPreservedCustomIcons", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedEntryCustomData", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedGroupCustomData", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedMetadataCustomData", plan.Report.PreservedData);
 
         using var destinationMaster = new MasterKey("new synthetic SQLitePass password");
         string destination = System.IO.Path.Combine(scratch.Path, "imported.kpd");
@@ -134,6 +184,9 @@ public sealed class KdbxImportTests
         Assert.Equal(new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc), session.Metadata.KeePassDefaultUserNameChanged);
         Assert.Equal(new DateTime(2026, 12, 20, 12, 1, 0, DateTimeKind.Utc), session.Metadata.KeePassRecycleBinChanged);
         Assert.Equal(new DateTime(2026, 12, 20, 12, 2, 0, DateTimeKind.Utc), session.Metadata.KeePassEntryTemplatesGroupChanged);
+        Assert.True(session.Metadata.KeePassRecycleBinEnabled);
+        Assert.Equal("synthetic metadata custom value", session.Metadata.KeePassCustomData["com.example.metadata"]);
+        Assert.Contains("KdbxPreservedRecycleBinEnabled", plan.Report.PreservedData);
         Assert.Equal("4.1", created.Report.FormatVersion);
         Assert.True(File.Exists(destination));
         Assert.Equal(destination, session.Storage.FilePath);
@@ -147,7 +200,7 @@ public sealed class KdbxImportTests
             GroupPath(snapshot.Groups, session.Metadata.KeePassLastSelectedGroupId!.Value, session.Metadata.RootGroupId!.Value));
         Assert.Equal(new[] { "Accounts/Personal", "Ω" },
             GroupPath(snapshot.Groups, session.Metadata.KeePassLastTopVisibleGroupId!.Value, session.Metadata.RootGroupId!.Value));
-        var imported = Assert.Single(snapshot.Entries);
+        var imported = Assert.Single(snapshot.Entries, entry => entry.GroupId != session.Metadata.RecycleBinGroupId);
         Assert.Equal(imported.Id, session.Metadata.KeePassLastSelectedEntryId);
         Assert.Equal(imported.Id, session.Metadata.KeePassLastTopVisibleEntryId);
         Assert.Equal("KDBX Ω entry", imported.Title);
@@ -172,29 +225,52 @@ public sealed class KdbxImportTests
         Assert.Equal("{USERNAME}{ENTER}", await session.Storage.LoadInheritedAutoTypeSequenceAsync(imported.GroupId, session.Crypto));
         PwGroup rootGroup = snapshot.Groups.Single(group => group.Id == session.Metadata.RootGroupId);
         Assert.Equal("synthetic root group note", rootGroup.Notes);
+        Assert.Equal("root-tag", rootGroup.Tags);
+        Assert.Equal("synthetic root custom value", rootGroup.CustomData["com.example.root"]);
+        Assert.Equal(new DateTime(2026, 12, 17, 7, 14, 0, DateTimeKind.Utc), rootGroup.CreatedAt);
+        Assert.Equal(new DateTime(2026, 12, 18, 8, 14, 0, DateTimeKind.Utc), rootGroup.UpdatedAt);
+        Assert.Equal(new DateTime(2026, 12, 19, 9, 14, 0, DateTimeKind.Utc), rootGroup.LastAccessAt);
+        Assert.Equal(new DateTime(2027, 12, 18, 8, 14, 0, DateTimeKind.Utc), rootGroup.ExpiryDate);
+        Assert.Equal(17, rootGroup.UsageCount);
+        Assert.Equal(new DateTime(2026, 12, 19, 10, 14, 0, DateTimeKind.Utc), rootGroup.LocationChangedAt);
         Assert.Equal("{URL}{ENTER}", rootGroup.DefaultAutoTypeSequence);
         Assert.False(rootGroup.EnableSearching);
         PwGroup importedAccounts = snapshot.Groups.Single(group => group.Name == "Accounts/Personal");
         Assert.Equal("synthetic group note", importedAccounts.Notes);
+        Assert.Equal("accounts;private", importedAccounts.Tags);
+        Assert.Equal("synthetic group custom value", importedAccounts.CustomData["com.example.group"]);
         Assert.Equal(new DateTime(2026, 12, 18, 8, 15, 0, DateTimeKind.Utc), importedAccounts.CreatedAt);
         Assert.Equal(new DateTime(2026, 12, 19, 9, 20, 0, DateTimeKind.Utc), importedAccounts.UpdatedAt);
+        Assert.Equal(new DateTime(2026, 12, 19, 10, 21, 0, DateTimeKind.Utc), importedAccounts.LastAccessAt);
+        Assert.Equal(new DateTime(2027, 12, 19, 9, 20, 0, DateTimeKind.Utc), importedAccounts.ExpiryDate);
+        Assert.Equal(11, importedAccounts.UsageCount);
+        Assert.Equal(new DateTime(2026, 12, 19, 11, 22, 0, DateTimeKind.Utc), importedAccounts.LocationChangedAt);
+        Assert.Equal(0, importedAccounts.SortOrder);
         Assert.False(importedAccounts.EnableAutoType);
         Assert.True(importedAccounts.EnableSearching);
         Assert.Equal(13, importedAccounts.IconIndex);
         Assert.False(importedAccounts.IsExpanded);
         Assert.True(snapshot.Groups.Single(group => group.Name == "Ω").EnableSearching);
         Assert.Equal("synthetic recycle bin note", snapshot.Groups.Single(group => group.IsRecycleBin).Notes);
+        var importedRecycleBinEntry = Assert.Single(snapshot.Entries, entry =>
+            entry.GroupId == session.Metadata.RecycleBinGroupId && entry.Title == "Deleted fixture entry");
+        Assert.Equal("deleted fixture secret", importedRecycleBinEntry.Password);
+        Assert.DoesNotContain(snapshot.Groups, group => group.ParentId == session.Metadata.RecycleBinGroupId);
         Assert.Empty((await session.Storage.FindAutoTypeChoicesAsync(session.Crypto, "KDBX Ω entry")).Candidates);
         Assert.Single((await session.Storage.LoadEntryPageAsync(session.Crypto, new(SearchText: "KDBX Ω entry"))).Entries);
-        Assert.Equal("recovery-key", Assert.Single(imported.CustomFields).Key);
-        Assert.Equal("protected synthetic field", imported.CustomFields[0].Value);
-        Assert.True(imported.CustomFields[0].IsProtected);
+        var recoveryField = Assert.Single(imported.CustomFields, field => field.Key == "recovery-key");
+        Assert.Equal("protected synthetic field", recoveryField.Value);
+        Assert.True(recoveryField.IsProtected);
+        Assert.Equal("{REF:U@T:KDBX Ω entry}", Assert.Single(imported.CustomFields, field => field.Key == "reference-template").Value);
+        Assert.Equal("synthetic custom value Ω", imported.CustomData["com.example.synthetic"]);
+        Assert.Equal("7", imported.CustomData["priority"]);
+        Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedKeePassReferences");
         var importedAttachment = Assert.Single(imported.Attachments);
         Assert.Equal(new byte[] { 0x11, 0x22, 0x33 }, importedAttachment.Data);
         Assert.True(importedAttachment.IsProtected);
         Assert.Single(imported.History);
         Assert.Equal("previous synthetic-password", imported.History[0].Password);
-        Assert.DoesNotContain(snapshot.Entries, entry => entry.Title == "Deleted fixture entry");
+        Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedRecycleBinEntries");
     }
 
     [Fact]
@@ -216,7 +292,8 @@ public sealed class KdbxImportTests
             destinationMaster, new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
         await using var session = created.Session;
         var snapshot = await session.Storage.LoadSnapshotAsync(session.Crypto);
-        Assert.Empty(snapshot.Entries);
+        Assert.DoesNotContain(snapshot.Entries, entry => entry.GroupId != session.Metadata.RecycleBinGroupId);
+        Assert.Single(snapshot.Entries, entry => entry.GroupId == session.Metadata.RecycleBinGroupId);
         PwGroup general = snapshot.Groups.Single(group => group.Name == "General");
         PwGroup accounts = snapshot.Groups.Single(group => group.Name == "Accounts/Personal");
         PwGroup nested = snapshot.Groups.Single(group => group.Name == "Ω");
@@ -299,6 +376,31 @@ public sealed class KdbxImportTests
     }
 
     [Fact]
+    public async Task ImportsRichKdbx41FileFixtureWithoutExposingSecrets()
+    {
+        using var scratch = new Scratch();
+        string source = System.IO.Path.Combine(scratch.Path, "rich-kdbx41.kdbx");
+        string resource = typeof(KdbxImportTests).Assembly.GetManifestResourceNames()
+            .Single(name => name.EndsWith(".rich-sqlitepass-kdbx41-fixture.kdbx", StringComparison.Ordinal));
+        using (var fixture = typeof(KdbxImportTests).Assembly.GetManifestResourceStream(resource)!)
+        using (var output = File.Create(source))
+            await fixture.CopyToAsync(output);
+
+        byte[] encryptedSource = File.ReadAllBytes(source);
+        Assert.DoesNotContain("synthetic-password", Encoding.Latin1.GetString(encryptedSource));
+
+        using var plan = await KdbxImportService.ReadAsync(source, "synthetic KDBX 4.1 fixture only");
+        Assert.Equal("4.1", plan.Report.FormatVersion);
+        PwEntry entry = Assert.Single(plan.Entries, item => item.Title == "SQLitePass interop fixture");
+        Assert.Equal("synthetic;interop", entry.Tags);
+        Assert.Equal("synthetic-password", entry.Password);
+        Assert.Contains("KdbxPreservedAttachments", plan.Report.PreservedData);
+        Assert.NotEmpty(entry.Attachments);
+        Assert.NotEmpty(entry.History);
+        Assert.NotEmpty(plan.RecycleBinEntries);
+    }
+
+    [Fact]
     public async Task ReportsHistoryRemovedBySourceRetentionPolicy()
     {
         using var scratch = new Scratch();
@@ -313,7 +415,8 @@ public sealed class KdbxImportTests
             System.IO.Path.Combine(scratch.Path, "history-policy.kpd"), destinationMaster,
             new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
         await using var session = created.Session;
-        PwEntry imported = Assert.Single((await session.Storage.LoadSnapshotAsync(session.Crypto)).Entries);
+        var snapshot = await session.Storage.LoadSnapshotAsync(session.Crypto);
+        PwEntry imported = Assert.Single(snapshot.Entries, entry => entry.GroupId != session.Metadata.RecycleBinGroupId);
         Assert.Empty(imported.History);
         imported.ClearSecrets();
     }
@@ -364,7 +467,9 @@ public sealed class KdbxImportTests
         var created = await KdbxImportService.CreateNewVaultAsync(plan, System.IO.Path.Combine(scratch.Path, "key-only.kpd"),
             destinationMaster, new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
         await using var session = created.Session;
-        Assert.Equal("synthetic-password", Assert.Single((await session.Storage.LoadSnapshotAsync(session.Crypto)).Entries).Password);
+        var snapshot = await session.Storage.LoadSnapshotAsync(session.Crypto);
+        Assert.Equal("synthetic-password", Assert.Single(snapshot.Entries,
+            entry => entry.GroupId != session.Metadata.RecycleBinGroupId).Password);
     }
 
     [Theory]
@@ -542,6 +647,7 @@ public sealed class KdbxImportTests
         database.Metadata.DefaultUserName = "synthetic-default-user";
         database.Metadata.MaintenanceHistoryDays = 42;
         database.Metadata.Color = "#334455";
+        database.Metadata.CustomData["com.example.metadata"] = "synthetic metadata custom value";
         database.Metadata.DatabaseNameChanged = new DateTime(2026, 12, 20, 11, 0, 0, DateTimeKind.Utc);
         database.Metadata.DatabaseDescriptionChanged = new DateTime(2026, 12, 20, 11, 1, 0, DateTimeKind.Utc);
         database.Metadata.SettingsChanged = new DateTime(2026, 12, 20, 11, 2, 0, DateTimeKind.Utc);
@@ -567,6 +673,7 @@ public sealed class KdbxImportTests
         {
             Name = "Accounts/Personal",
             Notes = "synthetic group note",
+            Tags = "accounts;private",
             CustomIconUuid = customIcon,
             IconId = 13,
             IsExpanded = false,
@@ -576,9 +683,15 @@ public sealed class KdbxImportTests
             Times = new Times
             {
                 CreationTime = new DateTime(2026, 12, 18, 8, 15, 0, DateTimeKind.Utc),
-                LastModificationTime = new DateTime(2026, 12, 19, 9, 20, 0, DateTimeKind.Utc)
+                LastModificationTime = new DateTime(2026, 12, 19, 9, 20, 0, DateTimeKind.Utc),
+                LastAccessTime = new DateTime(2026, 12, 19, 10, 21, 0, DateTimeKind.Utc),
+                Expires = true,
+                ExpiryTime = new DateTime(2027, 12, 19, 9, 20, 0, DateTimeKind.Utc),
+                UsageCount = 11,
+                LocationChanged = new DateTime(2026, 12, 19, 11, 22, 0, DateTimeKind.Utc)
             }
         };
+        accounts.CustomData["com.example.group"] = "synthetic group custom value";
         var unicode = new KdbxGroup { Name = "Ω" };
         accounts.AddGroup(unicode);
         database.RootGroup.AddGroup(accounts);
@@ -586,7 +699,19 @@ public sealed class KdbxImportTests
         database.Metadata.LastTopVisibleGroupUuid = unicode.Uuid;
         database.RootGroup.DefaultAutoTypeSequence = "{URL}{ENTER}";
         database.RootGroup.Notes = "synthetic root group note";
+        database.RootGroup.Tags = "root-tag";
+        database.RootGroup.CustomData["com.example.root"] = "synthetic root custom value";
         database.RootGroup.EnableSearching = false;
+        database.RootGroup.Times = new Times
+        {
+            CreationTime = new DateTime(2026, 12, 17, 7, 14, 0, DateTimeKind.Utc),
+            LastModificationTime = new DateTime(2026, 12, 18, 8, 14, 0, DateTimeKind.Utc),
+            LastAccessTime = new DateTime(2026, 12, 19, 9, 14, 0, DateTimeKind.Utc),
+            Expires = true,
+            ExpiryTime = new DateTime(2027, 12, 18, 8, 14, 0, DateTimeKind.Utc),
+            UsageCount = 17,
+            LocationChanged = new DateTime(2026, 12, 19, 10, 14, 0, DateTimeKind.Utc)
+        };
 
         for (int i = 0; i < entryCount; i++)
         {
@@ -614,6 +739,9 @@ public sealed class KdbxImportTests
             entry.Strings["URL"].Protected = true;
             entry.Strings["Notes"].Protected = false;
             entry.Strings["recovery-key"] = new EntryString { Value = "protected synthetic field", Protected = true };
+            entry.Strings["reference-template"] = new EntryString { Value = "{REF:U@T:KDBX Ω entry}", Protected = false };
+            entry.CustomData["com.example.synthetic"] = "synthetic custom value Ω";
+            entry.CustomData["priority"] = "7";
             entry.Binaries.Add(new EntryBinary { Name = "fixture.bin", Data = [0x11, 0x22, 0x33], IsProtected = true });
             if (i == 0)
             {

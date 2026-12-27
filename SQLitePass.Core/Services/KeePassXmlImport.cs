@@ -63,15 +63,20 @@ public static partial class ImportExportService
         Guid? recycleBinId = ReadUuid(meta is null ? null : SingleChild(meta, "RecycleBinUUID", required: false));
         Guid? templatesGroupId = ReadUuid(meta is null ? null : SingleChild(meta, "EntryTemplatesGroup", required: false));
         if (templatesGroupId == Guid.Empty) templatesGroupId = null;
+        KeePassXmlImportMetadata? sourceMetadata = ReadMetadata(meta, recycleBinId, templatesGroupId,
+            SingleChild(root, "DeletedObjects", required: false));
         IReadOnlyList<string>? templatesGroupPath = null;
         bool templatesGroupReferenceUnsupported = false;
         string? sourceRootAutoTypeSequence = null;
         bool? sourceRootEnableAutoType = null;
         bool? sourceRootEnableSearching = null;
         string sourceRootNotes = string.Empty;
+        string sourceRootTags = string.Empty;
+        var sourceRootCustomData = new Dictionary<string, string>(StringComparer.Ordinal);
         List<PwCustomIcon> customIcons = [];
         Dictionary<string, byte[]> binaryPool = new(StringComparer.Ordinal);
         var entries = new List<PwEntry>();
+        var recycleBinEntries = new List<PwEntry>();
         var groups = new List<VaultImportGroup>();
         int groupCount = 0;
         int entryCount = 0;
@@ -82,19 +87,26 @@ public static partial class ImportExportService
         {
             binaryPool = ReadBinaryPool(meta, cancellationToken);
             customIcons = ReadCustomIcons(meta, cancellationToken);
-            WalkGroup(sourceRootGroup, [], [], [], [], depth: 0, root: true, isRecycleBin: false);
+            WalkGroup(sourceRootGroup, [], [], [], [], depth: 0, root: true, isRecycleBin: false, sortOrder: 0);
             if (templatesGroupId.HasValue && templatesGroupPath == null) templatesGroupReferenceUnsupported = true;
             return new VaultFileImportPlan(entries, templatesGroupPath, templatesGroupReferenceUnsupported,
-                sourceRootEnableAutoType, sourceRootEnableSearching, groups, sourceRootNotes, customIcons);
+                sourceRootEnableAutoType, sourceRootEnableSearching, groups, sourceRootNotes, customIcons, sourceRootTags,
+                sourceMetadata, sourceRootCustomData, recycleBinEntries);
         }
         catch
         {
             foreach (PwEntry entry in entries) entry.ClearSecrets();
             entries.Clear();
-            foreach (VaultImportGroup importedGroup in groups) importedGroup.ClearNotes();
+            foreach (PwEntry entry in recycleBinEntries) entry.ClearSecrets();
+            recycleBinEntries.Clear();
+            foreach (VaultImportGroup importedGroup in groups) { importedGroup.ClearNotes(); importedGroup.ClearTags(); importedGroup.ClearCustomData(); }
             foreach (PwCustomIcon icon in customIcons) icon.Clear();
             customIcons.Clear();
             sourceRootNotes = string.Empty;
+            sourceRootTags = string.Empty;
+            sourceRootCustomData.Clear();
+            sourceMetadata?.Dispose();
+            sourceMetadata = null;
             throw;
         }
         finally
@@ -104,7 +116,7 @@ public static partial class ImportExportService
 
         void WalkGroup(XElement group, IReadOnlyList<string> parentPath, IReadOnlyList<string?> parentSequences,
             IReadOnlyList<bool?> parentAutoTypeRules, IReadOnlyList<bool?> parentSearchRules,
-            int depth, bool root, bool isRecycleBin)
+            int depth, bool root, bool isRecycleBin, int sortOrder)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (depth > MaximumKeePassXmlDepth)
@@ -116,14 +128,35 @@ public static partial class ImportExportService
             IReadOnlyList<string> currentPath = root ? parentPath : parentPath.Append(ValidateGroupName(name)).ToArray();
             string? groupSequence = ReadText(group, "DefaultAutoTypeSequence", required: false);
             string groupNotes = ReadText(group, "Notes", required: false) ?? string.Empty;
+            string groupTags = ReadText(group, "Tags", required: false) ?? string.Empty;
+            var groupCustomData = new Dictionary<string, string>(StringComparer.Ordinal);
+            ReadCustomData(SingleChild(group, "CustomData", required: false), groupCustomData);
+            int groupIconIndex = ReadInteger(group, "Icon", ReadInteger(group, "IconID", 0));
+            bool groupIsExpanded = ReadBoolean(group, "IsExpanded", defaultValue: true);
             Guid groupIconUuid = ReadUuid(SingleChild(group, "CustomIconUUID", required: false)) ?? Guid.Empty;
             bool? groupAutoType = ReadNullableBoolean(group, "EnableAutoType");
             bool? groupSearching = ReadNullableBoolean(group, "EnableSearching");
+            XElement? groupTimes = SingleChild(group, "Times", required: false);
+            DateTime groupCreated = ReadDate(groupTimes, "CreationTime") ?? DateTime.UtcNow;
+            DateTime groupUpdated = ReadDate(groupTimes, "LastModificationTime") ?? groupCreated;
+            DateTime? groupAccessed = ReadDate(groupTimes, "LastAccessTime");
+            bool groupExpires = ReadBoolean(groupTimes, "Expires", defaultValue: false);
+            DateTime? groupExpiry = groupExpires ? ReadDate(groupTimes, "ExpiryTime") : null;
+            int groupUsage = ReadInteger(groupTimes, "UsageCount", 0);
+            DateTime? groupLocationChanged = ReadDate(groupTimes, "LocationChanged");
+            if (groupUsage < 0)
+                throw new InvalidDataException("Il contatore di utilizzo del gruppo XML KeePass non può essere negativo.");
             if (groupSequence?.Length > 4096)
                 throw new InvalidDataException("La sequenza Auto-Type predefinita di un gruppo supera 4096 caratteri.");
             if (groupNotes.Length > PwGroup.MaximumNotesLength)
                 throw new InvalidDataException($"Le note del gruppo XML KeePass superano {PwGroup.MaximumNotesLength} unità UTF-16.");
+            if (groupTags.Length > PwGroup.MaximumTagsLength || groupTags.Any(char.IsControl))
+                throw new InvalidDataException("I tag del gruppo XML KeePass non sono validi.");
+            if (groupIconIndex is < 0 or > 68)
+                throw new InvalidDataException("L’indice icona standard del gruppo XML KeePass non è supportato.");
             if (root) sourceRootNotes = groupNotes;
+            if (root) sourceRootTags = groupTags;
+            if (root) foreach (var (key, value) in groupCustomData) sourceRootCustomData.Add(key, value);
             if (root) sourceRootAutoTypeSequence = groupSequence;
             if (root) { sourceRootEnableAutoType = groupAutoType; sourceRootEnableSearching = groupSearching; }
             IReadOnlyList<string?> currentSequences = root ? parentSequences :
@@ -146,25 +179,36 @@ public static partial class ImportExportService
             if (!root && !trash)
                 groups.Add(new VaultImportGroup(currentPath.ToArray(),
                     string.IsNullOrWhiteSpace(groupSequence) ? null : groupSequence, groupAutoType, groupSearching, groupNotes,
-                    groupIconUuid));
+                    groupIconUuid, groupCreated, groupUpdated, groupIconIndex, groupIsExpanded, Tags: groupTags,
+                    LastAccessAt: groupAccessed, ExpiryDate: groupExpiry, UsageCount: groupUsage,
+                    LocationChangedAt: groupLocationChanged, SortOrder: sortOrder, CustomData: groupCustomData));
 
             var childNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (XElement entryElement in Children(group, "Entry"))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (trash) continue;
                 if (++entryCount > MaximumKeePassXmlEntries)
                     throw new InvalidDataException("Il file XML KeePass supera il limite di 100.000 voci.");
-                entries.Add(ReadEntry(entryElement, currentPath, currentSequences, currentAutoTypeRules, currentSearchRules,
-                    sourceRootAutoTypeSequence, includeHistory: true));
+                PwEntry imported = ReadEntry(entryElement, currentPath, currentSequences, currentAutoTypeRules, currentSearchRules,
+                    sourceRootAutoTypeSequence, includeHistory: true);
+                if (trash)
+                {
+                    imported.SourceGroupPath = null;
+                    imported.SourceGroupSegments = [];
+                    imported.SourceGroupDefaultAutoTypeSequences = null;
+                    imported.SourceGroupAutoTypeRules = null;
+                    imported.SourceGroupSearchRules = null;
+                    recycleBinEntries.Add(imported);
+                }
+                else entries.Add(imported);
             }
-            foreach (XElement child in Children(group, "Group"))
+            foreach (var (child, childIndex) in Children(group, "Group").Select((child, index) => (child, index)))
             {
                 string childName = ValidateGroupName(ReadText(child, "Name", required: true)!);
                 if (!childNames.Add(childName))
                     throw new InvalidDataException("Il file XML KeePass contiene gruppi omonimi allo stesso livello, non importabili senza unirli.");
                 WalkGroup(child, currentPath, currentSequences, currentAutoTypeRules, currentSearchRules,
-                    depth + 1, root: false, trash);
+                    depth + 1, root: false, trash, childIndex);
             }
         }
 
@@ -177,6 +221,7 @@ public static partial class ImportExportService
                 throw new InvalidDataException("L’URL alternativo KeePass supera il limite consentito.");
             var strings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var customFields = new List<PwCustomField>();
+            var customData = new Dictionary<string, string>(StringComparer.Ordinal);
             PwStandardFieldProtection standardProtection = PwStandardFieldProtection.None;
             bool standardProtectionPresent = false;
             foreach (XElement field in Children(element, "String"))
@@ -219,6 +264,7 @@ public static partial class ImportExportService
                     });
                 }
             }
+            ReadCustomData(SingleChild(element, "CustomData", required: false), customData);
 
             XElement? times = SingleChild(element, "Times", required: false);
             DateTime created = ReadDate(times, "CreationTime") ?? DateTime.UtcNow;
@@ -283,6 +329,7 @@ public static partial class ImportExportService
                     field.EntryId = result.Id;
                     result.CustomFields.Add(field);
                 }
+                foreach (var (key, value) in customData) result.CustomData.Add(key, value);
                 materializedAttachmentBytes = checked(materializedAttachmentBytes +
                     ReadAttachments(element, result, binaryPool, cancellationToken,
                         MaximumKeePassXmlAttachmentBytes - materializedAttachmentBytes));
@@ -340,6 +387,24 @@ public static partial class ImportExportService
                 result.ClearSecrets();
                 throw;
             }
+        }
+
+    }
+
+    private static void ReadCustomData(XElement? customDataElement, Dictionary<string, string> destination)
+    {
+        if (customDataElement is null) return;
+        XElement[] items = Children(customDataElement, "Item").ToArray();
+        if (items.Length > KeePassCustomData.MaximumItems)
+            throw new InvalidDataException("L’XML KeePass supera il limite di CustomData.");
+        foreach (XElement item in items)
+        {
+            string key = ReadText(item, "Key", required: true)!;
+            string value = ReadText(item, "Value", required: true)!;
+            if (string.IsNullOrWhiteSpace(key) || key.Length > KeePassCustomData.MaximumKeyLength ||
+                key.Any(char.IsControl) || value.Length > KeePassCustomData.MaximumValueLength ||
+                value.Any(char.IsControl) || !destination.TryAdd(key, value))
+                throw new InvalidDataException("L’XML KeePass contiene CustomData non valido o duplicato.");
         }
     }
 
@@ -425,6 +490,102 @@ public static partial class ImportExportService
             throw;
         }
     }
+
+    private static KeePassXmlImportMetadata? ReadMetadata(XElement? meta, Guid? recycleBinUuid, Guid? templatesGroupUuid,
+        XElement? deletedObjectsElement)
+    {
+        if (meta is null) return null;
+        string generator = ReadBoundedText(meta, "Generator", 1024, string.Empty);
+        string databaseName = ReadBoundedText(meta, "DatabaseName", VaultMetadata.MaximumVaultNameLength, string.Empty);
+        string databaseDescription = ReadBoundedText(meta, "DatabaseDescription", VaultMetadata.MaximumDescriptionLength, string.Empty);
+        string defaultUserName = ReadBoundedText(meta, "DefaultUserName", 1024, string.Empty);
+        var customData = new Dictionary<string, string>(StringComparer.Ordinal);
+        ReadCustomData(SingleChild(meta, "CustomData", required: false), customData);
+        int maintenanceHistoryDays = ReadInteger(meta, "MaintenanceHistoryDays", 365);
+        string databaseColor = ReadBoundedText(meta, "Color", PwEntry.MaximumColorLength, string.Empty);
+        try
+        {
+            PwEntry.ValidateColor(databaseColor, nameof(databaseColor));
+            VaultMetadata.ValidateHistoryRetention(
+                ReadInteger(meta, "HistoryMaxItems", VaultMetadata.DefaultHistoryMaxItems),
+                ReadLong(meta, "HistoryMaxSize", VaultMetadata.DefaultHistoryMaxSize));
+            VaultMetadata.ValidateKeePassDatabaseProvenance(generator,
+                ReadDate(meta, "MasterKeyChanged"),
+                NormalizeKeePassCounter(ReadInteger(meta, "MasterKeyChangeRec", -1)),
+                NormalizeKeePassCounter(ReadInteger(meta, "MasterKeyChangeForce", -1)),
+                maintenanceHistoryDays, databaseColor);
+        }
+        catch (ArgumentOutOfRangeException error)
+        {
+            throw new InvalidDataException("I metadata globali dell’XML KeePass non sono validi.", error);
+        }
+
+        return new KeePassXmlImportMetadata(
+            generator, databaseName, databaseDescription, defaultUserName, maintenanceHistoryDays, databaseColor,
+            ReadMemoryProtection(meta),
+            ReadInteger(meta, "HistoryMaxItems", VaultMetadata.DefaultHistoryMaxItems),
+            ReadLong(meta, "HistoryMaxSize", VaultMetadata.DefaultHistoryMaxSize),
+            ReadBoolean(meta, "RecycleBinEnabled", recycleBinUuid.HasValue), recycleBinUuid, templatesGroupUuid,
+            ReadDate(meta, "SettingsChanged"), ReadDate(meta, "DatabaseNameChanged"),
+            ReadDate(meta, "DatabaseDescriptionChanged"), ReadDate(meta, "DefaultUserNameChanged"),
+            ReadDate(meta, "MasterKeyChanged"), ReadInteger(meta, "MasterKeyChangeRec", -1),
+            ReadInteger(meta, "MasterKeyChangeForce", -1), ReadDate(meta, "RecycleBinChanged"),
+            ReadDate(meta, "EntryTemplatesGroupChanged"), ReadUuid(SingleChild(meta, "LastSelectedGroup", false)),
+            ReadUuid(SingleChild(meta, "LastTopVisibleGroup", false)), ReadUuid(SingleChild(meta, "LastSelectedEntry", false)),
+            ReadUuid(SingleChild(meta, "LastTopVisibleEntry", false)), customData,
+            ReadDeletedObjects(deletedObjectsElement));
+    }
+
+    private static List<KeePassDeletedObject> ReadDeletedObjects(XElement? element)
+    {
+        var result = new List<KeePassDeletedObject>();
+        if (element is null) return result;
+        if (element.Elements("Object").Count() > VaultMetadata.MaximumKeePassDeletedObjects)
+            throw new InvalidDataException("L’XML KeePass contiene troppi tombstone DeletedObjects.");
+        foreach (XElement item in element.Elements("Object"))
+        {
+            Guid uuid = ReadUuid(SingleChild(item, "UUID", required: true))
+                ?? throw new InvalidDataException("L’XML KeePass contiene un UUID DeletedObjects mancante o non valido.");
+            DateTime deletedAt = ReadDate(item, "DeletionTime")
+                ?? throw new InvalidDataException("L’XML KeePass contiene una data DeletedObjects mancante o non valida.");
+            result.Add(new KeePassDeletedObject { Uuid = uuid, DeletedAt = deletedAt });
+        }
+        try { VaultMetadata.ValidateKeePassDeletedObjects(result); }
+        catch (ArgumentException error) { throw new InvalidDataException("I tombstone DeletedObjects XML non sono validi.", error); }
+        return result;
+    }
+
+    private static PwStandardFieldProtection? ReadMemoryProtection(XElement meta)
+    {
+        XElement? protection = SingleChild(meta, "MemoryProtection", required: false);
+        if (protection is null) return null;
+        PwStandardFieldProtection result = PwStandardFieldProtection.None;
+        if (ReadBoolean(protection, "ProtectTitle", false)) result |= PwStandardFieldProtection.Title;
+        if (ReadBoolean(protection, "ProtectUserName", false)) result |= PwStandardFieldProtection.UserName;
+        if (ReadBoolean(protection, "ProtectPassword", false)) result |= PwStandardFieldProtection.Password;
+        if (ReadBoolean(protection, "ProtectURL", false)) result |= PwStandardFieldProtection.Url;
+        if (ReadBoolean(protection, "ProtectNotes", false)) result |= PwStandardFieldProtection.Notes;
+        return result;
+    }
+
+    private static string ReadBoundedText(XElement parent, string name, int maximumLength, string defaultValue)
+    {
+        string value = ReadText(parent, name, required: false) ?? defaultValue;
+        if (value.Length > maximumLength)
+            throw new InvalidDataException($"L’elemento XML KeePass {name} supera il limite di {maximumLength} caratteri.");
+        return value;
+    }
+
+    private static long ReadLong(XElement? parent, string name, long defaultValue)
+    {
+        string? text = ReadText(parent, name, required: false);
+        if (text is null) return defaultValue;
+        if (!long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out long value))
+            throw new InvalidDataException($"L’XML KeePass contiene un intero {name} non valido.");
+        return value;
+    }
+
+    private static int? NormalizeKeePassCounter(int value) => value == -1 ? null : value;
 
     private static long ReadAttachments(XElement entryElement, PwEntry entry, IReadOnlyDictionary<string, byte[]> binaryPool,
         CancellationToken token, long remainingCapacity)

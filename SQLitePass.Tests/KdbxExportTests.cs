@@ -12,6 +12,200 @@ namespace SQLitePass.Tests;
 public sealed class KdbxExportTests
 {
     [Fact]
+    public async Task KdbxBoundaryRetainsOptionalKeePassUuidsAndMapsNavigation()
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic KeePass UUID test");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
+        var general = groups.Single(group => group.Name == "General");
+        Guid groupKeePassUuid = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        Guid entryKeePassUuid = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+        var group = new PwGroup { ParentId = general.Id, Name = "UUID fixture", KeePassUuid = groupKeePassUuid };
+        await session.Storage.SaveGroupAsync(group, session.Crypto);
+        var entry = new PwEntry
+        {
+            GroupId = group.Id, Title = "UUID entry", UserName = "synthetic-user", Password = "synthetic-password",
+            KeePassUuid = entryKeePassUuid
+        };
+        try { await session.Storage.SaveEntryAsync(entry, session.Crypto); }
+        finally { entry.ClearSecrets(); }
+        group.KeePassLastTopVisibleEntryId = entry.Id;
+        await session.Storage.SaveGroupAsync(group, session.Crypto);
+        await session.Storage.SaveKeePassNavigationAsync(group.Id, group.Id);
+        await session.Storage.SaveKeePassEntryNavigationAsync(entry.Id, entry.Id);
+
+        string destination = System.IO.Path.Combine(scratch.Path, "uuid.kdbx");
+        await session.Storage.ExportKdbxAsync(destination, session.Crypto, "Synthetic export password");
+        using (var exported = new KdbxDatabase(destination, "Synthetic export password"))
+        {
+            exported.Open();
+            Assert.Equal(groupKeePassUuid, exported.FindGroup("UUID fixture")!.Uuid);
+            Assert.Equal(entryKeePassUuid, exported.FindEntry("UUID entry")!.Uuid);
+            Assert.Equal(entryKeePassUuid, exported.FindGroup("UUID fixture")!.LastTopVisibleEntryUuid);
+            Assert.Equal(groupKeePassUuid, exported.Metadata.LastSelectedGroupUuid);
+            Assert.Equal(entryKeePassUuid, exported.Metadata.LastSelectedEntryUuid);
+        }
+
+        using var plan = await KdbxImportService.ReadAsync(destination, "Synthetic export password");
+        Assert.Equal(entryKeePassUuid, plan.Entries.Single(entry => entry.Title == "UUID entry").KeePassUuid);
+        Assert.Equal(groupKeePassUuid, plan.Groups.Single(group => group.Path[^1] == "UUID fixture").SourceKeePassUuid);
+        Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedKeePassUuids");
+        Assert.Contains("KdbxPreservedKeePassUuids", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedGroupNavigation", plan.Report.PreservedData);
+
+        string importedPath = System.IO.Path.Combine(scratch.Path, "imported.kpd");
+        using var destinationMaster = new MasterKey("Synthetic imported UUID test");
+        await using var importedSession = (await KdbxImportService.CreateNewVaultAsync(plan, importedPath,
+            destinationMaster, new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin")).Session;
+        var importedGroups = await importedSession.Storage.LoadAllGroupsAsync(importedSession.Crypto);
+        Assert.Equal(groupKeePassUuid, importedGroups.Single(group => group.Name == "UUID fixture").KeePassUuid);
+        var importedEntries = await importedSession.Storage.LoadEntriesAsync(null, importedSession.Crypto);
+        try
+        {
+            PwEntry importedEntry = importedEntries.Single(entry => entry.Title == "UUID entry");
+            Assert.Equal(entryKeePassUuid, importedEntry.KeePassUuid);
+            var importedSnapshot = await importedSession.Storage.LoadSnapshotAsync(importedSession.Crypto);
+            Assert.Equal(importedEntry.Id, importedSnapshot.Groups.Single(group => group.Name == "UUID fixture").KeePassLastTopVisibleEntryId);
+        }
+        finally { foreach (var importedEntry in importedEntries) importedEntry.ClearSecrets(); }
+    }
+
+    [Fact]
+    public void DeletedObjectValidationRejectsEmptyAndDuplicateTombstones()
+    {
+        var uuid = Guid.Parse("44444444-4444-4444-4444-444444444444");
+        var valid = new KeePassDeletedObject { Uuid = uuid, DeletedAt = DateTime.UtcNow };
+        Assert.Throws<ArgumentException>(() => VaultMetadata.ValidateKeePassDeletedObjects(
+            [valid, new KeePassDeletedObject { Uuid = uuid, DeletedAt = DateTime.UtcNow }]));
+        Assert.Throws<ArgumentException>(() => VaultMetadata.ValidateKeePassDeletedObjects(
+            [new KeePassDeletedObject { Uuid = Guid.Empty, DeletedAt = DateTime.UtcNow }]));
+    }
+
+    [Fact]
+    public async Task KdbxBoundaryPreservesPublicCustomDataThroughFormat2RoundTrip()
+    {
+        byte[] publicCustomData = CreatePublicCustomDataFixture();
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic public custom data test");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        await session.Storage.SaveKeePassDatabaseProvenanceAsync(null, null, null, publicCustomData: publicCustomData);
+
+        string destination = System.IO.Path.Combine(scratch.Path, "public-custom-data.kdbx");
+        await session.Storage.ExportKdbxAsync(destination, session.Crypto, "Synthetic export password");
+        using (var exported = new KdbxDatabase(destination, "Synthetic export password"))
+        {
+            exported.Open();
+            Assert.Equal(publicCustomData, exported.PublicCustomData);
+        }
+        string kdbx3Destination = System.IO.Path.Combine(scratch.Path, "public-custom-data-v3.kdbx");
+        await Assert.ThrowsAsync<InvalidDataException>(() => session.Storage.ExportKdbxAsync(kdbx3Destination, session.Crypto,
+            "Synthetic export password", options: new KdbxExportOptions { Format = KdbxFormat.Kdbx3 }));
+        Assert.False(File.Exists(kdbx3Destination));
+
+        using var plan = await KdbxImportService.ReadAsync(destination, "Synthetic export password");
+        Assert.Equal(publicCustomData, plan.PublicCustomData);
+        Assert.Contains("KdbxPreservedPublicCustomData", plan.Report.PreservedData);
+
+        string importedPath = System.IO.Path.Combine(scratch.Path, "imported.kpd");
+        using var destinationMaster = new MasterKey("Synthetic imported public custom data test");
+        await using var importedSession = (await KdbxImportService.CreateNewVaultAsync(plan, importedPath,
+            destinationMaster, new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin")).Session;
+        Assert.Equal(publicCustomData, importedSession.Metadata.KeePassPublicCustomData);
+    }
+
+    private static byte[] CreatePublicCustomDataFixture()
+    {
+        using var stream = new System.IO.MemoryStream();
+        using var writer = new System.IO.BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
+        byte[] key = Encoding.UTF8.GetBytes("Synthetic.PublicCustomData");
+        byte[] value = Encoding.UTF8.GetBytes("synthetic-value");
+        writer.Write((ushort)0x0100);
+        writer.Write((byte)0x18);
+        writer.Write((uint)key.Length);
+        writer.Write(key);
+        writer.Write((uint)value.Length);
+        writer.Write(value);
+        writer.Write((byte)0x00);
+        writer.Flush();
+        return stream.ToArray();
+    }
+
+    [Fact]
+    public async Task KdbxBoundaryPreservesOuterHeaderCommentThroughFormat2RoundTrip()
+    {
+        const string headerComment = "synthetic KDBX header comment\nsecond line";
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic header comment test");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        await session.Storage.SaveKeePassDatabaseProvenanceAsync(null, null, null, headerComment: headerComment);
+
+        string destination = System.IO.Path.Combine(scratch.Path, "header-comment.kdbx");
+        await session.Storage.ExportKdbxAsync(destination, session.Crypto, "Synthetic export password");
+        using (var exported = new KdbxDatabase(destination, "Synthetic export password"))
+        {
+            exported.Open();
+            Assert.Equal(headerComment, exported.HeaderComment);
+        }
+
+        using var plan = await KdbxImportService.ReadAsync(destination, "Synthetic export password");
+        Assert.Equal(headerComment, plan.HeaderComment);
+        Assert.Contains("KdbxPreservedHeaderComment", plan.Report.PreservedData);
+
+        string importedPath = System.IO.Path.Combine(scratch.Path, "imported.kpd");
+        using var destinationMaster = new MasterKey("Synthetic imported header comment test");
+        await using var importedSession = (await KdbxImportService.CreateNewVaultAsync(plan, importedPath,
+            destinationMaster, new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin")).Session;
+        Assert.Equal(headerComment, importedSession.Metadata.KeePassHeaderComment);
+
+        string kdbx3Path = System.IO.Path.Combine(scratch.Path, "header-comment-v3.kdbx");
+        await importedSession.Storage.ExportKdbxAsync(kdbx3Path, importedSession.Crypto, "Synthetic export password",
+            options: new KdbxExportOptions
+            {
+                Format = KdbxFormat.Kdbx3,
+                Cipher = CipherAlgorithm.Aes256Cbc,
+                InnerStreamAlgorithm = ProtectedStreamAlgorithm.Salsa20,
+                KeyDerivation = KdbxExportKeyDerivation.Aes,
+                AesKdfRounds = 1
+            });
+        using var exportedV3 = new KdbxDatabase(kdbx3Path, "Synthetic export password");
+        exportedV3.Open();
+        Assert.Equal(headerComment, exportedV3.HeaderComment);
+    }
+
+    [Fact]
+    public async Task KdbxRoundTripPreservesDeletedObjectTombstones()
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic deleted object test");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        var tombstones = new[]
+        {
+            new KeePassDeletedObject { Uuid = Guid.Parse("11111111-1111-1111-1111-111111111111"), DeletedAt = new DateTime(2026, 12, 24, 10, 11, 12, DateTimeKind.Utc) },
+            new KeePassDeletedObject { Uuid = Guid.Parse("22222222-2222-2222-2222-222222222222"), DeletedAt = new DateTime(2026, 12, 24, 10, 12, 13, DateTimeKind.Utc) }
+        };
+        session.Metadata.KeePassDeletedObjects = tombstones.ToList();
+        await session.Storage.SaveKeePassDatabaseProvenanceAsync(null, null, null, deletedObjects: tombstones);
+
+        string destination = System.IO.Path.Combine(scratch.Path, "deleted-objects.kdbx");
+        await session.Storage.ExportKdbxAsync(destination, session.Crypto, "Synthetic export password");
+        using (var exported = new KdbxDatabase(destination, "Synthetic export password"))
+        {
+            exported.Open();
+            Assert.Equal(tombstones.Select(item => item.Uuid), exported.Metadata.DeletedObjects.Select(item => item.Uuid));
+            Assert.Equal(tombstones.Select(item => item.DeletedAt), exported.Metadata.DeletedObjects.Select(item => item.DeletionTime));
+        }
+
+        using var plan = await KdbxImportService.ReadAsync(destination, "Synthetic export password");
+        Assert.Equal(tombstones.Select(item => item.Uuid), plan.DeletedObjects.Select(item => item.Uuid));
+        Assert.Contains("KdbxPreservedDeletedObjects", plan.Report.PreservedData);
+    }
+
+    [Fact]
     public async Task SchemeOverridesUseBaseComponentsAndRespectEntryPrecedence()
     {
         using var scratch = new Scratch();
@@ -159,6 +353,33 @@ public sealed class KdbxExportTests
             Assert.False(exported.FindGroup("Navigation target")!.IsExpanded);
             Assert.Equal(entry.Id, exported.Metadata.LastSelectedEntryUuid);
             Assert.Equal(entry.Id, exported.Metadata.LastTopVisibleEntryUuid);
+        }
+        finally { entry.ClearSecrets(); }
+    }
+
+    [Fact]
+    public async Task RejectsInvalidEntryCustomDataBeforeKdbxOutput()
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic invalid CustomData test");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        var entry = new PwEntry
+        {
+            GroupId = (await session.Storage.LoadAllGroupsAsync(session.Crypto)).Single(group => group.Name == "General").Id,
+            Title = "CustomData validation"
+        };
+        entry.CustomData["invalid\nkey"] = "synthetic value";
+        try
+        {
+            await Assert.ThrowsAsync<InvalidDataException>(() => session.Storage.SaveEntryAsync(entry, session.Crypto));
+            var invalidGroup = new PwGroup { ParentId = entry.GroupId, Name = "Invalid group" };
+            invalidGroup.CustomData["invalid\nkey"] = "synthetic value";
+            await Assert.ThrowsAsync<InvalidDataException>(() => session.Storage.SaveGroupAsync(invalidGroup, session.Crypto));
+            await Assert.ThrowsAsync<InvalidDataException>(() => session.Storage.SaveKeePassDatabaseProvenanceAsync(
+                "x", null, null, customData: new Dictionary<string, string> { ["invalid\nkey"] = "synthetic value" }));
+            Assert.False(session.Storage.IsReadOnly);
+            Assert.False(File.Exists(System.IO.Path.Combine(scratch.Path, "invalid.kdbx")));
         }
         finally { entry.ClearSecrets(); }
     }
@@ -350,21 +571,38 @@ public sealed class KdbxExportTests
             maintenanceHistoryDays: 42, databaseColor: "#334455",
             databaseNameChanged: new DateTime(2026, 12, 22, 14, 34, 0, DateTimeKind.Utc),
             databaseDescriptionChanged: new DateTime(2026, 12, 22, 14, 35, 0, DateTimeKind.Utc),
-            settingsChanged: new DateTime(2026, 12, 22, 14, 36, 0, DateTimeKind.Utc));
+            settingsChanged: new DateTime(2026, 12, 22, 14, 36, 0, DateTimeKind.Utc),
+            customData: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["com.example.metadata"] = "synthetic exported metadata custom value"
+            });
 
         var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
         var general = groups.Single(group => group.Name == "General");
         var root = groups.Single(group => group.IsRoot);
         root.Notes = "synthetic exported root notes";
+        root.Tags = "root;export";
+        root.CustomData["com.example.root"] = "synthetic exported root custom value";
         root.EnableSearching = false;
-        await session.Storage.SaveGroupAsync(root, session.Crypto);
+        root.CreatedAt = new DateTime(2026, 12, 17, 7, 14, 0, DateTimeKind.Utc);
+        root.UpdatedAt = new DateTime(2026, 12, 18, 8, 14, 0, DateTimeKind.Utc);
+        root.LastAccessAt = new DateTime(2026, 12, 19, 9, 14, 0, DateTimeKind.Utc);
+        root.ExpiryDate = new DateTime(2027, 12, 18, 8, 14, 0, DateTimeKind.Utc);
+        root.UsageCount = 17;
+        root.LocationChangedAt = new DateTime(2026, 12, 19, 10, 14, 0, DateTimeKind.Utc);
+        await session.Storage.SaveGroupAsync(root, session.Crypto, preserveUpdatedAt: true);
         var recycleBin = groups.Single(group => group.IsRecycleBin);
         recycleBin.Notes = "synthetic exported recycle notes";
         await session.Storage.SaveGroupAsync(recycleBin, session.Crypto);
         var nested = new PwGroup { ParentId = general.Id, Name = "Accounts Ω", IconIndex = 42, SortOrder = 3,
             DefaultAutoTypeSequence = "{USERNAME}{ENTER}", EnableAutoType = false, EnableSearching = true,
-            Notes = "synthetic exported group notes",
-            CreatedAt = new DateTime(2026, 12, 18, 8, 15, 0, DateTimeKind.Utc) };
+            Notes = "synthetic exported group notes", Tags = "accounts;export",
+            CreatedAt = new DateTime(2026, 12, 18, 8, 15, 0, DateTimeKind.Utc),
+            LastAccessAt = new DateTime(2026, 12, 19, 10, 21, 0, DateTimeKind.Utc),
+            ExpiryDate = new DateTime(2027, 12, 19, 9, 20, 0, DateTimeKind.Utc),
+            UsageCount = 11,
+            LocationChangedAt = new DateTime(2026, 12, 19, 11, 22, 0, DateTimeKind.Utc) };
+        nested.CustomData["com.example.group"] = "synthetic exported group custom value";
         var customIcon = new PwCustomIcon { Name = "Synthetic export icon", Data = [0x89, 0x50, 0x4E, 0x47] };
         await session.Storage.SaveCustomIconsAsync([customIcon]);
         session.Metadata.CustomIcons.Add(customIcon.DeepClone());
@@ -418,6 +656,7 @@ public sealed class KdbxExportTests
         exported.Open();
         Assert.Equal("4.1", exported.Version.ToString());
         Assert.Equal("Synthetic KeePass database name Ω", exported.Metadata.Name);
+        Assert.Equal("synthetic exported metadata custom value", exported.Metadata.CustomData["com.example.metadata"]);
         Assert.Equal("synthetic-default-user", exported.Metadata.DefaultUserName);
         Assert.Equal(42, exported.Metadata.MaintenanceHistoryDays);
         Assert.Equal("#334455", exported.Metadata.Color);
@@ -437,12 +676,23 @@ public sealed class KdbxExportTests
         Assert.True(exported.Metadata.ProtectPassword);
         Assert.True(exported.Metadata.ProtectUrl);
         Assert.False(exported.Metadata.ProtectNotes);
+        Assert.Equal("synthetic exported root custom value", exported.RootGroup.CustomData["com.example.root"]);
+        Assert.Equal("synthetic exported group custom value",
+            exported.RootGroup.Groups.Single(group => group.Name == "General").Groups.Single(group => group.Name == "Accounts Ω")
+                .CustomData["com.example.group"]);
         Assert.Equal(100, exported.Metadata.HistoryMaxItems);
         Assert.Equal(8L * 1024 * 1024 + 123, exported.Metadata.HistoryMaxSize);
         Assert.Equal(customIcon.Uuid, Assert.Single(exported.Metadata.CustomIcons).Uuid);
         Assert.Equal(recycleBin.Id, exported.Metadata.RecycleBinUuid);
         Assert.False(exported.RootGroup.EnableSearching);
         Assert.Equal("synthetic exported root notes", exported.RootGroup.Notes);
+        Assert.Equal("root;export", exported.RootGroup.Tags);
+        Assert.Equal(new DateTime(2026, 12, 17, 7, 14, 0, DateTimeKind.Utc), exported.RootGroup.Times.CreationTime);
+        Assert.Equal(new DateTime(2026, 12, 18, 8, 14, 0, DateTimeKind.Utc), exported.RootGroup.Times.LastModificationTime);
+        Assert.Equal(new DateTime(2026, 12, 19, 9, 14, 0, DateTimeKind.Utc), exported.RootGroup.Times.LastAccessTime);
+        Assert.Equal(new DateTime(2027, 12, 18, 8, 14, 0, DateTimeKind.Utc), exported.RootGroup.Times.ExpiryTime);
+        Assert.Equal(17, exported.RootGroup.Times.UsageCount);
+        Assert.Equal(new DateTime(2026, 12, 19, 10, 14, 0, DateTimeKind.Utc), exported.RootGroup.Times.LocationChanged);
         Assert.Equal("synthetic exported recycle notes", exported.FindGroup("Recycle Bin")!.Notes);
         var exportedEntry = exported.FindEntry("KeePass export Ω");
         Assert.NotNull(exportedEntry);
@@ -503,10 +753,25 @@ public sealed class KdbxExportTests
         Assert.Contains(exported.RootGroup.Groups, group => group.Uuid == general.Id);
         Assert.Equal("{USERNAME}{ENTER}", exported.FindGroup("Accounts Ω")!.DefaultAutoTypeSequence);
         Assert.Equal("synthetic exported group notes", exported.FindGroup("Accounts Ω")!.Notes);
+        Assert.Equal("accounts;export", exported.FindGroup("Accounts Ω")!.Tags);
         Assert.Equal(new DateTime(2026, 12, 18, 8, 15, 0, DateTimeKind.Utc), exported.FindGroup("Accounts Ω")!.Times.CreationTime);
+        Assert.Equal(new DateTime(2026, 12, 19, 10, 21, 0, DateTimeKind.Utc), exported.FindGroup("Accounts Ω")!.Times.LastAccessTime);
+        Assert.True(exported.FindGroup("Accounts Ω")!.Times.Expires);
+        Assert.Equal(new DateTime(2027, 12, 19, 9, 20, 0, DateTimeKind.Utc), exported.FindGroup("Accounts Ω")!.Times.ExpiryTime);
+        Assert.Equal(11, exported.FindGroup("Accounts Ω")!.Times.UsageCount);
+        Assert.Equal(new DateTime(2026, 12, 19, 11, 22, 0, DateTimeKind.Utc), exported.FindGroup("Accounts Ω")!.Times.LocationChanged);
         Assert.False(exported.FindGroup("Accounts Ω")!.EnableAutoType);
         Assert.True(exported.FindGroup("Accounts Ω")!.EnableSearching);
         Assert.Contains(exported.FindGroup("Accounts Ω")!.Entries, entry => entry.Uuid == validExportedEntry.Uuid);
+
+        await session.Storage.SaveKeePassRecycleBinEnabledAsync(false);
+        session.Metadata.KeePassRecycleBinEnabled = false;
+        string disabledDestination = System.IO.Path.Combine(scratch.Path, "export-recycle-disabled.kdbx");
+        await session.Storage.ExportKdbxAsync(disabledDestination, session.Crypto, exportPassword);
+        using var disabled = new KdbxDatabase(disabledDestination, exportPassword);
+        disabled.Open();
+        Assert.False(disabled.Metadata.RecycleBinEnabled);
+        Assert.Equal(Guid.Empty, disabled.Metadata.RecycleBinUuid);
     }
 
     [Fact]

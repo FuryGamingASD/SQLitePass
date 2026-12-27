@@ -21,6 +21,8 @@ internal static class X11AutoTypeNative
     [DllImport(X11)] internal static extern int XNextEvent(IntPtr display, IntPtr message);
     [DllImport(X11)] internal static extern int XGrabKeyboard(IntPtr display, nuint window, int ownerEvents, int pointerMode, int keyboardMode, nuint time);
     [DllImport(X11)] internal static extern int XUngrabKeyboard(IntPtr display, nuint time);
+    [DllImport(X11)] internal static extern int XGrabKey(IntPtr display, int keycode, uint modifiers, nuint grabWindow, int ownerEvents, int pointerMode, int keyboardMode);
+    [DllImport(X11)] internal static extern int XUngrabKey(IntPtr display, int keycode, uint modifiers, nuint grabWindow);
     [DllImport(X11)] internal static extern int XDisplayKeycodes(IntPtr display, out int min, out int max);
     [DllImport(X11)] internal static extern byte XKeysymToKeycode(IntPtr display, nuint symbol);
     [DllImport(X11)] internal static extern int XkbSelectEvents(IntPtr display, uint device, uint change, uint values);

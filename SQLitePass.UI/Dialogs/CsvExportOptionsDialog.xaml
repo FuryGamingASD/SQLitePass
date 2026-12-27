@@ -1,13 +1,14 @@
 <Window x:Class="SQLitePass.UI.Dialogs.CsvExportOptionsDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="{DynamicResource CsvExportOptionsTitle}" Width="460" Height="300"
+        Title="{DynamicResource CsvExportOptionsTitle}" Width="460" Height="340"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize" Background="{DynamicResource AppBg}">
     <StackPanel Margin="24">
         <TextBlock x:Name="TxtDescription" TextWrapping="Wrap" Margin="0,0,0,16" Foreground="{DynamicResource TextPrimary}" />
         <CheckBox x:Name="ChkGroup" Margin="0,0,0,10" />
         <CheckBox x:Name="ChkUrl" Margin="0,0,0,10" />
         <CheckBox x:Name="ChkNotes" Margin="0,0,0,18" />
+        <CheckBox x:Name="ChkCustomFields" Margin="0,0,0,18" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="{DynamicResource Cancel}" IsCancel="True" MinWidth="90" Margin="0,0,8,0" />
             <Button x:Name="BtnApply" Content="{DynamicResource CsvExportOptionsApply}" IsDefault="True" MinWidth="110" Click="Apply_Click" />

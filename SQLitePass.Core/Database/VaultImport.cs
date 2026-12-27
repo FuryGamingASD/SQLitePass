@@ -8,7 +8,8 @@ public sealed partial class SqliteStorageProvider
     public async Task<VaultImportResult> ImportEntriesAsync(IEnumerable<PwEntry> entries, Guid targetGroupId,
         CryptoEngine crypto, CancellationToken cancellationToken = default, IProgress<VaultImportProgress>? progress = null,
         IReadOnlyList<string>? templatesGroupSegments = null, IReadOnlyList<VaultImportGroup>? sourceGroups = null,
-        bool applyExistingGroupNotes = false, IReadOnlyList<PwCustomIcon>? sourceCustomIcons = null)
+        bool applyExistingGroupNotes = false, IReadOnlyList<PwCustomIcon>? sourceCustomIcons = null,
+        bool allowRecycleBinTarget = false)
     {
         CheckCrypto(crypto); var source = entries.ToList();
         var sourceIconCopies = sourceCustomIcons?.Select(icon => icon.DeepClone()).ToList() ?? [];
@@ -27,12 +28,15 @@ public sealed partial class SqliteStorageProvider
                         importedGroup.Path.Any(segment => string.IsNullOrWhiteSpace(segment) || segment.Length > 256) ||
                         importedGroup.DefaultAutoTypeSequence?.Length > 4096 ||
                         importedGroup.Notes.Length > PwGroup.MaximumNotesLength ||
-                        importedGroup.IconIndex is < 0 or > 68)
+                        importedGroup.Tags.Length > PwGroup.MaximumTagsLength || importedGroup.Tags.Any(char.IsControl) ||
+                        importedGroup.IconIndex is < 0 or > 68 || importedGroup.SortOrder is < 0)
                         throw new InvalidDataException("Un percorso o una proprietà di gruppo importata non è valida.");
+                    KeePassCustomData.Validate(importedGroup.CustomData, nameof(importedGroup.CustomData));
                 }
             }
             int createdCount = 0;
             var sourceEntryIds = new Dictionary<Guid, Guid>();
+            var sourceGroupIds = new Dictionary<Guid, Guid>();
             await WriteAsync((c, tx, key, metadata) =>
             {
                 var existingIcons = DecryptCustomIcons(metadata, key);
@@ -64,7 +68,8 @@ public sealed partial class SqliteStorageProvider
                     ValidateTree(groups, []); ValidateSystemGroups(groups, metadata);
                     var target = groups.FirstOrDefault(g => g.Id == targetGroupId)
                     ?? throw new InvalidDataException("Il gruppo di destinazione non esiste più. Aggiornare il vault e riprovare.");
-                    if (target.Id == metadata.RecycleBinGroupId) throw new InvalidDataException("Non è possibile importare nel cestino.");
+                    if (target.Id == metadata.RecycleBinGroupId && !allowRecycleBinTarget)
+                        throw new InvalidDataException("Non è possibile importare nel cestino.");
                     var groupsById = groups.ToDictionary(group => group.Id);
                     var children = new Dictionary<Guid, Dictionary<string, List<PwGroup>>>();
                     void Index(PwGroup group)
@@ -83,7 +88,11 @@ public sealed partial class SqliteStorageProvider
                     IReadOnlyList<bool?>? sourceSearchRules, IReadOnlyList<string?>? sourceNotes,
                     IReadOnlyList<Guid>? sourceIconUuids, IReadOnlyList<DateTime?>? sourceCreatedAt,
                     IReadOnlyList<DateTime?>? sourceUpdatedAt, IReadOnlyList<int>? sourceIconIndexes,
-                    IReadOnlyList<bool>? sourceExpandedStates, int sourceSequenceOffset, bool applyExistingGroupNotes = false)
+                    IReadOnlyList<bool>? sourceExpandedStates, IReadOnlyList<string?>? sourceTags,
+                    IReadOnlyList<DateTime?>? sourceLastAccessAt, IReadOnlyList<DateTime?>? sourceExpiryDates,
+                    IReadOnlyList<int>? sourceUsageCounts, IReadOnlyList<DateTime?>? sourceLocationChangedAt,
+                    IReadOnlyList<int?>? sourceSortOrders, IReadOnlyDictionary<string, string>? sourceCustomData,
+                    Guid? sourceKeePassUuid, int sourceSequenceOffset, bool applyExistingGroupNotes = false)
                     {
                         if (names.Count > 63) throw new InvalidDataException("Percorso delle cartelle troppo profondo.");
                         Guid parent = target.Id;
@@ -111,6 +120,18 @@ public sealed partial class SqliteStorageProvider
                             ? sourceIconIndexes[sourceIndex] : 0;
                             bool sourceIsExpanded = sourceExpandedStates == null || sourceIndex >= sourceExpandedStates.Count ||
                                 sourceExpandedStates[sourceIndex];
+                            string sourceTagText = sourceTags != null && sourceIndex < sourceTags.Count
+                                ? sourceTags[sourceIndex] ?? string.Empty : string.Empty;
+                            DateTime? sourceLastAccess = sourceLastAccessAt != null && sourceIndex < sourceLastAccessAt.Count
+                                ? sourceLastAccessAt[sourceIndex] : null;
+                            DateTime? sourceExpiry = sourceExpiryDates != null && sourceIndex < sourceExpiryDates.Count
+                                ? sourceExpiryDates[sourceIndex] : null;
+                            int sourceUsageCount = sourceUsageCounts != null && sourceIndex < sourceUsageCounts.Count
+                                ? sourceUsageCounts[sourceIndex] : 0;
+                            DateTime? sourceLocationChanged = sourceLocationChangedAt != null && sourceIndex < sourceLocationChangedAt.Count
+                                ? sourceLocationChangedAt[sourceIndex] : null;
+                            int? sourceSortOrder = sourceSortOrders != null && sourceIndex < sourceSortOrders.Count
+                                ? sourceSortOrders[sourceIndex] : null;
                             if (string.IsNullOrWhiteSpace(name) || name.Length > 256)
                                 throw new InvalidDataException("Nome cartella non valido o superiore a 256 caratteri.");
                             if (children.TryGetValue(parent, out var siblings) && siblings.TryGetValue(name, out var matches))
@@ -144,20 +165,31 @@ public sealed partial class SqliteStorageProvider
                                 {
                                     Name = name,
                                     ParentId = parent,
+                                    KeePassUuid = nameIndex == names.Count - 1 ? sourceKeePassUuid : null,
                                     DefaultAutoTypeSequence = groupSequence,
                                     EnableAutoType = sourceAutoTypeRule,
                                     EnableSearching = sourceSearchRule,
                                     Notes = sourceNote ?? string.Empty,
                                     CustomIconUuid = sourceIconUuid,
+                                    Tags = sourceTagText,
                                     IconIndex = sourceIconIndex,
                                     IsExpanded = sourceIsExpanded,
                                     CreatedAt = sourceCreated ?? DateTime.UtcNow,
-                                    UpdatedAt = sourceUpdated ?? DateTime.UtcNow
+                                    UpdatedAt = sourceUpdated ?? DateTime.UtcNow,
+                                    LastAccessAt = sourceLastAccess,
+                                    ExpiryDate = sourceExpiry,
+                                    UsageCount = sourceUsageCount,
+                                    LocationChangedAt = sourceLocationChanged,
+                                    SortOrder = sourceSortOrder ?? 0
                                 };
+                                if (sourceCustomData != null && sourceIndex == names.Count - 1)
+                                    foreach (var (key, value) in sourceCustomData) group.CustomData.Add(key, value);
                                 WriteGroup(c, tx, group, key, metadata, preserveUpdatedAt: sourceUpdated.HasValue);
                                 group.Revision++;
                                 groups.Add(group);
                                 groupsById.Add(group.Id, group);
+                                if (nameIndex == names.Count - 1 && sourceKeePassUuid is Guid sourceGroupUuid && sourceGroupUuid != Guid.Empty)
+                                    sourceGroupIds[sourceGroupUuid] = group.Id;
                                 Index(group);
                                 parent = group.Id;
                             }
@@ -181,8 +213,14 @@ public sealed partial class SqliteStorageProvider
                             Guid[] iconUuids = new Guid[importedGroup.Path.Count];
                             DateTime?[] createdAt = new DateTime?[importedGroup.Path.Count];
                             DateTime?[] updatedAt = new DateTime?[importedGroup.Path.Count];
+                            DateTime?[] lastAccessAt = new DateTime?[importedGroup.Path.Count];
+                            DateTime?[] expiryDates = new DateTime?[importedGroup.Path.Count];
+                            int[] usageCounts = new int[importedGroup.Path.Count];
+                            DateTime?[] locationChangedAt = new DateTime?[importedGroup.Path.Count];
+                            int?[] sortOrders = new int?[importedGroup.Path.Count];
                             int[] iconIndexes = new int[importedGroup.Path.Count];
                             bool[] expandedStates = new bool[importedGroup.Path.Count];
+                            string?[] tags = new string?[importedGroup.Path.Count];
                             sequences[^1] = importedGroup.DefaultAutoTypeSequence;
                             autoTypeRules[^1] = importedGroup.EnableAutoType;
                             searchRules[^1] = importedGroup.EnableSearching;
@@ -190,11 +228,19 @@ public sealed partial class SqliteStorageProvider
                             iconUuids[^1] = importedGroup.CustomIconUuid;
                             createdAt[^1] = importedGroup.CreatedAt;
                             updatedAt[^1] = importedGroup.UpdatedAt;
+                            lastAccessAt[^1] = importedGroup.LastAccessAt;
+                            expiryDates[^1] = importedGroup.ExpiryDate;
+                            usageCounts[^1] = importedGroup.UsageCount;
+                            locationChangedAt[^1] = importedGroup.LocationChangedAt;
+                            sortOrders[^1] = importedGroup.SortOrder;
                             iconIndexes[^1] = importedGroup.IconIndex;
                             expandedStates[^1] = importedGroup.IsExpanded;
+                            tags[^1] = importedGroup.Tags;
                             EnsureGroupPath(importedGroup.Path, sequences, autoTypeRules, searchRules, notes,
                             iconUuids, createdAt, updatedAt, iconIndexes, expandedStates,
-                            sourceSequenceOffset: 0, applyExistingGroupNotes: applyExistingGroupNotes);
+                            tags, lastAccessAt, expiryDates, usageCounts, locationChangedAt, sortOrders,
+                            importedGroup.CustomData, importedGroup.SourceKeePassUuid, sourceSequenceOffset: 0,
+                            applyExistingGroupNotes: applyExistingGroupNotes);
                         }
                     }
 
@@ -214,7 +260,9 @@ public sealed partial class SqliteStorageProvider
                         var (parent, sourceInheritedSequence) = EnsureGroupPath(names, sourceSequences,
                         sourceAutoTypeRules, sourceSearchRules, sourceNotes: null, sourceIconUuids: null,
                         sourceCreatedAt: null, sourceUpdatedAt: null, sourceIconIndexes: null,
-                        sourceExpandedStates: null, sourceSequenceOffset);
+                        sourceExpandedStates: null, sourceTags: null, sourceLastAccessAt: null, sourceExpiryDates: null,
+                        sourceUsageCounts: null, sourceLocationChangedAt: null, sourceSortOrders: null, sourceCustomData: null,
+                        sourceKeePassUuid: null, sourceSequenceOffset);
                         var copy = entry.DeepClone();
                         try
                         {
@@ -240,6 +288,25 @@ public sealed partial class SqliteStorageProvider
                         }
                         finally { copy.ClearSecrets(); }
                         if ((index + 1) % 50 == 0 || index + 1 == source.Count) progress?.Report(new(index + 1, source.Count));
+                    }
+                    if (sourceGroups != null)
+                    {
+                        foreach (VaultImportGroup importedGroup in sourceGroups)
+                        {
+                            if (importedGroup.LastTopVisibleEntrySourceKeePassUuid is not Guid sourceEntryUuid ||
+                                importedGroup.SourceKeePassUuid is not Guid sourceGroupUuid)
+                                continue;
+                            if (!sourceGroupIds.TryGetValue(sourceGroupUuid, out Guid groupId) ||
+                                !sourceEntryIds.TryGetValue(sourceEntryUuid, out Guid entryId))
+                                throw new InvalidDataException("La voce visibile del gruppo KeePass non è stata importata in modo univoco.");
+                            PwGroup group = groupsById[groupId];
+                            if (!source.Any(entry => entry.SourceKeePassUuid == sourceEntryUuid &&
+                                entry.SourceGroupSegments?.SequenceEqual(importedGroup.Path) == true))
+                                throw new InvalidDataException("La voce visibile del gruppo KeePass non appartiene al gruppo importato.");
+                            group.KeePassLastTopVisibleEntryId = entryId;
+                            WriteGroup(c, tx, group, key, metadata);
+                            group.Revision++;
+                        }
                     }
                     if (templatesGroupSegments != null)
                     {

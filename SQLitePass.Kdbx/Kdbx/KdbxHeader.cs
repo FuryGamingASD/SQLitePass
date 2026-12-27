@@ -34,6 +34,8 @@ public class KdbxHeader : IHeader, IDisposable {
 
 	public Guid   CipherId     { get; private set; }
 	public bool   IsCompressed { get; private set; }
+	/// <summary>Optional KDBX outer-header comment, preserved opaquely by the boundary.</summary>
+	public string? Comment      { get; set; }
 	public byte[] MasterSeed   { get; private set; } = [];
 	public byte[] EncryptionIV { get; private set; } = [];
 
@@ -48,6 +50,8 @@ public class KdbxHeader : IHeader, IDisposable {
 
 	// KDBX 4.x
 	public VariantMap? KdfParameters { get; private set; }
+	/// <summary>Raw KDBX 4 PublicCustomData VariantMap bytes, preserved opaquely by the boundary.</summary>
+	public byte[]? PublicCustomData { get; set; }
 
 	private KdbxHeader() { }
 
@@ -130,6 +134,9 @@ public class KdbxHeader : IHeader, IDisposable {
 			bool retained = false;
 			try { switch (fieldId) {
 				case FieldId.EndOfHeader:         return h;
+				case FieldId.Comment:
+					h.Comment = new UTF8Encoding(false, true).GetString(data);
+					break;
 				case FieldId.CipherId:            h.CipherId            = GuidRfc4122.FromBytes(data); break;
 				case FieldId.CompressionFlags:    h.IsCompressed        = BinaryPrimitives.ReadUInt32LittleEndian(data) != 0; break;
 				case FieldId.MasterSeed:
@@ -163,7 +170,14 @@ public class KdbxHeader : IHeader, IDisposable {
 					h.KdfParameters?.ZeroizeByteArrays();
 					h.KdfParameters = VariantMap.Read(data);
 					break;
-				// Comment and PublicCustomData are ignored
+				case FieldId.PublicCustomData:
+					if (!v4) throw new InvalidDataException("PublicCustomData is only valid in KDBX 4.x headers.");
+					var publicMap = VariantMap.Read(data);
+					publicMap.ZeroizeByteArrays();
+					if (h.PublicCustomData != null) CryptographicOperations.ZeroMemory(h.PublicCustomData);
+					h.PublicCustomData = data;
+					retained = true;
+					break;
 			}
 			} finally { if (!retained) CryptographicOperations.ZeroMemory(data); }
 		} } catch { h.ZeroizeSensitiveData(); throw; }
@@ -204,6 +218,7 @@ public class KdbxHeader : IHeader, IDisposable {
 	internal void ZeroizeSensitiveData() {
 		CryptographicOperations.ZeroMemory(MasterSeed);
 		CryptographicOperations.ZeroMemory(EncryptionIV);
+		if (PublicCustomData != null) CryptographicOperations.ZeroMemory(PublicCustomData);
 		if (TransformSeed != null) CryptographicOperations.ZeroMemory(TransformSeed);
 		if (ProtectedStreamKey != null) CryptographicOperations.ZeroMemory(ProtectedStreamKey);
 		if (StreamStartBytes != null) CryptographicOperations.ZeroMemory(StreamStartBytes);
@@ -237,6 +252,8 @@ public class KdbxHeader : IHeader, IDisposable {
 		WriteField(writer, FieldId.CipherId,         GuidRfc4122.ToBytes(CipherId),        v4);
 		WriteField(writer, FieldId.CompressionFlags, GetUInt32LE(IsCompressed ? 1u : 0u), v4);
 		WriteField(writer, FieldId.MasterSeed,       MasterSeed,                           v4);
+		if (Comment is { Length: > 0 })
+			WriteField(writer, FieldId.Comment, new UTF8Encoding(false, true).GetBytes(Comment), v4);
 
 		if (!v4) {
 			WriteField(writer, FieldId.TransformSeed,       TransformSeed!,                          v4);
@@ -248,6 +265,11 @@ public class KdbxHeader : IHeader, IDisposable {
 		} else {
 			WriteField(writer, FieldId.EncryptionIV,  EncryptionIV,               v4);
 			WriteField(writer, FieldId.KdfParameters, KdfParameters!.Serialize(), v4);
+			if (PublicCustomData is { Length: > 0 }) {
+				var publicMap = VariantMap.Read(PublicCustomData);
+				publicMap.ZeroizeByteArrays();
+				WriteField(writer, FieldId.PublicCustomData, PublicCustomData, v4);
+			}
 		}
 
 		WriteField(writer, FieldId.EndOfHeader, [], v4);

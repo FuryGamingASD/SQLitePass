@@ -9,10 +9,11 @@ internal sealed class GenericCsvDialog : Window
 {
     public GenericCsvSelection? Result { get; private set; }
 
-    public GenericCsvDialog(string path)
+    public GenericCsvDialog(string path, GenericCsvProfile profile = GenericCsvProfile.None)
     {
         string Text(string key) => LocalizationManager.GetString(key);
-        Title = Text("GenericCsvTitle"); Width = 700; Height = 680; MinWidth = 500; MinHeight = 400;
+        bool onePasswordPro = profile == GenericCsvProfile.OnePasswordProTsv;
+        Title = Text(onePasswordPro ? "OnePasswordProTitle" : "GenericCsvTitle"); Width = 700; Height = 680; MinWidth = 500; MinHeight = 400;
         var lifetime = new CancellationTokenSource();
         CancellationToken token = lifetime.Token;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -23,7 +24,8 @@ internal sealed class GenericCsvDialog : Window
             var label = new TextBlock { Text = Text(key), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) };
             label.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary"); fields.Children.Add(label);
         }
-        Label("GenericCsvTitle"); Label("GenericCsvNote");
+        Label(onePasswordPro ? "OnePasswordProTitle" : "GenericCsvTitle");
+        Label(onePasswordPro ? "OnePasswordProNote" : "GenericCsvNote");
         var encoding = new ComboBox { ItemsSource = new[] { "UTF-8", "UTF-16 LE", "UTF-16 BE", "Windows-1252" }, SelectedIndex = 0 };
         var separator = new TextBox { Text = "," }; var qualifier = new TextBox { Text = "\"" }; var groupSeparator = new TextBox { Text = "/" };
         Label("GenericCsvEncoding"); fields.Children.Add(encoding);
@@ -69,10 +71,12 @@ internal sealed class GenericCsvDialog : Window
             {
                 GenericCsvOptions suggestion = await ImportExportService.SuggestGenericCsvOptionsAsync(path, token);
                 if (token.IsCancellationRequested) return;
-                encoding.SelectedIndex = (int)suggestion.Encoding;
-                separator.Text = suggestion.Separator == '\t' ? "\\t" : suggestion.Separator.ToString();
-                qualifier.Text = suggestion.Qualifier?.ToString() ?? string.Empty;
-                header.IsChecked = suggestion.HasHeader;
+                GenericCsvOptions options = ImportExportService.ApplyGenericCsvProfile(suggestion, profile);
+                encoding.SelectedIndex = (int)options.Encoding;
+                separator.Text = options.Separator == '\t' ? "\\t" : options.Separator.ToString();
+                qualifier.Text = options.Qualifier?.ToString() ?? string.Empty;
+                escapes.IsChecked = options.BackslashEscapes;
+                header.IsChecked = options.HasHeader;
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { }
             catch (Exception error) { if (!token.IsCancellationRequested) status.Text = error.Message; }

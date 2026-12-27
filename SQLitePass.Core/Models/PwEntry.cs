@@ -50,6 +50,9 @@ namespace SQLitePass.Core.Models
         public string? SourceDatabasePath { get; set; }
         [System.Text.Json.Serialization.JsonIgnore]
         public Guid? SourceKeePassUuid { get; set; }
+        /// <summary>Optional source KeePass UUID retained for KDBX boundary round-trips.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public Guid? KeePassUuid { get; set; }
         [System.Text.Json.Serialization.JsonIgnore]
         public IReadOnlyList<string>? SourceGroupSegments { get; set; }
         [System.Text.Json.Serialization.JsonIgnore]
@@ -210,6 +213,8 @@ namespace SQLitePass.Core.Models
         }
 
         public ObservableCollection<PwCustomField> CustomFields { get; } = new();
+        /// <summary>KeePass entry CustomData, bounded and exchanged without treating it as a custom field.</summary>
+        public Dictionary<string, string> CustomData { get; } = new(StringComparer.Ordinal);
         public List<AutoTypeWindowAssociation> AutoTypeAssociations { get; set; } = [];
         public ObservableCollection<PwAttachment> Attachments { get; } = new();
         public ObservableCollection<PwEntryHistory> History { get; } = new();
@@ -251,6 +256,7 @@ namespace SQLitePass.Core.Models
             var copy = new PwEntry
             {
                 Id = Id, GroupId = GroupId, CustomIconUuid = CustomIconUuid, Revision = Revision, Title = Title, UserName = UserName, Password = Password,
+                KeePassUuid = KeePassUuid,
                 Url = Url, OverrideUrl = OverrideUrl, Notes = Notes, Tags = Tags, ForegroundColor = ForegroundColor,
                 BackgroundColor = BackgroundColor, IconIndex = IconIndex, ExpiryDate = ExpiryDate,
                 UsageCount = UsageCount, LocationChangedAt = LocationChangedAt,
@@ -271,6 +277,7 @@ namespace SQLitePass.Core.Models
             if (!HasLoadedDetails) throw new InvalidOperationException("Caricare i dettagli completi prima del salvataggio.");
             var copy = CreateOverview(); copy.HasLoadedDetails = true;
             foreach (var field in CustomFields) copy.CustomFields.Add(field);
+            foreach (var pair in CustomData) copy.CustomData.Add(pair.Key, pair.Value);
             copy.AutoTypeAssociations = AutoTypeAssociations;
             foreach (var file in Attachments) copy.Attachments.Add(file);
             foreach (var history in History)
@@ -296,6 +303,7 @@ namespace SQLitePass.Core.Models
             foreach (var association in AutoTypeAssociations) association.Window = association.Sequence = string.Empty;
             AutoTypeAssociations.Clear();
             foreach (var field in CustomFields) field.Value = string.Empty;
+            CustomData.Clear();
             foreach (var file in Attachments) System.Security.Cryptography.CryptographicOperations.ZeroMemory(file.Data);
             foreach (var history in History) history.ClearSensitiveValues();
             CustomFields.Clear(); Attachments.Clear(); History.Clear(); SourceDatabasePath = null;

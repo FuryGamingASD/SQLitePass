@@ -15,7 +15,8 @@ namespace SQLitePass.Core.Services
             options ??= new KeePassCsvExportOptions();
             var sb = new StringBuilder();
             string[] headers = [.. (options.IncludeGroupPath ? new[] { "Group" } : []), "Title", "Username", "Password",
-                .. (options.IncludeUrl ? new[] { "URL" } : []), .. (options.IncludeNotes ? new[] { "Notes" } : [])];
+                .. (options.IncludeUrl ? new[] { "URL" } : []), .. (options.IncludeNotes ? new[] { "Notes" } : []),
+                .. (options.IncludeCustomFields ? new[] { KeePassCsvCustomFieldCodec.ColumnName } : [])];
             sb.AppendLine(string.Join(',', headers.Select(EscapeCsvQuoted)));
 
             foreach (var entry in entries)
@@ -25,6 +26,7 @@ namespace SQLitePass.Core.Services
                 values.Add(entry.Title); values.Add(entry.UserName); values.Add(entry.Password);
                 if (options.IncludeUrl) values.Add(entry.Url);
                 if (options.IncludeNotes) values.Add(entry.Notes);
+                if (options.IncludeCustomFields) values.Add(KeePassCsvCustomFieldCodec.Encode(entry));
                 sb.AppendLine(string.Join(',', values.Select(EscapeCsvQuoted)));
             }
 
@@ -75,11 +77,12 @@ namespace SQLitePass.Core.Services
             int passwordIndex = FindColumn("Password", "Pwd", "Pass");
             int urlIndex = FindColumn("URL", "Web Site", "Website", "URI", "Site");
             int notesIndex = FindColumn("Notes", "Comments", "Comment");
+            int customFieldsIndex = FindColumn(KeePassCsvCustomFieldCodec.ColumnName);
             if (titleIndex < 0 || userIndex < 0 || passwordIndex < 0)
                 throw new InvalidDataException("Formato CSV non riconosciuto. Servono colonne Account/Title, Login Name/Username e Password.");
 
             var mappedColumns = new HashSet<int> { titleIndex, userIndex, passwordIndex };
-            foreach (int index in new[] { groupIndex, urlIndex, notesIndex })
+            foreach (int index in new[] { groupIndex, urlIndex, notesIndex, customFieldsIndex })
                 if (index >= 0) mappedColumns.Add(index);
 
             for (int r = 1; r < records.Count; r++)
@@ -98,6 +101,8 @@ namespace SQLitePass.Core.Services
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 };
+                if (customFieldsIndex >= 0)
+                    KeePassCsvCustomFieldCodec.Decode(entry, cols[customFieldsIndex]);
                 for (int i = 0; i < headers.Length; i++)
                 {
                     if (mappedColumns.Contains(i)) continue;

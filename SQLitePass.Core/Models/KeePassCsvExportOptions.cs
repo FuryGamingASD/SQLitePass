@@ -4,4 +4,5 @@ namespace SQLitePass.Core.Models;
 public sealed record KeePassCsvExportOptions(
     bool IncludeGroupPath = true,
     bool IncludeUrl = true,
-    bool IncludeNotes = true);
+    bool IncludeNotes = true,
+    bool IncludeCustomFields = false);

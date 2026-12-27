@@ -289,15 +289,22 @@
                 <MenuItem Header="{DynamicResource MenuChangeMasterPassword}" InputGestureText="Ctrl+M" Click="MenuChangeMasterPassword_Click"/>
                 <Separator Background="{DynamicResource BorderColor}"/>
                 <MenuItem Header="{DynamicResource MenuImportCsv}" Click="MenuImportCsv_Click"/>
+                <MenuItem Header="{DynamicResource MenuImportCodeWalletTxt}" Click="MenuImportCodeWalletTxt_Click"/>
+                <MenuItem Header="{DynamicResource MenuImportPasswordSafeXml}" Click="MenuImportPasswordSafeXml_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportGenericCsv}" Click="MenuImportGenericCsv_Click"/>
+                <MenuItem Header="{DynamicResource MenuImportOnePasswordPro}" Click="MenuImportOnePasswordPro_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportKeePassXml}" Click="MenuImportKeePassXml_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportKeePassXml1}" Click="MenuImportKeePassXml1_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportBitwardenJson}" Click="MenuImportBitwardenJson_Click"/>
+                <MenuItem Header="{DynamicResource MenuImportEnpassJson}" Click="MenuImportEnpassJson_Click"/>
+                <MenuItem Header="{DynamicResource MenuImportMozillaBookmarksJson}" Click="MenuImportMozillaBookmarksJson_Click"/>
+                <MenuItem Header="{DynamicResource MenuImportFirefoxPasswordExporterCsv}" Click="MenuImportFirefoxPasswordExporterCsv_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportBrowserCsv}" Click="MenuImportBrowserCsv_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportLastPassCsv}" Click="MenuImportLastPassCsv_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportOnePasswordCsv}" Click="MenuImportOnePasswordCsv_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportDashlaneCsv}" Click="MenuImportDashlaneCsv_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportKeeperCsv}" Click="MenuImportKeeperCsv_Click"/>
+                <MenuItem Header="{DynamicResource MenuImportNortonIdentitySafeCsv}" Click="MenuImportNortonIdentitySafeCsv_Click"/>
                 <MenuItem Header="{DynamicResource MenuExportCsv}" Click="MenuExportCsv_Click"/>
                 <MenuItem Header="{DynamicResource MenuExportKeePassXml}" Click="MenuExportKeePassXml_Click"/>
                 <MenuItem Header="{DynamicResource MenuExportKeePassXml1}" Click="MenuExportKeePassXml1_Click"/>
@@ -659,6 +666,9 @@
                             <!-- Items enabled only when an entry is selected -->
                             <MenuItem x:Name="CmCopyUser" Header="{DynamicResource TbCopyUser}" Click="BtnCopyUsername_Click"/>
                             <MenuItem x:Name="CmCopyPassword" Header="{DynamicResource TbCopyPassword}" Click="BtnCopyPassword_Click"/>
+                            <MenuItem x:Name="CmCopyTitle" Header="{DynamicResource TbCopyTitle}" Click="BtnCopyTitle_Click"/>
+                            <MenuItem x:Name="CmCopyUrl" Header="{DynamicResource TbCopyUrl}" Click="BtnCopyUrl_Click"/>
+                            <MenuItem x:Name="CmCopyNotes" Header="{DynamicResource TbCopyNotes}" Click="BtnCopyNotes_Click"/>
                             <MenuItem x:Name="CmOpenUrl" Header="{DynamicResource TbOpenUrl}" Click="BtnOpenUrl_Click"/>
                             <MenuItem x:Name="CmAutoType" Header="{DynamicResource TbAutoType}" Click="BtnAutoType_Click"/>
                             <Separator x:Name="CmSep2"/>

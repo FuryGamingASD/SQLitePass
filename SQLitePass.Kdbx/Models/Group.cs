@@ -13,14 +13,18 @@ public class Group {
 	public Group?    ParentGroup => _pg;
 
 	public Guid   Uuid            { get; set; } = Guid.NewGuid();
+	/// <summary>UUID of the last visible direct child entry, when supplied by KeePass.</summary>
+	public Guid   LastTopVisibleEntryUuid { get; set; }
 	public string Name            { get; set; } = "";
 	public string Notes           { get; set; } = "";
+	public string Tags            { get; set; } = "";
 	public string DefaultAutoTypeSequence { get; set; } = "";
 	public int    IconId          { get; set; }
 	public Guid   CustomIconUuid  { get; set; }
 	public bool   IsExpanded      { get; set; } = true;
 	public bool?  EnableAutoType  { get; set; }
 	public bool?  EnableSearching { get; set; }
+	public Dictionary<string, string> CustomData { get; set; } = new();
 	public Times  Times           { get; set; } = Times.Create();
 
 	private readonly List<Entry> _entries = [];
@@ -104,12 +108,14 @@ public class Group {
 			Uuid            = Guid.NewGuid(),
 			Name            = this.Name,
 			Notes           = this.Notes,
+			Tags            = this.Tags,
 			DefaultAutoTypeSequence = this.DefaultAutoTypeSequence,
 			IconId          = this.IconId,
 			CustomIconUuid  = this.CustomIconUuid,
 			IsExpanded      = this.IsExpanded,
 			EnableAutoType  = this.EnableAutoType,
 			EnableSearching = this.EnableSearching,
+			CustomData      = new Dictionary<string, string>(this.CustomData),
 			Times           = this.Times.Clone(),
 		};
 		foreach (var entry in this.Entries)

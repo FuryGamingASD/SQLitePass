@@ -110,6 +110,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
         using var cmd = c.CreateCommand(); cmd.Transaction = tx; cmd.CommandText = "SELECT metadata FROM sp_metadata WHERE singleton=1";
         if (cmd.ExecuteScalar() is not string json) return null;
         var m = JsonSerializer.Deserialize<VaultMetadata>(json) ?? throw new InvalidDataException("Header vuoto.");
+        m.KeePassCustomData ??= new(StringComparer.Ordinal);
         if (m.FormatVersion != CurrentFormat) throw new InvalidDataException("Versione del vault non supportata. Aggiornare SQLitePass.");
         try { VaultMetadata.ValidateHistoryRetention(m.EffectiveHistoryMaxItems, m.EffectiveHistoryMaxSize); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I limiti della cronologia del vault non sono validi.", error); }
@@ -118,6 +119,13 @@ public sealed partial class SqliteStorageProvider : IDisposable
         try { VaultMetadata.ValidateKeePassDatabaseProvenance(m.KeePassGenerator, m.KeePassMasterKeyChanged, m.KeePassMasterKeyChangeRec,
             m.KeePassMasterKeyChangeForce); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I metadata di provenienza KeePass non sono validi.", error); }
+        KeePassCustomData.Validate(m.KeePassCustomData, "I metadata CustomData KeePass");
+        try { VaultMetadata.ValidateKeePassPublicCustomData(m.KeePassPublicCustomData); }
+        catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I metadata PublicCustomData KeePass non sono validi.", error); }
+        try { VaultMetadata.ValidateKeePassHeaderComment(m.KeePassHeaderComment); }
+        catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("Il commento header KeePass non è valido.", error); }
+        try { VaultMetadata.ValidateKeePassDeletedObjects(m.KeePassDeletedObjects); }
+        catch (ArgumentException error) { throw new InvalidDataException("I tombstone DeletedObjects KeePass non sono validi.", error); }
         CryptoEngine.ValidateKdf(Convert.FromBase64String(m.SaltBase64), m.KdfIterations, m.KdfMemoryKb, m.KdfParallelism);
         return m;
     }
@@ -451,10 +459,15 @@ public sealed partial class SqliteStorageProvider : IDisposable
         DateTime? recycleBinChanged = null, DateTime? entryTemplatesGroupChanged = null,
         int? maintenanceHistoryDays = null, string? databaseColor = null,
         DateTime? databaseNameChanged = null, DateTime? databaseDescriptionChanged = null,
-        DateTime? settingsChanged = null)
+        DateTime? settingsChanged = null, IReadOnlyDictionary<string, string>? customData = null,
+        IReadOnlyList<KeePassDeletedObject>? deletedObjects = null, byte[]? publicCustomData = null, string? headerComment = null)
     {
         VaultMetadata.ValidateKeePassDatabaseProvenance(generator, masterKeyChanged, masterKeyChangeRec, masterKeyChangeForce,
             maintenanceHistoryDays, databaseColor);
+        KeePassCustomData.Validate(customData, "KeePass metadata CustomData");
+        VaultMetadata.ValidateKeePassDeletedObjects(deletedObjects);
+        VaultMetadata.ValidateKeePassPublicCustomData(publicCustomData);
+        VaultMetadata.ValidateKeePassHeaderComment(headerComment);
         return WriteAsync((_, _, _, metadata) =>
         {
             metadata.KeePassGenerator = string.IsNullOrEmpty(generator) ? null : generator;
@@ -469,8 +482,27 @@ public sealed partial class SqliteStorageProvider : IDisposable
             metadata.KeePassDefaultUserNameChanged = defaultUserNameChanged;
             metadata.KeePassRecycleBinChanged = recycleBinChanged;
             metadata.KeePassEntryTemplatesGroupChanged = entryTemplatesGroupChanged;
+            if (customData != null)
+            {
+                metadata.KeePassCustomData.Clear();
+                foreach (var (key, value) in customData) metadata.KeePassCustomData.Add(key, value);
+            }
+            if (deletedObjects != null)
+            {
+                metadata.KeePassDeletedObjects = deletedObjects
+                    .Select(item => new KeePassDeletedObject { Uuid = item.Uuid, DeletedAt = item.DeletedAt })
+                    .ToList();
+            }
+            if (publicCustomData != null)
+                metadata.KeePassPublicCustomData = publicCustomData.ToArray();
+            if (headerComment != null)
+                metadata.KeePassHeaderComment = headerComment;
         }, cancellationToken);
     }
+
+    public Task SaveKeePassRecycleBinEnabledAsync(bool? enabled,
+        CancellationToken cancellationToken = default) =>
+        WriteAsync((_, _, _, metadata) => metadata.KeePassRecycleBinEnabled = enabled, cancellationToken);
 
     // Bootstrap only; an initialized header cannot be replaced through this API.
     public Task SaveVaultMetadataAsync(VaultMetadata m) => Task.Run(() =>
@@ -704,6 +736,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
                     g.ClearNotes();
                     throw new InvalidDataException($"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
                 }
+                if ((g.Tags ?? string.Empty).Length > PwGroup.MaximumTagsLength || (g.Tags ?? string.Empty).Any(char.IsControl))
+                    throw new InvalidDataException("I tag del gruppo non sono validi.");
                 g.IsRoot = id == m.RootGroupId; g.IsRecycleBin = id == m.RecycleBinGroupId; result.Add(g);
             }
             finally { CryptographicOperations.ZeroMemory(plain); }
@@ -926,6 +960,11 @@ public sealed partial class SqliteStorageProvider : IDisposable
             throw new InvalidDataException("La sequenza Auto-Type predefinita del gruppo supera 4096 caratteri.");
         if ((group.Notes?.Length ?? 0) > PwGroup.MaximumNotesLength)
             throw new InvalidDataException($"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
+        if ((group.Tags?.Length ?? 0) > PwGroup.MaximumTagsLength || (group.Tags ?? string.Empty).Any(char.IsControl))
+            throw new InvalidDataException("I tag del gruppo non sono validi.");
+        KeePassCustomData.Validate(group.CustomData, nameof(group.CustomData));
+        if (group.UsageCount < 0)
+            throw new InvalidDataException("Il contatore di utilizzo KeePass del gruppo non può essere negativo.");
         var copy = JsonSerializer.Deserialize<PwGroup>(JsonSerializer.Serialize(group, EntrySerialization.Options), EntrySerialization.Options)!;
         copy.Revision = group.Revision + 1;
         if (!preserveUpdatedAt) copy.UpdatedAt = DateTime.UtcNow;
@@ -940,6 +979,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
             throw new ArgumentOutOfRangeException(nameof(entry), "L’URL alternativo supera il limite consentito.");
         PwEntry.ValidateColor(entry.ForegroundColor, nameof(entry.ForegroundColor));
         PwEntry.ValidateColor(entry.BackgroundColor, nameof(entry.BackgroundColor));
+        KeePassCustomData.Validate(entry.CustomData, nameof(entry.CustomData));
         if (entry.UsageCount < 0)
             throw new InvalidDataException("Il contatore di utilizzo KeePass non può essere negativo.");
         if (entry.StandardFieldProtection is { } protection &&
@@ -971,13 +1011,13 @@ public sealed partial class SqliteStorageProvider : IDisposable
         cmd.Parameters.AddWithValue("$payload", payload); cmd.Parameters.AddWithValue("$expected", expected); cmd.Parameters.AddWithValue("$next", expected + 1);
         if (cmd.ExecuteNonQuery() != 1) throw new VaultConflictException("Record modificato in un'altra sessione. Aggiornare e riprovare.");
     }
-    public Task SaveGroupAsync(PwGroup group, CryptoEngine crypto) => SaveGroupsBatchAsync([group], crypto);
-    public async Task SaveGroupsBatchAsync(IEnumerable<PwGroup> groups, CryptoEngine crypto)
+    public Task SaveGroupAsync(PwGroup group, CryptoEngine crypto, bool preserveUpdatedAt = false) => SaveGroupsBatchAsync([group], crypto, preserveUpdatedAt);
+    public async Task SaveGroupsBatchAsync(IEnumerable<PwGroup> groups, CryptoEngine crypto, bool preserveUpdatedAt = false)
     {
         CheckCrypto(crypto); var list = groups.ToList();
         await WriteAsync((c, tx, key, m) =>
         {
-            foreach (var group in list) WriteGroup(c, tx, group, key, m);
+            foreach (var group in list) WriteGroup(c, tx, group, key, m, preserveUpdatedAt);
             var all = ReadGroups(c, tx, key, m); ValidateTree(all, []);
             m.RootGroupId ??= all.FirstOrDefault(g => g.ParentId == null)?.Id;
             m.RecycleBinGroupId ??= list.FirstOrDefault(g => g.IsRecycleBin)?.Id;

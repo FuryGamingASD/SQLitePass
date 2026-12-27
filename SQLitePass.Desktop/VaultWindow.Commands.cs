@@ -22,15 +22,22 @@ public sealed partial class VaultWindow
         BatchEditEntriesCommand.Header = Text("BatchEditEntries");
         ChangeCredential.Header = Text("MenuChangeMasterPassword");
         ImportKeePass.Header = Text("MenuImportCsv");
+        ImportCodeWalletTxt.Header = Text("MenuImportCodeWalletTxt");
+        ImportPasswordSafeXml.Header = Text("MenuImportPasswordSafeXml");
         ImportGenericCsv.Header = Text("MenuImportGenericCsv");
+        ImportOnePasswordPro.Header = Text("MenuImportOnePasswordPro");
         ImportKeePassXml.Header = Text("MenuImportKeePassXml");
         ImportKeePassXml1.Header = Text("MenuImportKeePassXml1");
         ImportBitwarden.Header = Text("MenuImportBitwardenJson");
+        ImportEnpass.Header = Text("MenuImportEnpassJson");
+        ImportMozillaBookmarks.Header = Text("MenuImportMozillaBookmarksJson");
+        ImportFirefoxPasswordExporter.Header = Text("MenuImportFirefoxPasswordExporterCsv");
         ImportBrowser.Header = Text("MenuImportBrowserCsv");
         ImportLastPass.Header = Text("MenuImportLastPassCsv");
         ImportOnePassword.Header = Text("MenuImportOnePasswordCsv");
         ImportDashlane.Header = Text("MenuImportDashlaneCsv");
         ImportKeeper.Header = Text("MenuImportKeeperCsv");
+        ImportNortonIdentitySafe.Header = Text("MenuImportNortonIdentitySafeCsv");
         ExportCsv.Header = Text("MenuExportCsv");
         ExportKeePassXml.Header = Text("MenuExportKeePassXml");
         ExportKeePassXml1.Header = Text("MenuExportKeePassXml1");
@@ -64,6 +71,9 @@ public sealed partial class VaultWindow
         OpenUrlCommand.Header = Text("TbOpenUrl");
         CopyUser.Header = Text("TbCopyUser");
         CopyPassword.Header = Text("TbCopyPassword");
+        CopyTitle.Header = Text("TbCopyTitle");
+        CopyUrl.Header = Text("TbCopyUrl");
+        CopyNotes.Header = Text("TbCopyNotes");
         ShowTimeOtp.Header = Text("ShowTimeOtp");
         CopyTimeOtp.Header = Text("CopyTimeOtp");
         ShowHmacOtp.Header = Text("ShowHmacOtp");
@@ -93,6 +103,9 @@ public sealed partial class VaultWindow
         bool canCopy = _clipboard != null && oneEntry && !_query.OnlyRecycleBin;
         CopyUser.IsEnabled = ToolbarCopyUser.IsEnabled = canCopy && !string.IsNullOrEmpty(selected?.UserName);
         CopyPassword.IsEnabled = ToolbarCopyPassword.IsEnabled = PreviewCopyPassword.IsEnabled = canCopy && selected!.HasPassword;
+        CopyTitle.IsEnabled = canCopy && !string.IsNullOrEmpty(selected?.Title);
+        CopyUrl.IsEnabled = canCopy && !string.IsNullOrEmpty(selected?.Url);
+        CopyNotes.IsEnabled = canCopy && !string.IsNullOrEmpty(selected?.Notes);
         ShowTimeOtp.IsEnabled = _session != null && oneEntry && !_query.OnlyRecycleBin;
         CopyTimeOtp.IsEnabled = canCopy;
         bool canGenerateHmacOtp = _session is { Storage.IsReadOnly: false } && oneEntry && !_query.OnlyRecycleBin;
@@ -101,7 +114,7 @@ public sealed partial class VaultWindow
         AutoTypeEntry.IsEnabled = ToolbarAutoType.IsEnabled = _autoTypeAvailable && !_machinePolicy.DisableAutoType && oneEntry && !_query.OnlyRecycleBin;
         OpenUrlCommand.IsEnabled = ToolbarOpenUrl.IsEnabled = oneEntry && !string.IsNullOrWhiteSpace(selected?.Url) && !_query.OnlyRecycleBin;
         PreviewEstimateQuality.IsEnabled = PreviewReveal.IsEnabled = oneEntry && selected?.HasPassword == true && !_query.OnlyRecycleBin;
-        ImportKeePass.IsEnabled = ImportGenericCsv.IsEnabled = ImportKeePassXml.IsEnabled = ImportKeePassXml1.IsEnabled = ImportBitwarden.IsEnabled = ImportBrowser.IsEnabled = ImportLastPass.IsEnabled = ImportOnePassword.IsEnabled = writable;
+        ImportKeePass.IsEnabled = ImportCodeWalletTxt.IsEnabled = ImportPasswordSafeXml.IsEnabled = ImportGenericCsv.IsEnabled = ImportOnePasswordPro.IsEnabled = ImportKeePassXml.IsEnabled = ImportKeePassXml1.IsEnabled = ImportBitwarden.IsEnabled = ImportEnpass.IsEnabled = ImportMozillaBookmarks.IsEnabled = ImportFirefoxPasswordExporter.IsEnabled = ImportBrowser.IsEnabled = ImportLastPass.IsEnabled = ImportOnePassword.IsEnabled = ImportDashlane.IsEnabled = ImportKeeper.IsEnabled = ImportNortonIdentitySafe.IsEnabled = writable;
         ExportCsv.IsEnabled = ExportKeePassXml.IsEnabled = ExportKeePassXml1.IsEnabled = ExportKdbx.IsEnabled = PrintReportCommand.IsEnabled = ExportReportCommand.IsEnabled = _session != null && !_machinePolicy.DisableExport;
         bool editableFolder = writable && folder is { IsRoot: false, IsRecycleBin: false };
         CreateFolder.IsEnabled = NewFolderCommand.IsEnabled = SidebarAddFolder.IsEnabled = writable && !_query.OnlyRecycleBin;
@@ -151,7 +164,7 @@ public sealed partial class VaultWindow
         var editor = new FolderDialog(Text, rename ? current!.Name : null,
             rename ? current!.DefaultAutoTypeSequence : null,
             rename ? current!.EnableAutoType : null, rename ? current!.EnableSearching : null,
-            rename ? current!.Notes : null, session.Metadata.CustomIcons,
+            rename ? current!.Notes : null, rename ? current!.Tags : null, session.Metadata.CustomIcons,
             rename && current!.CustomIconUuid != Guid.Empty ? current!.CustomIconUuid : null);
         if (!await ShowOwnedAsync(editor)) return;
         token.ThrowIfCancellationRequested();
@@ -163,6 +176,7 @@ public sealed partial class VaultWindow
         group.EnableAutoType = editor.ResultEnableAutoType;
         group.EnableSearching = editor.ResultEnableSearching;
         group.Notes = groupNotes;
+        group.Tags = editor.ResultGroupTags;
         group.CustomIconUuid = editor.ResultCustomIconUuid ?? Guid.Empty;
         await session.Storage.SaveGroupAsync(group, session.Crypto);
         await ReloadFolderAsync(session, group.Id, token);

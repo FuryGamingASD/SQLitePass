@@ -7,6 +7,131 @@ namespace SQLitePass.Tests;
 public class ImportAndSettingsTests
 {
     [Theory]
+    [InlineData("keepass-synthetic.csv", VaultImportFormat.KeePassCsv, "Portal", "Synthetic Accounts\\Mail", "synthetic note")]
+    [InlineData("browser-synthetic.csv", VaultImportFormat.BrowserCsv, "Synthetic Portal", "", "synthetic browser note")]
+    public async Task CheckedInCsvFixturesImportThroughBoundedFilePipeline(
+        string fixture, VaultImportFormat format, string title, string groupPath, string notes)
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"sqlitepass-csv-fixture-{Guid.NewGuid():N}.csv");
+        try
+        {
+            await using Stream resource = typeof(ImportAndSettingsTests).Assembly
+                .GetManifestResourceStream($"SQLitePass.Tests.Fixtures.{fixture}")
+                ?? throw new InvalidOperationException($"The CSV fixture resource is missing: {fixture}.");
+            await using (var output = File.Create(path)) await resource.CopyToAsync(output);
+
+            List<PwEntry> entries = await ImportExportService.ImportFromFileAsync(path, format, Guid.NewGuid());
+            try
+            {
+                PwEntry entry = Assert.Single(entries);
+                Assert.Equal(title, entry.Title);
+                Assert.Equal("synthetic-user", entry.UserName);
+                Assert.Equal("synthetic-pass", entry.Password);
+                Assert.Equal("https://portal.example", entry.Url);
+                Assert.Equal(notes, entry.Notes);
+                Assert.Equal(groupPath, entry.SourceGroupPath ?? string.Empty);
+            }
+            finally { foreach (PwEntry entry in entries) entry.ClearSecrets(); }
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
+    public async Task BitwardenImportsCheckedInFileFixtureWithNestedFoldersAndProtectedUnknownData()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"sqlitepass-bitwarden-fixture-{Guid.NewGuid():N}.json");
+        try
+        {
+            await using Stream resource = typeof(ImportAndSettingsTests).Assembly
+                .GetManifestResourceStream("SQLitePass.Tests.Fixtures.bitwarden-synthetic-export.json")
+                ?? throw new InvalidOperationException("The Bitwarden synthetic fixture resource is missing.");
+            await using (var output = File.Create(path)) await resource.CopyToAsync(output);
+
+            Guid target = Guid.NewGuid();
+            using VaultFileImportPlan plan = await ImportExportService.ImportFromFilePlanAsync(
+                path, VaultImportFormat.BitwardenJson, target);
+            List<PwEntry> entries = plan.TakeEntries();
+            try
+            {
+                Assert.Equal(2, entries.Count);
+                PwEntry login = Assert.Single(entries, entry => entry.Title == "Synthetic Bitwarden Login");
+                Assert.Equal(1, login.SourceItemType);
+                Assert.Equal("synthetic-bitwarden-user", login.UserName);
+                Assert.Equal("synthetic-password-bitwarden", login.Password);
+                Assert.Equal("https://example.invalid/bitwarden", login.Url);
+                Assert.Contains("synthetic Bitwarden note", login.Notes);
+                Assert.Contains("TOTP: synthetic-totp-seed", login.Notes);
+                Assert.Equal("Synthetic Accounts/Nested", login.SourceGroupPath);
+                Assert.Equal("https://example.invalid/bitwarden/secondary",
+                    login.CustomFields.Single(field => field.Key == "BitwardenUri:1").Value);
+                Assert.All(login.CustomFields, field => Assert.True(field.IsProtected));
+
+                PwEntry card = Assert.Single(entries, entry => entry.Title == "Synthetic Bitwarden Card");
+                Assert.Equal("synthetic-card-number", card.CustomFields.Single(field => field.Key == "BitwardenCard.number").Value);
+                Assert.Contains("futureProperty", card.CustomFields.Single(field => field.Key == "BitwardenOriginalJson").Value);
+                Assert.All(card.CustomFields, field => Assert.True(field.IsProtected));
+            }
+            finally { foreach (PwEntry entry in entries) entry.ClearSecrets(); }
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Theory]
+    [InlineData("enpass-synthetic-export.json", VaultImportFormat.EnpassJson, "Synthetic Enpass Login", "Synthetic Accounts", "https://example.invalid/enpass")]
+    [InlineData("mozilla-bookmarks-synthetic.json", VaultImportFormat.MozillaBookmarksJson, "Synthetic Bookmark", "Synthetic Menu", "https://example.invalid/bookmark")]
+    [InlineData("firefox-password-exporter-synthetic.csv", VaultImportFormat.FirefoxPasswordExporterCsv, "example.invalid", "", "https://example.invalid/login")]
+    public async Task DocumentedImportFixturesUseTheBoundedFilePipeline(string fixture, VaultImportFormat format, string title, string group, string url)
+    {
+        string extension = Path.GetExtension(fixture);
+        string path = Path.Combine(Path.GetTempPath(), $"sqlitepass-documented-import-{Guid.NewGuid():N}{extension}");
+        try
+        {
+            await using Stream resource = typeof(ImportAndSettingsTests).Assembly
+                .GetManifestResourceStream($"SQLitePass.Tests.Fixtures.{fixture}")
+                ?? throw new InvalidOperationException($"The documented import fixture resource is missing: {fixture}.");
+            await using (var output = File.Create(path)) await resource.CopyToAsync(output);
+
+            List<PwEntry> entries = await ImportExportService.ImportFromFileAsync(path, format, Guid.NewGuid());
+            try
+            {
+                PwEntry entry = Assert.Single(entries);
+                Assert.Equal(title, entry.Title);
+                Assert.Equal(group, entry.SourceGroupPath ?? string.Empty);
+                Assert.Equal(url, entry.Url);
+                if (format == VaultImportFormat.EnpassJson)
+                {
+                    Assert.Equal("synthetic-enpass-user", entry.UserName);
+                    Assert.Equal("synthetic-enpass-password", entry.Password);
+                    Assert.Contains("synthetic Enpass note", entry.Notes);
+                    Assert.Equal("synthetic-enpass-totp", entry.Notes.Split('\n').Single(line => line.StartsWith("TOTP:", StringComparison.Ordinal)).Replace("TOTP: ", ""));
+                    Assert.Contains(entry.CustomFields, field => field.Key == "EnpassOriginalJson" && field.IsProtected);
+                }
+                if (format == VaultImportFormat.MozillaBookmarksJson)
+                {
+                    Assert.Equal("synthetic bookmark note", entry.Notes);
+                    Assert.Equal("synthetic,fixture", entry.Tags);
+                }
+                if (format == VaultImportFormat.FirefoxPasswordExporterCsv)
+                {
+                    Assert.Equal("synthetic-firefox-user", entry.UserName);
+                    Assert.Equal("synthetic-firefox-password", entry.Password);
+                    Assert.Contains("formSubmitURL: https://example.invalid/login", entry.Notes);
+                }
+            }
+            finally { foreach (PwEntry entry in entries) entry.ClearSecrets(); }
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
+    public void DocumentedImportsRejectAmbiguousOrEncryptedSources()
+    {
+        Assert.Throws<InvalidDataException>(() => ImportExportService.ImportFromEnpassJson("{\"folders\":[],\"items\":[{\"folders\":[\"missing\"]}]}", Guid.NewGuid()));
+        Assert.Throws<InvalidDataException>(() => ImportExportService.ImportFromMozillaBookmarksJson("{\"children\":\"not-an-array\"}", Guid.NewGuid()));
+        Assert.Throws<InvalidDataException>(() => ImportExportService.ImportFromFirefoxPasswordExporterCsv("# Generated by Password Exporter; Encrypted: true\n\"hostname\",\"username\",\"password\",\"formSubmitURL\",\"httpRealm\",\"usernameField\",\"passwordField\"\n", Guid.NewGuid()));
+    }
+
+    [Theory]
     [InlineData("{\"items\":{}}")]
     [InlineData("{\"items\":[null]}")]
     [InlineData("{\"items\":[{\"type\":\"login\"}]}")]
@@ -809,5 +934,23 @@ public class ImportAndSettingsTests
         dialog.DarkMode = false; fixture.Store.Save(dialog);
         var saved = fixture.Store.Load();
         Assert.False(saved.GroupExpansion[first]); Assert.True(saved.GroupExpansion[second]); Assert.False(saved.DarkMode);
+    }
+
+    [Fact]
+    public void EntryColumnWidthsArePersistedOnlyForBoundedVaultKeys()
+    {
+        using var fixture = new SettingsFixture();
+        string vaultId = Guid.NewGuid().ToString("N");
+        fixture.Store.Update(settings =>
+        {
+            settings.EntryColumnWidths[vaultId] = [0.2, 0.18, 0.12, 0.2, 0.2, 0.1];
+            settings.EntryColumnWidths["not-a-vault"] = [1, 2, 3, 4, 5, 6];
+            settings.EntryColumnWidths[Guid.NewGuid().ToString("N")] = [1, 2];
+        });
+
+        var saved = fixture.Store.Load();
+        var widths = Assert.Single(saved.EntryColumnWidths);
+        Assert.Equal(vaultId, widths.Key);
+        Assert.Equal(new[] { 0.2, 0.18, 0.12, 0.2, 0.2, 0.1 }, widths.Value);
     }
 }

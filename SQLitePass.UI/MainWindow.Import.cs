@@ -12,15 +12,22 @@ public partial class MainWindow
 {
     private CancellationTokenSource? _importCancellation;
     private async void MenuImportCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.KeePassCsv);
+    private async void MenuImportCodeWalletTxt_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.CodeWalletTxt);
+    private async void MenuImportPasswordSafeXml_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.PasswordSafeXml);
     private async void MenuImportGenericCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.GenericCsv);
+    private async void MenuImportOnePasswordPro_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.OnePasswordProTsv);
     private async void MenuImportKeePassXml_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.KeePassXml);
     private async void MenuImportKeePassXml1_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.KeePassXml1);
     private async void MenuImportBitwardenJson_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.BitwardenJson);
+    private async void MenuImportEnpassJson_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.EnpassJson);
+    private async void MenuImportMozillaBookmarksJson_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.MozillaBookmarksJson);
+    private async void MenuImportFirefoxPasswordExporterCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.FirefoxPasswordExporterCsv);
     private async void MenuImportBrowserCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.BrowserCsv);
     private async void MenuImportLastPassCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.LastPassCsv);
     private async void MenuImportOnePasswordCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.OnePasswordCsv);
     private async void MenuImportDashlaneCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.DashlaneCsv);
     private async void MenuImportKeeperCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.KeeperCsv);
+    private async void MenuImportNortonIdentitySafeCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.NortonIdentitySafeCsv);
 
     private async Task ImportFileAsync(VaultImportFormat format)
     {
@@ -30,29 +37,42 @@ public partial class MainWindow
             Title = LocalizationManager.GetString(format switch
             {
                 VaultImportFormat.KeePassCsv => "ImportKeePassTitle",
+                VaultImportFormat.CodeWalletTxt => "ImportCodeWalletTitle",
+                VaultImportFormat.PasswordSafeXml => "ImportPasswordSafeTitle",
                 VaultImportFormat.GenericCsv => "GenericCsvTitle",
+                VaultImportFormat.OnePasswordProTsv => "OnePasswordProTitle",
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlTitle",
                 VaultImportFormat.KeePassXml1 => "ImportKeePassXml1Title",
                 VaultImportFormat.BitwardenJson => "ImportBitwardenTitle",
+                VaultImportFormat.EnpassJson => "ImportEnpassTitle",
+                VaultImportFormat.MozillaBookmarksJson => "ImportMozillaBookmarksTitle",
+                VaultImportFormat.FirefoxPasswordExporterCsv => "ImportFirefoxPasswordExporterTitle",
                 VaultImportFormat.LastPassCsv => "ImportLastPassTitle",
                 VaultImportFormat.OnePasswordCsv => "ImportOnePasswordTitle",
                 VaultImportFormat.DashlaneCsv => "ImportDashlaneTitle",
                 VaultImportFormat.KeeperCsv => "ImportKeeperTitle",
+                VaultImportFormat.NortonIdentitySafeCsv => "ImportNortonIdentitySafeTitle",
                 _ => "ImportBrowserTitle"
             }),
             Filter = format switch
             {
                 VaultImportFormat.BitwardenJson => "JSON (*.json)|*.json",
+                VaultImportFormat.EnpassJson => "JSON (*.json)|*.json",
+                VaultImportFormat.MozillaBookmarksJson => "JSON (*.json)|*.json",
+                VaultImportFormat.FirefoxPasswordExporterCsv => "CSV (*.csv)|*.csv",
                 VaultImportFormat.KeePassXml => "XML (*.xml)|*.xml",
                 VaultImportFormat.KeePassXml1 => "XML (*.xml)|*.xml",
+                VaultImportFormat.CodeWalletTxt => "CodeWallet TXT (*.txt)|*.txt",
+                VaultImportFormat.PasswordSafeXml => "Password Safe XML (*.xml)|*.xml",
                 _ => "CSV (*.csv)|*.csv"
             }
         };
         if (dialog.ShowDialog(this) != true || _isLocked) return;
         GenericCsvSelection? selection = null;
-        if (format == VaultImportFormat.GenericCsv)
+        if (format is VaultImportFormat.GenericCsv or VaultImportFormat.OnePasswordProTsv)
         {
-            var configuration = new GenericCsvDialog(dialog.FileName) { Owner = this };
+            GenericCsvProfile profile = format == VaultImportFormat.OnePasswordProTsv ? GenericCsvProfile.OnePasswordProTsv : GenericCsvProfile.None;
+            var configuration = new GenericCsvDialog(dialog.FileName, profile) { Owner = this };
             if (configuration.ShowDialog() != true || _isLocked || _isLocking) return;
             selection = configuration.Result;
             if (selection is null) return;
@@ -65,7 +85,11 @@ public partial class MainWindow
         IReadOnlyList<string>? templatesGroupSegments = null;
         IReadOnlyList<VaultImportGroup>? sourceGroups = null;
         IReadOnlyList<PwCustomIcon>? sourceCustomIcons = null;
+        List<PwEntry>? recycleBinEntries = null;
+        KeePassXmlImportMetadata? sourceMetadata = null;
         string rootGroupNotes = string.Empty;
+        string rootGroupTags = string.Empty;
+        IReadOnlyDictionary<string, string>? rootGroupCustomData = null;
         bool templatesGroupReferenceUnsupported = false;
         bool rootGroupBehaviorNotApplied = false;
         try
@@ -77,30 +101,44 @@ public partial class MainWindow
             {
                 using var plan = await ImportExportService.ImportFromFilePlanAsync(dialog.FileName, format, target, cancellation.Token);
                 imported = plan.TakeEntries();
+                recycleBinEntries = plan.TakeRecycleBinEntries();
+                sourceMetadata = plan.TakeSourceMetadata();
                 templatesGroupSegments = plan.TemplatesGroupPath;
                 sourceGroups = plan.Groups.Select(group => new VaultImportGroup(group.Path.ToArray(),
                     group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes,
-                    group.CustomIconUuid)).ToArray();
+                    group.CustomIconUuid, group.CreatedAt, group.UpdatedAt, group.IconIndex, group.IsExpanded,
+                    group.Tags, group.LastAccessAt, group.ExpiryDate, group.UsageCount, group.LocationChangedAt,
+                    group.SortOrder, group.CustomData)).ToArray();
                 sourceCustomIcons = plan.TakeCustomIcons();
                 rootGroupNotes = plan.RootGroupNotes;
+                rootGroupTags = plan.RootGroupTags;
+                rootGroupCustomData = plan.RootGroupCustomData;
                 templatesGroupReferenceUnsupported = plan.TemplatesGroupReferenceUnsupported;
                 rootGroupBehaviorNotApplied = plan.RootEnableAutoType.HasValue || plan.RootEnableSearching.HasValue;
             }
             else imported = await ImportExportService.ImportFromFileAsync(dialog.FileName, format, target, cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
             if (_isLocked || generation != _sessionGeneration) return;
-            if (imported.Count == 0 && templatesGroupSegments == null && sourceGroups is not { Count: > 0 })
+            if (imported.Count == 0 && (recycleBinEntries?.Count ?? 0) == 0 && templatesGroupSegments == null && sourceGroups is not { Count: > 0 } &&
+                rootGroupTags.Length == 0 && rootGroupCustomData is not { Count: > 0 })
                 throw new UserInputException("ImportNoEntries");
             string note = LocalizationManager.GetString(format switch
             {
                 VaultImportFormat.BitwardenJson => "ImportBitwardenNote",
+                VaultImportFormat.EnpassJson => "ImportEnpassNote",
+                VaultImportFormat.MozillaBookmarksJson => "ImportMozillaBookmarksNote",
+                VaultImportFormat.FirefoxPasswordExporterCsv => "ImportFirefoxPasswordExporterNote",
                 VaultImportFormat.KeePassXml => "ImportKeePassXmlNote",
                 VaultImportFormat.KeePassXml1 => "ImportKeePassXml1Note",
+                VaultImportFormat.CodeWalletTxt => "ImportCodeWalletNote",
+                VaultImportFormat.PasswordSafeXml => "ImportPasswordSafeNote",
                 VaultImportFormat.LastPassCsv => "ImportLastPassNote",
                 VaultImportFormat.OnePasswordCsv => "ImportOnePasswordNote",
                 VaultImportFormat.DashlaneCsv => "ImportDashlaneNote",
                 VaultImportFormat.KeeperCsv => "ImportKeeperNote",
+                VaultImportFormat.NortonIdentitySafeCsv => "ImportNortonIdentitySafeNote",
                 VaultImportFormat.GenericCsv => "GenericCsvImportNote",
+                VaultImportFormat.OnePasswordProTsv => "OnePasswordProImportNote",
                 _ => "ImportCsvNote"
             });
             if (format == VaultImportFormat.BitwardenJson)
@@ -108,21 +146,39 @@ public partial class MainWindow
             if (templatesGroupSegments != null) note += "\n\n" + LocalizationManager.GetString("ImportTemplatesNote", string.Join(" / ", templatesGroupSegments));
             if (format == VaultImportFormat.KeePassXml && sourceGroups is { Count: > 0 })
                 note += "\n\n" + LocalizationManager.GetString("ImportKeePassXmlGroupsNote", sourceGroups.Count);
+            if (sourceMetadata != null && (!string.IsNullOrWhiteSpace(sourceMetadata.DatabaseName) ||
+                !string.IsNullOrWhiteSpace(sourceMetadata.Generator) || sourceMetadata.CustomData.Count > 0 ||
+                sourceMetadata.DeletedObjects.Count > 0))
+                note += "\n\n" + LocalizationManager.GetString("ImportKeePassXmlMetadataNote",
+                    string.IsNullOrWhiteSpace(sourceMetadata.DatabaseName) ? "(unnamed)" : sourceMetadata.DatabaseName,
+                    string.IsNullOrWhiteSpace(sourceMetadata.Generator) ? "(unknown)" : sourceMetadata.Generator);
             if (templatesGroupReferenceUnsupported) note += "\n\n" + LocalizationManager.GetString("ImportTemplatesUnsupported");
             if (rootGroupBehaviorNotApplied) note += "\n\n" + LocalizationManager.GetString("ImportRootGroupRulesNotApplied");
             if (rootGroupNotes.Length > 0) note += "\n\n" + LocalizationManager.GetString("ImportRootGroupNotesNotApplied");
+            if (rootGroupTags.Length > 0) note += "\n\n" + LocalizationManager.GetString("ImportRootGroupTagsNotApplied");
+            if (rootGroupCustomData is { Count: > 0 }) note += "\n\n" + LocalizationManager.GetString("ImportRootGroupCustomDataNotApplied");
             if (MessageBox.Show(this, LocalizationManager.GetString("ImportConfirm", imported.Count, note),
                 LocalizationManager.GetString("ImportReview"), MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
             cancellation.Token.ThrowIfCancellationRequested();
             if (_isLocked || generation != _sessionGeneration) return;
             var progress = new Progress<VaultImportProgress>(value => progressWindow.Report(value));
-            var result = await storage.ImportEntriesAsync(imported, target, crypto, cancellation.Token, progress,
-                templatesGroupSegments, sourceGroups, sourceCustomIcons: sourceCustomIcons);
+            VaultImportResult? result = null;
+            if (imported.Count > 0 || templatesGroupSegments != null || sourceGroups is { Count: > 0 })
+                result = await storage.ImportEntriesAsync(imported, target, crypto, cancellation.Token, progress,
+                    templatesGroupSegments, sourceGroups, sourceCustomIcons: sourceCustomIcons);
+            int importedCount = result?.EntriesImported ?? 0;
+            if (recycleBinEntries is { Count: > 0 })
+            {
+                Guid recycleBinId = _metadata.RecycleBinGroupId ?? throw new InvalidDataException("Il vault destinazione non contiene un cestino.");
+                VaultImportResult recycleResult = await storage.ImportEntriesAsync(recycleBinEntries, recycleBinId, crypto,
+                    cancellation.Token, progress, allowRecycleBinTarget: true);
+                importedCount += recycleResult.EntriesImported;
+            }
             // After commit, cancellation must not describe a completed import as rolled back.
             if (_isLocked || generation != _sessionGeneration) return;
             await RefreshDataAsync();
             if (_isLocked || generation != _sessionGeneration) return;
-            MessageBox.Show(this, LocalizationManager.GetString("ImportSuccess", result.EntriesImported, result.GroupsCreated), LocalizationManager.GetString("ImportCompleted"));
+            MessageBox.Show(this, LocalizationManager.GetString("ImportSuccess", importedCount, result?.GroupsCreated ?? 0), LocalizationManager.GetString("ImportCompleted"));
             AppLogger.LogInfo("Importazione completata.");
         }
         catch (OperationCanceledException)
@@ -137,9 +193,12 @@ public partial class MainWindow
         finally
         {
             if (imported != null) foreach (var entry in imported) entry.ClearSecrets();
-            if (sourceGroups != null) foreach (VaultImportGroup group in sourceGroups) group.ClearNotes();
+            if (recycleBinEntries != null) foreach (var entry in recycleBinEntries) entry.ClearSecrets();
+            if (sourceGroups != null) foreach (VaultImportGroup group in sourceGroups) { group.ClearNotes(); group.ClearTags(); }
             if (sourceCustomIcons != null) foreach (PwCustomIcon icon in sourceCustomIcons) icon.Clear();
+            sourceMetadata?.Dispose();
             rootGroupNotes = string.Empty;
+            rootGroupTags = string.Empty;
             progressWindow?.Complete();
             if (ReferenceEquals(_importCancellation, cancellation)) _importCancellation = null;
         }

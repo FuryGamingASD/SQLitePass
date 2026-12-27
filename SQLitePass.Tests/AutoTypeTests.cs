@@ -2,11 +2,21 @@ using System.Globalization;
 using System.Text;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
+using SQLitePass.Desktop.Services;
 
 namespace SQLitePass.Tests;
 
 public class AutoTypeTests
 {
+    [Theory]
+    [InlineData(12u, true)]
+    [InlineData(14u, true)]
+    [InlineData(28u, true)]
+    [InlineData(4u, false)]
+    [InlineData(44u, false)]
+    public void X11GlobalAutoTypeHotkeyAcceptsOnlyControlAltWithLockBits(uint state, bool expected) =>
+        Assert.Equal(expected, X11GlobalAutoTypeHotkey.IsExpectedState(state));
+
     private sealed class FakeInput : IAutoTypeInput
     {
         public IntPtr ForegroundWindow { get; set; } = new(123);

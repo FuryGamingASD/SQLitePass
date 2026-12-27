@@ -15,12 +15,14 @@ public partial class CsvExportOptionsDialog : Window
         ChkGroup.Content = LocalizationManager.GetString("CsvExportIncludeGroup");
         ChkUrl.Content = LocalizationManager.GetString("CsvExportIncludeUrl");
         ChkNotes.Content = LocalizationManager.GetString("CsvExportIncludeNotes");
+        ChkCustomFields.Content = LocalizationManager.GetString("CsvExportIncludeCustomFields");
         ChkGroup.IsChecked = ChkUrl.IsChecked = ChkNotes.IsChecked = true;
     }
 
     private void Apply_Click(object sender, RoutedEventArgs e)
     {
-        Options = new KeePassCsvExportOptions(ChkGroup.IsChecked == true, ChkUrl.IsChecked == true, ChkNotes.IsChecked == true);
+        Options = new KeePassCsvExportOptions(ChkGroup.IsChecked == true, ChkUrl.IsChecked == true,
+            ChkNotes.IsChecked == true, ChkCustomFields.IsChecked == true);
         DialogResult = true;
     }
 }
