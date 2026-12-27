@@ -250,9 +250,13 @@ public static class KdbxExportService
         database.Metadata.DatabaseNameChanged = snapshot.Metadata.KeePassDatabaseNameChanged;
         database.Metadata.DatabaseDescriptionChanged = snapshot.Metadata.KeePassDatabaseDescriptionChanged;
         database.Metadata.SettingsChanged = snapshot.Metadata.KeePassSettingsChanged;
-        bool recycleBinEnabled = snapshot.Metadata.KeePassRecycleBinEnabled ?? snapshot.Metadata.RecycleBinGroupId.HasValue;
+        Guid? binId = snapshot.Metadata.RecycleBinGroupId;
+        bool recycleBinEnabled = snapshot.Metadata.KeePassRecycleBinEnabled ?? binId.HasValue;
+        // Turning off future recycling must not turn existing deleted entries into active ones.
+        bool disabledBinWithEntries = !recycleBinEnabled && binId.HasValue &&
+            snapshot.Entries.Any(entry => entry.GroupId == binId);
         database.Metadata.RecycleBinEnabled = recycleBinEnabled;
-        database.Metadata.RecycleBinUuid = recycleBinEnabled && snapshot.Metadata.RecycleBinGroupId is Guid recycleBinId
+        database.Metadata.RecycleBinUuid = (recycleBinEnabled || disabledBinWithEntries) && binId is Guid recycleBinId
             ? groupUuids[recycleBinId] : Guid.Empty;
         database.Metadata.EntryTemplatesGroupUuid = snapshot.Groups.SingleOrDefault(g => g.IsEntryTemplatesGroup) is { } templates
             ? groupUuids[templates.Id] : Guid.Empty;
@@ -309,6 +313,11 @@ public static class KdbxExportService
                 if (groupsById.ContainsKey(child.Id)) throw new InvalidDataException("Il vault contiene gruppi duplicati o ciclici.");
                 var target = new KdbxGroup();
                 CopyGroup(child, target, groupUuids[child.Id], entryUuids);
+                if (disabledBinWithEntries && child.Id == binId)
+                {
+                    target.EnableAutoType = false;
+                    target.EnableSearching = false;
+                }
                 targetParent.AddGroup(target);
                 groupsById.Add(child.Id, target);
                 inheritedSequences.Add(child.Id, child.DefaultAutoTypeSequence ?? inheritedSequences[parentId]);

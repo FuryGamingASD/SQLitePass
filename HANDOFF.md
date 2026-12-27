@@ -1,5 +1,13 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# 27 dicembre 2026 — Fase 1, metadati dei gruppi di sistema KDBX
+
+- Base 3a14c8b, PR #234 integrata dopo le verifiche di piattaforma, analisi e assemblaggio, branch remoto eliminato. Fase 0 chiusa 6/6. Branch codex/keepass-special-group-metadata.
+- VaultImportGroup, KdbxImportPlan e KdbxImportService applicano la proiezione validata anche a radice e Cestino. Nomi locali e identità SQLite restano invariati. Scrittura autenticata unica dei gruppi di sistema con revisioni, controllo di icone e regole, pulizia dei dati temporanei. Nessuna migrazione di Format 2.
+- KdbxExportService corregge la riattivazione delle voci cancellate riprodotta con Cestino disabilitato. La regola del 24 dicembre viene sostituita per il solo caso popolato. Il flag rimane falso, l'UUID del Cestino viene esportato, ricerca e Auto-Type sul gruppo sono disattivati. L'UUID resta vuoto se il Cestino è disabilitato e vuoto. I vecchi export senza UUID non sono classificabili per nome.
+- SQLitePass.InteropVerifier/Program.cs e scripts/Verify-KeePassRealInterop.ps1 controllano il caso con KeePass 2.61.1.0 e Core. Riletti anche i tre file indipendenti. KdbxImportTests, KdbxExportTests e LocalizationTests coprono i contratti. Aggiornate le cinque lingue, README, CHANGELOG, guide GROUP_NOTES, CUSTOM_ICONS, fixture, i quattro report KEEPASS_* e ExpectedTests in scripts/Verify-ReleaseArtifacts.ps1.
+- Restore locked, 12/12 mirati, Debug e Release 671/671, due build Release senza warning, verifier UI 1.560 casi in artifacts/verification/system-groups-20261227-210752437, verifica automatica dei subtotali e git diff --check puliti. Attendere CI prima del merge. Prossimo punto della prima voce di Fase 1, differenza tra dimensione JSON e misura KeePass della cronologia. Rimangono i limiti di rappresentazione di LastTopVisibleEntry e la struttura piatta del Cestino. Catalogo 48 = 16 complete, 26 parziali, 5 mancanti, 1 fuori ambito.
+
 # 27 dicembre 2026 — Fase 0, fixture e inventario
 
 - Base ba048bf dopo #233, con cancellazione del ramo remoto. Tutte le PR iniziali e quelle sopraggiunte durante l'allineamento risultano integrate. Prima modifica di parità sul ramo codex/phase0-rich-keepass-fixtures.

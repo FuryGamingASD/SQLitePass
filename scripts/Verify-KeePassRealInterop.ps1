@@ -9,7 +9,8 @@ param(
     [string]$ExpectedTag = 'synthetic',
     [switch]$RequireAttachment,
     [switch]$RequireHistory,
-    [switch]$RequireRecycleBin
+    [switch]$RequireRecycleBin,
+    [switch]$RequireDisabledRecycleBin
 )
 
 Set-StrictMode -Version Latest
@@ -88,6 +89,17 @@ $results = [System.Collections.Generic.List[object]]::new()
 $sourceDatabase = $null
 try {
     $sourceDatabase = Open-KeePassDatabase $sourcePath $KeePassPassword
+    if ($RequireDisabledRecycleBin) {
+        Assert-Interop (-not $sourceDatabase.RecycleBinEnabled) 'source recycling must be disabled'
+        $bin = @($sourceDatabase.RootGroup.GetGroups($true) |
+            Where-Object { $_.Uuid.Equals($sourceDatabase.RecycleBinUuid) })
+        Assert-Interop ($bin.Count -eq 1) 'expected a unique recycle bin'
+        Assert-Interop ($bin[0].Entries.UCount -eq 1) 'expected one deleted entry'
+        Assert-Interop (-not $bin[0].GetSearchingEnabledInherited()) 'recycle bin permits searching'
+        Assert-Interop (-not $bin[0].GetAutoTypeEnabledInherited()) 'recycle bin permits Auto-Type'
+        Assert-Interop (-not $bin[0].IsExpanded) 'expected a collapsed recycle bin'
+        Assert-Interop ($bin[0].Tags -contains 'synthetic-trash') 'missing recycle bin tag'
+    }
     $results.Add((Assert-KeePassPayload $sourceDatabase 'KeePass source -> KeePassLib' $ExpectedTitle $ExpectedTag $RequireAttachment.IsPresent $RequireHistory.IsPresent $RequireRecycleBin.IsPresent))
 }
 finally {
@@ -115,7 +127,7 @@ $verifierArgs = @(
     $ExpectedTag,
     $(if ($RequireAttachment) { '1' } else { '0' }),
     $(if ($RequireHistory) { '1' } else { '0' }),
-    $(if ($RequireRecycleBin) { '1' } else { '0' })
+    $(if ($RequireRecycleBin -or $RequireDisabledRecycleBin) { '1' } else { '0' })
 )
 $importOutput = @($KeePassPassword | & dotnet $verifierArgs)
 if ($LASTEXITCODE -ne 0) { throw 'SQLitePass import verification failed. See the verifier diagnostic above; no password is printed.' }

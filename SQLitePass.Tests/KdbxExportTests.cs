@@ -540,6 +540,15 @@ public sealed class KdbxExportTests
         Assert.Empty(exported.RootGroup.Entries);
         Assert.Equal(2, exported.RootGroup.Groups.Count);
         Assert.True(exported.Metadata.RecycleBinEnabled);
+
+        await session.Storage.SaveKeePassRecycleBinEnabledAsync(false);
+        session.Metadata.KeePassRecycleBinEnabled = false;
+        string disabledDestination = System.IO.Path.Combine(scratch.Path, "empty-disabled.kdbx");
+        await session.Storage.ExportKdbxAsync(disabledDestination, session.Crypto, "empty KDBX export password");
+        using var disabled = new KdbxDatabase(disabledDestination, "empty KDBX export password");
+        disabled.Open();
+        Assert.False(disabled.Metadata.RecycleBinEnabled);
+        Assert.Equal(Guid.Empty, disabled.Metadata.RecycleBinUuid);
     }
 
     [Fact]
@@ -771,7 +780,14 @@ public sealed class KdbxExportTests
         using var disabled = new KdbxDatabase(disabledDestination, exportPassword);
         disabled.Open();
         Assert.False(disabled.Metadata.RecycleBinEnabled);
-        Assert.Equal(Guid.Empty, disabled.Metadata.RecycleBinUuid);
+        Assert.Equal(recycleBin.Id, disabled.Metadata.RecycleBinUuid);
+        var bin = Assert.Single(disabled.RootGroup.Groups, g => g.Uuid == recycleBin.Id);
+        Assert.False(bin.EnableSearching);
+        Assert.False(bin.EnableAutoType);
+        using var reimport = await KdbxImportService.ReadAsync(disabledDestination, exportPassword);
+        Assert.False(reimport.RecycleBinEnabled);
+        Assert.Single(reimport.Entries);
+        Assert.Equal("synthetic-deleted-secret", Assert.Single(reimport.RecycleBinEntries).Password);
     }
 
     [Fact]

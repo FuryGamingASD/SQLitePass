@@ -1,5 +1,7 @@
 # Icone personalizzate
 
+La creazione da KDBX verifica anche le icone di radice e Cestino prima di creare il vault. Un UUID assente dal catalogo o un indice fuori da 0–68 interrompe la preparazione. Gli UUID validi restano collegati al catalogo cifrato dopo la riapertura.
+
 I batch del 22 dicembre 2026 preservano, mostrano e gestiscono in sicurezza le icone personalizzate nel modello cifrato del vault e negli scambi KDBX/XML 2.x.
 
 - `PwEntry.CustomIconUuid` e `PwGroup.CustomIconUuid` conservano il riferimento KeePass nel payload cifrato esistente. Non è richiesta una migrazione SQLite Format 2.

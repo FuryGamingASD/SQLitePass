@@ -43,6 +43,127 @@ public sealed class KdbxImportTests
 
     private const string SourcePassword = "synthetic KDBX fixture only";
 
+    [Theory]
+    [InlineData(true, "icon")]
+    [InlineData(false, "icon")]
+    [InlineData(true, "reference")]
+    [InlineData(false, "reference")]
+    [InlineData(true, "counter")]
+    [InlineData(false, "counter")]
+    [InlineData(false, "sequence")]
+    [InlineData(false, "tags")]
+    [InlineData(true, "alias")]
+    public async Task RejectsInvalidSystemGroupBeforeVaultCreation(bool root, string problem)
+    {
+        using var scratch = new Scratch();
+        string path = System.IO.Path.Combine(scratch.Path, "invalid-group.kdbx");
+        using (var database = KdbxDatabase.Create(SourcePassword, new Settings
+        {
+            Cipher = CipherAlgorithm.ChaCha20,
+            Kdf = new Argon2Kdf(RandomNumberGenerator.GetBytes(16), 1, 8192, 1)
+        }))
+        {
+            var bin = new KdbxGroup { Name = "Synthetic bin" };
+            database.RootGroup.AddGroup(bin);
+            database.Metadata.RecycleBinUuid = bin.Uuid;
+            database.RootGroup.AddEntry(new KdbxEntry { Title = "Synthetic active entry" });
+            var group = root ? database.RootGroup : bin;
+            switch (problem)
+            {
+                case "icon": group.IconId = 69; break;
+                case "reference": group.CustomIconUuid = Guid.NewGuid(); break;
+                case "counter": group.Times.UsageCount = -1; break;
+                case "sequence": group.DefaultAutoTypeSequence = new string('x', 4097); break;
+                case "tags": group.Tags = "invalid\ntag"; break;
+                case "alias": database.Metadata.RecycleBinUuid = database.RootGroup.Uuid; break;
+                default: throw new ArgumentOutOfRangeException(nameof(problem));
+            }
+            database.SaveAs(path);
+        }
+        await Assert.ThrowsAsync<InvalidDataException>(() => KdbxImportService.ReadAsync(path, SourcePassword));
+    }
+
+    [Fact]
+    public async Task PreservesSystemGroupMetadataWithoutActiveEntriesAndClearsImportPlan()
+    {
+        using var scratch = new Scratch();
+        string path = System.IO.Path.Combine(scratch.Path, "system.kdbx");
+        Guid icon = Guid.NewGuid();
+        var changed = new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc);
+        using (var database = KdbxDatabase.Create(SourcePassword, new Settings
+        {
+            Cipher = CipherAlgorithm.ChaCha20,
+            Kdf = new Argon2Kdf(RandomNumberGenerator.GetBytes(16), 1, 8192, 1)
+        }))
+        {
+            database.Metadata.CustomIcons.Add(new CustomIcon { Uuid = icon, Name = "Synthetic", Data = [1, 2, 3] });
+            database.RootGroup.CustomIconUuid = icon;
+            database.RootGroup.IconId = 49;
+            database.RootGroup.IsExpanded = false;
+            var bin = new KdbxGroup
+            {
+                Name = "Source bin", Tags = "inactive", CustomIconUuid = icon, IconId = 42, IsExpanded = false,
+                DefaultAutoTypeSequence = "{USERNAME}{TAB}", EnableSearching = false, EnableAutoType = false
+            };
+            bin.CustomData.Add("fixture", "synthetic");
+            bin.Times.LastModificationTime = changed;
+            bin.Times.UsageCount = 8;
+            bin.Times.Expires = true;
+            bin.Times.ExpiryTime = changed.AddYears(1);
+            database.RootGroup.AddGroup(bin);
+            database.Metadata.RecycleBinEnabled = true;
+            database.Metadata.RecycleBinUuid = bin.Uuid;
+            database.SaveAs(path);
+        }
+        using var plan = await KdbxImportService.ReadAsync(path, SourcePassword);
+        Assert.Empty(plan.Groups);
+        Assert.Empty(plan.Entries);
+        Assert.Contains("KdbxPreservedGroupTags", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedGroupCustomData", plan.Report.PreservedData);
+        var sourceBin = Assert.IsType<VaultImportGroup>(plan.RecycleBinGroup);
+        using var master = new MasterKey("synthetic system group test");
+        var created = await KdbxImportService.CreateNewVaultAsync(plan, System.IO.Path.Combine(scratch.Path, "system.kpd"),
+            master, new AppSettings { EnableDualFileBackup = false }, "General", "Local bin");
+        await using var session = created.Session;
+        plan.Dispose();
+        Assert.Empty(sourceBin.CustomData);
+        Assert.Empty(sourceBin.Tags);
+        Assert.Null(sourceBin.DefaultAutoTypeSequence);
+
+        var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
+        var root = Assert.Single(groups, g => g.IsRoot);
+        var trash = Assert.Single(groups, g => g.IsRecycleBin);
+        Assert.Equal(root.Id, trash.ParentId);
+        Assert.Equal("Local bin", trash.Name);
+        Assert.Equal(49, root.IconIndex);
+        Assert.Equal(icon, root.CustomIconUuid);
+        Assert.False(root.IsExpanded);
+        Assert.Equal(42, trash.IconIndex);
+        Assert.Equal(icon, trash.CustomIconUuid);
+        Assert.False(trash.IsExpanded);
+        Assert.Equal("inactive", trash.Tags);
+        Assert.Equal("synthetic", trash.CustomData["fixture"]);
+        Assert.Equal(changed, trash.UpdatedAt);
+        Assert.Equal(8, trash.UsageCount);
+        Assert.Equal(changed.AddYears(1), trash.ExpiryDate);
+        Assert.False(trash.EnableSearching);
+        Assert.False(trash.EnableAutoType);
+        Assert.Equal("{USERNAME}{TAB}", trash.DefaultAutoTypeSequence);
+
+        string output = System.IO.Path.Combine(scratch.Path, "system-export.kdbx");
+        await session.Storage.ExportKdbxAsync(output, session.Crypto, SourcePassword);
+        using var roundTrip = await KdbxImportService.ReadAsync(output, SourcePassword);
+        var exportedBin = Assert.IsType<VaultImportGroup>(roundTrip.RecycleBinGroup);
+        Assert.Equal(root.KeePassUuid, roundTrip.RootGroup.SourceKeePassUuid);
+        Assert.Equal(icon, roundTrip.RootGroup.CustomIconUuid);
+        Assert.Equal(trash.KeePassUuid, exportedBin.SourceKeePassUuid);
+        Assert.Equal(icon, exportedBin.CustomIconUuid);
+        Assert.Equal("inactive", exportedBin.Tags);
+        Assert.Equal("synthetic", exportedBin.CustomData["fixture"]);
+        Assert.Equal(changed, exportedBin.UpdatedAt);
+        Assert.False(exportedBin.EnableAutoType);
+    }
+
     [Fact]
     public async Task RejectsDuplicateKeePassUuidsBeforeBuildingAnImportPlan()
     {
