@@ -334,33 +334,51 @@ public sealed class KdbxImportTests
         Assert.Equal("synthetic root-only group notes", root.Notes);
     }
 
-    [Fact]
-    public async Task ImportsEncryptedKeePass262ProducerFixture()
+    [Theory]
+    [InlineData("real-keepass-2.62-kdbx3-fixture.kdbx", "3.1")]
+    [InlineData("real-keepass-2.62-fixture.kdbx", "4.0")]
+    [InlineData("real-keepass-2.61.1-kdbx41-fixture.kdbx", "4.1")]
+    public async Task ImportsRichKeePassProducerFixtureIntoAuthenticatedVault(string fileName, string version)
     {
+        const string sequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}";
+        const string password = "synthetic-password-2.62";
+        bool isVersion41 = version == "4.1";
         using var scratch = new Scratch();
-        string source = System.IO.Path.Combine(scratch.Path, "keepass-2.62.kdbx");
-        string resource = typeof(KdbxImportTests).Assembly.GetManifestResourceNames()
-            .Single(name => name.EndsWith(".real-keepass-2.62-fixture.kdbx", StringComparison.Ordinal));
-        using (var fixture = typeof(KdbxImportTests).Assembly.GetManifestResourceStream(resource)!)
+        string source = System.IO.Path.Combine(scratch.Path, fileName);
+        using (var fixture = typeof(KdbxImportTests).Assembly.GetManifestResourceStream("SQLitePass.Tests.Fixtures." + fileName)!)
         using (var output = File.Create(source))
             await fixture.CopyToAsync(output);
 
         byte[] encryptedSource = File.ReadAllBytes(source);
-        Assert.DoesNotContain("synthetic-password-2.62", Encoding.Latin1.GetString(encryptedSource));
-
+        Assert.DoesNotContain(password, Encoding.Latin1.GetString(encryptedSource));
         using var plan = await KdbxImportService.ReadAsync(source, "synthetic KeePass 2.62 fixture only");
-        Assert.Equal("4.0", plan.Report.FormatVersion);
+        Assert.Equal(version, plan.Report.FormatVersion);
         Assert.Equal(1, plan.Report.EntriesImported);
         Assert.Equal(1, plan.Report.GroupsImported);
         Assert.Equal(VaultMetadata.DefaultHistoryMaxItems, plan.HistoryMaxItems);
         Assert.Equal(VaultMetadata.DefaultHistoryMaxSize, plan.HistoryMaxSize);
         Assert.Contains("KdbxPreservedAttachments", plan.Report.PreservedData);
-        Assert.Equal("synthetic", Assert.Single(plan.Entries).Tags);
-        Assert.Equal("{USERNAME}{TAB}{PASSWORD}{ENTER}", plan.Entries[0].AutoTypeSequence);
-        Assert.Equal("KeePass synthetic window", Assert.Single(plan.Entries[0].AutoTypeAssociations).Window);
-        Assert.Equal("Synthetic attachment payload only.",
-            Encoding.UTF8.GetString(Assert.Single(plan.Entries[0].Attachments).Data));
-        Assert.Equal("synthetic-password-2.62", Assert.Single(plan.Entries[0].History).Password);
+        var group = Assert.Single(plan.Groups);
+        Assert.Equal(["Accounts Ω"], group.Path);
+        Assert.Equal(49, group.IconIndex);
+        Assert.Equal(!isVersion41, group.IsExpanded);
+        Assert.Equal(isVersion41 ? "fixture-group" : "", group.Tags);
+        Assert.Equal("Synthetic group notes Ω", group.Notes);
+        Assert.Equal(sequence, group.DefaultAutoTypeSequence);
+        Assert.True(group.EnableAutoType);
+        Assert.True(group.EnableSearching);
+        var entry = Assert.Single(plan.Entries);
+        Assert.Equal(sequence, Assert.Single(entry.SourceGroupDefaultAutoTypeSequences!));
+        CheckEntry(entry);
+        if (isVersion41)
+        {
+            var icon = Assert.Single(plan.CustomIcons);
+            Assert.Equal("Synthetic pixel", icon.Name);
+            Assert.NotEmpty(icon.Data);
+            Assert.NotEqual(Guid.Empty, icon.Uuid);
+            Assert.Equal(icon.Uuid, group.CustomIconUuid);
+            Assert.Equal(icon.Uuid, entry.CustomIconUuid);
+        }
 
         using var destinationMaster = new MasterKey("new synthetic SQLitePass password");
         var created = await KdbxImportService.CreateNewVaultAsync(plan, System.IO.Path.Combine(scratch.Path, "independent.kpd"),
@@ -368,11 +386,59 @@ public sealed class KdbxImportTests
         await using var session = created.Session;
         Assert.Equal(VaultMetadata.DefaultHistoryMaxItems, session.Metadata.EffectiveHistoryMaxItems);
         Assert.Equal(VaultMetadata.DefaultHistoryMaxSize, session.Metadata.EffectiveHistoryMaxSize);
-        var imported = Assert.Single((await session.Storage.LoadSnapshotAsync(session.Crypto)).Entries);
-        Assert.Equal("KeePass 2.62 Ω fixture", imported.Title);
-        Assert.Equal("synthetic-user", imported.UserName);
-        Assert.Equal("synthetic-password-2.62", imported.Password);
-        Assert.Equal("https://example.invalid/keepass-2.62", imported.Url);
+        var snapshot = await session.Storage.LoadSnapshotAsync(session.Crypto);
+        try
+        {
+            var imported = Assert.Single(snapshot.Entries);
+            CheckEntry(imported);
+            var parent = Assert.Single(snapshot.Groups, item => item.Id == imported.GroupId);
+            Assert.Equal("Accounts Ω", parent.Name);
+            Assert.Equal(group.IconIndex, parent.IconIndex);
+            Assert.Equal(group.IsExpanded, parent.IsExpanded);
+            Assert.Equal(group.Notes, parent.Notes);
+            Assert.Equal(group.Tags, parent.Tags);
+            Assert.Equal(sequence, parent.DefaultAutoTypeSequence);
+            Assert.True(parent.EnableAutoType);
+            Assert.True(parent.EnableSearching);
+            if (isVersion41)
+            {
+                var icon = Assert.Single(snapshot.Metadata.CustomIcons);
+                Assert.Equal(group.CustomIconUuid, icon.Uuid);
+                Assert.Equal(icon.Uuid, parent.CustomIconUuid);
+                Assert.Equal(icon.Uuid, imported.CustomIconUuid);
+                Assert.Equal(plan.CustomIcons[0].Data, icon.Data);
+            }
+        }
+        finally
+        {
+            foreach (var item in snapshot.Entries) item.ClearSecrets();
+            foreach (var item in snapshot.Groups) item.ClearNotes();
+            foreach (var icon in snapshot.Metadata.CustomIcons) icon.Clear();
+        }
+        Assert.Equal(encryptedSource, File.ReadAllBytes(source));
+
+        static void CheckEntry(PwEntry item)
+        {
+            Assert.Equal("KeePass 2.62 Ω fixture", item.Title);
+            Assert.Equal("synthetic-user", item.UserName);
+            Assert.Equal(PwStandardFieldProtection.Password, item.StandardFieldProtection);
+            Assert.Equal(password, item.Password);
+            Assert.Equal("https://example.invalid/keepass-2.62", item.Url);
+            Assert.Equal(0, item.IconIndex);
+            Assert.Equal("synthetic", item.Tags);
+            Assert.True(item.AutoTypeEnabled);
+            Assert.Equal(sequence, item.AutoTypeSequence);
+            var association = Assert.Single(item.AutoTypeAssociations);
+            Assert.Equal("KeePass synthetic window", association.Window);
+            Assert.Equal(sequence, association.Sequence);
+            var attachment = Assert.Single(item.Attachments);
+            Assert.Equal("synthetic-fixture.txt", attachment.FileName);
+            Assert.True(attachment.IsProtected);
+            Assert.Equal("Synthetic attachment payload only.", Encoding.UTF8.GetString(attachment.Data));
+            var revision = Assert.Single(item.History);
+            Assert.Equal(password, revision.Password);
+            Assert.EndsWith(" historical revision", revision.Notes);
+        }
     }
 
     [Fact]
@@ -419,40 +485,6 @@ public sealed class KdbxImportTests
         PwEntry imported = Assert.Single(snapshot.Entries, entry => entry.GroupId != session.Metadata.RecycleBinGroupId);
         Assert.Empty(imported.History);
         imported.ClearSecrets();
-    }
-
-    [Fact]
-    public async Task ImportsKeePass262ProducerKdbx3Fixture()
-    {
-        using var scratch = new Scratch();
-        string source = System.IO.Path.Combine(scratch.Path, "keepass-2.62-kdbx3.kdbx");
-        string resource = typeof(KdbxImportTests).Assembly.GetManifestResourceNames()
-            .Single(name => name.EndsWith(".real-keepass-2.62-kdbx3-fixture.kdbx", StringComparison.Ordinal));
-        using (var fixture = typeof(KdbxImportTests).Assembly.GetManifestResourceStream(resource)!)
-        using (var output = File.Create(source))
-            await fixture.CopyToAsync(output);
-
-        byte[] encryptedSource = File.ReadAllBytes(source);
-        Assert.DoesNotContain("synthetic-password-2.62", Encoding.Latin1.GetString(encryptedSource));
-
-        using var plan = await KdbxImportService.ReadAsync(source, "synthetic KeePass 2.62 fixture only");
-        Assert.Equal("3.1", plan.Report.FormatVersion);
-        Assert.Equal(1, plan.Report.EntriesImported);
-        Assert.Equal(1, plan.Report.GroupsImported);
-        Assert.Equal("KeePass 2.62 Ω fixture", Assert.Single(plan.Entries).Title);
-        Assert.Equal("synthetic-password-2.62", plan.Entries[0].Password);
-        Assert.Equal("https://example.invalid/keepass-2.62", plan.Entries[0].Url);
-        Assert.Equal("synthetic", plan.Entries[0].Tags);
-        Assert.Equal("{USERNAME}{TAB}{PASSWORD}{ENTER}", plan.Entries[0].AutoTypeSequence);
-        Assert.Equal("KeePass synthetic window", Assert.Single(plan.Entries[0].AutoTypeAssociations).Window);
-        var producerAttachment = Assert.Single(plan.Entries[0].Attachments);
-        Assert.Equal("synthetic-fixture.txt", producerAttachment.FileName);
-        Assert.True(producerAttachment.IsProtected);
-        Assert.Equal("Synthetic attachment payload only.", Encoding.UTF8.GetString(producerAttachment.Data));
-        Assert.Equal("synthetic-password-2.62", Assert.Single(plan.Entries[0].History).Password);
-        Assert.Equal(["Accounts Ω"], Assert.Single(plan.Groups).Path);
-        Assert.True(plan.Groups[0].EnableAutoType);
-        Assert.True(plan.Groups[0].EnableSearching);
     }
 
     [Fact]
