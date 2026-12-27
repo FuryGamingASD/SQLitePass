@@ -1,5 +1,10 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# 27 dicembre 2026 — Allineamento dipendenze Avalonia
+
+- Integrate #105 (9d608a9), #230 (e80f950) e #26 (d282692, nessuna ulteriore modifica dopo #25). Entrambi i job per piattaforma e assemblaggio, Analyze C# e Semgrep superati. Eliminati i rispettivi rami remoti.
+- #231 e #233, aperte durante l'allineamento, fallivano con NU1004. Aggiornare solo SQLitePass.Desktop/packages.lock.json lascia incoerente il riferimento Desktop in SQLitePass.Tests/packages.lock.json. Su #231 rigenerato il lock dei test per Avalonia.Desktop 12.2.2, restore locked riuscito, build Release senza warning, suite Release 660/660 e diff pulito. Seguire anche Headless #232 e Fluent #233. Prima voce di parità ancora da chiudere, fixture della Fase 0.
+
 # 27 dicembre 2026 — Runtime Linux di SkiaSharp (#105)
 
 - #25 integrata con squash 39f77f9, ramo remoto eliminato. Analyze C#, Semgrep, verifica e assemblaggio Windows/Linux verdi. Il riepilogo CodeQL neutro segnala la configurazione storica /language:csharp assente anche prima di #25. Il caricamento dei risultati correnti ha avuto successo. L'unica riga di #26 è già in main.
