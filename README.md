@@ -1,5 +1,7 @@
 # SQLitePass
 
+**27 December 2026 — KeePass fixtures.** Phase 0 now covers encrypted files from KeePass for KDBX 3.1, 4.0 and 4.1. Tests verify the import plan and the authenticated vault, including history, protected attachments, group settings, Auto-Type and icons. See the [fixture guide](SQLitePass.Tests/Fixtures/KDBX-PRODUCER-FIXTURE.md) and [remaining interoperability limits](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md).
+
 **25 December 2026 — documented import adapters.** WPF and Avalonia now expose bounded importers for Enpass JSON, Mozilla Bookmarks JSON and Firefox Password Exporter CSV. Enpass folders/fields, bookmark paths/descriptions/tags and Password Exporter form metadata are mapped without executing source data; encrypted/obfuscated Password Exporter files are rejected. Focused tests pass **4/4** and the Debug suite target is **660/660**; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
 
 **25 December 2026 — Password Safe XML import.** WPF and Avalonia now expose a bounded Password Safe XML importer. Standard fields, dotted group paths, dates and source-specific fields are mapped without executing source commands; custom fields retain their protection marker. Focused tests pass **3/3** and the Debug suite target is **656/656**; the atomic parity count remains **48 = 16 complete, 25 partial, 6 missing, 1 out of scope**.
@@ -227,7 +229,7 @@ SQLitePass supports per-entry and global scheme URL overrides with KeePass-style
 
 KDBX and KeePass XML exports preserve inherited Auto-Type behavior for existing entries with different syntax settings. Legacy literal keys are escaped in an entry override when needed. [Group Auto-Type defaults](docs/GROUP_AUTOTYPE_DEFAULTS.md)
 
-The 24 December 2026 audit tracks 48 built-in KeePass 2.x capabilities. SQLitePass has 16 complete, 25 partial and 6 missing items, with one third-party plugin ecosystem item outside the measurable scope. These counts are simple checklist units with no complexity or impact weighting and represent no parity percentage. The current [feature catalog](docs/audit/KEEPASS_FEATURE_CATALOG.md) and [development roadmap](docs/audit/KEEPASS_PARITY.md) describe the evidence and gaps.
+The 27 December 2026 audit tracks 48 built-in KeePass 2.x capabilities. SQLitePass has 16 complete, 26 partial and 5 missing items, with one third-party plugin ecosystem item outside the measurable scope. These counts are simple checklist units with no complexity or impact weighting and represent no parity percentage. The current [feature catalog](docs/audit/KEEPASS_FEATURE_CATALOG.md) and [development roadmap](docs/audit/KEEPASS_PARITY.md) describe the evidence and gaps.
 
 ## Recent development progress
 

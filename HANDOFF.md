@@ -1,5 +1,13 @@
 # SQLitePass — handoff for a fresh Codex session
 
+# 27 dicembre 2026 — Fase 0, fixture e inventario
+
+- Base ba048bf dopo #233, con cancellazione del ramo remoto. Tutte le PR iniziali e quelle sopraggiunte durante l'allineamento risultano integrate. Prima modifica di parità sul ramo codex/phase0-rich-keepass-fixtures.
+- SQLitePass.Tests/Fixtures/create-keepass-kdbx41-fixture.ps1 produce real-keepass-2.61.1-kdbx41-fixture.kdbx con la libreria KeePass installata, esclusivamente dalla fixture sintetica con hash fissato. Aggiornati SQLitePass.Tests.csproj, KdbxImportTests.cs e Fixtures/KDBX-PRODUCER-FIXTURE.md. Tre casi parametrizzati sostituiscono due prove disomogenee. La fixture del writer SQLitePass rimane separata. Format 2 invariato.
+- README, CHANGELOG, docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md, KEEPASS_PARITY.md, KEEPASS_FEATURE_CATALOG.md e KEEPASS_GAP_ROADMAP.md aggiornati. Fase 0 completa, sei criteri su sei. Verifica delle sei aree del catalogo, **48 = 16 complete, 26 parziali, 5 mancanti, 1 fuori ambito**. La voce adapter era diventata parziale con #168. I vecchi totali nelle note storiche sono superati.
+- scripts/Verify-ReleaseArtifacts.ps1 ora richiede 661 test. Restore locked, test mirati 4/4, Debug e Release 661/661, build Release shared e WPF senza avvisi, git diff --check pulito. Verify-KeePassRealInterop.ps1 superato su tutti e tre i file con KeePass 2.61.1.0 e Core. Nessun cambiamento di layout, rendering o hook nativo.
+- Dopo CI e merge, prima voce di Fase 1. KdbxImportService.Walk e CreateNewVaultAsync trasferiscono icone e stato espanso dei gruppi ordinari, ma il percorso speciale di radice e Cestino omette proprietà. Verificare anche la conservazione dei tag e le differenze nella misura della cronologia. Rimangono le prove native e i limiti specifici delle Fasi 1–3. Nessun avvio della Fase 4.
+
 # 27 dicembre 2026 — Chiusura allineamento Avalonia
 
 - #232 Headless integrata in beb86d3, #231 Desktop in 4045307, entrambi i rami remoti eliminati dopo i check. #233 Fluent rigenerata da Dependabot con il lock dei test, poi riallineata a main correggendo i conflitti nel progetto Desktop e nel lock dei test. Desktop, Fluent e Headless risultano a 12.2.2. Aggiornata docs/THIRD_PARTY_NOTICES.md.

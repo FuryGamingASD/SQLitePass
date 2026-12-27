@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Inventario del 27 dicembre 2026.** La Fase 0 è completa. Le tre [fixture KeePass](../../SQLitePass.Tests/Fixtures/KDBX-PRODUCER-FIXTURE.md) coprono KDBX 3.1, 4.0 e 4.1 con verifica nel vault autenticato. Suite Debug e Release **661/661**. La PR #168 aveva spostato la libreria di adapter da mancante a parziale senza aggiornare il riepilogo. Il conteggio delle righe corregge quella discrepanza. I conteggi precedenti nelle note datate sono storici.
+
 **Adapter formati documentati del 25 dicembre 2026.** Aggiunti import bounded da file per Enpass JSON, Mozilla Bookmarks JSON e Firefox Password Exporter CSV in Core, WPF e Avalonia. Sono verificati mapping di campi/cartelle, bookmark URL-only, metadata dei form e rifiuto degli export cifrati/obfuscati; fixture e test contengono solo dati sintetici. Test mirati **4/4**, suite Debug prevista **660/660**. La voce degli adapter resta parziale per gli altri formati documentati e gli audit con prodotti reali; il conteggio resta **48 voci = 16 complete, 25 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
 
 **Import Password Safe XML del 25 dicembre 2026.** Core, WPF e Avalonia espongono un import bounded per il formato XML Password Safe: campi standard, percorsi gruppo puntati, date e campi specifici sorgente sono mappati esplicitamente; comandi sorgente non vengono mai eseguiti e i custom fields mantengono il marker di protezione. Test mirati **3/3**, suite Debug **656/656**. Il conteggio resta **48 voci = 16 complete, 25 parziali, 6 mancanti e 1 fuori ambito**, senza pesi.
@@ -325,7 +327,7 @@ La verifica è stata fatta su sorgenti, test, documentazione e release notes. I 
 
 ## Riepilogo dell’audit
 
-Le 48 unità tracciate si distribuiscono in **16 complete, 25 parziali, 6 mancanti e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
+Le 48 unità tracciate si distribuiscono in **16 complete, 26 parziali, 5 mancanti e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
 
 | Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -333,9 +335,9 @@ Le 48 unità tracciate si distribuiscono in **16 complete, 25 parziali, 6 mancan
 | Voci, gruppi e organizzazione | 5 | 4 | 0 | 0 | 9 |
 | Navigazione e uso quotidiano | 2 | 5 | 0 | 0 | 7 |
 | Password, codici e Auto-Type | 1 | 6 | 1 | 0 | 8 |
-| Importazione, esportazione e portabilità | 2 | 5 | 1 | 0 | 8 |
+| Importazione, esportazione e portabilità | 2 | 6 | 0 | 0 | 8 |
 | Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
-| **Totale** | **16** | **25** | **6** | **1** | **48** |
+| **Totale** | **16** | **26** | **5** | **1** | **48** |
 
 ## Database e protezione
 
@@ -384,7 +386,7 @@ Le 48 unità tracciate si distribuiscono in **16 complete, 25 parziali, 6 mancan
 
 ## Importazione, esportazione e portabilità
 
-- [~] **Parziale** — Importazione read-only KDBX 3.x e 4.0/4.1 in un vault nuovo con report, staging e gestione delle cancellazioni. Conserva voci del Cestino e i tombstone `DeletedObjects`, oltre a gruppi vuoti e database senza voci attive; gli UUID KeePass sorgente di gruppi, voci e Cestino sono conservati come metadato opzionale autenticato e riusati nell’export KDBX. Fixture KeePass 2.62 per KDBX 3.1 e 4.0 con allegato protetto e storico. Restano proprietà e algoritmi non coperti.
+- [~] **Parziale** — Importazione read-only KDBX 3.x e 4.0/4.1 in un vault nuovo con report, staging e gestione delle cancellazioni. Conserva voci del Cestino e i tombstone `DeletedObjects`, oltre a gruppi vuoti e database senza voci attive; gli UUID KeePass sorgente di gruppi, voci e Cestino sono conservati come metadato opzionale autenticato e riusati nell’export KDBX. Fixture KeePass 2.62 per KDBX 3.1 e 4.0 e KeePass 2.61.1 per KDBX 4.1 con allegato protetto e storico. Restano proprietà e algoritmi non coperti.
 - [~] **Parziale** — Esportazione KDBX 4.1 cifrata da password/file chiave, con profili Core espliciti per cifrari/KDF e export KDBX 3.1 AES-KDF/Salsa20. Il profilo predefinito resta ChaCha20/Argon2id; round-trip automatici coprono KDBX 3.1/4.1, inclusi binary protetti/non protetti e UUID KeePass sorgente opzionali, e un export sintetico è stato aperto da KeePass 2.60.0.0 e 2.61.1.0. Restano proprietà non modellate, ulteriori produttori/versioni e set dati più ampi.
 - [~] **Parziale** — Importazione KeePass CSV, CSV generico configurabile, CodeWallet TXT UTF-16LE, Bitwarden JSON, CSV browser, Enpass JSON, Mozilla Bookmarks JSON, Firefox Password Exporter CSV e adapter CSV riusabili per LastPass, 1Password, Dashlane, Keeper e Norton Identity Safe. CodeWallet mappa i campi standard, conserva le continuazioni multilinea e mantiene i campi sconosciuti come custom fields protetti entro limiti bounded; Enpass conserva l’item originale e gli attributi non modellati come dati protetti; Mozilla crea voci URL-only con percorso/descrizione/tag; Password Exporter conserva i metadata dei form e rifiuta export cifrati/obfuscati. Il CSV generico supporta codifica, separatori, qualificatori, escape e mappatura con anteprima mascherata; il profilo 1PW/1Password Pro applica tabulazione, qualificatore e assenza di intestazione ma richiede la mappatura esplicita dell’ordine sorgente; gli adapter esterni mappano i campi standard, ricostruiscono il percorso gruppo, trasferiscono i tag moderni 1Password e conservano le colonne non riconosciute come custom fields protetti. Restano gli altri formati integrati in KeePass e le verifiche con prodotti reali.
 - [~] **Parziale** — Esportazione CSV KeePass. Il flusso è atomico e protetto da conferma; WPF e Avalonia consentono di includere o omettere `Group`, `URL`, `Notes` e, con opt-in, la colonna estesa `SQLitePassCustomFields` per campi personalizzati e marker di protezione. `Title`, `Username` e `Password` restano obbligatori. Non include allegati o storico e l’estensione non è un campo CSV KeePass standard.
