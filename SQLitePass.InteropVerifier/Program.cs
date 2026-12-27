@@ -5,16 +5,16 @@ using SQLitePass.Core.Services;
 
 if (args.Length > 0 && string.Equals(args[0], "create-export", StringComparison.Ordinal))
 {
-    if (args.Length != 3)
+    if (args.Length != 3 && args is not [_, _, _, "--disabled-recycle-bin"])
     {
-        Console.Error.WriteLine("Usage: SQLitePass.InteropVerifier create-export <sqlite-vault> <kdbx-output>");
+        Console.Error.WriteLine("Usage: SQLitePass.InteropVerifier create-export <sqlite-vault> <kdbx-output> [--disabled-recycle-bin]");
         return 2;
     }
 
     string vaultPath = Path.GetFullPath(args[1]);
     string exportPath = Path.GetFullPath(args[2]);
     string exportPassword = Console.ReadLine() ?? throw new InvalidDataException("The export password must be supplied on stdin.");
-    await CreateSyntheticExportAsync(vaultPath, exportPath, exportPassword);
+    await CreateSyntheticExportAsync(vaultPath, exportPath, exportPassword, args.Length == 4);
     Console.WriteLine(JsonSerializer.Serialize(new { Label = "SQLitePass synthetic export", Path = exportPath }));
     return 0;
 }
@@ -74,7 +74,7 @@ finally
     plan?.Dispose();
 }
 
-static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath, string password)
+static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath, string password, bool disableRecycleBin)
 {
     if (File.Exists(vaultPath) || File.Exists(exportPath))
         throw new IOException("The verifier refuses to overwrite an existing file.");
@@ -89,6 +89,14 @@ static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath
     var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
     PwGroup general = groups.Single(group => !group.IsRoot && !group.IsRecycleBin);
     PwGroup recycleBin = groups.Single(group => group.IsRecycleBin);
+    if (disableRecycleBin)
+    {
+        await session.Storage.SaveKeePassRecycleBinEnabledAsync(false);
+        session.Metadata.KeePassRecycleBinEnabled = false;
+        recycleBin.Tags = "synthetic-trash";
+        recycleBin.IsExpanded = false;
+        await session.Storage.SaveGroupAsync(recycleBin, session.Crypto);
+    }
     var entry = new PwEntry
     {
         GroupId = general.Id,

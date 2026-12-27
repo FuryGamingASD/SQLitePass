@@ -34,7 +34,8 @@ public sealed record VaultImportGroup
     }
 
     public IReadOnlyList<string> Path { get; init; }
-    public string? DefaultAutoTypeSequence { get; init; }
+    private string? _defaultAutoTypeSequence;
+    public string? DefaultAutoTypeSequence { get => _defaultAutoTypeSequence; init => _defaultAutoTypeSequence = value; }
     public bool? EnableAutoType { get; init; }
     public bool? EnableSearching { get; init; }
     public string Notes { get; private set; }
@@ -65,4 +66,5 @@ public sealed record VaultImportGroup
     public void ClearNotes() => Notes = string.Empty;
     public void ClearTags() => Tags = string.Empty;
     public void ClearCustomData() => CustomData.Clear();
+    internal void ClearAutoTypeSequence() => _defaultAutoTypeSequence = null;
 }
