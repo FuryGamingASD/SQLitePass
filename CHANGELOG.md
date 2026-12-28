@@ -1,5 +1,7 @@
 # Changelog
 
+- Reconcile the Phase 1–3 checklists and catalog subtotals after #261. Document the verified scope, pending external checks and [Phase 4 implementation order](docs/audit/KEEPASS_PHASE_4_PLAN.md). This documentation update leaves runtime behavior and the vault format unchanged.
+
 - Complete the bounded KeePass Phase 2 interoperability contracts. KDBX import/export supports Argon2 v1.0 and v1.3 for both Argon2d and Argon2id, with the existing resource limits retained. Four synthetic round trips pass, and KeePass 2.61.1.0 opens a v1.0 export. All 45 file-based KeePass import profiles pass the KeePass 2.61.1 verifier, both XML profiles pass the independent exchange script, and the synthetic Windows UI Automation verifier passes. Residual product, hardware and format-specific checks are listed after the phase plan. [KDBX](docs/KDBX_INTEROPERABILITY.md) · [XML](docs/KEEPASS_XML_INTEROPERABILITY.md) · [import inventory](docs/KEEPASS_IMPORT_INVENTORY.md).
 
 - Close the automated Phase 1 accessibility contract. Focus, selection, localized names, keyboard shortcuts, per-vault columns, and simulated contrast/DPI behavior are verified. The focused suite passes **19/19** and the UI verifier rendered **1,620** in-memory layouts. Live screen-reader and native operating-system checks remain in the final external-audit notes. [Guide](docs/KEYBOARD_ACCESSIBILITY.md).

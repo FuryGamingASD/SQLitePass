@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-The current implementation is a partial direct-fill path for the primary Avalonia desktop client and Chromium-based Google Chrome and Microsoft Edge on Windows and Linux. It is separate from the non-secret Core authorization contract delivered in PR #254. Automated tests cover the protocol, desktop picker and form behavior. Installed Chrome/Edge end-to-end checks have not been run. The current checkout contains no separate WPF client project. Firefox, Safari and browser-store publication are not included.
+The current implementation is a partial direct-fill path for the primary Avalonia desktop client and Chromium-based Google Chrome and Microsoft Edge on Windows and Linux. It is separate from the non-secret Core authorization contract delivered in PR #254. Automated tests cover the protocol, desktop picker and form behavior. Installed Chrome/Edge end-to-end checks have not been run. The legacy WPF client in `SQLitePass.UI` builds via `SQLitePass.LegacyWpf.slnx`. Direct fill is integrated only in Avalonia. Firefox, Safari and browser-store publication are not included.
 
 The flow is user-started from the extension popup. SQLitePass must have an active unlocked vault. The app displays the requested HTTP(S) origin, lets the user choose a matching active entry and asks for a second local confirmation. It does not submit the form.
 
@@ -49,6 +49,6 @@ Targeted .NET browser tests:
 dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj --no-restore --verbosity minimal --filter "FullyQualifiedName~Browser"
 ```
 
-The automated pipe test runs the native-host relay through the app pipe and checks the post-confirmation context challenge, origin-only forwarding and credential frame. The DOM tests cover ambiguous fields, `new-password` rejection, origin changes and no automatic submission. These tests do not establish interoperability with installed Chrome or Edge. The manual check remains open for both browsers on Windows and Linux with the Avalonia client, including extension reload, vault lock/reconnect and host/extension installation or upgrade. The current checkout has no separate WPF client project.
+The automated pipe test runs the native-host relay through the app pipe and checks the post-confirmation context challenge, origin-only forwarding and credential frame. The DOM tests cover ambiguous fields, `new-password` rejection, origin changes and no automatic submission. These tests do not establish interoperability with installed Chrome or Edge. The manual check remains open for both browsers on Windows and Linux with the Avalonia client, including extension reload, vault lock/reconnect and host/extension installation or upgrade. Record browser and OS versions, the host and extension build, observed results and failures for each run. Keep the catalog item partial until the required evidence exists.
 
 The extension tests require Node.js 18 or later.

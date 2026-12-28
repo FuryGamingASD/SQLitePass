@@ -1,5 +1,7 @@
 # SQLitePass hardening and KeePass migration history
 
+**Current handoff after #261.** Start with [the Phase 4 plan](KEEPASS_PHASE_4_PLAN.md) and [the verified scope](KEEPASS_PHASES_1_3_PLAN.md). The single-session switch in #244 remains the baseline.
+
 **29 dicembre 2026 · Chiusura automatizzabile della Fase 2.** KDBX supporta Argon2 v1.0 e v1.3 per Argon2d e Argon2id entro i limiti bounded. Quattro casi sintetici verificano import ed export e KeePass 2.61.1.0 apre un export v1.0. Il verifier KeePass ha passato tutti i 45 profili file e i due profili XML; il verifier UIA Windows sintetico passa. Le tre voci residue di parità Fase 2 sono complete per i contratti implementabili. Le differenze di formato e le verifiche di prodotti originali restano nella nota dopo le fasi. Il catalogo è **27 complete, 16 parziali, 4 mancanti e 1 fuori ambito**.
 
 **Fase 3 · Contratto Core e riempimento diretto browser, lotto 11.** Il broker non-segreto #254 è completo. L’MVP diretto per il client Avalonia e Chrome/Edge aggiunge estensione MV3, host, pipe locale e conferma, con test automatizzati su trasporto e DOM. La voce resta parziale fino a sessioni reali Chrome/Edge su Windows/Linux e test di install/upgrade. [Contratto](../BROWSER_ORIGIN_CONTRACT.md) · [Guida](../BROWSER_FORM_FILL.md).
@@ -36,13 +38,13 @@
 
 **27 December 2026 · Recycle hierarchy and navigation.** Native deletion and restoration preserve folder trees. KDBX preserves root/bin navigation and deleted subgroups, and XML 2.x preserves recycled hierarchy and group navigation. Both clients exclude recycled descendants from normal operations. Debug and Release pass 683 tests; KeePass 2.61.1 verifies the synthetic export. [Compatibility and recovery](../RECYCLE_HIERARCHY.md). The next Phase 1 work is template defaults and combined search verification.
 
-## Current work order · 29 December 2026
+## Current work order · reviewed at `0902c51`
 
-PRs #258–#260 are merged. Phase 1 is closed for its automated contract and Phase 2 KDBX, XML and adapter contracts are closed for the implementable scope. `codex/phase2-interoperability-closeout` contains the KDBX Argon2 v1.0 support, evidence reconciliation and documentation batch based on main `1049748`. KeePass 2.61.1.0 has verified the synthetic KDBX v1.0 export, all 45 file import profiles and both XML profiles. The catalog is **27 complete, 16 partial, 4 missing and 1 out of scope**. Format 2 remains unchanged. Keep Phase 4 suspended.
+[PR #261](https://github.com/FuryGamingASD/SQLitePass/pull/261) is merged. The [eleven-row review](KEEPASS_PHASES_1_3_PLAN.md) records the automated evidence for the 24 checked requirements in Phases 1–3. The [catalog](KEEPASS_FEATURE_CATALOG.md) has 27 complete, 16 partial, 4 missing and 1 out of scope. The previous progress entries are historical.
 
-1. Finish CI and merge the Phase 2 closeout PR after all required checks pass.
-2. Leave PassKeeper/Steganos original-product, native accessibility, physical printer and further producer/version checks in `KEEPASS_PARITY.md` after the phase sections.
-3. If continuing the parity plan, resume only the already-scoped Phase 3 items after this closeout. Do not begin multi-vault, synchronization, plugins, triggers or CLI. Keep the #254 non-secret browser broker separate from direct credential transport.
+1. Start with [Phase 4 entry review](KEEPASS_PHASE_4_PLAN.md) and the permanent [handoff](../../HANDOFF.md). Check for changes since this baseline. Resolve any reproducible in-scope gap in phase order before starting implementation.
+2. Keep pending native accessibility, print, original-product and installed browser tests visible. #254 covers authorization without credentials. #258 covers partial direct fill. Treat missing platform functionality separately from external evidence.
+3. Once eligible, isolate sessions, attribute external changes, verify SQLite transfers and recovery, implement conflict-aware merge, then assess transports. Record evidence after each batch. No simultaneous sessions, sync or provider code was added by this review. Plugins, triggers and CLI belong to Phase 5.
 
 **28 dicembre 2026 · Direct browser-fill MVP.** Il branch `codex/phase3-direct-browser-fill` integra una estensione Chromium MV3, host di messaggistica, pipe locale e dialogo Avalonia con scelta voce e conferma locale. L’origine è ridotta prima del forwarding, la lettura credenziali ricontrolla tab/origine/voce/revisione, il vault locked termina il pipe e la DOM injection non invia il modulo. Test browser .NET **77/77**, Node **8/8**, suite Debug e Release **1.020/1.020**. Nessuna sessione Chrome/Edge installata è stata eseguita; la voce resta parziale fino alle verifiche esterne elencate nella guida.
 
