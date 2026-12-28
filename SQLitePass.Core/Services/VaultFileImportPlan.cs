@@ -19,8 +19,11 @@ public sealed class VaultFileImportPlan : IDisposable
         IReadOnlyList<PwCustomIcon>? customIcons = null, string rootGroupTags = "",
         KeePassXmlImportMetadata? sourceMetadata = null,
         IReadOnlyDictionary<string, string>? rootGroupCustomData = null,
-        IReadOnlyList<PwEntry>? recycleBinEntries = null, IReadOnlyList<VaultImportGroup>? recycleBinGroups = null)
+        IReadOnlyList<PwEntry>? recycleBinEntries = null, IReadOnlyList<VaultImportGroup>? recycleBinGroups = null,
+        int unsupportedXml1Fields = 0, int unsupportedXml2Fields = 0)
     {
+        UnsupportedXml1Fields = unsupportedXml1Fields;
+        UnsupportedXml2Fields = unsupportedXml2Fields;
         _entries = entries;
         _recycleBinEntries = recycleBinEntries?.ToList() ?? [];
         _recycleBinGroups = recycleBinGroups ?? [];
@@ -37,6 +40,8 @@ public sealed class VaultFileImportPlan : IDisposable
         _sourceMetadata = sourceMetadata;
     }
 
+    public int UnsupportedXml1Fields { get; }
+    public int UnsupportedXml2Fields { get; }
     public IReadOnlyList<PwEntry> Entries => _entries ?? throw new ObjectDisposedException(nameof(VaultFileImportPlan));
     public IReadOnlyList<PwEntry> RecycleBinEntries => _recycleBinEntries ?? throw new ObjectDisposedException(nameof(VaultFileImportPlan));
     public IReadOnlyList<VaultImportGroup> RecycleBinGroups => _recycleBinGroups;

@@ -118,7 +118,7 @@ public class KdbxXmlReader {
 		return false;
 	}
 
-	private static int CountUnrepresented(XElement root) {
+	public static int CountUnrepresented(XElement root, bool plaintext = false) {
 		var schema = new Dictionary<string, string>(StringComparer.Ordinal) {
 			["KeePassFile"] = "Meta Root",
 			["Meta"] = "Generator HeaderHash DatabaseName DatabaseNameChanged DatabaseDescription DatabaseDescriptionChanged DefaultUserName DefaultUserNameChanged MaintenanceHistoryDays Color MasterKeyChanged MasterKeyChangeRec MasterKeyChangeForce MemoryProtection CustomIcons CustomData Binaries RecycleBinEnabled RecycleBinUUID RecycleBinChanged EntryTemplatesGroup EntryTemplatesGroupChanged HistoryMaxItems HistoryMaxSize LastSelectedGroup LastTopVisibleGroup LastSelectedEntry LastTopVisibleEntry SettingsChanged DeletedObjects",
@@ -144,7 +144,7 @@ public class KdbxXmlReader {
 			if (depth > 140) throw new InvalidDataException("KDBX XML nesting exceeds the supported limit.");
 			string name = el.Name.ToString();
 			foreach (var attribute in el.Attributes()) {
-				bool supported = (name == "Value" && (attribute.Name == "Protected" || attribute.Name == "Ref")) ||
+				bool supported = (name == "Value" && (attribute.Name == "Protected" || attribute.Name == "Ref" || (plaintext && attribute.Name == "ProtectInMemory"))) ||
 					(name == "Binary" && el.Parent?.Name == "Binaries" &&
 					 (attribute.Name == "ID" || attribute.Name == "Compressed" || attribute.Name == "Protected"));
 				if (!supported) count++;
@@ -154,6 +154,7 @@ public class KdbxXmlReader {
 				return;
 			}
 			var allowed = new HashSet<string>(children.Split(' '), StringComparer.Ordinal);
+			if (plaintext && name == "KeePassFile") allowed.Add("DeletedObjects");
 			var seen = new HashSet<string>(StringComparer.Ordinal);
 			foreach (var child in el.Elements()) {
 				string childName = child.Name.ToString();

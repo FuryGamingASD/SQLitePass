@@ -13,8 +13,13 @@ public static partial class ImportExportService
 
     /// <summary>Imports the plaintext KeePass 1.x XML exchange format.</summary>
     public static List<PwEntry> ImportFromKeePassXml1(string xml, Guid defaultGroupId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        ImportFromKeePassXml1(xml, defaultGroupId, out _, cancellationToken);
+
+    private static List<PwEntry> ImportFromKeePassXml1(string xml, Guid defaultGroupId,
+        out int unsupportedFields, CancellationToken cancellationToken)
     {
+        unsupportedFields = 0;
         ArgumentNullException.ThrowIfNull(xml);
         if (xml.Length > MaximumKeePassXmlBytes || System.Text.Encoding.UTF8.GetByteCount(xml) > MaximumKeePassXmlBytes)
             throw new InvalidDataException("L’XML KeePass 1.x supera il limite di importazione di 32 MiB.");
@@ -41,6 +46,35 @@ public static partial class ImportExportService
         XElement root = document.Root ?? throw new InvalidDataException("Il file XML KeePass 1.x è vuoto.");
         if (root.Name != XName.Get("pwlist"))
             throw new InvalidDataException("Il file non è un’esportazione XML KeePass 1.x.");
+
+        // Count discarded elements and attributes without retaining their names or values.
+        var supported = new HashSet<XName>(new[] { "title", "username", "password", "url", "notes",
+            "group", "uuid", "image", "creationtime", "lastmodtime", "lastaccesstime", "expiretime" }
+            .Select(name => XName.Get(name)));
+        unsupportedFields += root.Attributes().Count(attribute => !attribute.IsNamespaceDeclaration);
+        unsupportedFields += root.Elements().Count(element => element.Name != XName.Get("pwentry"));
+        foreach (XElement entry in root.Elements("pwentry"))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            unsupportedFields += entry.Attributes().Count(attribute => !attribute.IsNamespaceDeclaration);
+            var seen = new HashSet<XName>();
+            foreach (XElement field in entry.Elements())
+            {
+                if (!supported.Contains(field.Name))
+                {
+                    unsupportedFields++;
+                    continue;
+                }
+                if (!seen.Add(field.Name) || field.HasElements)
+                    throw new InvalidDataException("L’XML KeePass 1.x contiene campi duplicati o strutturati non validi.");
+                unsupportedFields += field.Attributes().Count(attribute => !attribute.IsNamespaceDeclaration &&
+                    !(field.Name == XName.Get("group") && attribute.Name == XName.Get("tree")) &&
+                    !(field.Name == XName.Get("expiretime") && attribute.Name == XName.Get("expires")));
+                if (field.Name == XName.Get("expiretime") && field.Attribute("expires") is { } expires &&
+                    !bool.TryParse(expires.Value, out _))
+                    throw new InvalidDataException("L’indicatore di scadenza XML KeePass 1.x non è valido.");
+            }
+        }
 
         var entries = new List<PwEntry>();
         try

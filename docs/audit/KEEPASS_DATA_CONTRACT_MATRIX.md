@@ -1,5 +1,7 @@
 # Matrice dei contratti dati KeePass
 
+**Confine XML.** XML 2.x conserva colori, conteggio utilizzi e data di spostamento. Le proprietà non rappresentate e le revisioni oltre il limite sono conteggiate nel report. XML 1.x segnala elementi e attributi non supportati. [Contratto XML](../KEEPASS_XML_INTEROPERABILITY.md).
+
 **Confine KDBX.** `QualityCheck=False`, `PreviousParentGroup`, timestamp degli elementi `CustomData` e proprietà o attributi sconosciuti sono perdite conteggiate nel report. Il valore predefinito `QualityCheck=True` è implicito. Gli header, i riferimenti binary e i parametri KDF non validi sono rifiutati. `DeletedObjects` viene scritto sotto `Root`, con lettura compatibile del precedente percorso `Meta`. [Profili e limiti](../KDBX_INTEROPERABILITY.md).
 
 Le preferenze di colonna restano locali e associate al vault. I nomi accessibili sono localizzati in entrambe le UI; le verifiche native restano pendenti.

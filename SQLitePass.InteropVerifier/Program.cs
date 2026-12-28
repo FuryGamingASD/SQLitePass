@@ -3,6 +3,46 @@ using SQLitePass.Core.Crypto;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
 
+if (args.Length == 3 && string.Equals(args[0], "verify-xml-fixture", StringComparison.Ordinal))
+{
+    var format = args[1] switch
+    {
+        "xml1" => VaultImportFormat.KeePassXml1,
+        "xml2" or "xml2-no-tags" => VaultImportFormat.KeePassXml,
+        _ => throw new ArgumentException("Expected xml1 or xml2.")
+    };
+    using var xmlPlan = await ImportExportService.ImportFromFilePlanAsync(args[2], format, Guid.NewGuid());
+    var entry = xmlPlan.Entries.Single(item => item.Title == "Synthetic XML entry");
+    if (entry.UserName != "synthetic-user" || entry.Password != "synthetic-password" ||
+        entry.Url != "https://example.invalid" || entry.Notes != "Synthetic XML notes")
+        throw new InvalidDataException("The synthetic XML fields did not round-trip.");
+    if (args[1] == "xml2" && !entry.Tags.Contains("synthetic", StringComparison.Ordinal))
+        throw new InvalidDataException("The synthetic XML tag did not round-trip.");
+    return 0;
+}
+
+if (args.Length == 2 && string.Equals(args[0], "create-xml-fixtures", StringComparison.Ordinal))
+{
+    string directory = Path.GetFullPath(args[1]);
+    if (!Directory.Exists(directory) || Directory.EnumerateFileSystemEntries(directory).Any())
+        throw new IOException("The XML verifier requires an existing empty directory.");
+    using var master = new MasterKey("synthetic XML verification only");
+    await using var session = await VaultSession.CreateAsync(Path.Combine(directory, "synthetic.kpd"), master,
+        new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+    var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
+    var general = groups.Single(group => group.Name == "General" && !group.IsRoot);
+    var entry = new PwEntry { GroupId = general.Id, Title = "Synthetic XML entry", UserName = "synthetic-user",
+        Password = "synthetic-password", Url = "https://example.invalid", Notes = "Synthetic XML notes", Tags = "synthetic" };
+    try
+    {
+        await session.Storage.SaveEntryAsync(entry, session.Crypto);
+        await session.Storage.ExportKeePassXml1Async(Path.Combine(directory, "xml1.xml"), session.Crypto);
+        await session.Storage.ExportKeePassXmlAsync(Path.Combine(directory, "xml2.xml"), session.Crypto);
+    }
+    finally { entry.ClearSecrets(); }
+    return 0;
+}
+
 if (args.Length > 0 && string.Equals(args[0], "create-export", StringComparison.Ordinal))
 {
     if (args.Length < 3 || args.Skip(3).Any(arg => arg is not ("--disabled-recycle-bin" or "--templates" or "--kdbx40" or "--kdbx31")) ||

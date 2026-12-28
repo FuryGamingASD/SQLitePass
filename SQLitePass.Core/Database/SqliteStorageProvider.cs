@@ -1001,7 +1001,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
         try { Upsert(c, tx, "sp_groups", "parent_id", copy.Id, copy.ParentId, group.Revision, crypto.EncryptBytes(plain, Context(m, "groups", copy.Id, copy.ParentId, copy.Revision))); }
         finally { CryptographicOperations.ZeroMemory(plain); }
     }
-    private static HashSet<Guid> WriteEntry(SqliteConnection c, SqliteTransaction tx, PwEntry entry, CryptoEngine crypto, VaultMetadata m)
+    private static HashSet<Guid> WriteEntry(SqliteConnection c, SqliteTransaction tx, PwEntry entry, CryptoEngine crypto, VaultMetadata m, bool preserveUpdatedAt = false)
     {
         if (!entry.HasLoadedDetails) throw new InvalidOperationException("Una vista parziale non può essere salvata. Caricare prima i dettagli completi.");
         if (entry.OverrideUrl.Length > EntryUrlService.MaximumTemplateLength)
@@ -1014,7 +1014,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
         if (entry.StandardFieldProtection is { } protection &&
             (protection & ~PwStandardFieldProtection.All) != 0)
             throw new InvalidDataException("I flag di protezione dei campi standard non sono validi.");
-        var copy = entry.CreateStorageCopy(); copy.Revision = entry.Revision + 1; copy.UpdatedAt = DateTime.UtcNow;
+        var copy = entry.CreateStorageCopy(); copy.Revision = entry.Revision + 1;
+        if (!preserveUpdatedAt) copy.UpdatedAt = DateTime.UtcNow;
         byte[]? plain = null;
         try
         {

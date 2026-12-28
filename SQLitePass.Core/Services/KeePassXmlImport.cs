@@ -57,14 +57,21 @@ public static partial class ImportExportService
         if (root.Name != XName.Get("KeePassFile"))
             throw new InvalidDataException("Il file non è un’esportazione XML KeePass 2.x.");
 
+        int unsupportedXml2Fields = KdbxXmlReader.CountUnrepresented(root, plaintext: true);
+        unsupportedXml2Fields += root.Descendants("History").Sum(history => Math.Max(0, history.Elements("Entry").Count() - 50));
         XElement dataRoot = SingleChild(root, "Root", required: true)!;
         XElement sourceRootGroup = SingleChild(dataRoot, "Group", required: true)!;
         XElement? meta = SingleChild(root, "Meta", required: false);
         Guid? recycleBinId = ReadUuid(meta is null ? null : SingleChild(meta, "RecycleBinUUID", required: false));
         Guid? templatesGroupId = ReadUuid(meta is null ? null : SingleChild(meta, "EntryTemplatesGroup", required: false));
         if (templatesGroupId == Guid.Empty) templatesGroupId = null;
+        XElement?[] deletedLocations = [SingleChild(dataRoot, "DeletedObjects", required: false),
+            SingleChild(root, "DeletedObjects", required: false),
+            meta is null ? null : SingleChild(meta, "DeletedObjects", required: false)];
+        if (deletedLocations.Count(element => element != null) > 1)
+            throw new InvalidDataException("L’XML KeePass contiene più sezioni DeletedObjects.");
         KeePassXmlImportMetadata? sourceMetadata = ReadMetadata(meta, recycleBinId, templatesGroupId,
-            SingleChild(root, "DeletedObjects", required: false));
+            deletedLocations.FirstOrDefault(element => element != null));
         IReadOnlyList<string>? templatesGroupPath = null;
         bool templatesGroupReferenceUnsupported = false;
         string? sourceRootAutoTypeSequence = null;
@@ -92,7 +99,7 @@ public static partial class ImportExportService
             if (templatesGroupId.HasValue && templatesGroupPath == null) templatesGroupReferenceUnsupported = true;
             return new VaultFileImportPlan(entries, templatesGroupPath, templatesGroupReferenceUnsupported,
                 sourceRootEnableAutoType, sourceRootEnableSearching, groups, sourceRootNotes, customIcons, sourceRootTags,
-                sourceMetadata, sourceRootCustomData, recycleBinEntries, recycleBinGroups);
+                sourceMetadata, sourceRootCustomData, recycleBinEntries, recycleBinGroups, unsupportedXml2Fields: unsupportedXml2Fields);
         }
         catch
         {
@@ -283,6 +290,9 @@ public static partial class ImportExportService
             DateTime accessed = ReadDate(times, "LastAccessTime") ?? updated;
             bool expires = ReadBoolean(times, "Expires", defaultValue: false);
             DateTime? expiry = expires ? ReadDate(times, "ExpiryTime") : null;
+            int usageCount = ReadInteger(times, "UsageCount", 0);
+            if (usageCount < 0) throw new InvalidDataException("Il contatore di utilizzo della voce KeePass non può essere negativo.");
+            DateTime? locationChanged = ReadDate(times, "LocationChanged");
             int iconIndex = ReadInteger(element, "IconID", 0);
             if (iconIndex is < 0 or > 68)
                 throw new InvalidDataException("L’XML KeePass contiene un indice di icona standard non supportato.");
@@ -308,11 +318,15 @@ public static partial class ImportExportService
                 OverrideUrl = overrideUrl,
                 Notes = strings.GetValueOrDefault("Notes", string.Empty),
                 Tags = ReadText(element, "Tags", required: false) ?? string.Empty,
+                ForegroundColor = ReadBoundedText(element, "ForegroundColor", PwEntry.MaximumColorLength, string.Empty),
+                BackgroundColor = ReadBoundedText(element, "BackgroundColor", PwEntry.MaximumColorLength, string.Empty),
                 IconIndex = iconIndex,
                 CreatedAt = created,
                 UpdatedAt = updated,
                 LastAccessAt = accessed,
                 ExpiryDate = expiry,
+                UsageCount = usageCount,
+                LocationChangedAt = locationChanged,
                 AutoTypeEnabled = autoTypeEnabled,
                 AutoTypeSequence = sequence,
                 AutoTypeUseKeePassModifiers = true,
@@ -324,6 +338,15 @@ public static partial class ImportExportService
 
             try
             {
+                try
+                {
+                    PwEntry.ValidateColor(result.ForegroundColor, nameof(result.ForegroundColor));
+                    PwEntry.ValidateColor(result.BackgroundColor, nameof(result.BackgroundColor));
+                }
+                catch (ArgumentException error)
+                {
+                    throw new InvalidDataException("L’XML KeePass contiene un colore di voce non valido.", error);
+                }
                 if (autoType != null)
                 {
                     var associations = Children(autoType, "Association").ToArray();
