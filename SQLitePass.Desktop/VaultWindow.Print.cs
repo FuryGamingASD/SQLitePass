@@ -25,7 +25,7 @@ public sealed partial class VaultWindow
                 [VaultPrintFields.Url] = Text("ColUrl"), [VaultPrintFields.Notes] = Text("ColNotes"),
                 [VaultPrintFields.Tags] = Text("PrintFieldTags"), [VaultPrintFields.UpdatedAt] = Text("ColUpdatedAt")
             };
-            using var report = VaultPrintReportService.Render(snapshot, options, labels);
+            using var report = await Task.Run(() => VaultPrintReportService.Render(snapshot, options, labels, cancellationToken: token), token);
             await ShowPrintPreviewAsync(report, token);
             if (ReferenceEquals(_session, session)) StatusText.Text = Text("PrintReportCompleted");
         }
@@ -52,7 +52,7 @@ public sealed partial class VaultWindow
                 [VaultPrintFields.Password] = Text("ColPassword"), [VaultPrintFields.Url] = Text("ColUrl"), [VaultPrintFields.Notes] = Text("ColNotes"),
                 [VaultPrintFields.Tags] = Text("PrintFieldTags"), [VaultPrintFields.UpdatedAt] = Text("ColUpdatedAt")
             };
-            using var report = VaultPrintReportService.Render(snapshot, options, labels);
+            using var report = await Task.Run(() => VaultPrintReportService.Render(snapshot, options, labels, cancellationToken: token), token);
             await VaultPrintReportService.WriteFileAsync(destination, report, Path.GetExtension(destination).Equals(".html", StringComparison.OrdinalIgnoreCase), token);
             if (ReferenceEquals(_session, session)) StatusText.Text = Text("PrintReportExportCompleted", Path.GetFileName(destination));
         }
@@ -135,14 +135,19 @@ public sealed partial class VaultWindow
         var header = new StackPanel { Spacing = 8 }; header.Children.Add(new TextBlock { Text = Text("PrintReportPreviewSummary", report.EntryCount, report.GroupCount), FontWeight = Avalonia.Media.FontWeight.SemiBold });
         var buttons = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, Margin = new Avalonia.Thickness(0, 10, 0, 0) };
         buttons.Children.Add(cancel); buttons.Children.Add(print); header.Children.Add(buttons); DockPanel.SetDock(header, Dock.Top); content.Children.Add(header); content.Children.Add(preview); dialog.Content = content;
+        using var printing = CancellationTokenSource.CreateLinkedTokenSource(token);
         cancel.Click += (_, _) => dialog.Close();
         print.Click += async (_, _) =>
         {
-            try { await PrintReportLauncher.PrintAsync(report.Text, Text("PrintReportTitle"), token); dialog.Close(); }
+            if (!print.IsEnabled) return;
+            print.IsEnabled = false;
+            try { await PrintReportLauncher.PrintAsync(report.Text, Text("PrintReportTitle"), printing.Token); dialog.Close(); }
+            catch (OperationCanceledException) when (printing.IsCancellationRequested) { }
             catch (Exception exception) { StatusText.Text = exception.Message; }
+            finally { print.IsEnabled = true; }
         };
         try { await ShowOwnedAsync(dialog); }
-        finally { preview.Text = string.Empty; }
+        finally { printing.Cancel(); preview.Text = string.Empty; }
     }
 
     private sealed record PrintChoice(object Value, string Label)

@@ -23,15 +23,27 @@ public partial class PrintReportPreviewWindow : Window
 
     private void Print_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new PrintDialog();
-        if (dialog.ShowDialog() != true) return;
-        var flow = new FlowDocument(new Paragraph(new Run(_document.Text)))
+        try
         {
-            PagePadding = new Thickness(40), FontFamily = new System.Windows.Media.FontFamily("Consolas"), FontSize = 9
-        };
-        flow.PageWidth = dialog.PrintableAreaWidth;
-        flow.PageHeight = dialog.PrintableAreaHeight;
-        dialog.PrintDocument(((IDocumentPaginatorSource)flow).DocumentPaginator, Title);
-        DialogResult = true;
+            var dialog = new PrintDialog();
+            if (dialog.ShowDialog() != true) return;
+            var flow = new FlowDocument(new Paragraph(new Run(_document.Text)))
+            {
+                PagePadding = new Thickness(40), FontFamily = new System.Windows.Media.FontFamily("Consolas"), FontSize = 9
+            };
+            try
+            {
+                flow.PageWidth = dialog.PrintableAreaWidth;
+                flow.PageHeight = dialog.PrintableAreaHeight;
+                dialog.PrintDocument(((IDocumentPaginatorSource)flow).DocumentPaginator, Title);
+            }
+            finally { flow.Blocks.Clear(); }
+            DialogResult = true;
+        }
+        catch (Exception exception)
+        {
+            MessageBox.Show(this, UiErrorMessages.GetText(exception), LocalizationManager.GetString("OperationFailed"),
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 }
