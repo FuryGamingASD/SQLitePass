@@ -31,11 +31,14 @@ internal sealed class AdvancedSearchDialog : Window
         [
             (EntrySearchFields.Title, "ColTitle"), (EntrySearchFields.UserName, "ColUserName"),
             (EntrySearchFields.Url, "ColUrl"), (EntrySearchFields.Notes, "ColNotes"),
-            (EntrySearchFields.Tags, "TagFilterLabel"), (EntrySearchFields.Password, "ColPassword"),
+            (EntrySearchFields.Tags, "AdvancedSearchInheritedTags"), (EntrySearchFields.Password, "ColPassword"),
             (EntrySearchFields.CustomNames, "AdvancedSearchCustomNames"),
             (EntrySearchFields.CustomValues, "AdvancedSearchCustomValues"),
             (EntrySearchFields.ProtectedCustomValues, "AdvancedSearchProtectedValues"),
             (EntrySearchFields.GroupNotes, "AdvancedSearchGroupNotes"),
+            (EntrySearchFields.GroupNames, "AdvancedSearchGroupNames"),
+            (EntrySearchFields.GroupPaths, "AdvancedSearchGroupPaths"),
+            (EntrySearchFields.Uuids, "AdvancedSearchUuids"),
             (EntrySearchFields.AttachmentNames, "AdvancedSearchAttachmentNames"),
             (EntrySearchFields.AttachmentContents, "AdvancedSearchAttachmentContent"),
             (EntrySearchFields.History, "AdvancedSearchHistory")
