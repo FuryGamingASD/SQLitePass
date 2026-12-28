@@ -6,9 +6,9 @@ param(
     [string]$UiResultsDirectory = 'ui-editing',
     [string]$VulnerabilityResults = 'editing-nuget-vulnerabilities.json',
       # Keep aligned with the regression suite; the exact count also detects test discovery drift.
-      # The current batch adds bounded Enpass JSON, Mozilla Bookmarks JSON and Firefox Password Exporter CSV file-import cases.
+      # The current batch adds KeePass XPath function and bounded-document regressions.
       # The external KeePass interop verifier is a manual boundary harness and is intentionally not part of this test count.
-    [ValidateRange(1, 100000)][int]$ExpectedTests = 698,
+    [ValidateRange(1, 100000)][int]$ExpectedTests = 711,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1380,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )
