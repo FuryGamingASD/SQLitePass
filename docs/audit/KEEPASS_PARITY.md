@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+**Fase 3 · OTP e orologio, lotto 10 (#253).** Il confronto usa un riferimento UTC inserito dall’utente e un campione locale limitato a cinque minuti. L’incertezza comprende risoluzione e acquisizione. Nessun accesso alla rete o al vault. [Procedura](../OTP.md).
+
 **Fase 3 · Auto-Type e TCATO, lotto 9 (#252).** Il verificatore desktop controlla trasferimenti effettivi, pulizia, fallback e sostituzione esterna prima e durante l’incolla. Su Windows controlla il ripristino del testo. X11/XWayland conserva i limiti di proprietà della selezione. Wayland nativo e invocazione fra vault restano fuori dal backend supportato. [Guida e procedure](../AUTOTYPE_ASSOCIATIONS.md).
 
 **Fase 2 · Adapter, lotto #251.** Inventariati 61 provider di import KeePass 2.62. Quarantacinque profili file sono verificati con KeePass 2.61.1, inclusa una seconda fixture KDB con metadati. I due percorsi Windows assistiti sono verificati con UI Automation sintetica. PassKeeper 1.2 e Steganos 2007 originali restano da verificare. KDBX Repair conserva solo il prefisso verificato. [Inventario e procedure](../KEEPASS_IMPORT_INVENTORY.md). La prossima voce implementabile è Auto-Type/TCATO della Fase 3.
@@ -389,11 +391,11 @@ Conteggio delle voci atomiche del catalogo, senza pesi per complessità o impatt
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Database e protezione | 4 | 4 | 1 | 0 | 9 |
 | Voci, gruppi e organizzazione | 8 | 1 | 0 | 0 | 9 |
-| Navigazione e uso quotidiano | 2 | 5 | 0 | 0 | 7 |
-| Password, codici e Auto-Type | 1 | 6 | 1 | 0 | 8 |
-| Importazione, esportazione e portabilità | 2 | 6 | 0 | 0 | 8 |
+| Navigazione e uso quotidiano | 3 | 4 | 0 | 0 | 7 |
+| Password, codici e Auto-Type | 2 | 5 | 1 | 0 | 8 |
+| Importazione, esportazione e portabilità | 3 | 5 | 0 | 0 | 8 |
 | Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
-| **Totale** | **19** | **23** | **5** | **1** | **48** |
+| **Totale** | **22** | **20** | **5** | **1** | **48** |
 
 ## Matrice tecnica
 
@@ -501,7 +503,7 @@ Il percorso XML conserva inoltre lo stato espanso/collassato del gruppo (`IsExpa
 - [x] Mostrare fino a 50 candidati entro una finestra di 1,5 secondi dopo almeno due risultati. Annullare la generazione obsoleta e aggiornare le azioni di copia/uso alla selezione. Mostrare la media euristica senza ordinamento per punteggio.
 - [x] Implementare e verificare la valutazione qualità KeePass 2.62 in bit, includendo pattern, password popolari e varianti leet, ripetizioni, sequenze numeriche e sequenze a differenza costante per valori fino a 1.024 unità UTF-16.
 - [x] Verificare Auto-Type, associazioni, ambiguità, placeholder e TCATO su Windows e X11/XWayland. Il gate nativo verifica trasferimenti, ripristino Windows, sostituzione esterna, fallback e interruzione. Wayland nativo rimane una limitazione separata. Le opzioni CMD shell/elevated/document restano rifiutate per policy.
-- [~] Implementare TOTP RFC 6238 e HOTP RFC 4226 con campi KeePass, `{TIMEOTP}`/`{HMACOTP}`, wizard, preview, import URI da testo o immagine, display, copia, contatore atomico e test standard. Resta l’indicazione verificata dello scostamento orologio.
+- [x] TOTP e HOTP con campi KeePass, URI/QR, visualizzazione, copia e contatore atomico. Il confronto UTC offline mostra scostamento e incertezza da un campione limitato. I test con clock iniettato coprono precisione, scadenza e cambi di orologio. [Guida](../OTP.md).
 - [~] Prototipare il contratto Core di integrazione browser con origine canonica, allowlist esatta di estensione/origine, TTL, conferma esplicita e re-check della stessa tab/origine, mantenendolo separato dall’Auto-Type desktop. Il prerequisito di framing native-messaging v1 è ora bounded, non-segreto e testato; restano extension/native host, permessi temporanei, packaging, interoperabilità browser e il percorso di consegna credenziali/threat review.
 
 ### Fase 4 — Database multipli e sincronizzazione SQLite

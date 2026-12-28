@@ -1,0 +1,21 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SQLitePass.Desktop.OtpClockDialog"
+        Width="520" SizeToContent="Height" CanResize="False" WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="20" Spacing="10">
+        <TextBlock x:Name="Instructions" TextWrapping="Wrap" />
+        <Button x:Name="Capture" HorizontalAlignment="Left" Click="Capture_Click" />
+        <TextBlock x:Name="Captured" TextWrapping="Wrap" IsVisible="False" />
+        <TextBlock x:Name="ReferenceLabel" />
+        <TextBox x:Name="Reference" MaxLength="24" PlaceholderText="2026-01-01T12:34:56.000Z" IsUndoEnabled="False"
+                 AutomationProperties.LabeledBy="{Binding #ReferenceLabel}" />
+        <TextBlock x:Name="UncertaintyLabel" />
+        <TextBox x:Name="Uncertainty" MaxLength="5" Text="1000" IsUndoEnabled="False"
+                 AutomationProperties.LabeledBy="{Binding #UncertaintyLabel}" />
+        <TextBlock x:Name="Result" TextWrapping="Wrap" IsVisible="False" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button x:Name="Compare" IsEnabled="False" Click="Compare_Click" />
+            <Button x:Name="CloseButton" IsCancel="True" Click="Close_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>

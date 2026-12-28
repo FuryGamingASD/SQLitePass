@@ -348,6 +348,7 @@
             </MenuItem>
             <MenuItem Header="{DynamicResource MenuTools}">
                 <MenuItem Header="{DynamicResource MenuPasswordGenerator}" InputGestureText="Ctrl+W" Click="BtnPasswordGenerator_Click"/>
+                <MenuItem Header="{DynamicResource OtpClockTitle}" Click="OtpClock_Click"/>
                 <MenuItem Header="{DynamicResource HistoryMaintenanceTitle}" Click="MenuHistoryMaintenance_Click"/>
                 <MenuItem Header="{DynamicResource CustomIconMaintenanceTitle}" Click="MenuCustomIconMaintenance_Click"/>
                 <MenuItem x:Name="MenuAutoTypeCommand" Header="{DynamicResource MenuAutoType}" InputGestureText="Ctrl+V" Click="BtnAutoType_Click"

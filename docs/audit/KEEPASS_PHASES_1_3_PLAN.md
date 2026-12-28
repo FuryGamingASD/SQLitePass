@@ -89,14 +89,12 @@ Ordine vincolante: Fase 1, Fase 2, Fase 3. Multi-vault simultaneo, sincronizzazi
 - **Definition of Done** — Test unitari e gate desktop Windows, X11 e XWayland superati, inclusi focus, associazioni e ambiguità. I formati non testuali restano rifiutati. Le limitazioni di policy CMD restano attive.
 - **Dipendenze** — Sessioni grafiche isolate. Wayland nativo richiede un backend separato verificabile e resta tracciato nel catalogo. L’invocazione tra vault resta sospesa con la Fase 4.
 
-### 10. OTP e scostamento temporale
+### 10. OTP e scostamento temporale (#253)
 
-- **Requisiti** — TOTP/HOTP conformi RFC, URI/QR, contatore atomico, visualizzazione e copia, misura verificabile dello scostamento senza rete automatica.
-- **Prove presenti** — `TimeOtpServiceTests`, `HmacOtpServiceTests`, `OtpAuthUriParserTests`, `OtpQrImageDecoderTests`, `AvaloniaTimeOtpDialogTests`, `OTP.md`.
-- **Residuo** — Progettare confronto esplicito con un riferimento UTC fornito dall’utente, mostrarne differenza e incertezza, senza leggere segreti né contattare servizi. Definire limiti e comportamento per input non valido.
-- **Verifiche** — Clock iniettato, differenze positive/negative, confini del periodo, input UTC invalido e test che la generazione predefinita resta invariata.
-- **Definition of Done** — Indicazione locale verificabile con test deterministici, nessuna richiesta di rete e nessuna modifica implicita dell’orologio o del segreto.
-- **Dipendenze** — L’utente deve disporre di un riferimento temporale affidabile per una misura reale.
+- **Esito** — Completa la misura locale con riferimento UTC registrato dall’utente. Il risultato è riferimento meno ora locale, con incertezza di riferimento, risoluzione e durata di acquisizione. Il campione scade dopo cinque minuti; il confronto rileva salti dell’orologio oltre un secondo.
+- **Prove** — `OtpClockComparisonTests` e `AvaloniaOtpClockDialogTests` coprono scostamenti positivi e negativi, sintassi UTC, limiti, scadenza, cambi dell’orologio e confini TOTP. I test RFC e HOTP esistenti restano attivi.
+- **Definition of Done** — Test deterministici superati, dialogo raggiungibile da entrambe le UI, nessun accesso a rete o segreti, nessuna modifica al clock o alla generazione predefinita.
+- **Dipendenze** — Per una misura reale l’utente deve disporre di un riferimento UTC affidabile e stimarne l’incertezza. [Procedura](../OTP.md).
 
 ### 11. Contratto Core browser
 
