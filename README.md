@@ -1,5 +1,7 @@
 # SQLitePass
 
+Print previews and HTML/TXT reports share bounded fields and scope. Plaintext passwords require confirmation. Report export protects SQLite destinations and temporary files are cleaned up. [Print guide](docs/PRINT_REPORTS.md).
+
 KeePass XML 1.x/2.x import and export use bounded plaintext exchange. Active and recycled data are imported in one transaction, and unsupported properties are reported. [XML interoperability](docs/KEEPASS_XML_INTEROPERABILITY.md).
 
 KDBX 3.1, 4.0 and 4.1 interchange supports bounded cipher and KDF profiles. Unknown properties are reported, and incompatible exports are rejected. [KDBX guide](docs/KDBX_INTEROPERABILITY.md).

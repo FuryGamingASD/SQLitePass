@@ -1,5 +1,7 @@
 # Changelog
 
+- Bound report rendering, protect SQLite files from report replacement, and clean up spooler files after errors or cancellation. [Guide](docs/PRINT_REPORTS.md).
+
 - Import active and recycled XML data in a single transaction. Preserve entry colors and usage timestamps, report unsupported XML properties and write DeletedObjects under Root. [Guide](docs/KEEPASS_XML_INTEROPERABILITY.md).
 
 - Harden KDBX headers, KDF parameters and protected-value ordering. Add the 4.0 export profile, preserve inherited group rules and write deleted objects in the KeePass root section. Report unrepresented properties and historical attachment losses. [Guide](docs/KDBX_INTEROPERABILITY.md).

@@ -1,5 +1,7 @@
 # SQLitePass hardening and KeePass migration history
 
+**Fase 2 · Report e stampa.** Anteprima e output condividono campi e limiti. L’esportazione protegge i vault SQLite, sostituisce atomicamente i file e pulisce i temporanei. Errori e annullamento dello spooler sono verificati con un esecutore controllato. Suite Debug e Release 849/849. Le prove con stampanti reali restano pendenti. [Guida](../PRINT_REPORTS.md).
+
 **Fase 2 · XML.** Import attivo e Cestino in una transazione autenticata, con rollback e segnalazione delle proprietà non rappresentate. Colori, contatori e posizione di DeletedObjects sono verificati con KeePass 2.61.1. Suite Debug e Release 839/839. [Contratto XML](../KEEPASS_XML_INTEROPERABILITY.md).
 
 **Fase 1, accessibilità.** Nomi localizzati, focus, selezione, colonne e contrasto sono verificati nei limiti degli ambienti automatici. Restano le prove fisiche documentate. Prossima voce KDBX della Fase 2.

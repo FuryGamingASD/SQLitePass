@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Fase 2 · Report e stampa.** Anteprima e output condividono campi e limiti. L’esportazione protegge i vault SQLite, sostituisce atomicamente i file e pulisce i temporanei. Errori e annullamento dello spooler sono verificati con un esecutore controllato. Suite Debug e Release 849/849. Le prove con stampanti reali restano pendenti. [Guida](../PRINT_REPORTS.md).
+
 **Fase 2 · XML.** Import attivo e Cestino in una transazione autenticata, con rollback e segnalazione delle proprietà non rappresentate. Colori, contatori e posizione di DeletedObjects sono verificati con KeePass 2.61.1. Suite Debug e Release 839/839. [Contratto XML](../KEEPASS_XML_INTEROPERABILITY.md).
 
 **KDBX.** I profili 3.1/4.0/4.1 e i limiti di conversione sono verificati. Le voci atomiche import/export restano parziali per proprietà XML non rappresentate, incluse qualità password, gruppo precedente e timestamp CustomData. [Guida e prove](../KDBX_INTEROPERABILITY.md).
@@ -396,7 +398,7 @@ Le 48 unità tracciate si distribuiscono in **19 complete, 23 parziali, 5 mancan
 - [x] **Completa** — Copia protetta di credenziali e apertura dell’URL della voce.
 - [~] **Parziale** — Clipboard multi-campo, limitazioni e pulizia temporizzata. WPF e Avalonia coprono ora dal menu contestuale della voce titolo, nome utente, password, URL e note, con timeout configurabile, lease fail-closed e pulizia coerente tra i client; OTP, generatore e Auto-Type restano flussi distinti e altre azioni KeePass non sono ancora coperte.
 - [~] **Parziale** — Trascinamento nativo di titolo, nome utente, URL e note verso applicazioni esterne su Windows e Linux desktop. La password richiede una rivelazione temporanea esplicita e non viene mai trascinata mascherata; il payload mantiene anche l’identificativo interno per non rompere lo spostamento esistente verso i gruppi. Il sistema operativo o l’applicazione ricevente può trattenere il testo in chiaro; Wayland nativo e la matrice completa dei toolkit riceventi restano da verificare. [Limiti e contratto](../EXTERNAL_FIELD_DRAG.md).
-- [~] **Parziale** — Stampa di voci, gruppi e database con anteprima, ambito database/gruppo/voci selezionate, modalità tabellare o dettagliata, scelta dei campi e avviso per password in chiaro. TXT e HTML sono esportabili con lo stesso contratto; resta la verifica nativa con stampanti reali.
+- [x] **Completa** — Stampa e report HTML/TXT con ambito, campi, anteprima e consenso per password in entrambe le UI. Rendering limitato, destinazioni protette e cleanup su errore o annullamento verificati con test automatici. Le prove fisiche con stampanti Windows/Linux restano pendenti. [Guida](../PRINT_REPORTS.md).
 - [~] **Parziale** — Lingue e accessibilità. Sono presenti cinque lingue, supporto desktop Windows/Linux, stili di focus visibile, nomi Automation/accessibility per molti controlli e `Ctrl+F` per portare il focus alla ricerca. La matrice completa di screen reader, alto contrasto, DPI, scorciatoie, colonne e localizzazioni non è completa. [Guida](../KEYBOARD_ACCESSIBILITY.md).
 
 ## Password, codici e Auto-Type

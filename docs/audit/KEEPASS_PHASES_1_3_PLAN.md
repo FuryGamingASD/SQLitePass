@@ -67,7 +67,7 @@ Ordine vincolante: Fase 1, Fase 2, Fase 3. Multi-vault simultaneo, sincronizzazi
 
 - **Requisiti** — Anteprima, campi e ambito espliciti, avviso e consenso per password in chiaro, output atomico e pulizia temporanei.
 - **Prove presenti** — `VaultPrintReportTests`, `PRINT_REPORTS.md`, report Core, dialogo WPF e percorso spooler Avalonia.
-- **Residuo** — Verificare annullamento/errore dello spooler, pulizia dei temporanei e parità di contenuto tra anteprima ed esportazione. Stampa fisica resta da verificare.
+- **Completato automaticamente** — Rendering bounded, consenso, protezione dei file SQLite e pulizia su errore/annullamento verificati. Le prove con stampanti fisiche restano pendenti.
 - **Verifiche** — Test automatici di rendering, escaping, destinazione preesistente, consenso e cleanup. Prova fisica su Windows e Linux con dati sintetici.
 - **Definition of Done** — Tutti i percorsi automatici passano; esito della stampa fisica registrato per sistema, driver e stampante oppure indicato come pendente.
 - **Dipendenze** — Stampante o spooler configurato per la prova fisica.

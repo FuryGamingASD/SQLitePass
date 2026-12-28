@@ -6,33 +6,33 @@ Completare in ordine le Fasi 1, 2 e 3 del [piano verificabile](docs/audit/KEEPAS
 
 ## Current Git & Environment State
 
-Il batch XML è sul branch codex/phase2-xml-atomic, sopra la #248 integrata in main (ac5ca60). Verificare git status, git log e origin/main prima di riprendere. SDK .NET 10.0.404, Git, gh e PowerShell. Per lo scambio reale serve KeePass 2.61.1 e Windows PowerShell 5.1.
+Il batch HTML/TXT e stampa è sul branch codex/phase2-print-reports, basato sul batch XML #249. La #249 è integrata in main al commit 2cb1987 dopo le verifiche Windows e Linux. Il branch stampa è riallineato a main. SDK .NET 10.0.404, Git, gh e PowerShell.
 
 ## Completed Work & Key Files
 
-Gruppi, icone, cronologia, template, ricerca e selezione sono riconciliati con #235–#246. #247 completa le verifiche automatiche di accessibilità. #248 completa il contratto KDBX. Il batch XML aggiorna VaultImport, KeePassXmlImport, KeePassXmlExportService e le due UI. VaultFileImport conserva i riferimenti di navigazione e le gerarchie del Cestino. Test in AtomicXmlImportTests e XmlBoundaryTests, verifica reale in scripts/Verify-KeePassXmlInterop.ps1.
+Il contratto XML è implementato in VaultImport, KeePassXmlImport e le due UI. Il batch report aggiorna SQLitePass.Core/Models/VaultPrintReport.cs, SQLitePass.Desktop/Services/PrintReportLauncher.cs, VaultWindow.Print.cs e PrintReportPreviewWindow.xaml.cs. PrintReportContractTests verifica errori, annullamento, limiti e destinazioni.
 
 ## Architectural Decisions & Trade-offs
 
-L’import XML usa una sola transazione autenticata per dati attivi e Cestino. Gli aggiornamenti dei gruppi usano revisioni attese. I dati non rappresentati sono conteggiati senza registrare nomi o valori. XML 1.x resta limitato ai campi del formato. Nessuna migrazione di Format 2.
+Il rendering proietta soltanto i campi selezionati e limita le dimensioni. Il percorso spooler accetta un esecutore controllabile nei test. Il sistema operativo può mantenere una stampa già accettata. I file temporanei sono privati e la pulizia è verificata.
 
 ## Verification & Test Results
 
-839 test Debug e Release. Entrambe le build Release con warnaserror senza avvisi. Verifica XML reale con KeePass 2.61.1. Comandi in AGENTS.md e nella [guida XML](docs/KEEPASS_XML_INTEROPERABILITY.md).
+849 test Debug e Release, due build Release senza warning. Prove fisiche di stampa ancora pendenti. Comandi in AGENTS.md e nella [guida stampa](docs/PRINT_REPORTS.md).
 
 ## Known Issues, Risks & Open Questions
 
-Restano le prove fisiche di accessibilità, stampa e Auto-Type. I file XML sono in chiaro. Le proprietà non rappresentate richiedono la conservazione del file sorgente. Fase 4 sospesa.
+Restano verifiche fisiche di accessibilità, stampa e Auto-Type. Il gestore Windows può delegare il lavoro a un altro processo. Fase 4 sospesa.
 
 ## Immediate Next Steps (Ordered)
 
-1. Verificare CI e integrare il batch XML. Aggiornare il riferimento alla PR nella tabella.
-2. In SQLitePass.Core/Models/VaultPrintReport.cs verificare anteprima e output per le stesse opzioni. Iniziare il batch HTML/TXT e stampa secondo il perimetro del piano.
-3. Verificare errori e annullamento dello spooler con un esecutore controllabile, consenso nelle due UI e pulizia dei temporanei. Aggiornare documentazione e PR prima di passare agli adapter.
+1. Attendere i check della PR del batch report e integrarla dopo esito positivo.
+2. In docs/audit/KEEPASS_PHASES_1_3_PLAN.md definire il perimetro del batch adapter a partire dall’inventario ufficiale KeePass.
+3. Verificare specifiche e fixture per ciascun formato, aggiungendo percorsi di import sicuri e registrando gli impedimenti specifici.
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
 
-Ordine vincolante Fase 1 → Fase 2 → Fase 3. Fasi 4–5 sospese. La prossima voce obbligatoria è XML della Fase 2. Requisiti e prove in [KEEPASS_PHASES_1_3_PLAN.md](docs/audit/KEEPASS_PHASES_1_3_PLAN.md).
+Ordine vincolante Fase 1 → Fase 2 → Fase 3. Fasi 4–5 sospese. La prossima voce obbligatoria è il catalogo adapter della Fase 2. Requisiti e prove in [KEEPASS_PHASES_1_3_PLAN.md](docs/audit/KEEPASS_PHASES_1_3_PLAN.md).
 
 | Voce | Stato e requisito residuo | PR e verifiche esterne |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ Ordine vincolante Fase 1 → Fase 2 → Fase 3. Fasi 4–5 sospese. La prossima 
 | 4 Accessibilità | Verifiche automatiche complete, restano screen reader e DPI nativi | #239–#244, #247; prove fisiche pendenti |
 | 5 KDBX | Completa — profili, validazione e perdite documentati | #248, KeePass 2.60/2.61.1 |
 | 6 XML | Completa — transazione unica, perdite e scambio verificati | Batch codex/phase2-xml-atomic, KeePass 2.61.1 |
-| 7 HTML/TXT e stampa | Aperta — cleanup, spooler e prova fisica | Test report, stampanti Windows/Linux |
+| 7 HTML/TXT e stampa | Verifiche automatiche complete, stampa fisica pendente | Batch codex/phase2-print-reports, stampanti Windows/Linux |
 | 8 Adapter | Aperta — inventario per formato e fixture | Test adapter, specifiche sorgente |
 | 9 Auto-Type | Aperta — TCATO nativo e backend supportati | Test Auto-Type, Windows/X11/Wayland |
 | 10 OTP | Aperta — scostamento UTC locale verificabile | Test RFC e clock iniettato |
