@@ -72,6 +72,24 @@ internal static class SessionVerification
             Require(entries.Count == 0, "The UI tag query did not filter the provider result.");
             await main.ApplyVerificationFiltersAsync("work", EntryExpiryFilter.Expired);
             Require(entries.Count == 1, "Combined UI filters did not return the expired synthetic entry.");
+            var search = Field<TextBox>(main, "TxtSearch");
+            var suppress = main.GetType().GetField("_suppressFilters", Private)!;
+            suppress.SetValue(main, true);
+            try { search.Text = "//^Synthetic entry$//"; }
+            finally { suppress.SetValue(main, false); }
+            await InvokeTask(main, "RefreshEntryPageAsync", true);
+            Require(entries.Count == 1, "Quick regex did not return the matching WPF entry.");
+            suppress.SetValue(main, true);
+            try { search.Text = "//[//"; }
+            finally { suppress.SetValue(main, false); }
+            await InvokeTask(main, "RefreshEntryPageAsync", true);
+            Require(entries.Count == 0 && Field<TextBlock>(main, "TxtOperationStatus").Text ==
+                LocalizationManager.GetString("AdvancedSearchInvalid") && !storage.IsReadOnly,
+                "Invalid quick search retained stale results or affected vault integrity.");
+            suppress.SetValue(main, true);
+            try { search.Clear(); }
+            finally { suppress.SetValue(main, false); }
+            await InvokeTask(main, "RefreshEntryPageAsync", true);
             var loaded = (PwEntry)entries[0]!;
             foreach (string cursor in new[] { "_pageCursor", "_nextPageCursor", "_previousPageCursor" })
                 main.GetType().GetField(cursor, Private)!.SetValue(main, new EntryPageCursor(source.Id, "synthetic", "synthetic"));

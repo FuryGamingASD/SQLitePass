@@ -537,6 +537,18 @@ public sealed partial class AvaloniaVaultTests
                     Assert.Equal("Synthetic deleted entry", Assert.IsType<EntryRow>(Assert.Single(entryList.Items)).Title);
                     await window.SelectGroupAsync(window.FolderChoices.Single(item => !item.Id.HasValue));
                     Assert.Equal(2, entryList.Items.Count);
+                    var quickSearch = window.FindControl<TextBox>("SearchBox")!;
+                    quickSearch.Text = "//^Synthetic portal$//";
+                    await window.SearchAsync();
+                    Assert.Equal("Synthetic portal", Assert.IsType<EntryRow>(Assert.Single(entryList.Items)).Title);
+                    quickSearch.Text = "//[//";
+                    await window.SearchAsync();
+                    Assert.Empty(entryList.Items);
+                    Assert.Equal("Check the selected fields and expression. Lookarounds and backreferences are unsupported.",
+                        window.FindControl<TextBlock>("StatusText")!.Text);
+                    quickSearch.Clear();
+                    await window.SearchAsync();
+                    Assert.Equal(2, entryList.Items.Count);
                     window.FindControl<Button>("AdvancedSearch")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     var searchDialog = await FindDialogAsync<AdvancedSearchDialog>(window, Task.Delay(Timeout.Infinite, timeout.Token), timeout.Token);
                     var searchInput = searchDialog.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "SearchExpression");

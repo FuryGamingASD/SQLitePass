@@ -1,5 +1,7 @@
 # Ricerca avanzata
 
+Nella barra rapida, separare i termini con spazi, usare le virgolette per le frasi e il prefisso `-` per escludere un termine. Per una regex racchiudere l’espressione tra `//`, ad esempio `//^VPN[0-9]+$//`. La barra rapida usa i campi predefiniti e resta indipendente dalle opzioni della ricerca avanzata. Le regex usano i limiti descritti sotto. Un’espressione non valida svuota i risultati precedenti e mostra un messaggio finché viene corretta.
+
 In WPF e Avalonia, aprire **Ricerca avanzata** dalla barra dei filtri. Selezionare i campi, la modalità, l’ambito e l’opzione per distinguere le maiuscole. La ricerca si combina con i filtri esistenti per tag e scadenza. **Ignora le impostazioni di ricerca dei gruppi** include i gruppi per cui la ricerca è disattivata. **Ripristina filtri** torna alla ricerca rapida.
 
 ## Espressioni

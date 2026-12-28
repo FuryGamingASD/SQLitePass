@@ -235,6 +235,20 @@ public partial class MainWindow
         _suppressPageFocus = false;
         try
         {
+            if (query.AdvancedSearch == null)
+            {
+                try { QuickEntrySearch.Validate(query.SearchText); }
+                catch (ArgumentException)
+                {
+                    foreach (var entry in _visibleEntries) entry.ClearSecrets();
+                    _visibleEntries.Clear(); _selectedEntry = null;
+                    _pageCursor = _nextPageCursor = _previousPageCursor = null;
+                    _pageFirstIndex = _pageMatchedCount = 0;
+                    UpdatePreviewPanel();
+                    TxtOperationStatus.Text = LocalizationManager.GetString("AdvancedSearchInvalid");
+                    return false;
+                }
+            }
             var progress = new Progress<VaultReadProgress>(value =>
             {
                 if (_isLocked || generation != _sessionGeneration || request != _browseGeneration || cancellation.IsCancellationRequested) return;

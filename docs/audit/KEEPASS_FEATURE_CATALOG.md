@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**28 dicembre 2026 · Ricerca rapida.** Termini combinati, esclusioni, frasi e regex delimitate sono verificati in Core e nelle due UI. La voce ricerca resta parziale per i limiti XPath/regex documentati. [Guida](../ADVANCED_SEARCH.md).
+
 **28 dicembre 2026 · Modelli.** Il gruppo modelli e i valori delle voci sono verificati con KeePass 2.61.1. Le copie hanno identità nuove e i default sono applicati alle sole voci standard. Conteggio attuale 18 complete, 24 parziali, 5 mancanti e 1 fuori ambito.
 
 **27 dicembre 2026 · Cestino gerarchico.** Le sottocartelle eliminate mantengono dati, voci e gruppi vuoti. Ripristino e svuotamento verificano le revisioni. KDBX conserva la navigazione dei gruppi di sistema e XML 2.x conserva la gerarchia e la navigazione dei gruppi. Le voci eliminate restano escluse dalle operazioni normali. [Guida e compatibilità](../RECYCLE_HIERARCHY.md). Il conteggio atomico resta 17 complete, 25 parziali, 5 mancanti e 1 fuori ambito.

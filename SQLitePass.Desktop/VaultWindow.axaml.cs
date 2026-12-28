@@ -421,6 +421,24 @@ public sealed partial class VaultWindow : Window
 
     private async Task LoadPageAsync(VaultSession session, EntryPageQuery query, EntryPageCursor? cursor, CancellationToken token)
     {
+        if (query.AdvancedSearch == null)
+        {
+            try { QuickEntrySearch.Validate(query.SearchText); }
+            catch (ArgumentException)
+            {
+                var previousRows = Entries.Items.OfType<EntryRow>().ToArray();
+                _restoringEntrySelection = true;
+                try { Entries.ItemsSource = Array.Empty<EntryRow>(); }
+                finally { _restoringEntrySelection = false; }
+                foreach (var row in previousRows) row.ClearSensitiveValues();
+                _batchSelection.Clear(); _selectionQuery = null; _selectionSnapshotStamp = null;
+                _previous = _next = null;
+                EmptyEntryPanel.IsVisible = true;
+                UpdateEntryPreview(); UpdateSelectionCount(); UpdateVaultCommands();
+                StatusText.Text = Text("AdvancedSearchInvalid");
+                return;
+            }
+        }
         var storageQuery = query.GroupId.HasValue && query.GroupId == RootFolderId &&
             query.AdvancedSearch?.Scope != EntrySearchScope.CurrentGroup ? query with { GroupId = null } : query;
         var page = await session.Storage.LoadEntryGridPageAsync(session.Crypto, storageQuery, cursor, token);
