@@ -6,41 +6,41 @@ Completare in ordine le Fasi 1, 2 e 3 del [piano verificabile](docs/audit/KEEPAS
 
 ## Current Git & Environment State
 
-Branch del batch codex/phase1-accessibility, basato sulla PR #246. SDK .NET 10.0.404, Git, gh e PowerShell. SDK .NET 10.0.404, Git, gh e PowerShell. Per l’interoperabilità indipendente servono KeePass e Windows PowerShell 5.1.
+La PR #248 è sul branch codex/phase2-kdbx-contract, basato su main dopo #247 (9e88151). Verificare git status, git log e origin/main prima di riprendere. SDK .NET 10.0.404, Git, gh e PowerShell. Per l’interoperabilità indipendente servono KeePass e Windows PowerShell 5.1.
 
 ## Completed Work & Key Files
 
-Ricerca e selezione sono verificate per query, snapshot, pagine, lock e conflitti. Le differenze XPath/regex sono documentate in ADVANCED_SEARCH.md. Gruppi, icone e cronologia riconciliati con #235–#237. La manutenzione protegge le icone usate solo nelle revisioni; ripristino e scambio sono verificati. Template e default sono completi con #238.
+Gruppi, icone, cronologia, template, ricerca e selezione sono riconciliati con #235–#246. #247 completa le verifiche automatiche di accessibilità. Il batch KDBX aggiorna KdbxHeader, VariantMap, KdbxReader e KdbxXmlReader, il writer e KdbxImportService. KdbxExportOptions espone il profilo 4.0. Le prove sono in SQLitePass.Tests/KdbxBoundaryContractTests.cs e nella guida [KDBX](docs/KDBX_INTEROPERABILITY.md).
 
 ## Architectural Decisions & Trade-offs
 
-La proiezione della manutenzione legge solo gli UUID storici, azzerando i buffer temporanei. Le opzioni di manutenzione appartengono alle impostazioni database. Il cambio vault #244 chiude la sessione precedente.
+I parametri KDF sconosciuti o fuori limite sono rifiutati prima della derivazione. Il reader consuma i valori protetti nell’ordine XML. Le proprietà non rappresentate sono conteggiate senza nomi o valori. Le perdite segnalate non possono essere ricostruite. Il default resta 4.1 e i vault Format 2 non richiedono migrazioni.
 
 ## Verification & Test Results
 
-Suite Debug e Release 733/733. Build Release delle due solution senza warning. Verifica KeePass 2.61.1 per navigazione, template, XPath e campi. Verifier WPF comprende ripristino icona storica. I test di selezione, lock e conflitto sono verificati.
+819 test Debug e Release, due build Release con warnaserror e git diff --check. Verifiche reali con KeePass 2.60 e 2.61.1 sugli export sintetici 3.1/4.0/4.1, con reimportazione Core. I comandi sono nella [guida KDBX](docs/KDBX_INTEROPERABILITY.md) e in AGENTS.md.
 
 ## Known Issues, Risks & Open Questions
 
-Restano le prove fisiche di accessibilità della Fase 1. Le verifiche automatizzabili sono completate. Le prove fisiche con screen reader, stampanti e TCATO richiedono ambienti esterni. Il riempimento browser diretto resta incompleto.
+Restano le prove fisiche di accessibilità, stampa e Auto-Type in ambienti nativi. Le proprietà KDBX non rappresentate sono riportate e richiedono conservare la sorgente. Il riempimento browser diretto resta incompleto nel catalogo.
 
 ## Immediate Next Steps (Ordered)
 
-1. Dopo il merge, partire dalla matrice KDBX 3.x/4.x in KEEPASS_PHASES_1_3_PLAN.md e inventariare proprietà, algoritmi e perdite.
-2. Conservare come pendenti le prove fisiche di accessibilità fino alla loro esecuzione.
-3. Proseguire con le quattro voci della Fase 2 e le tre della Fase 3. Aggiornare documentazione e conteggi, attendere i check e fare squash merge per ogni batch.
+1. In SQLitePass.Core/Database/VaultImport.cs estendere la transazione di import per includere voci e gruppi attivi e del Cestino con rollback unico.
+2. Aggiornare SQLitePass.Desktop/VaultWindow.Transfer.cs e SQLitePass.UI/MainWindow.Import.cs per usare il contratto atomico.
+3. Verificare XML 1.x/2.x, perdite, annullamento e conflitti, aggiornare i documenti e seguire i check prima del merge. Proseguire con HTML/TXT e stampa dopo il merge.
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
 
-Ordine vincolante Fase 1 → Fase 2 → Fase 3. Fasi 4–5 sospese. La prossima voce obbligatoria è KDBX della Fase 2. Requisiti e prove in [KEEPASS_PHASES_1_3_PLAN.md](docs/audit/KEEPASS_PHASES_1_3_PLAN.md).
+Ordine vincolante Fase 1 → Fase 2 → Fase 3. Fasi 4–5 sospese. La prossima voce obbligatoria è XML della Fase 2. Requisiti e prove in [KEEPASS_PHASES_1_3_PLAN.md](docs/audit/KEEPASS_PHASES_1_3_PLAN.md).
 
 | Voce | Stato e requisito residuo | PR e verifiche esterne |
 | --- | --- | --- |
 | 1 Gruppi, icone, cronologia | Completa — icone storiche protette e ripristinate | #235–#237, #245 |
 | 2 Template e default | Completa — precedenze, UUID e regole di gruppo | #238, KeePass reale |
 | 3 Ricerca e selezione | Completa — query, snapshot, lock e conflitti verificati; limiti XPath/regex documentati | #239–#242, #246, confronto KeePass |
-| 4 Accessibilità | Verifiche automatiche complete, restano screen reader e DPI nativi | #239–#244, batch corrente; prove fisiche pendenti |
-| 5 KDBX | Aperta — proprietà, algoritmi e report perdite | #234–#237, fixture e KeePass |
+| 4 Accessibilità | Verifiche automatiche complete, restano screen reader e DPI nativi | #239–#244, #247; prove fisiche pendenti |
+| 5 KDBX | Completa — profili, validazione e perdite documentati | #248, KeePass 2.60/2.61.1 |
 | 6 XML | Aperta — atomicità import attivo e Cestino | #237, fixture KeePass |
 | 7 HTML/TXT e stampa | Aperta — cleanup, spooler e prova fisica | Test report, stampanti Windows/Linux |
 | 8 Adapter | Aperta — inventario per formato e fixture | Test adapter, specifiche sorgente |

@@ -61,7 +61,7 @@ public class Database : IDisposable {
 	public static Database Create(string password, Settings? settings = null) {
 		var db = new Database(new CompositeKey(password));
 		db.Settings = settings ?? new Settings();
-		db.Version  = db.Settings.Format == KdbxFormat.Kdbx4 ? new Version(4, 1) : new Version(3, 1);
+		db.Version  = db.Settings.Format == KdbxFormat.Kdbx4 ? new Version(4, db.Settings.Kdbx4MinorVersion) : new Version(3, 1);
 		db._data    = new DatabaseData(new Metadata(), new Group { Name = "Root" });
 		db.RootGroup.SetDatabase(db);
 		return db;
@@ -70,7 +70,7 @@ public class Database : IDisposable {
 	public static Database Create(string password, string keyFile, Settings? settings = null) {
 		var db = new Database(new CompositeKey(password, keyFile));
 		db.Settings = settings ?? new Settings();
-		db.Version  = db.Settings.Format == KdbxFormat.Kdbx4 ? new Version(4, 1) : new Version(3, 1);
+		db.Version  = db.Settings.Format == KdbxFormat.Kdbx4 ? new Version(4, db.Settings.Kdbx4MinorVersion) : new Version(3, 1);
 		db._data    = new DatabaseData(new Metadata(), new Group { Name = "Root" });
 		db.RootGroup.SetDatabase(db);
 		return db;
@@ -81,7 +81,7 @@ public class Database : IDisposable {
 		ArgumentNullException.ThrowIfNull(key);
 		var db = new Database(key);
 		db.Settings = settings ?? new Settings();
-		db.Version  = db.Settings.Format == KdbxFormat.Kdbx4 ? new Version(4, 1) : new Version(3, 1);
+		db.Version  = db.Settings.Format == KdbxFormat.Kdbx4 ? new Version(4, db.Settings.Kdbx4MinorVersion) : new Version(3, 1);
 		db._data    = new DatabaseData(new Metadata(), new Group { Name = "Root" });
 		db.RootGroup.SetDatabase(db);
 		return db;

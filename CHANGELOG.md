@@ -1,5 +1,7 @@
 # Changelog
 
+- Harden KDBX headers, KDF parameters and protected-value ordering. Add the 4.0 export profile, preserve inherited group rules and write deleted objects in the KeePass root section. Report unrepresented properties and historical attachment losses. [Guide](docs/KDBX_INTEROPERABILITY.md).
+
 - Verify localized accessible names in five languages, workspace contrast and responsive columns. Record pending native accessibility checks. [Guide](docs/KEYBOARD_ACCESSIBILITY.md).
 
 - Invalidate stale cross-page selections when the vault snapshot changes. Restore an explicitly updated HOTP row only after checking its revision. Add Ctrl+A selection in both clients. [Search guide](docs/ADVANCED_SEARCH.md).

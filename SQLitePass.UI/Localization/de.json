@@ -768,6 +768,7 @@
   "KdbxUnsupportedUsageAndMoveDates": "Nutzungszähler und Verschiebedaten: Diese bleiben nicht erhalten.",
   "KdbxUnsupportedAttachmentProtectionFlags": "Anhangsschutz: Das KeePass-Kennzeichen bleibt nicht erhalten; SQLitePass verschlüsselt Anhänge immer.",
   "KdbxPreservedAttachments": "Namen und Binärinhalte der Anhänge",
+  "KdbxUnsupportedProperties": "Einige KeePass-XML-Eigenschaften können nicht dargestellt werden und wurden ausgelassen.",
   "KdbxUnsupportedDatabaseMetadata": "Weitere globale Datenbankmetadaten, Plug-in-Daten und unbekannte KDBX-Elemente werden nicht importiert.",
   "KdbxPreservedDefaultUserName": "Standardbenutzername für neue Einträge",
   "KdbxPreservedDatabaseName": "Datenbankname",

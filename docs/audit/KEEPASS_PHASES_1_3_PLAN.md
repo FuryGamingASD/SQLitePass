@@ -46,22 +46,13 @@ Ordine vincolante: Fase 1, Fase 2, Fase 3. Multi-vault simultaneo, sincronizzazi
 
 ### 5. KDBX 3.x/4.x
 
-Per il batch KDBX il perimetro di verifica comprende cinque punti finiti.
+**Completa per il contratto documentato.** KDBX 3.1, 4.0 e 4.1 supportano i profili della [guida](../KDBX_INTEROPERABILITY.md). Header e KDF invalidi sono rifiutati prima della derivazione. L’ordine dei valori protetti, i riferimenti binary e le regole di gruppo sono verificati. I campi non rappresentati sono conteggiati nel report. Le voci atomiche di import/export restano parziali per le proprietà esplicitamente non rappresentate.
 
-1. Verificare lettura e scrittura 3.1, 4.0 e 4.1 con AES-256, ChaCha20 e Twofish, AES-KDF e Argon2d/id v1.3, password e file chiave nei profili consentiti.
-2. Rifiutare header duplicati o sconosciuti, lunghezze invalide e parametri KDF fuori limite prima della derivazione.
-3. Preservare l’ordine dei valori protetti e rifiutare riferimenti binari invalidi e chiavi duplicate invece di perdere dati.
-4. Classificare ogni proprietà del contratto dati come conservata, rifiutata o perdita riportata, comprese date allegati e storico oltre limite.
-5. Eseguire fixture indipendenti, round-trip e prove di apertura con KeePass 2.60 e 2.61.1 disponibili, conservando i limiti di memoria e dimensione.
-
-- **Requisiti** — Lettura/scrittura 3.1 e 4.x supportati, cifrari e KDF dichiarati, autenticazione, metadati e riferimenti, report delle perdite.
-- **Prove presenti** — `SQLitePass.Kdbx`, `KdbxImportService`, `KdbxExportService`, `KdbxImportTests`, `KdbxExportTests`, fixture KeePass 2.62/2.61.1. AES-KDF, Argon2d/id e profili espliciti sono disponibili.
-- **Residuo** — Inventariare ogni campo KDBX letto, conservato, rifiutato o ignorato, inclusi campi header/XML sconosciuti, date allegati e cronologia oltre limite. Verificare che ogni perdita abbia un codice di report e che KDF/cifrari sconosciuti siano rifiutati prima della derivazione.
-- **Verifiche** — Round-trip 3.1/4.0/4.1 per profili supportati, fixture indipendenti, test di limiti KDF, autenticazione, corruzione e rifiuto senza modificare il vault.
-- **Definition of Done** — Matrice dati completa con report o rifiuto per ogni perdita, test per ogni profilo e apertura con KeePass reale nelle due direzioni.
-- **Dipendenze** — KeePass e fixture per ciascuna combinazione rappresentabile; nessuna promessa per algoritmi di plugin sconosciuti.
+**PR** #248. **Prove** — 63 combinazioni di versione, cifrario, KDF e credenziali, test di corruzione e limiti, fixture KeePass indipendenti e apertura dei tre export con KeePass 2.60 e 2.61.1. Suite Debug e Release 819/819, build Release senza warning.
 
 ### 6. XML KeePass 1.x/2.x
+
+**Perimetro finito del batch XML** — Un’unica transazione per gruppi e voci attivi e del Cestino, rollback su errore o annullamento, controllo delle revisioni e collisioni delle icone. Verificare parser 1.x/2.x con DTD vietate e limiti, report delle perdite 1.x, export atomico con destinazione preesistente, fixture indipendenti e consenso per dati in chiaro nelle due UI. Chiudere solo dopo test di rollback, file troncati e round-trip.
 
 - **Requisiti** — Parsing limitato senza DTD, esportazione atomica, report delle perdite, gestione di gruppi, storico, icone e Cestino nel formato capace di rappresentarli.
 - **Prove presenti** — `KeePassXmlImport`, `KeePassXml1Import`, `KeePassXmlExportService`, `KeePassXml1ExportService`, test XML e fixture file-based.

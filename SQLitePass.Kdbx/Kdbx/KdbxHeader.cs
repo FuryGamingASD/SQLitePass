@@ -73,10 +73,10 @@ public class KdbxHeader : IHeader, IDisposable {
 		return h;
 	}
 
-	internal static KdbxHeader CreateNewV4(CipherAlgorithm cipher, IKdf? kdf, bool compress) {
+	internal static KdbxHeader CreateNewV4(CipherAlgorithm cipher, IKdf? kdf, bool compress, ushort minorVersion = 1) {
 		var h = new KdbxHeader();
 		h.Signature    = ValidSignature;
-		h.Version      = new(4, 1);
+		h.Version      = new(4, minorVersion);
 		h.CipherId     = SymmetricCipher.UuidFromAlgorithm(cipher);
 		h.IsCompressed = compress;
 		h.MasterSeed   = RandomBytes(32);
@@ -113,18 +113,33 @@ public class KdbxHeader : IHeader, IDisposable {
 			throw new FormatException("Invalid KDBX file signatures.");
 
 		h.Version = Version.Read(reader);
-		if (h.Version.Major != 3 && h.Version.Major != 4)
+		if (h.Version.Major is not (3 or 4) || h.Version.Minor > 1)
 			throw new NotSupportedException($"Unsupported KDBX version: {h.Version}");
 
 		bool v4 = h.Version.Major == 4;
+		var seen = new HashSet<FieldId>();
 
 		try { while (true) {
 			var fieldId = (FieldId)reader.ReadByte();
+			if (!Enum.IsDefined(typeof(FieldId), fieldId) || !seen.Add(fieldId) ||
+				(v4 && fieldId is FieldId.TransformSeed or FieldId.TransformRounds or FieldId.ProtectedStreamKey or FieldId.StreamStartBytes or FieldId.InnerRandomStreamId) ||
+				(!v4 && fieldId is FieldId.KdfParameters or FieldId.PublicCustomData))
+				throw new InvalidDataException("Unknown, duplicate or incompatible KDBX header field.");
 			uint encodedLength = v4 ? reader.ReadUInt32() : reader.ReadUInt16();
 			if (encodedLength > MaxHeaderFieldBytes ||
 				(reader.BaseStream.CanSeek && encodedLength > reader.BaseStream.Length - reader.BaseStream.Position))
 				throw new InvalidDataException("KDBX header field length is invalid or exceeds the supported limit.");
 			int length = (int)encodedLength;
+			int expected = fieldId switch {
+				FieldId.CipherId => 16, FieldId.CompressionFlags => 4, FieldId.MasterSeed => 32,
+				FieldId.TransformSeed => 32, FieldId.TransformRounds => 8, FieldId.StreamStartBytes => 32,
+				FieldId.InnerRandomStreamId => 4, _ => -1
+			};
+			if ((expected >= 0 && length != expected) ||
+				(fieldId == FieldId.EndOfHeader && length is not (0 or 4)) ||
+				(fieldId == FieldId.EncryptionIV && length is not (12 or 16)) ||
+				(fieldId == FieldId.ProtectedStreamKey && length is not (32 or 64)))
+				throw new InvalidDataException("Invalid KDBX header field size.");
 			byte[] data = reader.ReadBytes(length);
 			if (data.Length != length) {
 				CryptographicOperations.ZeroMemory(data);
@@ -133,12 +148,30 @@ public class KdbxHeader : IHeader, IDisposable {
 
 			bool retained = false;
 			try { switch (fieldId) {
-				case FieldId.EndOfHeader:         return h;
+				case FieldId.EndOfHeader:
+					if (data.Length != 0 && !data.AsSpan().SequenceEqual(new byte[] { 13, 10, 13, 10 }))
+						throw new InvalidDataException("Invalid KDBX header terminator.");
+					FieldId[] required = v4
+						? [FieldId.CipherId, FieldId.CompressionFlags, FieldId.MasterSeed, FieldId.EncryptionIV, FieldId.KdfParameters]
+						: [FieldId.CipherId, FieldId.CompressionFlags, FieldId.MasterSeed, FieldId.TransformSeed,
+						   FieldId.TransformRounds, FieldId.EncryptionIV, FieldId.ProtectedStreamKey, FieldId.StreamStartBytes, FieldId.InnerRandomStreamId];
+					foreach (var id in required)
+						if (!seen.Contains(id)) throw new InvalidDataException("Missing required KDBX header field.");
+					var cipher = SymmetricCipher.FromUuid(h.CipherId);
+					if (h.EncryptionIV.Length != ProtectedStream.GetIvSize(cipher))
+						throw new InvalidDataException("Invalid KDBX cipher IV length.");
+					if (!v4 && h.InnerRandomStreamId is not (ProtectedStreamAlgorithm.Salsa20 or ProtectedStreamAlgorithm.ChaCha20))
+						throw new NotSupportedException("Unsupported KDBX protected stream.");
+					return h;
 				case FieldId.Comment:
 					h.Comment = new UTF8Encoding(false, true).GetString(data);
 					break;
 				case FieldId.CipherId:            h.CipherId            = GuidRfc4122.FromBytes(data); break;
-				case FieldId.CompressionFlags:    h.IsCompressed        = BinaryPrimitives.ReadUInt32LittleEndian(data) != 0; break;
+				case FieldId.CompressionFlags:
+					uint compression = BinaryPrimitives.ReadUInt32LittleEndian(data);
+					if (compression > 1) throw new InvalidDataException("Unknown KDBX compression flag.");
+					h.IsCompressed = compression == 1;
+					break;
 				case FieldId.MasterSeed:
 					CryptographicOperations.ZeroMemory(h.MasterSeed);
 					h.MasterSeed = data;
@@ -189,26 +222,52 @@ public class KdbxHeader : IHeader, IDisposable {
 		if (!IsVersion4) {
 			if (TransformSeed == null)
 				throw new InvalidOperationException("TransformSeed missing from header.");
+			if (TransformSeed.Length != 32 || TransformRounds is < 1 or > 20_000_000)
+				throw new InvalidDataException("Unsafe KDBX AES-KDF parameters.");
 			return new AesKdf((byte[])TransformSeed.Clone(), TransformRounds);
 		}
 
 		if (KdfParameters == null || !KdfParameters.TryGetValue("$UUID", out var uuidBytes))
 			throw new InvalidOperationException("KdfParameters missing or has no $UUID.");
 
-		var kdfId = GuidRfc4122.FromBytes((byte[])uuidBytes!);
+		if (uuidBytes is not byte[] { Length: 16 } uuid)
+			throw new InvalidDataException("Invalid KDBX KDF identifier.");
+		var kdfId = GuidRfc4122.FromBytes(uuid);
 
 		if (kdfId == Argon2Kdf.Argon2dUuid || kdfId == Argon2Kdf.Argon2idUuid) {
-			var salt        = ((byte[])KdfParameters["S"]).ToArray();
-			var parallelism = (int)(uint)KdfParameters["P"];
-			var memoryKib   = (int)((ulong)KdfParameters["M"] / 1024); // M is stored as bytes in KDBX
-			var iterations  = (int)(ulong)KdfParameters["I"];
+			foreach (string key in KdfParameters.Keys)
+				if (key is not ("$UUID" or "S" or "P" or "M" or "I" or "V"))
+					throw new NotSupportedException("Unsupported Argon2 KDF parameter.");
+			if (!KdfParameters.TryGetValue("S", out var s) || s is not byte[] saltBytes ||
+				!KdfParameters.TryGetValue("P", out var p) || p is not uint parallel ||
+				!KdfParameters.TryGetValue("M", out var m) || m is not ulong memory ||
+				!KdfParameters.TryGetValue("I", out var i) || i is not ulong roundsCount ||
+				!KdfParameters.TryGetValue("V", out var v) || v is not uint version || version != 0x13 ||
+				parallel > int.MaxValue || memory % 1024 != 0 || memory / 1024 > int.MaxValue || roundsCount > int.MaxValue ||
+				KdfParameters.TryGetValue("K", out _) || KdfParameters.TryGetValue("A", out _))
+				throw new NotSupportedException("Unsupported or invalid Argon2 KDF parameters.");
+			if (saltBytes.Length is < 8 or > 1024 || parallel is < 1 or > 16 ||
+				memory / 1024 < Math.Max(8u, parallel * 8) || memory / 1024 > 512 * 1024 ||
+				roundsCount is < 1 or > 10)
+				throw new InvalidDataException("Unsafe KDBX Argon2 parameters.");
+			var salt = saltBytes.ToArray();
+			var parallelism = (int)parallel;
+			var memoryKib = (int)(memory / 1024);
+			var iterations = (int)roundsCount;
 			var type        = kdfId == Argon2Kdf.Argon2idUuid ? Argon2Type.Id : Argon2Type.D;
 			return new Argon2Kdf(salt, parallelism, memoryKib, iterations, type);
 		}
 
 		if (kdfId == AesKdf.Uuid) {
-			var seed   = ((byte[])KdfParameters["S"]).ToArray();
-			var rounds = (ulong)KdfParameters["R"];
+			foreach (string key in KdfParameters.Keys)
+				if (key is not ("$UUID" or "S" or "R"))
+					throw new NotSupportedException("Unsupported AES-KDF parameter.");
+			if (!KdfParameters.TryGetValue("S", out var s) || s is not byte[] { Length: 32 } seedBytes ||
+				!KdfParameters.TryGetValue("R", out var r) || r is not ulong rounds)
+				throw new InvalidDataException("Invalid AES-KDF parameters.");
+			if (rounds is < 1 or > 20_000_000)
+				throw new InvalidDataException("Unsafe KDBX AES-KDF parameters.");
+			var seed = seedBytes.ToArray();
 			return new AesKdf(seed, rounds);
 		}
 
@@ -272,7 +331,7 @@ public class KdbxHeader : IHeader, IDisposable {
 			}
 		}
 
-		WriteField(writer, FieldId.EndOfHeader, [], v4);
+		WriteField(writer, FieldId.EndOfHeader, [13, 10, 13, 10], v4);
 	}
 
 	public void Write(Stream stream) {

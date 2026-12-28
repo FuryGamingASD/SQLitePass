@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**KDBX.** I profili 3.1/4.0/4.1 e i limiti di conversione sono verificati. Le voci atomiche import/export restano parziali per proprietà XML non rappresentate, incluse qualità password, gruppo precedente e timestamp CustomData. [Guida e prove](../KDBX_INTEROPERABILITY.md).
+
 **Fase 1, accessibilità.** Le verifiche automatiche coprono nomi nelle cinque lingue, focus, selezione, colonne e contrasto. La voce resta parziale per le prove native con tecnologie assistive e DPI reali. [Guida](../KEYBOARD_ACCESSIBILITY.md).
 
 **28 dicembre 2026 · Cambio vault.** Entrambe le UI offrono un comando esplicito che blocca la sessione corrente prima del nuovo accesso. I vault simultanei in schede restano da implementare. [Guida](../RECENT_VAULTS.md).

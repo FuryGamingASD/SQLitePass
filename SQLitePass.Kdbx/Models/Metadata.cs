@@ -4,6 +4,8 @@ using System.Collections.Generic;
 namespace DgNet.Keepass;
 
 public class Metadata {
+	/// <summary>Count of unrepresented XML properties. Contains no names or values.</summary>
+	public int UnrepresentedPropertyCount { get; internal set; }
 	public string             Name              { get; set; } = "";
 	public string             Description       { get; set; } = "";
 	public string             DefaultUserName   { get; set; } = "";

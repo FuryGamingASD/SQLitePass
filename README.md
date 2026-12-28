@@ -1,5 +1,7 @@
 # SQLitePass
 
+KDBX 3.1, 4.0 and 4.1 interchange supports bounded cipher and KDF profiles. Unknown properties are reported, and incompatible exports are rejected. [KDBX guide](docs/KDBX_INTEROPERABILITY.md).
+
 Both clients expose localized accessible names and keyboard navigation. Automated contrast and layout checks cover the supported themes. Native screen-reader and DPI checks remain pending. [Accessibility guide](docs/KEYBOARD_ACCESSIBILITY.md).
 
 La selezione Avalonia resta valida tra pagine della stessa query e viene invalidata quando cambia lo snapshot. [Guida ricerca](docs/ADVANCED_SEARCH.md).

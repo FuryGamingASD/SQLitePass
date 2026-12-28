@@ -5,17 +5,19 @@ using SQLitePass.Core.Services;
 
 if (args.Length > 0 && string.Equals(args[0], "create-export", StringComparison.Ordinal))
 {
-    if (args.Length < 3 || args.Skip(3).Any(arg => arg is not ("--disabled-recycle-bin" or "--templates")) ||
-        args.Skip(3).Distinct(StringComparer.Ordinal).Count() != args.Length - 3)
+    if (args.Length < 3 || args.Skip(3).Any(arg => arg is not ("--disabled-recycle-bin" or "--templates" or "--kdbx40" or "--kdbx31")) ||
+        args.Skip(3).Distinct(StringComparer.Ordinal).Count() != args.Length - 3 ||
+        (args.Contains("--kdbx40") && args.Contains("--kdbx31")))
     {
-        Console.Error.WriteLine("Usage: SQLitePass.InteropVerifier create-export <sqlite-vault> <kdbx-output> [--disabled-recycle-bin] [--templates]");
+        Console.Error.WriteLine("Usage: SQLitePass.InteropVerifier create-export <sqlite-vault> <kdbx-output> [--disabled-recycle-bin] [--templates] [--kdbx40 | --kdbx31]");
         return 2;
     }
 
     string vaultPath = Path.GetFullPath(args[1]);
     string exportPath = Path.GetFullPath(args[2]);
     string exportPassword = Console.ReadLine() ?? throw new InvalidDataException("The export password must be supplied on stdin.");
-    await CreateSyntheticExportAsync(vaultPath, exportPath, exportPassword, args.Contains("--disabled-recycle-bin"), args.Contains("--templates"));
+    await CreateSyntheticExportAsync(vaultPath, exportPath, exportPassword, args.Contains("--disabled-recycle-bin"), args.Contains("--templates"),
+        args.Contains("--kdbx40") ? 40 : args.Contains("--kdbx31") ? 31 : 41);
     Console.WriteLine(JsonSerializer.Serialize(new { Label = "SQLitePass synthetic export", Path = exportPath }));
     return 0;
 }
@@ -75,7 +77,7 @@ finally
     plan?.Dispose();
 }
 
-static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath, string password, bool disableRecycleBin, bool includeTemplates)
+static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath, string password, bool disableRecycleBin, bool includeTemplates, int profile)
 {
     if (File.Exists(vaultPath) || File.Exists(exportPath))
         throw new IOException("The verifier refuses to overwrite an existing file.");
@@ -156,5 +158,13 @@ static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath
         finally { template.ClearSecrets(); }
     }
 
-    await session.Storage.ExportKdbxAsync(exportPath, session.Crypto, password);
+    await session.Storage.ExportKdbxAsync(exportPath, session.Crypto, password, options: profile switch
+    {
+        31 => new KdbxExportOptions { Format = DgNet.Keepass.KdbxFormat.Kdbx3,
+            Cipher = DgNet.Keepass.CipherAlgorithm.Aes256Cbc,
+            InnerStreamAlgorithm = DgNet.Keepass.ProtectedStreamAlgorithm.Salsa20,
+            KeyDerivation = KdbxExportKeyDerivation.Aes },
+        40 => new KdbxExportOptions { Kdbx4MinorVersion = 0 },
+        _ => null
+    });
 }

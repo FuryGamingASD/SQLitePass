@@ -40,7 +40,7 @@ public class KdbxReader {
 			using var encKey = new EncryptionKey(header.MasterSeed, derived);
 
 			if (header.IsVersion4) ReadV4(header, encKey, headerBytes, stream);
-			else                   ReadV3(header, encKey, stream);
+			else                   ReadV3(header, encKey, stream, headerBytes);
 		} finally {
 			if (headerBytes != null) CryptographicOperations.ZeroMemory(headerBytes);
 			header?.ZeroizeSensitiveData();
@@ -50,7 +50,7 @@ public class KdbxReader {
 	// ── KDBX 3.x ────────────────────────────────────────────────────────────────
 	// File: [Header][SymmetricCipher([StreamStartBytes(32)][HashedBlockStream][XML])]
 
-	private void ReadV3(KdbxHeader header, EncryptionKey encKey, Stream stream) {
+	private void ReadV3(KdbxHeader header, EncryptionKey encKey, Stream stream, byte[] headerBytes) {
 		using var cipher = header.CreateCipher(encKey.GetKey());
 		using var decrypted = cipher.CreateDecryptingStream(stream);
 		var reader = new BinaryReader(decrypted);
@@ -73,7 +73,9 @@ public class KdbxReader {
 			using var ps = new ProtectedStream(header.InnerRandomStreamId, header.ProtectedStreamKey!);
 			_db.Settings = Settings.FromHeader(header, header.InnerRandomStreamId);
 			using var xmlStream = new MemoryStream(plaintext);
-			new KdbxXmlReader(_db, ps, isV4: false).ReadFrom(xmlStream);
+			byte[] headerHash = SHA256.HashData(headerBytes);
+			try { new KdbxXmlReader(_db, ps, isV4: false, headerHash: headerHash).ReadFrom(xmlStream); }
+			finally { CryptographicOperations.ZeroMemory(headerHash); }
 		}
 		finally { CryptographicOperations.ZeroMemory(plaintext); }
 	}
@@ -300,6 +302,7 @@ public class KdbxReader {
 		var    algo     = ProtectedStreamAlgorithm.ChaCha20;
 		byte[]? key     = null;
 		var    binaries = new List<(bool IsProtected, byte[] Data)>();
+		bool hasAlgorithm = false;
 		try {
 			while (true) {
 				byte id = reader.ReadByte();
@@ -310,20 +313,30 @@ public class KdbxReader {
 				byte[] data = ReadExactBytes(reader, len, "KDBX inner-header field");
 				bool retained = false;
 				try {
-					if (id == 0x00) return (algo, key ?? [], binaries);
+					if (id == 0x00) {
+						if (data.Length != 0 || !hasAlgorithm || key == null)
+							throw new InvalidDataException("Invalid KDBX inner-header terminator or missing stream fields.");
+						return (algo, key, binaries);
+					}
+					if (id > 0x03 || (id == 0x01 && hasAlgorithm) || (id == 0x02 && key != null))
+						throw new InvalidDataException("Unknown or duplicate KDBX inner-header field.");
 					switch (id) {
 						case 0x01:
 							if (data.Length != 4) throw new InvalidDataException("KDBX inner-header stream algorithm has an invalid length.");
 						algo = (ProtectedStreamAlgorithm)BinaryPrimitives.ReadUInt32LittleEndian(data);
-						break;
+							if (algo is not (ProtectedStreamAlgorithm.Salsa20 or ProtectedStreamAlgorithm.ChaCha20))
+								throw new NotSupportedException("Unsupported KDBX inner stream.");
+							hasAlgorithm = true;
+							break;
 						case 0x02:
-							if (key != null) CryptographicOperations.ZeroMemory(key);
-						key = data;
+							if (data.Length is not (32 or 64)) throw new InvalidDataException("Invalid KDBX inner stream key length.");
+							key = data;
 						retained = true;
 						break;
 						case 0x03:
 							// byte 0 = flags (bit0 = isProtected); remaining bytes = raw data
-							if (data.Length == 0) throw new InvalidDataException("KDBX inner-header binary is missing its protection flag.");
+							if (data.Length == 0 || (data[0] & ~1) != 0 || binaries.Count >= 65536)
+								throw new InvalidDataException("Invalid KDBX inner-header binary flag or count.");
 						binaries.Add((IsProtected: (data[0] & 0x01) != 0, Data: data[1..]));
 						break;
 					}
