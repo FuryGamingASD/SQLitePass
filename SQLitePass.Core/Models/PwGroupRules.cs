@@ -17,7 +17,7 @@ public static class PwGroupRules
         void Visit(PwGroup group, bool inherited)
         {
             if (!active.Add(group.Id)) throw new InvalidDataException("La gerarchia dei gruppi contiene un ciclo.");
-            bool effective = rule(group) ?? inherited;
+            bool effective = !group.IsRecycleBin && (rule(group) ?? inherited);
             result.Add(group.Id, effective);
             foreach (var child in children[group.Id]) Visit(child, effective);
             active.Remove(group.Id);

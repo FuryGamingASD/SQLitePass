@@ -254,7 +254,7 @@ public static class KdbxExportService
         bool recycleBinEnabled = snapshot.Metadata.KeePassRecycleBinEnabled ?? binId.HasValue;
         // Turning off future recycling must not turn existing deleted entries into active ones.
         bool disabledBinWithEntries = !recycleBinEnabled && binId.HasValue &&
-            snapshot.Entries.Any(entry => entry.GroupId == binId);
+            (snapshot.Entries.Any(entry => entry.GroupId == binId) || snapshot.Groups.Any(group => group.ParentId == binId));
         database.Metadata.RecycleBinEnabled = recycleBinEnabled;
         database.Metadata.RecycleBinUuid = (recycleBinEnabled || disabledBinWithEntries) && binId is Guid recycleBinId
             ? groupUuids[recycleBinId] : Guid.Empty;
@@ -313,7 +313,7 @@ public static class KdbxExportService
                 if (groupsById.ContainsKey(child.Id)) throw new InvalidDataException("Il vault contiene gruppi duplicati o ciclici.");
                 var target = new KdbxGroup();
                 CopyGroup(child, target, groupUuids[child.Id], entryUuids);
-                if (disabledBinWithEntries && child.Id == binId)
+                if (disabledBinWithEntries && (child.Id == binId || child.IsRecycleBin))
                 {
                     target.EnableAutoType = false;
                     target.EnableSearching = false;

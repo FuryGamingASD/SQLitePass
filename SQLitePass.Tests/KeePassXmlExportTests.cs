@@ -10,6 +10,52 @@ namespace SQLitePass.Tests;
 public sealed class KeePassXmlExportTests
 {
     [Fact]
+    public async Task RecycledHierarchyRoundTripsThroughKeePassXml()
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("synthetic XML hierarchy");
+        var settings = new AppSettings { EnableDualFileBackup = false };
+        await using var source = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "source.kpd"), master, settings, "General", "Bin");
+        var parent = new PwGroup { Name = "Deleted parent", ParentId = source.Metadata.RootGroupId };
+        await source.Storage.SaveGroupAsync(parent, source.Crypto);
+        var child = new PwGroup { Name = "Deleted child", ParentId = parent.Id, Notes = "synthetic note" };
+        await source.Storage.SaveGroupAsync(child, source.Crypto);
+        var empty = new PwGroup { Name = "Empty", ParentId = parent.Id };
+        await source.Storage.SaveGroupAsync(empty, source.Crypto);
+        var entry = new PwEntry { GroupId = child.Id, Title = "Synthetic deleted", Password = "synthetic" };
+        try
+        {
+            await source.Storage.SaveEntryAsync(entry, source.Crypto);
+            child.KeePassLastTopVisibleEntryId = entry.Id;
+            await source.Storage.SaveGroupAsync(child, source.Crypto);
+            await source.Storage.TrashGroupAsync(parent.Id, source.Crypto);
+            await source.Storage.SaveKeePassRecycleBinEnabledAsync(false);
+            string path = System.IO.Path.Combine(scratch.Path, "hierarchy.xml");
+            await source.Storage.ExportKeePassXmlAsync(path, source.Crypto);
+            using var plan = ImportExportService.ImportKeePassXmlWithMetadata(await File.ReadAllTextAsync(path), Guid.NewGuid());
+            Assert.Equal(3, plan.RecycleBinGroups.Count);
+            Assert.Equal(new[] { "Deleted parent", "Deleted child" }, Assert.Single(plan.RecycleBinEntries).SourceGroupSegments);
+            Assert.Equal(entry.Id, plan.RecycleBinGroups.Single(g => g.Path[^1] == "Deleted child").LastTopVisibleEntrySourceKeePassUuid);
+            using var destinationMaster = new MasterKey("synthetic XML destination");
+            await using var destination = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "destination.kpd"), destinationMaster, settings, "General", "Bin");
+            await destination.Storage.ImportEntriesAsync(plan.RecycleBinEntries, destination.Metadata.RecycleBinGroupId!.Value,
+                destination.Crypto, sourceGroups: plan.RecycleBinGroups, sourceCustomIcons: plan.CustomIcons, allowRecycleBinTarget: true);
+            var groups = await destination.Storage.LoadAllGroupsAsync(destination.Crypto);
+            var importedChild = groups.Single(g => g.Name == "Deleted child");
+            Assert.True(importedChild.IsRecycleBin);
+            Assert.NotNull(importedChild.KeePassLastTopVisibleEntryId);
+            Assert.True(groups.Single(g => g.Name == "Empty").IsRecycleBin);
+            Assert.Empty((await destination.Storage.LoadEntryPageAsync(destination.Crypto, new(SearchText: "Synthetic deleted"))).Entries);
+            using var secondPlan = ImportExportService.ImportKeePassXmlWithMetadata(await File.ReadAllTextAsync(path), Guid.NewGuid());
+            await destination.Storage.ImportEntriesAsync(secondPlan.RecycleBinEntries, destination.Metadata.RecycleBinGroupId.Value,
+                destination.Crypto, sourceGroups: secondPlan.RecycleBinGroups, sourceCustomIcons: secondPlan.CustomIcons, allowRecycleBinTarget: true);
+            var merged = (await destination.Storage.LoadAllGroupsAsync(destination.Crypto)).Single(g => g.Id == importedChild.Id);
+            Assert.Equal(importedChild.KeePassLastTopVisibleEntryId, merged.KeePassLastTopVisibleEntryId);
+        }
+        finally { entry.ClearSecrets(); }
+    }
+
+    [Fact]
     public async Task ExportAndImportPreserveDeletedObjectTombstonesForReview()
     {
         using var scratch = new Scratch();

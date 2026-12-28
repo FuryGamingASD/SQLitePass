@@ -16,10 +16,10 @@ public sealed partial class SqliteStorageProvider
         {
             var groups = ReadGroups(connection, transaction, key, metadata);
             ValidateTree(groups, []); ValidateSystemGroups(groups, metadata);
-            if (!groups.Any(group => group.Id == destinationId) || destinationId == metadata.RecycleBinGroupId)
+            if (!groups.Any(group => group.Id == destinationId && !group.IsRecycleBin))
                 throw new VaultConflictException("The destination folder is unavailable.");
             foreach (var (id, revision) in expectedRevisions)
-                MoveEntryForBatch(connection, transaction, id, revision, destinationId, key, metadata, sourceMustBeActive: true);
+                MoveEntryForBatch(connection, transaction, id, revision, destinationId, key, metadata, groups, sourceMustBeActive: true);
         });
     }
 
@@ -33,7 +33,7 @@ public sealed partial class SqliteStorageProvider
             ValidateTree(groups, []); ValidateSystemGroups(groups, metadata);
             Guid recycleBinId = GetOrCreateRecycleBin(connection, transaction, key, metadata, recycleBinName);
             foreach (var (id, revision) in expectedRevisions)
-                MoveEntryForBatch(connection, transaction, id, revision, recycleBinId, key, metadata, sourceMustBeActive: true);
+                MoveEntryForBatch(connection, transaction, id, revision, recycleBinId, key, metadata, groups, sourceMustBeActive: true);
             ValidateSystemGroups(ReadGroups(connection, transaction, key, metadata), metadata);
         }, preservedBackupPurpose: "pre-trash-batch");
     }
@@ -48,11 +48,11 @@ public sealed partial class SqliteStorageProvider
             ValidateTree(groups, []); ValidateSystemGroups(groups, metadata);
             if (!metadata.RecycleBinGroupId.HasValue)
                 throw new InvalidOperationException("The vault does not contain a recycle bin.");
-            if (destinationId == metadata.RecycleBinGroupId || !groups.Any(group => group.Id == destinationId))
+            if (!groups.Any(group => group.Id == destinationId && !group.IsRecycleBin))
                 throw new VaultConflictException("The destination folder is unavailable.");
             foreach (var (id, revision) in expectedRevisions)
-                MoveEntryForBatch(connection, transaction, id, revision, destinationId, key, metadata,
-                    sourceMustBeActive: false, expectedSourceGroupId: metadata.RecycleBinGroupId);
+                MoveEntryForBatch(connection, transaction, id, revision, destinationId, key, metadata, groups,
+                    sourceMustBeActive: false, requireRecycledSource: true);
         });
     }
 
@@ -65,7 +65,7 @@ public sealed partial class SqliteStorageProvider
     }
 
     private static void MoveEntryForBatch(SqliteConnection connection, SqliteTransaction transaction, Guid id, long revision,
-        Guid destinationId, CryptoEngine crypto, VaultMetadata metadata, bool sourceMustBeActive, Guid? expectedSourceGroupId = null)
+        Guid destinationId, CryptoEngine crypto, VaultMetadata metadata, List<PwGroup> groups, bool sourceMustBeActive, Guid? expectedSourceGroupId = null, bool requireRecycledSource = false)
     {
         var entry = ReadEntries(connection, transaction, crypto, metadata, entryId: id).SingleOrDefault()
             ?? throw new VaultConflictException("An entry no longer exists. Refresh the vault before retrying.");
@@ -73,9 +73,11 @@ public sealed partial class SqliteStorageProvider
         {
             if (entry.Revision != revision ||
                 expectedSourceGroupId.HasValue && entry.GroupId != expectedSourceGroupId.Value ||
-                sourceMustBeActive && entry.GroupId == metadata.RecycleBinGroupId)
+                sourceMustBeActive && IsRecycleBinGroup(groups, entry.GroupId) ||
+                requireRecycledSource && !IsRecycleBinGroup(groups, entry.GroupId))
                 throw new VaultConflictException("An entry changed after selection. Refresh the vault before retrying.");
             if (entry.GroupId == destinationId) return;
+            ClearMovedEntryNavigation(connection, transaction, crypto, metadata, entry.GroupId, entry.Id, groups);
             entry.GroupId = destinationId;
             WriteEntry(connection, transaction, entry, crypto, metadata);
         }

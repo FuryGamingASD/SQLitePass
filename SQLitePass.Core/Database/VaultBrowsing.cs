@@ -59,11 +59,11 @@ public sealed partial class SqliteStorageProvider
         IReadOnlyDictionary<Guid, bool>? searchingEnabledByGroup, string? groupNotes = null, string? groupName = null,
         IReadOnlyDictionary<Guid, PwGroup>? groupsById = null)
     {
-        bool trash = entry.GroupId == metadata.RecycleBinGroupId;
+        bool trash = entry.GroupId == metadata.RecycleBinGroupId || groupsById?.GetValueOrDefault(entry.GroupId)?.IsRecycleBin == true;
         if (query.OnlyRecycleBin ? !trash : trash) return false;
         bool isSearch = matcher != null || query.SearchText.Trim().Length != 0 || query.Tag.Trim().Length != 0 ||
             query.Expiry != EntryExpiryFilter.All;
-        if (isSearch && query.AdvancedSearch?.IgnoreGroupSearchSettings != true &&
+        if (isSearch && !query.OnlyRecycleBin && query.AdvancedSearch?.IgnoreGroupSearchSettings != true &&
             searchingEnabledByGroup?.GetValueOrDefault(entry.GroupId, false) != true) return false;
         if (query.Expiry != EntryExpiryFilter.All)
         {
@@ -80,7 +80,8 @@ public sealed partial class SqliteStorageProvider
             return matcher.Matches(entry, groupNotes, groupName);
         }
         string search = query.SearchText.Trim();
-        if (search.Length == 0) return !query.GroupId.HasValue || entry.GroupId == query.GroupId;
+        if (search.Length == 0) return !query.GroupId.HasValue ||
+            query.OnlyRecycleBin && query.GroupId == metadata.RecycleBinGroupId || entry.GroupId == query.GroupId;
         // Searching from a normal folder remains a global search of active entries.
         return entry.Title?.Contains(search, StringComparison.OrdinalIgnoreCase) == true ||
             entry.UserName?.Contains(search, StringComparison.OrdinalIgnoreCase) == true ||
@@ -284,13 +285,15 @@ public sealed partial class SqliteStorageProvider
             if (SnapshotStamp(connection, transaction) != snapshotStamp) throw new VaultPageChangedException();
             var passwords = new Dictionary<Guid, string>(ids.Length);
             if (ids.Length == 0) return passwords;
+            var recycledGroups = ReadGroups(connection, transaction, key, metadata)
+                .Where(group => group.IsRecycleBin).Select(group => group.Id).ToHashSet();
 
             foreach (var entry in EnumerateEntries(connection, transaction, key, metadata, cancellationToken: cancellationToken,
                 projection: EntrySerialization.PasswordOptions, entryIds: ids))
             {
                 try
                 {
-                    if (entry.Revision != revisions[entry.Id] || entry.GroupId == metadata.RecycleBinGroupId)
+                    if (entry.Revision != revisions[entry.Id] || recycledGroups.Contains(entry.GroupId))
                         throw new VaultPageChangedException();
                     string password = entry.Password ?? string.Empty;
                     passwords.Add(entry.Id, password.Length <= MaximumPasswordPreviewLength ? password : password[..MaximumPasswordPreviewLength]);
@@ -342,7 +345,7 @@ public sealed partial class SqliteStorageProvider
                     if (selectedEntryId.HasValue && expectedRevision.HasValue && entry.Revision != expectedRevision)
                         throw new VaultConflictException("Entry changed before Auto-Type.");
                     bool matches = false;
-                    if (entry.AutoTypeEnabled && entry.GroupId != metadata.RecycleBinGroupId &&
+                    if (entry.AutoTypeEnabled && groupsById.GetValueOrDefault(entry.GroupId)?.IsRecycleBin == false &&
                         enabledByGroup.GetValueOrDefault(entry.GroupId))
                     {
                         if (selectedEntryId.HasValue) matches = true;
@@ -486,6 +489,7 @@ public sealed partial class SqliteStorageProvider
             {
                 try
                 {
+                    if (_groupsById.GetValueOrDefault(candidate.GroupId)?.IsRecycleBin != false) { candidate.ClearSecrets(); continue; }
                     bool matches;
                     if (searchField == 'I')
                     {
@@ -554,7 +558,7 @@ public sealed partial class SqliteStorageProvider
                 cancellationToken: cancellationToken, projection: EntrySerialization.AutoTypeExecutionOptions).SingleOrDefault()
                 ?? throw new VaultConflictException("The Auto-Type entry no longer exists.");
             entry.SourceDatabasePath = FilePath;
-            if (entry.Revision != expectedRevision || !entry.AutoTypeEnabled || entry.GroupId == metadata.RecycleBinGroupId ||
+            if (entry.Revision != expectedRevision || !entry.AutoTypeEnabled || groupsById.GetValueOrDefault(entry.GroupId)?.IsRecycleBin == true ||
                 !enabledByGroup.GetValueOrDefault(entry.GroupId) || !groupsById.ContainsKey(entry.GroupId))
             { entry.ClearSecrets(); throw new VaultConflictException("The confirmed Auto-Type entry changed or is unavailable."); }
             var groupContext = GetAutoTypeGroupContext(entry.GroupId, groupsById, metadata.RootGroupId ?? Guid.Empty);
@@ -582,7 +586,7 @@ public sealed partial class SqliteStorageProvider
             bool ownershipTransferred = false;
             try
             {
-                if (entry.Revision != expectedRevision || !entry.AutoTypeEnabled || entry.GroupId == metadata.RecycleBinGroupId ||
+                if (entry.Revision != expectedRevision || !entry.AutoTypeEnabled || groupsById.GetValueOrDefault(entry.GroupId)?.IsRecycleBin == true ||
                     !enabledByGroup.GetValueOrDefault(entry.GroupId) || !groupsById.ContainsKey(entry.GroupId))
                     throw new VaultConflictException("La voce Auto-Type confermata è cambiata o non è disponibile.");
 
@@ -676,7 +680,7 @@ public sealed partial class SqliteStorageProvider
             var entry = ReadEntries(connection, transaction, key, metadata, entryId: entryId,
                 cancellationToken: cancellationToken, projection: EntrySerialization.TimeOtpOptions).SingleOrDefault()
                 ?? throw new VaultConflictException("The TOTP entry no longer exists.");
-            if (entry.Revision != expectedRevision || entry.GroupId == metadata.RecycleBinGroupId)
+            if (entry.Revision != expectedRevision || IsRecycleBinGroup(ReadGroups(connection, transaction, key, metadata), entry.GroupId))
             {
                 entry.ClearSecrets();
                 throw new VaultConflictException("The TOTP entry changed or is unavailable.");
@@ -694,7 +698,7 @@ public sealed partial class SqliteStorageProvider
             var entry = ReadEntries(connection, transaction, key, metadata, entryId: entryId,
                 cancellationToken: cancellationToken, projection: EntrySerialization.HmacOtpOptions).SingleOrDefault()
                 ?? throw new VaultConflictException("The HOTP entry no longer exists.");
-            if (entry.Revision != expectedRevision || entry.GroupId == metadata.RecycleBinGroupId)
+            if (entry.Revision != expectedRevision || IsRecycleBinGroup(ReadGroups(connection, transaction, key, metadata), entry.GroupId))
             {
                 entry.ClearSecrets();
                 throw new VaultConflictException("The HOTP entry changed or is unavailable.");
@@ -713,7 +717,7 @@ public sealed partial class SqliteStorageProvider
             var entry = ReadEntries(connection, transaction, key, metadata, entryId: entryId,
                 cancellationToken: cancellationToken).SingleOrDefault()
                 ?? throw new VaultConflictException("The HOTP entry no longer exists.");
-            if (entry.Revision != expectedRevision || entry.GroupId == metadata.RecycleBinGroupId)
+            if (entry.Revision != expectedRevision || IsRecycleBinGroup(ReadGroups(connection, transaction, key, metadata), entry.GroupId))
             {
                 entry.ClearSecrets();
                 throw new VaultConflictException("The HOTP entry changed or is unavailable.");

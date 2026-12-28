@@ -331,6 +331,7 @@
                 <MenuItem Header="{DynamicResource MenuRenameGroup}" Click="MenuRenameGroup_Click"/>
                 <MenuItem Header="{DynamicResource TemplateSetGroup}" Click="MenuTemplatesGroup_Click"/>
                 <MenuItem Header="{DynamicResource MenuDeleteGroup}" Click="MenuDeleteGroup_Click"/>
+                <MenuItem x:Name="MenuRestoreGroup" Header="{DynamicResource RestoreFolder}" Click="MenuRestoreGroup_Click"/>
                 <Separator Background="{DynamicResource BorderColor}"/>
                 <MenuItem Header="{DynamicResource MenuMoveGroupUp}" InputGestureText="Ctrl+Up" Click="MenuMoveGroupUp_Click"/>
                 <MenuItem Header="{DynamicResource MenuMoveGroupDown}" InputGestureText="Ctrl+Down" Click="MenuMoveGroupDown_Click"/>
@@ -520,6 +521,7 @@
                                 <MenuItem x:Name="CmRenameGroup" Header="{DynamicResource MenuRenameGroup}" Click="MenuRenameGroup_Click"/>
                                 <MenuItem x:Name="CmTemplatesGroup" Header="{DynamicResource TemplateSetGroup}" Click="MenuTemplatesGroup_Click"/>
                                 <MenuItem x:Name="CmDeleteGroup" Header="{DynamicResource MenuDeleteGroup}" Click="MenuDeleteGroup_Click"/>
+                                <MenuItem x:Name="CmRestoreGroup" Header="{DynamicResource RestoreFolder}" Click="MenuRestoreGroup_Click"/>
                                 <Separator x:Name="CmTreeSep2"/>
                                 <MenuItem x:Name="CmMoveGroupUp" Header="{DynamicResource MenuMoveGroupUp}" Click="MenuMoveGroupUp_Click"/>
                                 <MenuItem x:Name="CmMoveGroupDown" Header="{DynamicResource MenuMoveGroupDown}" Click="MenuMoveGroupDown_Click"/>

@@ -115,7 +115,7 @@ public partial class VaultSecurityTests
         await vault.Storage.MoveEntryAsync(moved.Id, moved.Revision, group.Id, vault.Crypto);
         await vault.Storage.TrashGroupAsync(group.Id, vault.Crypto);
         var full = await vault.Storage.LoadEntryAsync(moved.Id, vault.Crypto);
-        Assert.Equal(vault.Trash.Id, full.GroupId); Assert.Single(full.Attachments); Assert.Single(full.History); Assert.Single(full.CustomFields);
+        Assert.Equal(group.Id, full.GroupId); Assert.Single(full.Attachments); Assert.Single(full.History); Assert.Single(full.CustomFields);
         var other = await vault.Storage.LoadEntryAsync(untouched.Id, vault.Crypto);
         Assert.Equal(vault.Root.Id, other.GroupId); Assert.Equal(untouched.Revision, other.Revision); Assert.Single(other.Attachments);
     }

@@ -44,6 +44,68 @@ public sealed class KdbxImportTests
     private const string SourcePassword = "synthetic KDBX fixture only";
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RoundTripsSystemNavigationAndNestedRecycleGroups(bool enabled)
+    {
+        using var scratch = new Scratch();
+        string source = System.IO.Path.Combine(scratch.Path, "source.kdbx");
+        Guid rootEntryId = Guid.NewGuid(), binEntryId = Guid.NewGuid(), nestedEntryId = Guid.NewGuid();
+        Guid binId = Guid.NewGuid(), nestedId = Guid.NewGuid(), emptyId = Guid.NewGuid();
+        using (var database = KdbxDatabase.Create(SourcePassword, new Settings
+        {
+            Format = KdbxFormat.Kdbx4, Kdf = new Argon2Kdf(RandomNumberGenerator.GetBytes(16), 1, 8192, 1)
+        }))
+        {
+            var rootEntry = new KdbxEntry { Uuid = rootEntryId, Title = "Root synthetic" };
+            var binEntry = new KdbxEntry { Uuid = binEntryId, Title = "Bin synthetic" };
+            var nestedEntry = new KdbxEntry { Uuid = nestedEntryId, Title = "Nested synthetic", Password = "synthetic" };
+            var bin = new KdbxGroup { Uuid = binId, Name = "Bin" };
+            var nested = new KdbxGroup { Uuid = nestedId, Name = "Nested", EnableSearching = true, EnableAutoType = true };
+            var empty = new KdbxGroup { Uuid = emptyId, Name = "Empty", Notes = "synthetic note" };
+            database.RootGroup.AddEntry(rootEntry); database.RootGroup.LastTopVisibleEntryUuid = rootEntryId;
+            bin.AddEntry(binEntry); bin.LastTopVisibleEntryUuid = binEntryId;
+            nested.AddEntry(nestedEntry); nested.LastTopVisibleEntryUuid = nestedEntryId;
+            nested.AddGroup(empty); bin.AddGroup(nested); database.RootGroup.AddGroup(bin);
+            database.Metadata.RecycleBinEnabled = enabled; database.Metadata.RecycleBinUuid = binId;
+            database.Metadata.LastSelectedGroupUuid = nestedId; database.Metadata.LastTopVisibleGroupUuid = binId;
+            database.Metadata.LastSelectedEntryUuid = nestedEntryId; database.Metadata.LastTopVisibleEntryUuid = rootEntryId;
+            database.SaveAs(source);
+        }
+        using var plan = await KdbxImportService.ReadAsync(source, SourcePassword);
+        Assert.Equal(2, plan.RecycleBinGroups.Count);
+        Assert.Equal(rootEntryId, plan.RootGroup.LastTopVisibleEntrySourceKeePassUuid);
+        Assert.Equal(binEntryId, plan.RecycleBinGroup!.LastTopVisibleEntrySourceKeePassUuid);
+        using var master = new MasterKey("synthetic navigation vault");
+        var created = await KdbxImportService.CreateNewVaultAsync(plan, System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Local bin");
+        await using var session = created.Session;
+        var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
+        var root = groups.Single(group => group.Id == session.Metadata.RootGroupId);
+        var binGroup = groups.Single(group => group.Id == session.Metadata.RecycleBinGroupId);
+        var nestedGroup = groups.Single(group => group.KeePassUuid == nestedId);
+        Assert.True(nestedGroup.IsRecycleBin); Assert.Equal(binGroup.Id, nestedGroup.ParentId);
+        Assert.Equal(nestedGroup.Id, session.Metadata.KeePassLastSelectedGroupId);
+        Assert.Equal(binGroup.Id, session.Metadata.KeePassLastTopVisibleGroupId);
+        Assert.NotNull(root.KeePassLastTopVisibleEntryId); Assert.NotNull(binGroup.KeePassLastTopVisibleEntryId);
+        Assert.Empty((await session.Storage.LoadEntryPageAsync(session.Crypto, new(SearchText: "Nested synthetic"))).Entries);
+        Assert.Empty((await session.Storage.FindAutoTypeChoicesAsync(session.Crypto, "Nested synthetic")).Candidates);
+        string output = System.IO.Path.Combine(scratch.Path, "roundtrip.kdbx");
+        await session.Storage.ExportKdbxAsync(output, session.Crypto, SourcePassword);
+        using var exported = new KdbxDatabase(output, SourcePassword);
+        exported.Open();
+        Assert.Equal(enabled, exported.Metadata.RecycleBinEnabled);
+        Assert.Equal(binId, exported.Metadata.RecycleBinUuid);
+        Assert.Equal(nestedId, exported.Metadata.LastSelectedGroupUuid);
+        Assert.Equal(binId, exported.Metadata.LastTopVisibleGroupUuid);
+        Assert.Equal(nestedEntryId, exported.Metadata.LastSelectedEntryUuid);
+        Assert.Equal(rootEntryId, exported.RootGroup.LastTopVisibleEntryUuid);
+        Assert.Equal(binEntryId, exported.FindGroup("Local bin")!.LastTopVisibleEntryUuid);
+        Assert.Equal(nestedEntryId, exported.FindGroup("Nested")!.LastTopVisibleEntryUuid);
+        Assert.Equal("synthetic note", exported.FindGroup("Empty")!.Notes);
+    }
+
+    [Theory]
     [InlineData(true, "icon")]
     [InlineData(false, "icon")]
     [InlineData(true, "reference")]
@@ -269,7 +331,7 @@ public sealed class KdbxImportTests
         Assert.Contains("KdbxPreservedGroupBehaviorRules", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedGroupTags", plan.Report.PreservedData);
         Assert.Contains("KdbxPreservedRecycleBinEntries", plan.Report.PreservedData);
-        Assert.Contains(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedGroupNotes" && item.Count == 1);
+        Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedGroupNotes");
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedRecycleBinEntries");
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedDatabaseMetadata");
         Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedAttachmentProtectionFlags");
@@ -372,11 +434,14 @@ public sealed class KdbxImportTests
         Assert.Equal(13, importedAccounts.IconIndex);
         Assert.False(importedAccounts.IsExpanded);
         Assert.True(snapshot.Groups.Single(group => group.Name == "Ω").EnableSearching);
-        Assert.Equal("synthetic recycle bin note", snapshot.Groups.Single(group => group.IsRecycleBin).Notes);
+        Assert.Equal("synthetic recycle bin note", snapshot.Groups.Single(group => group.Id == session.Metadata.RecycleBinGroupId).Notes);
         var importedRecycleBinEntry = Assert.Single(snapshot.Entries, entry =>
             entry.GroupId == session.Metadata.RecycleBinGroupId && entry.Title == "Deleted fixture entry");
         Assert.Equal("deleted fixture secret", importedRecycleBinEntry.Password);
-        Assert.DoesNotContain(snapshot.Groups, group => group.ParentId == session.Metadata.RecycleBinGroupId);
+        var archived = Assert.Single(snapshot.Groups, group => group.ParentId == session.Metadata.RecycleBinGroupId);
+        Assert.Equal("Archived", archived.Name);
+        Assert.True(archived.IsRecycleBin);
+        Assert.Equal("synthetic nested recycle group note", archived.Notes);
         Assert.Empty((await session.Storage.FindAutoTypeChoicesAsync(session.Crypto, "KDBX Ω entry")).Candidates);
         Assert.Single((await session.Storage.LoadEntryPageAsync(session.Crypto, new(SearchText: "KDBX Ω entry"))).Entries);
         var recoveryField = Assert.Single(imported.CustomFields, field => field.Key == "recovery-key");

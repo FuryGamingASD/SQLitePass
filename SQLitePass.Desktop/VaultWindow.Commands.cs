@@ -60,6 +60,7 @@ public sealed partial class VaultWindow
         MoveFolderUp.Header = Text("MenuMoveGroupUp");
         MoveFolderDown.Header = Text("MenuMoveGroupDown");
         MoveFolderToRoot.Header = Text("MenuMoveGroupToRoot");
+        RestoreFolder.Header = Text("RestoreFolder");
         DeleteFolder.Header = Text("MenuDeleteGroup");
         EntryMenu.Header = Text("MenuEdit");
         ViewMenu.Header = Text("MenuView");
@@ -124,6 +125,8 @@ public sealed partial class VaultWindow
         MoveFolder.IsEnabled = DeleteFolder.IsEnabled = editableFolder;
         MoveFolderUp.IsEnabled = MoveFolderDown.IsEnabled = editableFolder;
         MoveFolderToRoot.IsEnabled = editableFolder && folder?.ParentId != RootFolderId;
+        RestoreFolder.IsEnabled = writable && folder is { IsRecycleBin: true } && folder.Id != _session?.Metadata.RecycleBinGroupId;
+        RestoreFolder.IsVisible = folder is { IsRecycleBin: true } && folder.Id != _session?.Metadata.RecycleBinGroupId;
         AddEntry.IsEnabled = NewEntryCommand.IsEnabled = writable && !_query.OnlyRecycleBin;
         TemplateEntryCommand.IsEnabled = NewEntryCommand.IsEnabled;
         EmptyNewEntry.IsVisible = NewEntryCommand.IsEnabled;
@@ -140,7 +143,7 @@ public sealed partial class VaultWindow
         PasswordColumnCommand.IsEnabled = _session != null && !_query.OnlyRecycleBin;
         DeleteEntry.IsEnabled = ToolbarDelete.IsEnabled = writable && validBatchSelection;
         RestoreEntry.IsEnabled = writable && validBatchSelection && _query.OnlyRecycleBin;
-        EmptyRecycleBin.IsEnabled = writable && _query.OnlyRecycleBin;
+        EmptyRecycleBin.IsEnabled = writable && _query.OnlyRecycleBin && _query.GroupId == _session?.Metadata.RecycleBinGroupId;
     }
 
     private async void MoveFolderToRoot_Click(object? sender, RoutedEventArgs e) => await RunOperationAsync(async token =>
@@ -186,6 +189,17 @@ public sealed partial class VaultWindow
     private async void MoveFolderUp_Click(object? sender, RoutedEventArgs e) => await ReorderFolderAsync(moveDown: false);
     private async void MoveFolderDown_Click(object? sender, RoutedEventArgs e) => await ReorderFolderAsync(moveDown: true);
     private async void DeleteFolder_Click(object? sender, RoutedEventArgs e) => await DeleteFolderAsync();
+    private async void RestoreFolder_Click(object? sender, RoutedEventArgs e) => await RestoreFolderAsync();
+    internal Task RestoreFolderAsync() => RunOperationAsync(async token =>
+    {
+        if (_session is not { Storage.IsReadOnly: false } session ||
+            SelectedFolder is not { IsRecycleBin: true } group || group.Id == session.Metadata.RecycleBinGroupId) return;
+        var choices = FolderChoices.Where(choice => choice.Folder is { IsRecycleBin: false }).ToArray();
+        if (await ChooseDestinationAsync(choices, "RestoreFolder", "RestoreFolderDestination") is not { } destination) return;
+        token.ThrowIfCancellationRequested();
+        await session.Storage.RestoreGroupAsync(group.Id, group.Revision, destination, session.Crypto);
+        await ReloadFolderAsync(session, destination, token);
+    });
 
     internal Task MoveFolderAsync() => RunOperationAsync(async token =>
     {
@@ -213,7 +227,7 @@ public sealed partial class VaultWindow
     internal Task DeleteFolderAsync() => RunOperationAsync(async token =>
     {
         if (_session is not { } session || SelectedFolder is not { IsRoot: false, IsRecycleBin: false } group) return;
-        if (!await ConfirmAsync(Text("MenuDeleteGroup"), Text("FolderDeleteConfirm"))) return;
+        if (!await ConfirmAsync(Text("MenuDeleteGroup"), Text("FolderTrashConfirm"))) return;
         token.ThrowIfCancellationRequested();
         await session.Storage.TrashGroupAsync(group.Id, group.Revision, Text("RecycleBin"), session.Crypto);
         await ReloadFolderAsync(session, group.ParentId, token);
@@ -347,19 +361,19 @@ public sealed partial class VaultWindow
 
     internal Task EmptyRecycleBinAsync() => RunOperationAsync(async token =>
     {
-        if (_session is not { } session || !_query.OnlyRecycleBin || _query.GroupId is not { } trash) return;
-        var revisions = await session.Storage.LoadEntryRevisionsAsync(trash, session.Crypto, token);
-        if (revisions.Count == 0)
+        if (_session is not { } session || !_query.OnlyRecycleBin || _query.GroupId != session.Metadata.RecycleBinGroupId) return;
+        var contents = await session.Storage.LoadRecycleBinContentsAsync(session.Crypto, token);
+        if (contents.Count == 0)
         {
             StatusText.Text = Text("TrashEmpty");
             return;
         }
-        if (!await ConfirmAsync(Text("MenuEmptyTrash"), Text("TrashEmptyConfirm", revisions.Count))) return;
+        if (!await ConfirmAsync(Text("MenuEmptyTrash"), Text("TrashEmptyItemsConfirm", contents.Count))) return;
         token.ThrowIfCancellationRequested();
-        await session.Storage.DeleteEntriesBatchAsync(revisions);
+        await session.Storage.EmptyRecycleBinAsync(contents, session.Crypto, token);
         ClearBatchSelection();
         await LoadPageAsync(session, _query, null, token);
-        StatusText.Text = Text("TrashCleared", revisions.Count);
+        StatusText.Text = Text("TrashCleared", contents.Count);
     });
 
     private async Task<Guid?> ChooseDestinationAsync(GroupChoice[] choices, string title, string label)

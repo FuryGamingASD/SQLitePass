@@ -995,11 +995,12 @@ namespace SQLitePass.UI
             CmRenameGroup.IsEnabled = !isTrash && !isRoot;
             CmTemplatesGroup.IsEnabled = !isTrash && !isRoot;
             CmDeleteGroup.IsEnabled = !isTrash && !isRoot;
+            CmRestoreGroup.Visibility = isTrash && _selectedGroup?.Id != _metadata.RecycleBinGroupId ? Visibility.Visible : Visibility.Collapsed;
             CmMoveGroupUp.IsEnabled = !isTrash && !isRoot;
             CmMoveGroupDown.IsEnabled = !isTrash && !isRoot;
             CmMoveGroupToRoot.IsEnabled = !isTrash && !isRoot;
-            CmEmptyTrash.Visibility = isTrash ? Visibility.Visible : Visibility.Collapsed;
-            CmTreeSep3.Visibility = isTrash ? Visibility.Visible : Visibility.Collapsed;
+            CmEmptyTrash.Visibility = isTrash && _selectedGroup?.Id == _metadata.RecycleBinGroupId ? Visibility.Visible : Visibility.Collapsed;
+            CmTreeSep3.Visibility = CmEmptyTrash.Visibility;
         }
 
         #endregion
@@ -1157,7 +1158,7 @@ namespace SQLitePass.UI
             }
 
             var selected = _selectedGroup;
-            if (MessageBox.Show(LocalizationManager.GetString("FolderDeleteConfirm"), LocalizationManager.GetString("MenuDeleteGroup"), MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+            if (MessageBox.Show(LocalizationManager.GetString("FolderTrashConfirm"), LocalizationManager.GetString("MenuDeleteGroup"), MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
             {
                 try
                 {

@@ -20,7 +20,7 @@ public sealed partial class SqliteStorageProvider
                 throw new VaultConflictException("The templates group changed. Refresh before retrying.");
             var next = groupId.HasValue ? groups.SingleOrDefault(g => g.Id == groupId) : null;
             if (groupId.HasValue && (next == null || next.Revision != expectedRevision ||
-                next.Id == metadata.RootGroupId || next.Id == metadata.RecycleBinGroupId))
+                next.Id == metadata.RootGroupId || next.IsRecycleBin))
                 throw new VaultConflictException("The selected templates group is unavailable or changed.");
             if (previous?.Id == next?.Id) return;
             if (previous != null) { previous.IsEntryTemplatesGroup = false; WriteGroup(c, tx, previous, key, metadata); }
@@ -76,7 +76,7 @@ public sealed partial class SqliteStorageProvider
             var groups = ReadGroups(c, tx, key, metadata);
             ValidateTree(groups, []); ValidateSystemGroups(groups, metadata);
             var ids = TemplateGroups(groups);
-            if (!groups.Any(g => g.Id == destinationId) || destinationId == metadata.RecycleBinGroupId || ids.Contains(destinationId))
+            if (!groups.Any(g => g.Id == destinationId && !g.IsRecycleBin) || ids.Contains(destinationId))
                 throw new VaultConflictException("Choose a destination outside the templates group and recycle bin.");
             var template = ReadEntries(c, tx, key, metadata, entryId: templateId, cancellationToken: token).SingleOrDefault()
                 ?? throw new VaultConflictException("The template no longer exists.");

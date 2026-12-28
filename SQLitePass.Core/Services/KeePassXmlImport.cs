@@ -78,6 +78,7 @@ public static partial class ImportExportService
         var entries = new List<PwEntry>();
         var recycleBinEntries = new List<PwEntry>();
         var groups = new List<VaultImportGroup>();
+        var recycleBinGroups = new List<VaultImportGroup>();
         int groupCount = 0;
         int entryCount = 0;
         int historyItemCount = 0;
@@ -87,11 +88,11 @@ public static partial class ImportExportService
         {
             binaryPool = ReadBinaryPool(meta, cancellationToken);
             customIcons = ReadCustomIcons(meta, cancellationToken);
-            WalkGroup(sourceRootGroup, [], [], [], [], depth: 0, root: true, isRecycleBin: false, sortOrder: 0);
+            WalkGroup(sourceRootGroup, [], [], [], [], depth: 0, root: true, recycleBinDepth: null, sortOrder: 0);
             if (templatesGroupId.HasValue && templatesGroupPath == null) templatesGroupReferenceUnsupported = true;
             return new VaultFileImportPlan(entries, templatesGroupPath, templatesGroupReferenceUnsupported,
                 sourceRootEnableAutoType, sourceRootEnableSearching, groups, sourceRootNotes, customIcons, sourceRootTags,
-                sourceMetadata, sourceRootCustomData, recycleBinEntries);
+                sourceMetadata, sourceRootCustomData, recycleBinEntries, recycleBinGroups);
         }
         catch
         {
@@ -100,6 +101,7 @@ public static partial class ImportExportService
             foreach (PwEntry entry in recycleBinEntries) entry.ClearSecrets();
             recycleBinEntries.Clear();
             foreach (VaultImportGroup importedGroup in groups) { importedGroup.ClearNotes(); importedGroup.ClearTags(); importedGroup.ClearCustomData(); }
+            foreach (VaultImportGroup importedGroup in recycleBinGroups) { importedGroup.ClearNotes(); importedGroup.ClearTags(); importedGroup.ClearCustomData(); }
             foreach (PwCustomIcon icon in customIcons) icon.Clear();
             customIcons.Clear();
             sourceRootNotes = string.Empty;
@@ -116,16 +118,18 @@ public static partial class ImportExportService
 
         void WalkGroup(XElement group, IReadOnlyList<string> parentPath, IReadOnlyList<string?> parentSequences,
             IReadOnlyList<bool?> parentAutoTypeRules, IReadOnlyList<bool?> parentSearchRules,
-            int depth, bool root, bool isRecycleBin, int sortOrder)
+            int depth, bool root, int? recycleBinDepth, int sortOrder)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (depth > MaximumKeePassXmlDepth)
                 throw new InvalidDataException("La gerarchia XML KeePass supera i 63 livelli supportati.");
 
             Guid? groupId = ReadUuid(SingleChild(group, "UUID", required: false));
-            bool trash = isRecycleBin || groupId.HasValue && groupId == recycleBinId;
             string name = ReadText(group, "Name", required: !root) ?? string.Empty;
             IReadOnlyList<string> currentPath = root ? parentPath : parentPath.Append(ValidateGroupName(name)).ToArray();
+            if (!recycleBinDepth.HasValue && groupId.HasValue && groupId == recycleBinId)
+                recycleBinDepth = currentPath.Count;
+            bool trash = recycleBinDepth.HasValue;
             string? groupSequence = ReadText(group, "DefaultAutoTypeSequence", required: false);
             string groupNotes = ReadText(group, "Notes", required: false) ?? string.Empty;
             string groupTags = ReadText(group, "Tags", required: false) ?? string.Empty;
@@ -176,12 +180,18 @@ public static partial class ImportExportService
             }
             if (!root && ++groupCount > MaximumKeePassXmlGroups)
                 throw new InvalidDataException("Il file XML KeePass supera il limite di 10.000 gruppi.");
-            if (!root && !trash)
-                groups.Add(new VaultImportGroup(currentPath.ToArray(),
+            if (!root && (!trash || currentPath.Count > recycleBinDepth))
+            {
+                IReadOnlyList<string> importPath = trash ? currentPath.Skip(recycleBinDepth!.Value).ToArray() : currentPath.ToArray();
+                var importedGroup = new VaultImportGroup(importPath,
                     string.IsNullOrWhiteSpace(groupSequence) ? null : groupSequence, groupAutoType, groupSearching, groupNotes,
                     groupIconUuid, groupCreated, groupUpdated, groupIconIndex, groupIsExpanded, Tags: groupTags,
                     LastAccessAt: groupAccessed, ExpiryDate: groupExpiry, UsageCount: groupUsage,
-                    LocationChangedAt: groupLocationChanged, SortOrder: sortOrder, CustomData: groupCustomData));
+                    LocationChangedAt: groupLocationChanged, SortOrder: sortOrder, CustomData: groupCustomData,
+                    SourceKeePassUuid: groupId,
+                LastTopVisibleEntrySourceKeePassUuid: ReadUuid(SingleChild(group, "LastTopVisibleEntry", required: false)) is Guid visible && visible != Guid.Empty ? visible : null);
+                (trash ? recycleBinGroups : groups).Add(importedGroup);
+            }
 
             var childNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (XElement entryElement in Children(group, "Entry"))
@@ -194,10 +204,11 @@ public static partial class ImportExportService
                 if (trash)
                 {
                     imported.SourceGroupPath = null;
-                    imported.SourceGroupSegments = [];
-                    imported.SourceGroupDefaultAutoTypeSequences = null;
-                    imported.SourceGroupAutoTypeRules = null;
-                    imported.SourceGroupSearchRules = null;
+                    int offset = recycleBinDepth!.Value;
+                    imported.SourceGroupSegments = currentPath.Skip(offset).ToArray();
+                    imported.SourceGroupDefaultAutoTypeSequences = currentSequences.Skip(offset).ToArray();
+                    imported.SourceGroupAutoTypeRules = currentAutoTypeRules.Skip(offset).ToArray();
+                    imported.SourceGroupSearchRules = currentSearchRules.Skip(offset).ToArray();
                     recycleBinEntries.Add(imported);
                 }
                 else entries.Add(imported);
@@ -208,7 +219,7 @@ public static partial class ImportExportService
                 if (!childNames.Add(childName))
                     throw new InvalidDataException("Il file XML KeePass contiene gruppi omonimi allo stesso livello, non importabili senza unirli.");
                 WalkGroup(child, currentPath, currentSequences, currentAutoTypeRules, currentSearchRules,
-                    depth + 1, root: false, trash, childIndex);
+                    depth + 1, root: false, recycleBinDepth, childIndex);
             }
         }
 
@@ -285,6 +296,7 @@ public static partial class ImportExportService
             var result = new PwEntry
             {
                 GroupId = defaultGroupId,
+                SourceKeePassUuid = ReadUuid(SingleChild(element, "UUID", required: false)),
                 SourceGroupSegments = groupPath.ToArray(),
                 SourceGroupDefaultAutoTypeSequences = groupDefaultAutoTypeSequences.ToArray(),
                 SourceGroupAutoTypeRules = groupAutoTypeRules.ToArray(),

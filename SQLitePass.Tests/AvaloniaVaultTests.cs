@@ -668,13 +668,19 @@ public sealed partial class AvaloniaVaultTests
                     await ConfirmAsync(window, window.DeleteFolderAsync(), false, timeout.Token);
                     Assert.NotNull(Folder("Work"));
                     await ConfirmAsync(window, window.DeleteFolderAsync(), true, timeout.Token);
-                    Assert.DoesNotContain(window.FolderChoices, choice => choice.Folder?.Name is "Archive" or "Work" or "Inbox");
+                    Assert.True(Folder("Archive").Folder!.IsRecycleBin);
+                    Assert.True(Folder("Work").Folder!.IsRecycleBin);
+                    Assert.True(Folder("Inbox").Folder!.IsRecycleBin);
 
                     await window.SelectGroupAsync(Folder("Recycle bin"));
                     var recoverable = Assert.IsType<EntryRow>(Assert.Single(entries.Items));
                     Assert.Equal(entryId, recoverable.Id);
                     await ChooseFolderAsync(window, window.MoveEntryAsync(recoverable, restore: true), "General", timeout.Token);
                     var restored = entries.Items.OfType<EntryRow>().Single(row => row.Id == entryId);
+                    await window.SelectGroupAsync(Folder("Archive"));
+                    await ChooseFolderAsync(window, window.RestoreFolderAsync(), "General", timeout.Token);
+                    Assert.False(Folder("Archive").Folder!.IsRecycleBin);
+                    Assert.False(Folder("Work").Folder!.IsRecycleBin);
                     await window.DeleteEntryAsync(copy);
                     await window.SelectGroupAsync(Folder("Recycle bin"));
                     Assert.Equal(copy.Id, Assert.IsType<EntryRow>(Assert.Single(entries.Items)).Id);

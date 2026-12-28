@@ -11,7 +11,8 @@ param(
     [switch]$RequireHistory,
     [switch]$RequireRecycleBin,
     [long]$ExpectedSourceHistoryBytes = -1,
-    [switch]$RequireDisabledRecycleBin
+    [switch]$RequireDisabledRecycleBin,
+    [switch]$RequireSystemNavigation
 )
 
 Set-StrictMode -Version Latest
@@ -86,6 +87,25 @@ function Assert-KeePassPayload($database, [string]$label, [string]$title, [strin
     }
 }
 
+function Assert-SystemNavigation($database, [string]$label) {
+    $groups = @($database.RootGroup.GetGroups($true))
+    $bin = @($groups | Where-Object { $_.Uuid.Equals($database.RecycleBinUuid) })
+    $folder = @($groups | Where-Object { $_.Name -eq 'Deleted folder fixture' })
+    $nested = @($groups | Where-Object { $_.Name -eq 'Nested deleted fixture' })
+    $empty = @($groups | Where-Object { $_.Name -eq 'Empty deleted fixture' })
+    $general = @($groups | Where-Object { $_.Name -eq 'General' })
+    Assert-Interop ($bin.Count -eq 1 -and $folder.Count -eq 1 -and $nested.Count -eq 1 -and $empty.Count -eq 1 -and $general.Count -eq 1) "${label}: system groups are missing or ambiguous"
+    Assert-Interop ($folder[0].ParentGroup.Uuid.Equals($bin[0].Uuid) -and $nested[0].ParentGroup.Uuid.Equals($folder[0].Uuid) -and $empty[0].ParentGroup.Uuid.Equals($folder[0].Uuid)) "${label}: recycled hierarchy changed"
+    Assert-Interop ($empty[0].Entries.UCount -eq 0) "${label}: empty group changed"
+    Assert-Interop ($database.LastSelectedGroup.Equals($nested[0].Uuid) -and $database.LastTopVisibleGroup.Equals($bin[0].Uuid)) "${label}: group navigation changed"
+    foreach ($group in @($general[0], $bin[0], $nested[0])) {
+        Assert-Interop ($group.Entries.UCount -eq 1 -and $group.LastTopVisibleEntry.Equals($group.Entries.GetAt(0).Uuid)) "${label}: entry navigation changed"
+    }
+    if (-not $database.RecycleBinEnabled) {
+        Assert-Interop (-not $nested[0].GetSearchingEnabledInherited() -and -not $nested[0].GetAutoTypeEnabledInherited()) "${label}: disabled recycle subtree permits search or Auto-Type"
+    }
+}
+
 $keepassPath = (Resolve-Path -LiteralPath $KeePassExePath).ProviderPath
 $sourcePath = (Resolve-Path -LiteralPath $KeePassKdbxPath).ProviderPath
 $script:KeePassVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($keepassPath).ProductVersion
@@ -95,6 +115,7 @@ $results = [System.Collections.Generic.List[object]]::new()
 $sourceDatabase = $null
 try {
     $sourceDatabase = Open-KeePassDatabase $sourcePath $KeePassPassword
+    if ($RequireSystemNavigation) { Assert-SystemNavigation $sourceDatabase 'KeePass source' }
     if ($RequireDisabledRecycleBin) {
         Assert-Interop (-not $sourceDatabase.RecycleBinEnabled) 'source recycling must be disabled'
         $bin = @($sourceDatabase.RootGroup.GetGroups($true) |
@@ -117,6 +138,7 @@ if (-not [string]::IsNullOrWhiteSpace($SQLitePassKdbxPath)) {
     $exportDatabase = $null
     try {
         $exportDatabase = Open-KeePassDatabase $SQLitePassKdbxPath $SQLitePassPassword
+        if ($RequireSystemNavigation) { Assert-SystemNavigation $exportDatabase 'SQLitePass export' }
         $results.Add((Assert-KeePassPayload $exportDatabase 'SQLitePass KDBX -> KeePassLib' $ExpectedTitle $ExpectedTag $RequireAttachment.IsPresent $RequireHistory.IsPresent $RequireRecycleBin.IsPresent))
     }
     finally {

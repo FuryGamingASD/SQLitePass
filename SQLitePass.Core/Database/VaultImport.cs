@@ -37,6 +37,7 @@ public sealed partial class SqliteStorageProvider
             int createdCount = 0;
             var sourceEntryIds = new Dictionary<Guid, Guid>();
             var sourceGroupIds = new Dictionary<Guid, Guid>();
+            var createdGroupIds = new HashSet<Guid>();
             await WriteAsync((c, tx, key, metadata) =>
             {
                 var existingIcons = DecryptCustomIcons(metadata, key);
@@ -68,7 +69,7 @@ public sealed partial class SqliteStorageProvider
                     ValidateTree(groups, []); ValidateSystemGroups(groups, metadata);
                     var target = groups.FirstOrDefault(g => g.Id == targetGroupId)
                     ?? throw new InvalidDataException("Il gruppo di destinazione non esiste più. Aggiornare il vault e riprovare.");
-                    if (target.Id == metadata.RecycleBinGroupId && !allowRecycleBinTarget)
+                    if (target.IsRecycleBin && (!allowRecycleBinTarget || target.Id != metadata.RecycleBinGroupId))
                         throw new InvalidDataException("Non è possibile importare nel cestino.");
                     var groupsById = groups.ToDictionary(group => group.Id);
                     var children = new Dictionary<Guid, Dictionary<string, List<PwGroup>>>();
@@ -151,6 +152,8 @@ public sealed partial class SqliteStorageProvider
                                 if (sourceIconUuid != Guid.Empty && matchedGroup.CustomIconUuid == Guid.Empty)
                                 { matchedGroup.CustomIconUuid = sourceIconUuid; rulesUpdated = true; }
                                 if (rulesUpdated) { WriteGroup(c, tx, matchedGroup, key, metadata); matchedGroup.Revision++; }
+                                if (nameIndex == names.Count - 1 && sourceKeePassUuid is Guid matchedSourceUuid && matchedSourceUuid != Guid.Empty)
+                                    sourceGroupIds[matchedSourceUuid] = matchedGroup.Id;
                                 parent = matchedGroup.Id;
                             }
                             else
@@ -188,6 +191,7 @@ public sealed partial class SqliteStorageProvider
                                 group.Revision++;
                                 groups.Add(group);
                                 groupsById.Add(group.Id, group);
+                                createdGroupIds.Add(group.Id);
                                 if (nameIndex == names.Count - 1 && sourceKeePassUuid is Guid sourceGroupUuid && sourceGroupUuid != Guid.Empty)
                                     sourceGroupIds[sourceGroupUuid] = group.Id;
                                 Index(group);
@@ -296,8 +300,11 @@ public sealed partial class SqliteStorageProvider
                             if (importedGroup.LastTopVisibleEntrySourceKeePassUuid is not Guid sourceEntryUuid ||
                                 importedGroup.SourceKeePassUuid is not Guid sourceGroupUuid)
                                 continue;
-                            if (!sourceGroupIds.TryGetValue(sourceGroupUuid, out Guid groupId) ||
-                                !sourceEntryIds.TryGetValue(sourceEntryUuid, out Guid entryId))
+                            if (!sourceGroupIds.TryGetValue(sourceGroupUuid, out Guid groupId))
+                                throw new InvalidDataException("La voce visibile del gruppo KeePass non è stata importata in modo univoco.");
+                            // A merge must leave navigation on existing destination groups unchanged.
+                            if (!createdGroupIds.Contains(groupId)) continue;
+                            if (!sourceEntryIds.TryGetValue(sourceEntryUuid, out Guid entryId))
                                 throw new InvalidDataException("La voce visibile del gruppo KeePass non è stata importata in modo univoco.");
                             PwGroup group = groupsById[groupId];
                             if (!source.Any(entry => entry.SourceKeePassUuid == sourceEntryUuid &&

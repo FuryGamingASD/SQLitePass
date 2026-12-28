@@ -84,6 +84,7 @@ public partial class MainWindow
         OperationProgressDialog? progressWindow = null; List<PwEntry>? imported = null;
         IReadOnlyList<string>? templatesGroupSegments = null;
         IReadOnlyList<VaultImportGroup>? sourceGroups = null;
+        IReadOnlyList<VaultImportGroup>? recycleBinGroups = null;
         IReadOnlyList<PwCustomIcon>? sourceCustomIcons = null;
         List<PwEntry>? recycleBinEntries = null;
         KeePassXmlImportMetadata? sourceMetadata = null;
@@ -104,11 +105,8 @@ public partial class MainWindow
                 recycleBinEntries = plan.TakeRecycleBinEntries();
                 sourceMetadata = plan.TakeSourceMetadata();
                 templatesGroupSegments = plan.TemplatesGroupPath;
-                sourceGroups = plan.Groups.Select(group => new VaultImportGroup(group.Path.ToArray(),
-                    group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes,
-                    group.CustomIconUuid, group.CreatedAt, group.UpdatedAt, group.IconIndex, group.IsExpanded,
-                    group.Tags, group.LastAccessAt, group.ExpiryDate, group.UsageCount, group.LocationChangedAt,
-                    group.SortOrder, group.CustomData)).ToArray();
+                sourceGroups = plan.Groups.Select(group => group.DeepClone()).ToArray();
+                recycleBinGroups = plan.RecycleBinGroups.Select(group => group.DeepClone()).ToArray();
                 sourceCustomIcons = plan.TakeCustomIcons();
                 rootGroupNotes = plan.RootGroupNotes;
                 rootGroupTags = plan.RootGroupTags;
@@ -120,7 +118,7 @@ public partial class MainWindow
             cancellation.Token.ThrowIfCancellationRequested();
             if (_isLocked || generation != _sessionGeneration) return;
             if (imported.Count == 0 && (recycleBinEntries?.Count ?? 0) == 0 && templatesGroupSegments == null && sourceGroups is not { Count: > 0 } &&
-                rootGroupTags.Length == 0 && rootGroupCustomData is not { Count: > 0 })
+                recycleBinGroups is not { Count: > 0 } && rootGroupTags.Length == 0 && rootGroupCustomData is not { Count: > 0 })
                 throw new UserInputException("ImportNoEntries");
             string note = LocalizationManager.GetString(format switch
             {
@@ -167,11 +165,11 @@ public partial class MainWindow
                 result = await storage.ImportEntriesAsync(imported, target, crypto, cancellation.Token, progress,
                     templatesGroupSegments, sourceGroups, sourceCustomIcons: sourceCustomIcons);
             int importedCount = result?.EntriesImported ?? 0;
-            if (recycleBinEntries is { Count: > 0 })
+            if (recycleBinEntries is { Count: > 0 } || recycleBinGroups is { Count: > 0 })
             {
                 Guid recycleBinId = _metadata.RecycleBinGroupId ?? throw new InvalidDataException("Il vault destinazione non contiene un cestino.");
-                VaultImportResult recycleResult = await storage.ImportEntriesAsync(recycleBinEntries, recycleBinId, crypto,
-                    cancellation.Token, progress, allowRecycleBinTarget: true);
+                VaultImportResult recycleResult = await storage.ImportEntriesAsync(recycleBinEntries ?? [], recycleBinId, crypto,
+                    cancellation.Token, progress, sourceGroups: recycleBinGroups, sourceCustomIcons: sourceCustomIcons, allowRecycleBinTarget: true);
                 importedCount += recycleResult.EntriesImported;
             }
             // After commit, cancellation must not describe a completed import as rolled back.
@@ -195,6 +193,7 @@ public partial class MainWindow
             if (imported != null) foreach (var entry in imported) entry.ClearSecrets();
             if (recycleBinEntries != null) foreach (var entry in recycleBinEntries) entry.ClearSecrets();
             if (sourceGroups != null) foreach (VaultImportGroup group in sourceGroups) { group.ClearNotes(); group.ClearTags(); }
+            if (recycleBinGroups != null) foreach (VaultImportGroup group in recycleBinGroups) { group.ClearNotes(); group.ClearTags(); group.ClearCustomData(); }
             if (sourceCustomIcons != null) foreach (PwCustomIcon icon in sourceCustomIcons) icon.Clear();
             sourceMetadata?.Dispose();
             rootGroupNotes = string.Empty;

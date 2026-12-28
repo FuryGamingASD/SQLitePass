@@ -1,6 +1,7 @@
 # Repository guidance
 
 ## Architecture and compatibility
+- Derive recycled status from authenticated group ancestry. Preserve deleted subtrees and exclude every descendant from normal search, Auto-Type, reference lookup and OTP. Check depth before moving a tree, and clear stale navigation references on deletion or entry moves. Older clients may reject nested recycle bins, so document backup-based downgrade recovery.
 - Keep `SQLitePass.Core` as the domain and storage core, SQLite as the native vault format, and KDBX/XML handling at import/export boundaries.
 - Preserve existing Format 2 vaults. Prefer additive, backward-compatible payload changes. If a format or schema change is necessary, include a tested migration and rollback strategy.
 - Keep authenticated reads and writes inside the storage transaction APIs. Use revision checks for edits and batch operations.

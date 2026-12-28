@@ -78,6 +78,8 @@ public sealed partial class VaultWindow
         List<PwEntry> imported;
         IReadOnlyList<string>? templatesGroupSegments = null;
         IReadOnlyList<VaultImportGroup>? sourceGroups = null;
+        IReadOnlyList<VaultImportGroup>? recycleBinGroups = null;
+        List<PwEntry>? recycleBinEntries = null;
         IReadOnlyList<PwCustomIcon>? sourceCustomIcons = null;
         string rootGroupNotes = string.Empty;
         string rootGroupTags = string.Empty;
@@ -99,11 +101,9 @@ public sealed partial class VaultWindow
             using var plan = await ImportExportService.ImportFromFilePlanAsync(source, format, target, token);
             imported = plan.TakeEntries();
             templatesGroupSegments = plan.TemplatesGroupPath;
-            sourceGroups = plan.Groups.Select(group => new VaultImportGroup(group.Path.ToArray(),
-                group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes,
-                group.CustomIconUuid, group.CreatedAt, group.UpdatedAt, group.IconIndex, group.IsExpanded,
-                group.Tags, group.LastAccessAt, group.ExpiryDate, group.UsageCount, group.LocationChangedAt,
-                group.SortOrder, group.CustomData)).ToArray();
+            sourceGroups = plan.Groups.Select(group => group.DeepClone()).ToArray();
+            recycleBinGroups = plan.RecycleBinGroups.Select(group => group.DeepClone()).ToArray();
+            recycleBinEntries = plan.TakeRecycleBinEntries();
             sourceCustomIcons = plan.TakeCustomIcons();
             rootGroupNotes = plan.RootGroupNotes;
             rootGroupTags = plan.RootGroupTags;
@@ -114,7 +114,7 @@ public sealed partial class VaultWindow
         else imported = await ImportExportService.ImportFromFileAsync(source, format, target, token);
         try
         {
-            if (imported.Count == 0 && templatesGroupSegments == null && sourceGroups is not { Count: > 0 } &&
+            if (imported.Count == 0 && (recycleBinEntries?.Count ?? 0) == 0 && recycleBinGroups is not { Count: > 0 } && templatesGroupSegments == null && sourceGroups is not { Count: > 0 } &&
                 rootGroupTags.Length == 0 && rootGroupCustomData is not { Count: > 0 })
             {
                 StatusText.Text = Text("ImportNoEntries");
@@ -155,16 +155,28 @@ public sealed partial class VaultWindow
 
             var progress = new Progress<VaultImportProgress>(value =>
                 ReportTransferProgress(token, Text("ImportProgress", value.Completed, value.Total)));
-            var result = await session.Storage.ImportEntriesAsync(imported, target, session.Crypto, token, progress,
-                templatesGroupSegments, sourceGroups, sourceCustomIcons: sourceCustomIcons);
+            VaultImportResult? result = null;
+            if (imported.Count > 0 || templatesGroupSegments != null || sourceGroups is { Count: > 0 })
+                result = await session.Storage.ImportEntriesAsync(imported, target, session.Crypto, token, progress,
+                    templatesGroupSegments, sourceGroups, sourceCustomIcons: sourceCustomIcons);
+            int importedCount = result?.EntriesImported ?? 0;
+            if (recycleBinEntries is { Count: > 0 } || recycleBinGroups is { Count: > 0 })
+            {
+                Guid binId = session.Metadata.RecycleBinGroupId ?? throw new InvalidDataException("Il vault destinazione non contiene un cestino.");
+                var recycled = await session.Storage.ImportEntriesAsync(recycleBinEntries ?? [], binId, session.Crypto, token, progress,
+                    sourceGroups: recycleBinGroups, sourceCustomIcons: sourceCustomIcons, allowRecycleBinTarget: true);
+                importedCount += recycled.EntriesImported;
+            }
             if (!ReferenceEquals(_session, session)) return;
             // The write may already be committed when the UI receives a cancellation.
             if (!token.IsCancellationRequested) await ReloadFolderAsync(session, target, token);
-            StatusText.Text = Text("ImportSuccess", result.EntriesImported, result.GroupsCreated);
+            StatusText.Text = Text("ImportSuccess", importedCount, result?.GroupsCreated ?? 0);
         }
         finally
         {
             foreach (var entry in imported) entry.ClearSecrets();
+            if (recycleBinEntries != null) foreach (var entry in recycleBinEntries) entry.ClearSecrets();
+            if (recycleBinGroups != null) foreach (VaultImportGroup group in recycleBinGroups) { group.ClearNotes(); group.ClearTags(); group.ClearCustomData(); }
             if (sourceGroups != null) foreach (VaultImportGroup group in sourceGroups) { group.ClearNotes(); group.ClearTags(); }
             if (sourceCustomIcons != null) foreach (PwCustomIcon icon in sourceCustomIcons) icon.Clear();
             rootGroupNotes = string.Empty;

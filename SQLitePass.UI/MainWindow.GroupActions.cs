@@ -6,6 +6,26 @@ namespace SQLitePass.UI;
 
 public partial class MainWindow
 {
+    private async void MenuRestoreGroup_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isLocked || _isLocking || _groupCommandBusy || _storage.IsReadOnly ||
+            _selectedGroup is not { IsRecycleBin: true } group || group.Id == _metadata.RecycleBinGroupId) return;
+        var dialog = new Dialogs.RestoreEntryDialog(GroupPaths(), _metadata.RootGroupId,
+            "RestoreFolder", "RestoreFolderDestination", "RestoreFolder") { Owner = this };
+        int generation = _sessionGeneration;
+        if (dialog.ShowDialog() != true || dialog.DestinationId is not { } destination || _isLocked || generation != _sessionGeneration) return;
+        _groupCommandBusy = true;
+        try
+        {
+            await _storage.RestoreGroupAsync(group.Id, group.Revision, destination, _crypto);
+            if (_isLocked || generation != _sessionGeneration) return;
+            _selectedGroup = null;
+            await RefreshDataAsync();
+        }
+        catch (Exception ex) { ShowGroupError(ex, generation); }
+        finally { _groupCommandBusy = false; }
+    }
+
     private async void MenuBatchEditGroups_Click(object sender, RoutedEventArgs e)
     {
         if (_isLocked || _isLocking || _groupCommandBusy || _storage.IsReadOnly) return;

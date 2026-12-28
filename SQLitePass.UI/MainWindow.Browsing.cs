@@ -108,7 +108,7 @@ public partial class MainWindow
     private EntryPageQuery CurrentEntryQuery() => new(
         GroupId: _advancedSearch?.Scope == EntrySearchScope.CurrentGroup
             ? _selectedGroup?.Id ?? _rootGroups.FirstOrDefault(g => g.IsRoot)?.Id
-            : _selectedGroup?.IsRoot == false && !_selectedGroup.IsRecycleBin ? _selectedGroup.Id : null,
+            : _selectedGroup?.IsRoot == false && (!_selectedGroup.IsRecycleBin || _selectedGroup.Id != _metadata.RecycleBinGroupId) ? _selectedGroup.Id : null,
         SearchText: _advancedSearch != null ? _advancedText : TxtSearch.Text?.Trim() ?? "",
         OnlyRecycleBin: _selectedGroup?.IsRecycleBin == true,
         SortBy: _pageSort, Descending: _pageDescending, PageSize: EntryPageSize,
