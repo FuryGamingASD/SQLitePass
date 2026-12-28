@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Fase 3 · Auto-Type e TCATO, lotto 9 (#252).** Il verificatore desktop controlla trasferimenti effettivi, pulizia, fallback e sostituzione esterna prima e durante l’incolla. Su Windows controlla il ripristino del testo. X11/XWayland conserva i limiti di proprietà della selezione. Wayland nativo e invocazione fra vault restano fuori dal backend supportato. [Guida e procedure](../AUTOTYPE_ASSOCIATIONS.md).
+
 **Fase 2 · Report e stampa.** Anteprima e output condividono campi e limiti. L’esportazione protegge i vault SQLite, sostituisce atomicamente i file e pulisce i temporanei. Errori e annullamento dello spooler sono verificati con un esecutore controllato. Suite Debug e Release 849/849. Le prove con stampanti reali restano pendenti. [Guida](../PRINT_REPORTS.md).
 
 **Fase 2 · XML.** Import attivo e Cestino in una transazione autenticata, con rollback e segnalazione delle proprietà non rappresentate. Colori, contatori e posizione di DeletedObjects sono verificati con KeePass 2.61.1. Suite Debug e Release 839/839. [Contratto XML](../KEEPASS_XML_INTEROPERABILITY.md).

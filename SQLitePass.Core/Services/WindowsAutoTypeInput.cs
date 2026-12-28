@@ -147,8 +147,21 @@ public sealed class WindowsAutoTypeInput(bool allowActivation = true, IntPtr cli
             new() { VirtualKey = 0x11, Flags = 2 }
         ];
         Input[] events = keys.Select(key => new Input { Type = 1, Data = new InputUnion { Keyboard = key } }).ToArray();
-        if (SendInput((uint)events.Length, events, Marshal.SizeOf<Input>()) != events.Length)
-            throw new Win32Exception(Marshal.GetLastWin32Error(), "Auto-Type clipboard paste could not be sent.");
+        uint sent = SendInput((uint)events.Length, events, Marshal.SizeOf<Input>());
+        if (sent != events.Length)
+        {
+            int error = Marshal.GetLastWin32Error();
+            if (sent > 0)
+            {
+                Input[] releases =
+                [
+                    new() { Type = 1, Data = new InputUnion { Keyboard = new() { VirtualKey = 0x56, Flags = 2 } } },
+                    new() { Type = 1, Data = new InputUnion { Keyboard = new() { VirtualKey = 0x11, Flags = 2 } } }
+                ];
+                SendInput((uint)releases.Length, releases, Marshal.SizeOf<Input>());
+            }
+            throw new Win32Exception(error, "Auto-Type clipboard paste could not be sent.");
+        }
     }
 
     private void Send(KeyboardInput down)

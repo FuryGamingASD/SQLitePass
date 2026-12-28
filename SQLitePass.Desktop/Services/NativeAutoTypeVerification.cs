@@ -101,6 +101,16 @@ internal static class NativeAutoTypeVerification
             target.Hide();
             SaveResult();
         };
+        else if (scenario == "observe-paste")
+        {
+            bool observed = false;
+            username.TextChanged += (_, _) =>
+            {
+                if (observed || string.IsNullOrEmpty(username.Text)) return;
+                observed = true;
+                File.WriteAllText(path + ".pasted", "synthetic paste received");
+            };
+        }
         else if (scenario == "enter-alias")
         {
             int enters = 0;
@@ -140,7 +150,7 @@ internal static class NativeAutoTypeVerification
 
     internal static async Task VerifyAsync(Window ownerWindow)
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
         var directory = new DirectoryInfo((string)AppContext.GetData("SQLitePass.SettingsDirectory")!);
         using var linuxInput = OperatingSystem.IsLinux() ? X11AutoTypeInput.TryCreate(ownerWindow.Clipboard) : null;
         IAutoTypeInput input = OperatingSystem.IsWindows()
@@ -239,29 +249,19 @@ internal static class NativeAutoTypeVerification
             try
             {
                 IntPtr target = await WaitForPeerAsync(input, peer, timeout.Token);
-                if (OperatingSystem.IsWindows())
-                {
-                    if (!input.Activate(target)) throw new InvalidOperationException("The two-channel verification target could not be activated.");
-                    using IAutoTypeClipboardSession? clipboard = input.BeginClipboardTransfer();
-                    if (clipboard == null) throw new InvalidOperationException("The isolated Windows clipboard is unavailable for two-channel verification.");
-                }
-                else if (linuxInput != null && ownerWindow.Clipboard != null)
-                {
-                    using var clipboardProbe = X11SensitiveClipboard.TryCreate(ownerWindow.Clipboard);
-                    bool managerActive = clipboardProbe == null || await clipboardProbe.IsClipboardManagerActiveAsync();
-                    Console.WriteLine($"Linux TCATO preflight: selection owner {clipboardProbe?.CurrentClipboardOwner ?? 0}, clipboard manager active {managerActive}.");
-                }
-                await SendAsync(new PwEntry
+                var probe = new NativeAutoTypeProbeInput(input);
+                await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
                 {
                     UserName = UserName, Password = Password,
                     AutoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}",
                     AutoTypeDataTransferObfuscation = 1
-                }, target, peer);
+                }, target, 250, timeout.Token, probe, DestinationTitle, (uint)peer.Id);
                 string obfuscatedText = await ReadResultAsync(obfuscatedResult, timeout.Token);
                 if (obfuscatedText != UserName + "\n" + Password)
                     throw new InvalidOperationException($"Two-channel Auto-Type did not enter the synthetic sequence into both fields. Received '{obfuscatedText.Replace("\r", "\\r", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal)}'.");
-                if (linuxInput != null && !linuxInput.ClipboardTransferSessionStarted)
-                    throw new InvalidOperationException("Linux two-channel Auto-Type did not acquire an X11 clipboard transfer session.");
+                if (probe.SuccessfulSets < 2 || probe.Pastes != probe.SuccessfulSets || probe.Clears != probe.Pastes ||
+                    (linuxInput != null && !linuxInput.ClipboardTransferSessionStarted))
+                    throw new InvalidOperationException("Two-channel Auto-Type did not use and clear the native clipboard for both fields.");
                 if (OperatingSystem.IsLinux())
                 {
                     using var clipboardProbe = ownerWindow.Clipboard == null ? null : X11SensitiveClipboard.TryCreate(ownerWindow.Clipboard);
@@ -275,10 +275,111 @@ internal static class NativeAutoTypeVerification
             finally { await StopPeerAsync(peer, timeout.Token); }
         }
 
-        Console.WriteLine("Verified native Auto-Type with the KeePass two-channel setting and the expected target text.");
+        if (OperatingSystem.IsWindows())
+        {
+            await NativeClipboardVerification.SetWindowsPriorTextAsync(timeout.Token);
+            try
+            {
+                await VerifyWindowsRestoreAsync();
+                await VerifyReplacementAsync(duringPaste: false);
+                await VerifyReplacementAsync(duringPaste: true);
+            }
+            finally { await NativeClipboardVerification.ClearWindowsProbeClipboardAsync(CancellationToken.None); }
+        }
+        else
+        {
+            await VerifyReplacementAsync(duringPaste: false);
+            await VerifyReplacementAsync(duringPaste: true);
+        }
+        Console.WriteLine("Verified native two-channel Auto-Type, fallback and external clipboard replacement.");
+
+        async Task VerifyWindowsRestoreAsync()
+        {
+            string path = Path.Combine(directory.FullName, "autotype-restored.txt");
+            using var peer = StartPeer(path, "complete");
+            try
+            {
+                if (await NativeClipboardVerification.ReadFromPeerAsync(timeout.Token) != NativeClipboardVerification.PriorText)
+                    throw new InvalidOperationException("Could not seed the synthetic Windows clipboard.");
+                IntPtr target = await WaitForPeerAsync(input, peer, timeout.Token);
+                var probe = new NativeAutoTypeProbeInput(input);
+                await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
+                {
+                    UserName = UserName, Password = Password,
+                    AutoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}", AutoTypeDataTransferObfuscation = 1
+                }, target, 250, timeout.Token, probe, DestinationTitle, (uint)peer.Id);
+                if (probe.Pastes < 2 || await ReadResultAsync(path, timeout.Token) != UserName + "\n" + Password ||
+                    await NativeClipboardVerification.ReadFromPeerAsync(timeout.Token) != NativeClipboardVerification.PriorText)
+                    throw new InvalidOperationException("Two-channel Auto-Type failed to restore the prior Windows clipboard text.");
+            }
+            finally { await StopPeerAsync(peer, CancellationToken.None); }
+        }
+
+        async Task VerifyReplacementAsync(bool duringPaste)
+        {
+            string path = Path.Combine(directory.FullName, duringPaste ? "autotype-replaced-during.txt" : "autotype-replaced-before.txt");
+            using var peer = StartPeer(path, duringPaste ? "observe-paste" : "complete");
+            Process? clipboardPeer = null;
+            try
+            {
+                IntPtr target = await WaitForPeerAsync(input, peer, timeout.Token);
+                void ReplaceClipboard()
+                {
+                    if (clipboardPeer != null) throw new InvalidOperationException("Unexpected repeated clipboard replacement.");
+                    if (duringPaste)
+                        WaitForPasteSignalAsync(path + ".pasted", timeout.Token).GetAwaiter().GetResult();
+                    clipboardPeer = NativeClipboardVerification.ReplaceFromPeerAsync(timeout.Token).GetAwaiter().GetResult();
+                    WaitForExternalClipboardAsync(timeout.Token).GetAwaiter().GetResult();
+                }
+                var probe = new NativeAutoTypeProbeInput(input,
+                    afterSet: duringPaste ? null : ReplaceClipboard,
+                    afterPaste: duringPaste ? ReplaceClipboard : null);
+                var entry = new PwEntry
+                {
+                    UserName = UserName, Password = Password,
+                    AutoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}", AutoTypeDataTransferObfuscation = 1
+                };
+                if (duringPaste)
+                {
+                    await ExpectAbortAsync<OperationCanceledException>(() => AutoTypeService.ExecuteAutoTypeAsync(
+                        entry, target, 250, timeout.Token, probe, DestinationTitle, (uint)peer.Id));
+                    if (probe.SuccessfulSets != 1 || probe.Pastes != 1 || File.Exists(path))
+                        throw new InvalidOperationException("Two-channel Auto-Type continued after a clipboard replacement during paste.");
+                }
+                else
+                {
+                    await AutoTypeService.ExecuteAutoTypeAsync(entry, target, 250, timeout.Token, probe, DestinationTitle, (uint)peer.Id);
+                    if (probe.SuccessfulSets != 1 || probe.Pastes != 0 || await ReadResultAsync(path, timeout.Token) != UserName + "\n" + Password)
+                        throw new InvalidOperationException("Two-channel Auto-Type did not fall back after a clipboard replacement.");
+                }
+                await WaitForExternalClipboardAsync(timeout.Token);
+            }
+            finally
+            {
+                await NativeClipboardVerification.StopPeerAsync(clipboardPeer);
+                clipboardPeer?.Dispose();
+                await StopPeerAsync(peer, CancellationToken.None);
+            }
+        }
 
         Task SendAsync(PwEntry entry, IntPtr target, Process peer) => AutoTypeService.ExecuteAutoTypeAsync(entry, target, 250,
             timeout.Token, input, DestinationTitle, (uint)peer.Id);
+    }
+
+    private static async Task WaitForPasteSignalAsync(string path, CancellationToken token)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(TimeSpan.FromSeconds(8));
+        while (!File.Exists(path)) await Task.Delay(30, deadline.Token).ConfigureAwait(false);
+    }
+
+    private static async Task WaitForExternalClipboardAsync(CancellationToken token)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(TimeSpan.FromSeconds(10));
+        while (await NativeClipboardVerification.ReadFromPeerAsync(deadline.Token).ConfigureAwait(false) !=
+            NativeClipboardVerification.ReplacementText)
+            await Task.Delay(50, deadline.Token).ConfigureAwait(false);
     }
 
     private static async Task ExpectAbortAsync<TException>(Func<Task> send) where TException : Exception

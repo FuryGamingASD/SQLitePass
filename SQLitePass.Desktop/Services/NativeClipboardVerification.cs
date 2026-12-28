@@ -9,7 +9,8 @@ namespace SQLitePass.Desktop.Services;
 internal static class NativeClipboardVerification
 {
     private const string InitialText = "SQLitePass WinRT protected clipboard fixture Ω";
-    private const string ReplacementText = "Synthetic clipboard from another application";
+    internal const string ReplacementText = "Synthetic clipboard from another application";
+    internal const string PriorText = "SQLitePass synthetic prior clipboard";
     private static bool InspectWindowsHistory => OperatingSystem.IsWindows() &&
         Environment.GetEnvironmentVariable("SQLITEPASS_VERIFY_WINDOWS_CLIPBOARD_HISTORY") == "1";
     private static bool UseWaylandPeer => OperatingSystem.IsLinux() &&
@@ -146,7 +147,7 @@ internal static class NativeClipboardVerification
         }
     }
 
-    private static Task<string> ReadFromPeerAsync(CancellationToken token)
+    internal static Task<string> ReadFromPeerAsync(CancellationToken token)
     {
         if (OperatingSystem.IsWindows())
             return RunPeerAsync("pwsh", ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); [Console]::Write((Get-Clipboard -Raw))"], token);
@@ -154,7 +155,7 @@ internal static class NativeClipboardVerification
         return RunPeerAsync("xclip", ["-selection", "clipboard", "-out"], token);
     }
 
-    private static async Task<Process?> ReplaceFromPeerAsync(CancellationToken token)
+    internal static async Task<Process?> ReplaceFromPeerAsync(CancellationToken token)
     {
         if (OperatingSystem.IsWindows())
         {
@@ -181,6 +182,16 @@ internal static class NativeClipboardVerification
             throw;
         }
     }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    internal static async Task SetWindowsPriorTextAsync(CancellationToken token) =>
+        _ = await RunPeerAsync("pwsh", ["-NoLogo", "-NoProfile", "-NonInteractive", "-STA", "-Command",
+            "Set-Clipboard -Value 'SQLitePass synthetic prior clipboard'"], token);
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    internal static async Task ClearWindowsProbeClipboardAsync(CancellationToken token) =>
+        _ = await RunPeerAsync("pwsh", ["-NoLogo", "-NoProfile", "-NonInteractive", "-STA", "-Command",
+            "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Clipboard]::Clear()"], token);
 
     private static async Task<string> RunPeerAsync(string executable, string[] arguments, CancellationToken token, bool allowEmptySelection = false)
     {
@@ -212,7 +223,7 @@ internal static class NativeClipboardVerification
         return start;
     }
 
-    private static async Task StopPeerAsync(Process? process)
+    internal static async Task StopPeerAsync(Process? process)
     {
         if (process == null || process.HasExited) return;
         try { process.Kill(entireProcessTree: true); }

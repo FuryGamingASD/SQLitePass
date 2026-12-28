@@ -1,5 +1,7 @@
 # Changelog
 
+- Verify native two-channel Auto-Type transfer and external clipboard replacement. Preserve Windows text and locale formats and release partially sent paste chords. [Auto-Type guide](docs/AUTOTYPE_ASSOCIATIONS.md).
+
 - Add bounded KeePass import profiles, protected custom fields, KDB 1.x and verified-prefix KDBX recovery. Add user-reviewed Windows import for PassKeeper and Steganos. [Import inventory](docs/KEEPASS_IMPORT_INVENTORY.md).
 
 - Bound report rendering, protect SQLite files from report replacement, and clean up spooler files after errors or cancellation. [Guide](docs/PRINT_REPORTS.md).
