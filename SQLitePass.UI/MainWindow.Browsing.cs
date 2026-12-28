@@ -240,12 +240,7 @@ public partial class MainWindow
                 try { QuickEntrySearch.Validate(query.SearchText); }
                 catch (ArgumentException)
                 {
-                    foreach (var entry in _visibleEntries) entry.ClearSecrets();
-                    _visibleEntries.Clear(); _selectedEntry = null;
-                    _pageCursor = _nextPageCursor = _previousPageCursor = null;
-                    _pageFirstIndex = _pageMatchedCount = 0;
-                    UpdatePreviewPanel();
-                    TxtOperationStatus.Text = LocalizationManager.GetString("AdvancedSearchInvalid");
+                    ClearInvalidSearchResults();
                     return false;
                 }
             }
@@ -279,6 +274,11 @@ public partial class MainWindow
             if (!_isLocked && generation == _sessionGeneration && request == _browseGeneration)
             { TxtOperationStatus.Text = LocalizationManager.GetString("VaultLoadCancelled"); UpdateBackupStatus(); }
         }
+        catch (ArgumentException) when (query.AdvancedSearch?.Mode == EntrySearchMode.XPath)
+        {
+            if (!_isLocked && generation == _sessionGeneration && request == _browseGeneration)
+                ClearInvalidSearchResults();
+        }
         catch (Exception exception)
         {
             if (!_isLocked && generation == _sessionGeneration && request == _browseGeneration)
@@ -304,6 +304,16 @@ public partial class MainWindow
             }
         }
         return false;
+    }
+
+    private void ClearInvalidSearchResults()
+    {
+        foreach (var entry in _visibleEntries) entry.ClearSecrets();
+        _visibleEntries.Clear(); _selectedEntry = null;
+        _pageCursor = _nextPageCursor = _previousPageCursor = null;
+        _pageFirstIndex = _pageMatchedCount = 0;
+        UpdatePreviewPanel();
+        TxtOperationStatus.Text = LocalizationManager.GetString("AdvancedSearchInvalid");
     }
 
     private void ApplyEntryPage(VaultEntryPage page)

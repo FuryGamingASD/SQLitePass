@@ -550,6 +550,17 @@ public sealed partial class AvaloniaVaultTests
                     await window.SearchAsync();
                     Assert.Equal(2, entryList.Items.Count);
                     window.FindControl<Button>("AdvancedSearch")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    var invalidXPath = await FindDialogAsync<AdvancedSearchDialog>(window, Task.Delay(Timeout.Infinite, timeout.Token), timeout.Token);
+                    invalidXPath.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "SearchExpression").Text = "//Entry[kp:matches('a', '[')]";
+                    invalidXPath.GetVisualDescendants().OfType<ComboBox>().First().SelectedIndex = 2;
+                    invalidXPath.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Apply search"))
+                        .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    while (window.FindControl<TextBlock>("StatusText")!.Text != "Check the selected fields and expression. Lookarounds and backreferences are unsupported.")
+                        await Task.Delay(10, timeout.Token);
+                    Assert.Empty(entryList.Items);
+                    window.FindControl<Button>("ResetFilters")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    while (entryList.Items.Count != 2 || !entryList.IsEnabled) await Task.Delay(10, timeout.Token);
+                    window.FindControl<Button>("AdvancedSearch")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     var searchDialog = await FindDialogAsync<AdvancedSearchDialog>(window, Task.Delay(Timeout.Infinite, timeout.Token), timeout.Token);
                     var searchInput = searchDialog.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "SearchExpression");
                     searchInput.Text = "^Synthetic mail$";

@@ -81,21 +81,22 @@ public static class EntrySerialization
         return new(Options) { TypeInfoResolver = resolver };
     }
 
-    internal static JsonSerializerOptions CreateSearchProjection(EntrySearchFields fields, bool forGrid, bool sortByPassword)
+    internal static JsonSerializerOptions CreateSearchProjection(EntrySearchFields fields, bool forGrid, bool sortByPassword,
+        bool includeOverrideUrl = false)
     {
         bool includeCustomFields = (fields & (EntrySearchFields.CustomNames | EntrySearchFields.CustomValues |
             EntrySearchFields.ProtectedCustomValues)) != 0;
         bool includeAttachments = (fields & (EntrySearchFields.AttachmentNames | EntrySearchFields.AttachmentContents)) != 0;
         bool includeHistory = fields.HasFlag(EntrySearchFields.History);
         return forGrid
-            ? GridProjection(sortByPassword, includeCustomFields, includeAttachments, includeHistory)
+            ? GridProjection(sortByPassword, includeCustomFields, includeAttachments, includeHistory, includeOverrideUrl)
             : WithProperties(name => IsOverviewProperty(name) || includeCustomFields && name == nameof(PwEntry.CustomFields) ||
                 includeAttachments && name == nameof(PwEntry.Attachments) || includeHistory && name == nameof(PwEntry.History));
     }
 
     private static JsonSerializerOptions GridProjection(bool sortByPassword, bool includeCustomFields = false,
-        bool includeAttachments = false, bool includeHistory = false) => WithProperties(
-        name => name != nameof(PwEntry.OverrideUrl) && (IsOverviewProperty(name) ||
+        bool includeAttachments = false, bool includeHistory = false, bool includeOverrideUrl = false) => WithProperties(
+        name => (includeOverrideUrl || name != nameof(PwEntry.OverrideUrl)) && (IsOverviewProperty(name) ||
             includeCustomFields && name == nameof(PwEntry.CustomFields) ||
             includeAttachments && name == nameof(PwEntry.Attachments) ||
             includeHistory && name == nameof(PwEntry.History)), info =>
