@@ -1,5 +1,7 @@
 # Changelog
 
+- Use the KeePass per-entry size estimate in new KDBX vaults. Preserve the size of sparse revisions and keep existing Format 2 vaults on their original policy. Both desktop clients identify the estimate. Verified with KeePass 2.61.1 on three producer files, 676 tests in each configuration and 1,560 headless layouts.
+
 - Fix a KDBX round-trip that could reactivate deleted entries when recycling was disabled. Preserve root and recycle-bin metadata with revision checks. Tests cover invalid group references, protected import, empty and populated bins, and verification with KeePass 2.61.1. Debug and Release pass 671/671.
 
 - Complete the Phase 0 fixture matrix with a KeePass 2.61.1 KDBX 4.1 file and shared checks for three KeePass-produced versions. The 661 tests include checks for preserved group and entry icons, protection flags and history after vault creation. Correct the catalog count for the adapters already introduced in #168.

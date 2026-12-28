@@ -1,5 +1,14 @@
 # SQLitePass hardening and KeePass migration history
 
+## Current work order · 27 December 2026
+
+Phase 0 is complete (6/6). Phase 1 now covers per-entry history limits, including the KeePass estimate on new KDBX imports. Debug and Release pass 676/676 tests each. Both Release builds have zero warnings. The in-memory verifier completed 1,560 cases. The [live catalog](KEEPASS_FEATURE_CATALOG.md) contains 17 complete, 25 partial, 5 missing and 1 out of scope.
+
+1. Finish system group navigation and deleted hierarchy without reactivating deleted entries. Then verify template defaults, combined searches and selection, and desktop accessibility.
+2. Finish KDBX properties and interoperability, XML, reports and print, then remaining import adapters. Record losses per format and independent producer evidence.
+3. Verify Auto-Type across target desktops, decide how to measure clock drift safely and complete the browser trust boundary before direct filling.
+4. Proceed in order through multi-vault and sync, extensions and CLI, then release qualification and independent review. The previous progress log and hardening checklist below are historical evidence. Follow the [phase gates](KEEPASS_PARITY.md) and [handoff for Luna](../../HANDOFF.md) for active decisions and tests.
+
 **27 December 2026 · KDBX system groups.** Imported root and recycle-bin properties now use the same validated projection as ordinary groups. The disabled, populated bin keeps its identity on export with search and Auto-Type disabled. Verified with KeePass 2.61.1.0 and 671/671 Debug and Release tests. The 24 December empty-UUID rule now applies only to an empty disabled bin.
 
 **27 December 2026 · Phase 0 complete.** KeePass-produced KDBX 3.1, 4.0 and 4.1 files passed the real KeePass reader and the SQLitePass import checks. Debug and Release passed 661/661. The corrected [inventory](KEEPASS_FEATURE_CATALOG.md) contains 16 complete, 26 partial, 5 missing and 1 out of scope. Phase 1 starts with group metadata and history.

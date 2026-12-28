@@ -39,8 +39,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\Verify-KeePassRe
   -KeePassKdbxPath SQLitePass.Tests\Fixtures\real-keepass-2.62-fixture.kdbx `
   -KeePassPassword 'synthetic KeePass 2.62 fixture only' `
   -ExpectedTitle 'KeePass 2.62 Ω fixture' -ExpectedTag synthetic `
-  -RequireAttachment -RequireHistory
+  -RequireAttachment -RequireHistory -ExpectedSourceHistoryBytes 1225
 ```
+
+On 27 December 2026, KeePassLib 2.61.1.0 reported exactly 1,225 bytes for the single historical entry in each independent KDBX 3.1, 4.0 and 4.1 file. The optional switch checks the source with `PwEntry.GetSize()`. The test `ImportsRichKeePassProducerFixtureIntoAuthenticatedVault` checks the same value in the import plan and after authenticated storage. Use this expectation only on those three files.
 
 The local run recorded KeePass `2.61.1.0`, one group, one attachment, one history revision and the expected Auto-Type/tag/protected-password contract. Passwords must remain synthetic and must never be committed or printed. This is a boundary audit for one installed version; it does not close the multi-version KeePass gate by itself.
 
