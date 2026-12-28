@@ -39,6 +39,7 @@ public partial class LoginWindow : Window
         WindowSecurityService.ApplyProtection(this, settings.ProtectScreenCapture);
         CmbRecentVaults.ItemsSource = settings.RecentVaults;
         CmbRecentVaults.Text = settings.LastOpenedVaultPath ?? settings.RecentVaults.FirstOrDefault() ?? "";
+        ManageRecentVaultsButton.IsEnabled = settings.RecentVaults.Count != 0;
         UpdateBackupBadge();
         Closing += (_, e) => e.Cancel = _busy;
         Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
@@ -125,6 +126,33 @@ public partial class LoginWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         { AppLogger.LogWarning("Il vault è aperto, ma non è stato possibile aggiornare l'elenco dei file recenti."); }
     }
+    private async void ManageRecentVaults_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy || _sessionLocked) return;
+        try
+        {
+            SetBusy(true);
+            var settings = await Task.Run(AppSettingsManager.Load);
+            SetBusy(false);
+            if (_sessionLocked) return;
+            var dialog = new RecentVaultsDialog(settings.RecentVaults) { Owner = this };
+            if (dialog.ShowDialog() != true || dialog.Changes is not { } changes || _sessionLocked) return;
+            string current = CmbRecentVaults.Text;
+            SetBusy(true);
+            var updated = await Task.Run(() => AppSettingsManager.ApplyRecentVaultChanges(changes));
+            CmbRecentVaults.ItemsSource = updated.RecentVaults;
+            CmbRecentVaults.Text = RecentVaultHistory.ResolveSelection(current, changes, updated);
+            ManageRecentVaultsButton.IsEnabled = updated.RecentVaults.Count != 0;
+            UpdateBackupBadge();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, LocalizationManager.GetString("ErrorStorage"), LocalizationManager.GetString("SettingsSaveFailed"),
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally { SetBusy(false); }
+    }
+
     private async void BtnRestoreBackup_Click(object sender, RoutedEventArgs e)
     {
         int generation = _credentialGeneration;

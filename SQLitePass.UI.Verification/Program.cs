@@ -142,7 +142,26 @@ internal static class Program
                 var autoTypeAssociations = new AutoTypeAssociationsDialog([
                     new AutoTypeWindowAssociation { Window = "Synthetic login*", Sequence = "{USERNAME}{ENTER}" }],
                     values => AutoTypeService.ValidateWindowAssociations(entry, values));
-                Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, historyEditor, invalid, invalidAutoType, fields, attachments, new SettingsDialog(), changeMaster, new PasswordGeneratorDialog(), new BatchEntryEditDialog(2), new GroupEditDialog("Synthetic group", groupNotes: "Synthetic group notes for layout verification"), vaultDefaults, new HistoryMaintenanceDialog(), customIconMaintenance, groupBatchEdit, autoTypeAssociations, existingKdf, new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id), new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"), new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false), populated];
+                var recentVaults = new RecentVaultsDialog(["synthetic-first.kpd", "synthetic-second.kpd"]);
+                var recentControls = LogicalDescendants(recentVaults).OfType<FrameworkElement>()
+                    .Where(control => !string.IsNullOrEmpty(control.Name)).ToDictionary(control => control.Name);
+                if (recentControls["Paths"] is not ListBox recentList || recentList.Items.Count != 2 ||
+                    recentControls["Remove"] is not Button recentRemove || recentRemove.IsEnabled ||
+                    recentControls["Save"] is not Button recentSave || recentSave.IsEnabled ||
+                    recentControls["Clear"] is not Button recentClear ||
+                    recentControls["ConfirmClear"] is not Button confirmClear)
+                    throw new InvalidDataException("The recent-vault dialog is missing its initial safety controls.");
+                var recentProbe = new RecentVaultsDialog(["synthetic-first.kpd", "synthetic-second.kpd"]);
+                var probeControls = LogicalDescendants(recentProbe).OfType<FrameworkElement>()
+                    .Where(control => !string.IsNullOrEmpty(control.Name)).ToDictionary(control => control.Name);
+                ((ListBox)probeControls["Paths"]).SelectedIndex = 0;
+                ((Button)probeControls["Remove"]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                ((Button)probeControls["Clear"]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                ((Button)probeControls["ConfirmClear"]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if (((ListBox)probeControls["Paths"]).Items.Count != 0 || !((Button)probeControls["Save"]).IsEnabled || recentProbe.Changes != null)
+                    throw new InvalidDataException("The recent-vault dialog did not stage its changes.");
+                recentProbe.Close();
+                Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, historyEditor, invalid, invalidAutoType, fields, attachments, new SettingsDialog(), changeMaster, new PasswordGeneratorDialog(), new BatchEntryEditDialog(2), new GroupEditDialog("Synthetic group", groupNotes: "Synthetic group notes for layout verification"), vaultDefaults, new HistoryMaintenanceDialog(), customIconMaintenance, groupBatchEdit, autoTypeAssociations, existingKdf, new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id), new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"), new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false), populated, recentVaults];
                 GroupEditDialog groupEditor = windows.OfType<GroupEditDialog>().Single();
                 var settingsDialog = windows.OfType<SettingsDialog>().Single();
                 if (settingsDialog.FindName("TxtUrlOverrides") is not TextBox urlOverrides ||
@@ -264,6 +283,14 @@ internal static class Program
             if (!resolved.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) || !Path.GetFileName(resolved).StartsWith("SQLitePass-ui-verification-")) throw new InvalidOperationException("Invalid verification cleanup path.");
             Directory.Delete(resolved, recursive: true);
         }
+    }
+
+    private static IEnumerable<DependencyObject> LogicalDescendants(DependencyObject parent)
+    {
+        yield return parent;
+        foreach (object child in LogicalTreeHelper.GetChildren(parent))
+            if (child is DependencyObject dependency)
+                foreach (var descendant in LogicalDescendants(dependency)) yield return descendant;
     }
 
     private static void VerifyContrast(string theme, List<object> results)

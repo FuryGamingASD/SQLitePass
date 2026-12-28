@@ -141,7 +141,7 @@ public sealed class AppSettingsStore(string directory)
         settings.AutoTypeCommandAllowlist = AutoTypeCommandPolicy.NormalizeAllowlist(settings.AutoTypeCommandAllowlist).ToList();
         settings.ClipboardClearSeconds = Math.Clamp(settings.ClipboardClearSeconds, 3, 300);
         if (settings.AutoLockMinutes < 0 || settings.AutoLockMinutes > 60) settings.AutoLockMinutes = 5;
-        settings.RecentVaults = (settings.RecentVaults ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).Take(10).ToList();
+        settings.RecentVaults = RecentVaultHistory.Normalize(settings.RecentVaults);
         settings.GroupExpansion = (settings.GroupExpansion ?? []).Where(pair =>
             pair.Key.Length == 65 && pair.Key[32] == '/' && Guid.TryParseExact(pair.Key[..32], "N", out _) &&
             Guid.TryParseExact(pair.Key[33..], "N", out _)).TakeLast(4096).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
