@@ -35,6 +35,8 @@ public partial class VaultSecurityTests
             Assert.Equal(nested.Id, Assert.Single(await Search("//Group[Name='Parent']/Group[Name='Child']/Entry")));
             Assert.Equal(nested.Id, Assert.Single(await Search("//Group[Name='Parent']/descendant::Entry", child.Id)));
             Assert.Empty(await Search("//Group[Name='Parent']"));
+            Assert.Equal(nested.Id, Assert.Single(await Search("//Entry/String[Key='Title' and Value='Nested']/Value")));
+            Assert.Empty(await Search("//Entry/.."));
             Assert.Empty(await Search("//Group[Name='Missing']/descendant::Entry"));
             Assert.Equal(new[] { direct.Id, nested.Id }.Order(), await Search(
                 "//Group[Tags='fleet' and CustomData/Item[Key='category' and Value='synthetic']]/descendant::Entry"));
