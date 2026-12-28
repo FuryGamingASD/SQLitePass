@@ -61,6 +61,7 @@ public sealed partial class VaultWindow
         PasswordGeneratorCommand.Header = Text("MenuPasswordGenerator");
         HistoryMaintenanceCommand.Header = Text("HistoryMaintenanceTitle");
         CustomIconMaintenanceCommand.Header = Text("CustomIconMaintenanceTitle");
+        BrowserFillCommand.Header = Text("BrowserFillMenu");
         CheckUpdates.Header = Text("MenuCheckUpdates");
         SettingsCommand.Header = Text("MenuSettings");
         ExitApplication.Header = Text("MenuExit");

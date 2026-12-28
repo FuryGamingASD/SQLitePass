@@ -204,6 +204,11 @@ public sealed partial class VaultWindow : Window
         Closed += (_, _) =>
         {
             _idleTimer.Stop();
+            if (_browserFillPipeServer is { } browserFillServer)
+            {
+                _browserFillPipeServer = null;
+                _ = browserFillServer.DisposeAsync();
+            }
             _desktopSession?.Dispose();
             _clipboard?.Dispose();
             _tray?.Dispose();
@@ -363,6 +368,7 @@ public sealed partial class VaultWindow : Window
             await LoadPageAsync(session, _query, null, token);
             token.ThrowIfCancellationRequested();
             _session = session;
+            await StartBrowserFillPipeServerAsync();
             UpdateVaultPresentation(session.Metadata.VaultName);
             LoadEntryColumnWidths(session.Metadata.VaultId);
             session.Storage.BackupStatusChanged += OnBackupStatusChanged;
@@ -681,6 +687,8 @@ public sealed partial class VaultWindow : Window
         else _ownedDialog?.Close(false);
         var session = _session;
         _session = null;
+        var browserFillServer = _browserFillPipeServer;
+        _browserFillPipeServer = null;
         UpdateVaultPresentation(Text("AppTitle"));
         _batchSelection.Clear();
         _selectionQuery = null;
@@ -706,6 +714,7 @@ public sealed partial class VaultWindow : Window
         _shownPageStamp = null;
         _previous = _next = null;
         var clipboardClear = _clipboard?.ClearAsync();
+        if (browserFillServer != null) await browserFillServer.DisposeAsync();
         if (session != null)
         {
             session.Storage.BackupStatusChanged -= OnBackupStatusChanged;

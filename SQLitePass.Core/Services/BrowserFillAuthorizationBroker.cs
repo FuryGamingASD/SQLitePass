@@ -22,6 +22,11 @@ public readonly record struct BrowserFillStartResult(BrowserFillAuthorizationRea
     public bool CanRequestConfirmation => Ticket != null;
 }
 
+public readonly record struct BrowserFillCredentialResult(BrowserFillAuthorizationReason Reason, BrowserCredentialMaterial? Credentials)
+{
+    public bool IsAuthorized => Reason == BrowserFillAuthorizationReason.Authorized && Credentials != null;
+}
+
 /// <summary>
 /// Coordinates non-secret authorization only. The caller must obtain the extension identity from
 /// an authenticated transport, obtain confirmation locally, and clear the broker when the vault locks.
@@ -161,6 +166,78 @@ public sealed class BrowserFillAuthorizationBroker : IDisposable
         }
     }
 
+    /// <summary>
+    /// Consumes an authorization ticket, verifies the post-confirmation browser context, and loads
+    /// only the selected entry's username/password in one authenticated storage read. Returned
+    /// buffers must be disposed by the caller. A concurrent lock invalidates and clears the result.
+    /// </summary>
+    public async Task<BrowserFillCredentialResult> CompleteAndLoadCredentialsAsync(BrowserFillTicket ticket,
+        Func<CancellationToken, ValueTask<BrowserFillContext>> readCurrentContext, bool locallyConfirmed,
+        SqliteStorageProvider storage, CryptoEngine crypto, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ticket);
+        ArgumentNullException.ThrowIfNull(readCurrentContext);
+        ArgumentNullException.ThrowIfNull(storage);
+        ArgumentNullException.ThrowIfNull(crypto);
+        Pending pending;
+        long generation;
+        lock (_gate)
+        {
+            if (_disposed) return DeniedCredentials(BrowserFillAuthorizationReason.VaultChanged);
+            var key = (ticket.Request.Extension, ticket.RequestId);
+            if (!_requests.TryGetValue(key, out var found) || !ReferenceEquals(found.Ticket, ticket) || found.Consumed)
+                return DeniedCredentials(BrowserFillAuthorizationReason.RequestReplayed);
+            pending = found;
+            pending.Consumed = true;
+            generation = _generation;
+            bool sameVault = ReferenceEquals(storage, pending.Storage) && ReferenceEquals(crypto, pending.Crypto);
+            pending.Storage = null;
+            pending.Crypto = null;
+            if (Expired(pending.Started)) return DeniedCredentials(BrowserFillAuthorizationReason.RequestExpired);
+            if (!sameVault) return DeniedCredentials(BrowserFillAuthorizationReason.VaultChanged);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!locallyConfirmed) return DeniedCredentials(BrowserFillAuthorizationReason.NotConfirmed);
+        BrowserFillContext current = await readCurrentContext(cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        BrowserFillAuthorizationDecision decision = _policy.Evaluate(ticket.Request, current.TabId, current.PageUrl,
+            locallyConfirmed, _clock.GetUtcNow());
+        if (!decision.IsAuthorized) return DeniedCredentials(decision.Reason);
+
+        BrowserCredentialMaterial? credentials;
+        try
+        {
+            credentials = await storage.LoadBrowserCredentialMaterialAsync(ticket.EntryId, ticket.Revision,
+                ticket.Request.RequestedOrigin, crypto, cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException)
+        {
+            return DeniedCredentials(BrowserFillAuthorizationReason.VaultChanged);
+        }
+        if (credentials == null) return DeniedCredentials(BrowserFillAuthorizationReason.EntryUnavailable);
+        if (cancellationToken.IsCancellationRequested)
+        {
+            credentials.Dispose();
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        lock (_gate)
+        {
+            if (_disposed || generation != _generation)
+            {
+                credentials.Dispose();
+                return DeniedCredentials(BrowserFillAuthorizationReason.VaultChanged);
+            }
+            if (Expired(pending.Started))
+            {
+                credentials.Dispose();
+                return DeniedCredentials(BrowserFillAuthorizationReason.RequestExpired);
+            }
+            return new BrowserFillCredentialResult(BrowserFillAuthorizationReason.Authorized, credentials);
+        }
+    }
+
     // Call on lock, vault switch, or host disconnect. In-flight completions are invalidated too.
     public void Clear()
     {
@@ -196,4 +273,5 @@ public sealed class BrowserFillAuthorizationBroker : IDisposable
 
     private static BrowserFillStartResult Denied(BrowserFillAuthorizationReason reason) => new(reason, null);
     private static BrowserFillAuthorizationDecision DeniedDecision(BrowserFillAuthorizationReason reason) => new(false, reason);
+    private static BrowserFillCredentialResult DeniedCredentials(BrowserFillAuthorizationReason reason) => new(reason, null);
 }

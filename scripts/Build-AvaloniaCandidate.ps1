@@ -57,6 +57,20 @@ try {
     dotnet publish $project -c Release -f $framework -r $Runtime --self-contained -o $publish `
         -p:RestoreLockedMode=true -p:UpdateSigningPublicKeyBase64=$updateSigningPublicKey -warnaserror
     if ($LASTEXITCODE -ne 0) { throw 'Avalonia publish failed.' }
+    $browserPackage = Join-Path $publish 'browser'
+    $nativeHostPackage = Join-Path $browserPackage 'native-host'
+    New-Item -ItemType Directory -Path $nativeHostPackage -Force | Out-Null
+    dotnet publish 'SQLitePass.BrowserNativeHost/SQLitePass.BrowserNativeHost.csproj' -c Release -r $Runtime --self-contained `
+        -o $nativeHostPackage -p:RestoreLockedMode=true -warnaserror
+    if ($LASTEXITCODE -ne 0) { throw 'Browser native host publish failed.' }
+    Copy-Item -LiteralPath 'browser/extension' -Destination (Join-Path $browserPackage 'extension') -Recurse -Force
+    Copy-Item -LiteralPath 'browser/Install-BrowserNativeHost.ps1' -Destination $browserPackage -Force
+    Copy-Item -LiteralPath 'browser/install-browser-native-host.sh' -Destination $browserPackage -Force
+    $extensionManifest = Join-Path $browserPackage 'extension/manifest.json'
+    $nativeHostBinary = if ($IsWindows) { Join-Path $nativeHostPackage 'SQLitePass.BrowserNativeHost.exe' } else { Join-Path $nativeHostPackage 'SQLitePass.BrowserNativeHost' }
+    if (-not (Test-Path -LiteralPath $extensionManifest -PathType Leaf) -or -not (Test-Path -LiteralPath $nativeHostBinary -PathType Leaf)) {
+        throw 'Browser host and extension packaging is incomplete.'
+    }
     $nugetRoot = & dotnet msbuild $project -nologo -getProperty:NuGetPackageRoot
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $nugetRoot -PathType Container)) { throw 'Cannot resolve the NuGet package cache.' }
     & (Join-Path $PSScriptRoot 'Copy-AvaloniaNotices.ps1') -PublishDirectory $publish -NuGetRoot $nugetRoot
@@ -103,6 +117,9 @@ try {
     try {
         if ($IsWindows) {
             foreach ($required in @($executable, 'LICENSE', 'SECURITY.md', 'THIRD_PARTY_LICENSES/dependency-metadata.json')) {
+                if ($null -eq $archive.GetEntry("lib/app/$required")) { throw "Windows update package is missing $required." }
+            }
+            foreach ($required in @('browser/extension/manifest.json','browser/native-host/SQLitePass.BrowserNativeHost.exe','browser/Install-BrowserNativeHost.ps1')) {
                 if ($null -eq $archive.GetEntry("lib/app/$required")) { throw "Windows update package is missing $required." }
             }
         } else {

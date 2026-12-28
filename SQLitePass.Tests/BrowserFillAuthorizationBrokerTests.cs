@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
 
@@ -216,6 +217,131 @@ public partial class VaultSecurityTests
     }
 
     [Fact]
+    public async Task BrowserCandidateProjectionExcludesTemplatesAndRecycledEntries()
+    {
+        using var vault = await TestVault.Create();
+        var templates = new PwGroup { Name = "Templates", ParentId = vault.Root.Id };
+        await vault.Storage.SaveGroupAsync(templates, vault.Crypto);
+        await vault.Storage.SetEntryTemplatesGroupAsync(templates.Id, templates.Revision, null, vault.Crypto);
+        var templateChild = new PwGroup { Name = "Template child", ParentId = templates.Id };
+        await vault.Storage.SaveGroupAsync(templateChild, vault.Crypto);
+        var recycledParent = new PwGroup { Name = "Recycled parent", ParentId = vault.Root.Id };
+        await vault.Storage.SaveGroupAsync(recycledParent, vault.Crypto);
+        var recycledChild = new PwGroup { Name = "Recycled child", ParentId = recycledParent.Id };
+        await vault.Storage.SaveGroupAsync(recycledChild, vault.Crypto);
+        var active = await BrowserEntry(vault);
+        var template = new PwEntry { GroupId = templateChild.Id, Title = "Synthetic template", Url = "https://example.com" };
+        var recycled = new PwEntry { GroupId = recycledChild.Id, Title = "Synthetic recycled", Url = "https://example.com" };
+        try
+        {
+            await vault.Storage.SaveEntryAsync(template, vault.Crypto);
+            await vault.Storage.SaveEntryAsync(recycled, vault.Crypto);
+            await vault.Storage.TrashGroupAsync(recycledParent.Id, vault.Crypto);
+            var candidates = await vault.Storage.FindBrowserEntryCandidatesAsync(
+                BrowserOrigin.ParseAllowedOrigin("https://example.com"), vault.Crypto, CancellationToken.None);
+            var candidate = Assert.Single(candidates);
+            Assert.Equal(active.Id, candidate.EntryId);
+            Assert.Equal(active.Revision, candidate.Revision);
+            Assert.Equal(active.Title, candidate.Title);
+            Assert.Equal(active.UserName, candidate.UserName);
+            Assert.False(vault.Storage.IsReadOnly);
+        }
+        finally
+        {
+            active.ClearSecrets();
+            template.ClearSecrets();
+            recycled.ClearSecrets();
+        }
+    }
+
+    [Fact]
+    public async Task BrowserCredentialMaterialRequiresPostConfirmationAndClearsBuffers()
+    {
+        using var vault = await TestVault.Create();
+        var entry = await BrowserEntry(vault);
+        using var broker = new BrowserFillAuthorizationBroker(BrowserPolicy, new BrowserTestClock());
+        try
+        {
+            var start = await broker.BeginAsync(BrowserRequest(), BrowserIdentity, entry.Id, entry.Revision,
+                vault.Storage, vault.Crypto);
+            BrowserFillTicket ticket = Assert.IsType<BrowserFillTicket>(start.Ticket);
+            var denied = await broker.CompleteAndLoadCredentialsAsync(ticket,
+                BrowserContext(42, "https://example.com"), false, vault.Storage, vault.Crypto);
+            Assert.Equal(BrowserFillAuthorizationReason.NotConfirmed, denied.Reason);
+            Assert.Null(denied.Credentials);
+
+            start = await broker.BeginAsync(BrowserRequest("confirmed"), BrowserIdentity, entry.Id, entry.Revision,
+                vault.Storage, vault.Crypto);
+            ticket = Assert.IsType<BrowserFillTicket>(start.Ticket);
+            var result = await broker.CompleteAndLoadCredentialsAsync(ticket,
+                BrowserContext(42, "https://example.com/login"), true, vault.Storage, vault.Crypto);
+            Assert.True(result.IsAuthorized);
+            BrowserCredentialMaterial credentials = Assert.IsType<BrowserCredentialMaterial>(result.Credentials);
+            ReadOnlyMemory<byte> userName = credentials.UserNameUtf8;
+            ReadOnlyMemory<byte> password = credentials.PasswordUtf8;
+            Assert.Equal("synthetic-user", Encoding.UTF8.GetString(userName.Span));
+            Assert.Equal("synthetic-password", Encoding.UTF8.GetString(password.Span));
+            credentials.Dispose();
+            Assert.All(userName.Span.ToArray(), value => Assert.Equal(0, value));
+            Assert.All(password.Span.ToArray(), value => Assert.Equal(0, value));
+            Assert.Throws<ObjectDisposedException>(() => _ = credentials.PasswordUtf8);
+            Assert.False(vault.Storage.IsReadOnly);
+        }
+        finally { entry.ClearSecrets(); }
+    }
+
+    [Fact]
+    public async Task BrowserCredentialMaterialRejectsStaleRevisionAndChangedOrigin()
+    {
+        using var vault = await TestVault.Create();
+        var entry = await BrowserEntry(vault);
+        using var broker = new BrowserFillAuthorizationBroker(BrowserPolicy, new BrowserTestClock());
+        try
+        {
+            var start = await broker.BeginAsync(BrowserRequest(), BrowserIdentity, entry.Id, entry.Revision,
+                vault.Storage, vault.Crypto);
+            entry.Title = "Changed after browser prompt";
+            await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
+            var stale = await broker.CompleteAndLoadCredentialsAsync(Assert.IsType<BrowserFillTicket>(start.Ticket),
+                BrowserContext(42, "https://example.com"), true, vault.Storage, vault.Crypto);
+            Assert.Equal(BrowserFillAuthorizationReason.EntryUnavailable, stale.Reason);
+            Assert.Null(stale.Credentials);
+
+            start = await broker.BeginAsync(BrowserRequest("changed-origin"), BrowserIdentity, entry.Id, entry.Revision,
+                vault.Storage, vault.Crypto);
+            entry.Url = "https://changed.invalid/login";
+            await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
+            var changed = await broker.CompleteAndLoadCredentialsAsync(Assert.IsType<BrowserFillTicket>(start.Ticket),
+                BrowserContext(42, "https://example.com"), true, vault.Storage, vault.Crypto);
+            Assert.Equal(BrowserFillAuthorizationReason.EntryUnavailable, changed.Reason);
+            Assert.Null(changed.Credentials);
+            Assert.False(vault.Storage.IsReadOnly);
+        }
+        finally { entry.ClearSecrets(); }
+    }
+
+    [Fact]
+    public async Task BrowserCredentialMaterialIsClearedWhenVaultLocksAfterContextCheck()
+    {
+        using var vault = await TestVault.Create();
+        var entry = await BrowserEntry(vault);
+        using var broker = new BrowserFillAuthorizationBroker(BrowserPolicy, new BrowserTestClock());
+        try
+        {
+            var start = await broker.BeginAsync(BrowserRequest(), BrowserIdentity, entry.Id, entry.Revision,
+                vault.Storage, vault.Crypto);
+            var result = await broker.CompleteAndLoadCredentialsAsync(Assert.IsType<BrowserFillTicket>(start.Ticket), _ =>
+            {
+                broker.Clear();
+                return ValueTask.FromResult(new BrowserFillContext(42, "https://example.com"));
+            }, true, vault.Storage, vault.Crypto);
+            Assert.Equal(BrowserFillAuthorizationReason.VaultChanged, result.Reason);
+            Assert.Null(result.Credentials);
+        }
+        finally { entry.ClearSecrets(); }
+    }
+
+    [Fact]
     public void BrowserEntryProjectionIgnoresCredentialFields()
     {
         var projected = JsonSerializer.Deserialize<PwEntry>(
@@ -229,5 +355,26 @@ public partial class VaultSecurityTests
             Assert.Empty(projected.CustomFields);
         }
         finally { projected.ClearSecrets(); }
+    }
+
+    [Fact]
+    public void BrowserGroupProjectionExcludesNotesTagsAndCustomData()
+    {
+        const string payload = """{"Id":"00000000-0000-0000-0000-000000000001","ParentId":"00000000-0000-0000-0000-000000000002","Revision":3,"Name":"Synthetic group","Notes":"synthetic private note","Tags":"synthetic-tag","IsEntryTemplatesGroup":true,"CustomData":{"synthetic-key":"synthetic-value"}}""";
+        PwGroup projected = JsonSerializer.Deserialize<PwGroup>(payload, EntrySerialization.BrowserGroupOptions)!;
+        try
+        {
+            Assert.Equal("Synthetic group", projected.Name);
+            Assert.True(projected.IsEntryTemplatesGroup);
+            Assert.Empty(projected.Notes);
+            Assert.Empty(projected.Tags);
+            Assert.Empty(projected.CustomData);
+        }
+        finally
+        {
+            projected.Notes = projected.Tags = string.Empty;
+            foreach (string key in projected.CustomData.Keys.ToArray()) projected.CustomData[key] = string.Empty;
+            projected.CustomData.Clear();
+        }
     }
 }

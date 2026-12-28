@@ -17,6 +17,15 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Shared application build failed.' }
     & (Join-Path $PSScriptRoot 'Invoke-CoreTests.ps1')
 
+    $nodeVersion = & node --version
+    if ($LASTEXITCODE -ne 0 -or $nodeVersion -notmatch '^v(?<major>\d+)\.' -or [int]$Matches.major -lt 18) {
+        throw 'Node.js 18 or later is required for browser-extension tests.'
+    }
+    $extensionTests = @(Get-ChildItem -LiteralPath 'browser/extension/test' -Filter '*.test.js' -File | ForEach-Object FullName)
+    if ($extensionTests.Count -eq 0) { throw 'Browser extension tests were not found.' }
+    & node --test @extensionTests
+    if ($LASTEXITCODE -ne 0) { throw 'Browser extension tests failed.' }
+
     $auditPath = Join-Path $root 'artifacts/verification/ci-nuget-vulnerabilities.json'
     dotnet list SQLitePass.slnx package --vulnerable --include-transitive --format json --no-restore > $auditPath
     if ($LASTEXITCODE -ne 0) { throw 'NuGet vulnerability query failed.' }

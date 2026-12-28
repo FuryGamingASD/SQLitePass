@@ -11,7 +11,7 @@ SQLitePass is a local-first password manager for Windows x64 and Linux x64. The 
 
 The architecture includes controls intended to reduce credential-loss risk from software errors, interrupted transactions and unsafe recovery. It cannot ensure survival of every storage-device, filesystem, controller or power failure; see the recovery documentation for these limits.
 
-SQLitePass does not depend on remote infrastructure, cloud services, browser extensions or external synchronization services.
+The vault engine does not depend on remote infrastructure, cloud services or external synchronization services. The optional Chrome/Edge direct-fill feature uses a local browser extension and native host. It adds a browser trust boundary and is documented in [Browser form filling](BROWSER_FORM_FILL.md).
 
 The application operates entirely on locally controlled vault files.
 

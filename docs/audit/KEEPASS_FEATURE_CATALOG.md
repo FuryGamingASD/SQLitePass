@@ -1,10 +1,12 @@
 # Catalogo di compatibilità KeePass
 
-**28 dicembre 2026 · Riconciliazione Fase 1 (#237/#238).** Le prove integrate chiudono i requisiti automatizzabili per gruppi, icone, cronologia, template/default, ricerca/selezione e accessibilità. `HistoricalOnlyIconSurvivesMaintenanceRestoreAndInterchange` prova l’icona presente solo nello storico attraverso inventario, rimozione manuale, pruning per età e KDBX/XML; `SharedEditorRecoversAnEncryptedRevisionWithAttachmentAndCustomFields` prova il ripristino nell’editor. I residui di `MaintenanceHistoryDays`, `Color`, `MemoryProtection` e KDF restano nelle voci database/derivazione della chiave. Il conteggio atomico resta **22 complete, 20 parziali, 5 mancanti e 1 fuori ambito**. I controlli fisici di accessibilità non sono dichiarati superati.
+**28 dicembre 2026 · Riempimento browser diretto.** L’integrazione iniziale è disponibile nel client Avalonia per Chrome/Edge su Windows/Linux, con estensione MV3, host di messaggistica, pipe locale, associazione exact-origin, doppia conferma, selezione sicura dei campi e nessun submit automatico. I test automatizzati coprono protocollo, dialogo, trasporto e DOM. Il conteggio passa a **22 complete, 21 parziali, 4 mancanti e 1 fuori ambito**. Restano test end-to-end con browser installati, prova di installazione/aggiornamento e distribuzione agli store. [Guida](../BROWSER_FORM_FILL.md).
 
-**28 dicembre 2026 · Policy cambio master key KeePass.** Aggiunti ai default per-vault gli intervalli di raccomandazione e obbligo e la forzatura monouso. KDBX/XML e KeePass 2.61.1.0 verificano il round-trip; il writer serializza `MasterKeyChangeForceOnce` come `True` e KeePass lo riapre come abilitato. Annullare un obbligo mantiene il vault bloccato e il rekey riuscito aggiorna la data e cancella il flag. Il conteggio resta **22 complete, 20 parziali, 5 mancanti e 1 fuori ambito**. La voce database rimane parziale per le impostazioni del formato nativo KeePass che non hanno un equivalente nel vault SQLitePass; i limiti devono essere enumerati, senza il generico riferimento ad altre opzioni.
+**28 dicembre 2026 · Riconciliazione Fase 1 (#237/#238).** Le prove integrate chiudono i requisiti automatizzabili per gruppi, icone, cronologia, template/default, ricerca/selezione e accessibilità. `HistoricalOnlyIconSurvivesMaintenanceRestoreAndInterchange` prova l’icona presente solo nello storico attraverso inventario, rimozione manuale, pruning per età e KDBX/XML; `SharedEditorRecoversAnEncryptedRevisionWithAttachmentAndCustomFields` prova il ripristino nell’editor. I residui di `MaintenanceHistoryDays`, `Color`, `MemoryProtection` e KDF restano nelle voci database/derivazione della chiave. A quel checkpoint il conteggio era **22 complete, 20 parziali, 5 mancanti e 1 fuori ambito**, prima del batch browser riportato sopra. I controlli fisici di accessibilità non sono dichiarati superati.
 
-**Fase 3 · Contratto Core browser, lotto 11.** Il broker non segreto verifica voce, revisione, origine e tab con conferma locale e ticket monouso. La voce atomica del riempimento diretto resta mancante fino a host, estensione e verifica reale. Il conteggio resta 22 complete, 20 parziali, 5 mancanti e 1 fuori ambito. [Contratto](../BROWSER_ORIGIN_CONTRACT.md).
+**28 dicembre 2026 · Policy cambio master key KeePass.** Aggiunti ai default per-vault gli intervalli di raccomandazione e obbligo e la forzatura monouso. KDBX/XML e KeePass 2.61.1.0 verificano il round-trip; il writer serializza `MasterKeyChangeForceOnce` come `True` e KeePass lo riapre come abilitato. Annullare un obbligo mantiene il vault bloccato e il rekey riuscito aggiorna la data e cancella il flag. A quel checkpoint il conteggio era **22 complete, 20 parziali, 5 mancanti e 1 fuori ambito**, prima del batch browser riportato sopra. La voce database rimane parziale per le impostazioni del formato nativo KeePass che non hanno un equivalente nel vault SQLitePass; i limiti devono essere enumerati, senza il generico riferimento ad altre opzioni.
+
+**Fase 3 · Contratto Core e riempimento browser, lotto 11.** Il broker non-segreto #254 resta separato dal percorso diretto. Il client Avalonia ora coordina estensione MV3, host nativo e conferma locale. I test automatici verificano che credenziali e campi non ambigui siano consegnati solo dopo il ricontrollo di origine, tab, voce e revisione. Chrome/Edge installati, ciclo install/upgrade e distribuzione store restano non verificati, quindi la voce è parziale. [Contratto](../BROWSER_ORIGIN_CONTRACT.md) · [Guida](../BROWSER_FORM_FILL.md).
 
 **Fase 3 · OTP e orologio, lotto 10 (#253).** Il confronto usa un riferimento UTC inserito dall’utente e un campione locale limitato a cinque minuti. L’incertezza comprende risoluzione e acquisizione. Nessun accesso alla rete o al vault. [Procedura](../OTP.md).
 
@@ -365,17 +367,17 @@ La verifica è stata fatta su sorgenti, test, documentazione e release notes. I 
 
 ## Riepilogo dell’audit
 
-Le 48 unità tracciate si distribuiscono in **22 complete, 20 parziali, 5 mancanti e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
+Le 48 unità tracciate si distribuiscono in **22 complete, 21 parziali, 4 mancanti e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
 
 | Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Database e protezione | 4 | 4 | 1 | 0 | 9 |
 | Voci, gruppi e organizzazione | 8 | 1 | 0 | 0 | 9 |
 | Navigazione e uso quotidiano | 3 | 4 | 0 | 0 | 7 |
-| Password, codici e Auto-Type | 2 | 5 | 1 | 0 | 8 |
+| Password, codici e Auto-Type | 2 | 6 | 0 | 0 | 8 |
 | Importazione, esportazione e portabilità | 3 | 5 | 0 | 0 | 8 |
 | Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
-| **Totale** | **22** | **20** | **5** | **1** | **48** |
+| **Totale** | **22** | **21** | **4** | **1** | **48** |
 
 ## Database e protezione
 
@@ -419,7 +421,7 @@ Le 48 unità tracciate si distribuiscono in **22 complete, 20 parziali, 5 mancan
 - [~] **Parziale** — Offuscamento Auto-Type a due canali `DataTransferObfuscation` per voce. Su Windows intreccia clipboard e tasti simulati, limita la clipboard a formati testo Windows, aggiunge flag di privacy, pulisce il frammento transitorio e ripristina il testo originale se mantiene la proprietà. Su Linux X11/XWayland richiede selezione inizialmente vuota e assenza di un gestore rilevato, aggiunge il hint sensibile KDE e svuota la selezione solo mentre proprietà e trasferimento locale coincidono. In caso di clipboard indisponibile o selezione già occupata usa la digitazione standard. X11 lascia una finestra di concorrenza tra controllo iniziale e assegnazione. WPF/Avalonia consentono di configurare il valore e KDBX/XML lo conservano. Restano verifiche su ulteriori desktop, Wayland nativo e interoperabilità con KeePass reale. [Dettagli e limiti](../AUTOTYPE_ASSOCIATIONS.md#offuscamento-auto-type-a-due-canali) · [guida KeePass](https://keepass.info/help/v2/autotype_obfuscation.html).
 - [~] **Parziale** — Invocazione globale di Auto-Type. Il collegamento `Ctrl+Alt+A` è disponibile in WPF Windows e nella workspace Avalonia su Windows/Linux X11; il listener X11 rifiuta display remoti, usa un thread dedicato e fallisce chiuso quando non può registrarsi. Wayland nativo e la ricerca fra più vault richiedono parità aggiuntiva.
 - [x] **Completa** — TOTP RFC 6238 e HOTP RFC 4226 tramite campi KeePass protetti, configurazione guidata, anteprima, URI e QR locali, display, copia e placeholder. Il confronto UTC usa un riferimento indipendente fornito dall’utente, con incertezza e scadenza del campione. Non modifica l’orologio e non accede alla rete. [Guida](../OTP.md).
-- [ ] **Mancante** — Integrazione browser con riempimento diretto e associazione verificabile all’origine.
+- [~] **Parziale** — Integrazione diretta per il client Avalonia con estensione Chromium MV3, host nativo e pipe locale. L’utente avvia il riempimento, sceglie una voce con origine esatta e conferma nell’app. Il trasporto ricontrolla tab, origine, voce e revisione in lettura autenticata; l’estensione riempie solo campi visibili, abilitati e non ambigui, senza invio automatico. Il vault bloccato chiude il listener e i buffer locali di credenziali vengono puliti. Restano end-to-end con Chrome/Edge installati, ciclo install/upgrade, pubblicazione store, Firefox/Safari e il perimetro di client non incluso nel checkout corrente. [Guida e limiti](../BROWSER_FORM_FILL.md).
 - [~] **Parziale** — Override URL per voce e per schema nelle impostazioni locali, con regole disattivabili e precedenza della voce. I placeholder `{BASE}` e componenti, i riferimenti tra voci e il contesto di gruppo sono risolti nello snapshot autenticato. Conferma della destinazione HTTP/HTTPS e scambio KDBX/XML con cronologia. Restano comandi e browser. [Guida e limiti](../ENTRY_URL_OVERRIDES.md).
 
 ## Importazione, esportazione e portabilità

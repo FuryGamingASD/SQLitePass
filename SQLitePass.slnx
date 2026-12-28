@@ -5,5 +5,6 @@
   <Project Path="SQLitePass.Tests/SQLitePass.Tests.csproj" />
   <Project Path="SQLitePass.TestHost/SQLitePass.TestHost.csproj" />
   <Project Path="SQLitePass.InteropVerifier/SQLitePass.InteropVerifier.csproj" />
+  <Project Path="SQLitePass.BrowserNativeHost/SQLitePass.BrowserNativeHost.csproj" />
   <Project Path="SQLitePass.WindowsImport/SQLitePass.WindowsImport.csproj" />
 </Solution>
