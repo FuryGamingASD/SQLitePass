@@ -8,7 +8,7 @@ Vincoli invariati: preservare i vault Format 2 esistenti, usare transazioni aute
 
 ## Current Git & Environment State
 
-Branch `codex/phase1-priority-reconciliation`, basato su `origin/main` al commit `2a7dae7` (`Preserve residual KeePass KDBX properties`, PR #256). La PR #256 è già integrata e non risultano PR aperte. Le modifiche di documentazione di questa riconciliazione sono locali al branch corrente. Il lavoro browser direct-fill iniziato prima del riallineamento è conservato in `stash@{0}` sul clone `D:\Progetti\PasswordManager`; non è pubblicato né va ripreso prima dell’ordine Fase 1 → 2 → 3. Il clone `D:\Progetti\SQLitePass-master-key-policy` resta separato e non è stato modificato in questo riallineamento. Ambiente richiesto: .NET SDK 10.0.404 da `global.json`, Git e GitHub CLI; Windows PowerShell 5.1 e KeePass 2.61.1.0 sono richiesti solo per le procedure interop indicate. Nessuna variabile d’ambiente richiesta. Non includere credenziali reali nei test, nelle fixture, nei log o nei documenti.
+Branch `codex/phase1-priority-reconciliation`, commit `885d69a`, basato su `origin/main` al commit `2a7dae7` (`Preserve residual KeePass KDBX properties`, PR #256). La PR draft #257 è aperta verso `main`; dopo l’ultimo push i check sono in attesa. Il working tree è pulito e non ci sono file staged o untracked. Il lavoro browser direct-fill iniziato prima del riallineamento è conservato in `stash@{0}` sul clone `D:\Progetti\PasswordManager`; non è pubblicato né va ripreso prima dell’ordine Fase 1 → 2 → 3. Il clone `D:\Progetti\SQLitePass-master-key-policy` resta separato e non è stato modificato in questo riallineamento. Ambiente richiesto: .NET SDK 10.0.404 da `global.json`, Git e GitHub CLI; Windows PowerShell 5.1 e KeePass 2.61.1.0 sono richiesti solo per le procedure interop indicate. Nessuna variabile d’ambiente richiesta. Non includere credenziali reali nei test, nelle fixture, nei log o nei documenti.
 
 ## Completed Work & Key Files
 
@@ -51,7 +51,7 @@ Il catalogo resta **22 complete, 20 parziali, 5 mancanti e 1 fuori ambito**. La 
 ## Immediate Next Steps (Ordered)
 
 1. Finire la revisione del diff documentale, controllare che le undici righe restino presenti e che i riferimenti PR siano corretti, poi eseguire `git diff --check`.
-2. Aprire un draft PR per la riconciliazione della Fase 1 solo dopo che la matrice e l’handoff sono coerenti. Attendere i check obbligatori, marcare ready e squash-merge dopo esito positivo.
+2. Attendere tutti i check della PR draft #257. Solo dopo esito positivo, marcare ready e squash-merge.
 3. Riprendere la Fase 2 dalla voce KDBX. Confrontare la tabella completa dei profili versione/cifrario/KDF in `docs/KDBX_INTEROPERABILITY.md` con le 63 combinazioni di `KdbxBoundaryContractTests` e i fixture KeePass reali. Riesaminare inoltre i quattro limiti finiti (`CustomData` timestamps di gruppo/voce, `PublicCustomData` in KDBX 3, date dei binary, campi/attributi ignoti). Se tutte le proprietà documentate sono conservate, contate o rifiutate senza perdita silenziosa, passare in ordine a XML, report/stampa e adapter. Non iniziare browser direct-fill o Fase 4 prima.
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
