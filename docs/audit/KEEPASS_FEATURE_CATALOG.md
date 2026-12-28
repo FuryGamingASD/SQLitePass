@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Fase 1, accessibilità.** Le verifiche automatiche coprono nomi nelle cinque lingue, focus, selezione, colonne e contrasto. La voce resta parziale per le prove native con tecnologie assistive e DPI reali. [Guida](../KEYBOARD_ACCESSIBILITY.md).
+
 **28 dicembre 2026 · Cambio vault.** Entrambe le UI offrono un comando esplicito che blocca la sessione corrente prima del nuovo accesso. I vault simultanei in schede restano da implementare. [Guida](../RECENT_VAULTS.md).
 
 **28 dicembre 2026 · Vault recenti.** WPF e Avalonia consentono di gestire l’elenco locale con rimozione, svuotamento confermato e annullamento. I file dei vault restano intatti. La voce rimane parziale per il passaggio fra vault e la gestione delle sessioni multiple. [Guida](../RECENT_VAULTS.md).

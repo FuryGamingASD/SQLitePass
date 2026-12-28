@@ -37,7 +37,7 @@ Ordine vincolante: Fase 1, Fase 2, Fase 3. Multi-vault simultaneo, sincronizzazi
 
 - **Requisiti** — Navigazione da tastiera, focus e selezione visibili, nomi accessibili localizzati, scorciatoie, colonne per vault, contrasto e DPI in entrambe le UI.
 - **Prove presenti** — `AvaloniaWorkspaceTests`, `ImportAndSettingsTests.EntryColumnWidthsArePersistedOnlyForBoundedVaultKeys`, `SQLitePass.UI.Verification`, `KEYBOARD_ACCESSIBILITY.md`; 1.620 layout WPF simulati.
-- **Residuo** — Verificare focus, selezione, shortcut e nomi dei controlli nelle cinque lingue, colonne e ripristino per vault. Verificare contrasto e layout alle scale disponibili in CI. Le prove con tecnologie assistive reali restano esterne.
+- **Esito** — Verifiche automatiche completate per nomi localizzati, focus, selezione, colonne e contrasto. Restano le prove fisiche con tecnologie assistive, contrasto e DPI nativi indicate nella guida.
 - **Verifiche** — Test headless di focus/shortcut e nomi, verifier WPF, test localizzazione e persistenza. Matrice manuale Windows/Linux con procedura e risultato atteso in `KEYBOARD_ACCESSIBILITY.md`.
 - **Definition of Done** — Tutte le verifiche automatizzabili passano, i difetti riprodotti sono corretti e la matrice distingue esiti simulati e prove fisiche ancora da eseguire.
 - **Dipendenze** — Sessioni Windows/Linux con screen reader, impostazioni di contrasto e DPI reali.
@@ -45,6 +45,14 @@ Ordine vincolante: Fase 1, Fase 2, Fase 3. Multi-vault simultaneo, sincronizzazi
 ## Fase 2
 
 ### 5. KDBX 3.x/4.x
+
+Per il batch KDBX il perimetro di verifica comprende cinque punti finiti.
+
+1. Verificare lettura e scrittura 3.1, 4.0 e 4.1 con AES-256, ChaCha20 e Twofish, AES-KDF e Argon2d/id v1.3, password e file chiave nei profili consentiti.
+2. Rifiutare header duplicati o sconosciuti, lunghezze invalide e parametri KDF fuori limite prima della derivazione.
+3. Preservare l’ordine dei valori protetti e rifiutare riferimenti binari invalidi e chiavi duplicate invece di perdere dati.
+4. Classificare ogni proprietà del contratto dati come conservata, rifiutata o perdita riportata, comprese date allegati e storico oltre limite.
+5. Eseguire fixture indipendenti, round-trip e prove di apertura con KeePass 2.60 e 2.61.1 disponibili, conservando i limiti di memoria e dimensione.
 
 - **Requisiti** — Lettura/scrittura 3.1 e 4.x supportati, cifrari e KDF dichiarati, autenticazione, metadati e riferimenti, report delle perdite.
 - **Prove presenti** — `SQLitePass.Kdbx`, `KdbxImportService`, `KdbxExportService`, `KdbxImportTests`, `KdbxExportTests`, fixture KeePass 2.62/2.61.1. AES-KDF, Argon2d/id e profili espliciti sono disponibili.

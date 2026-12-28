@@ -8,7 +8,7 @@ param(
       # Keep aligned with the regression suite; the exact count also detects test discovery drift.
       # The current batch adds vault switching and recent-path regressions.
       # The external KeePass interop verifier is a manual boundary harness and is intentionally not part of this test count.
-    [ValidateRange(1, 100000)][int]$ExpectedTests = 727,
+    [ValidateRange(1, 100000)][int]$ExpectedTests = 733,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1620,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )

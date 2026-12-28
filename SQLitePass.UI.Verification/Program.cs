@@ -111,6 +111,19 @@ internal static class Program
                 var entry = new PwEntry { GroupId = root.Id, Title = "Synthetic entry", UserName = "synthetic user", Password = "synthetic", OverrideUrl = "https://alternate.invalid/{URL:HOST}", Notes = "Synthetic notes for layout verification", AutoTypeDataTransferObfuscation = 1, AutoTypeUseKeePassModifiers = true, AutoTypeUseKeePassEnterAlias = true };
                 var export = new OperationProgressDialog(exportCancellation, exporting: true);
                 var populated = new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false);
+                if (theme == "light" && scale == 1.0)
+                {
+                    foreach (var (name, key) in new (string, string)[]
+                    {
+                        ("TxtSearch", "SearchPlaceholder"), ("TxtTagFilter", "TagFilterLabel"),
+                        ("CmbExpiryFilter", "ExpiryFilterLabel"), ("DgEntries", "EntriesList"), ("TvGroups", "FoldersAndGroups")
+                    })
+                    {
+                        var control = (DependencyObject)populated.FindName(name);
+                        if (System.Windows.Automation.AutomationProperties.GetName(control) != TranslationCatalog.GetText(language, key))
+                            throw new InvalidDataException($"WPF accessible name {name} is incorrect for {language}.");
+                    }
+                }
                 populated.ApplyVerificationPage(page with { Groups = page.Groups.Select(group => group.DeepClone()).ToList(), Entries = page.Entries.Select(item => item.CreateOverview()).ToList() });
                 populated.DgEntries.SelectedIndex = 0;
                 if (populated.FindName("MenuSwitchVault") is not MenuItem switchVault ||
