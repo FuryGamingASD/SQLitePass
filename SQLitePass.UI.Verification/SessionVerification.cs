@@ -49,6 +49,20 @@ internal static class SessionVerification
         var main = new MainWindow(storage, crypto, metadata, enableDesktopIntegration: false);
         try
         {
+            Console.WriteLine("Session verification: checking historical icon.");
+            var historyIcon = new PwCustomIcon { Name = "Synthetic history icon", Data = [1, 2, 3] };
+            var iconSource = new PwEntry { Title = "Synthetic icon draft" };
+            var iconSnapshot = new PwEntry { CustomIconUuid = historyIcon.Uuid, IconIndex = 12 };
+            var iconEditor = new EntryEditDialog(iconSource, [historyIcon]);
+            try
+            {
+                iconEditor.GetType().GetMethod("RestoreHistoryIcon", Private)!.Invoke(iconEditor, [iconSnapshot]);
+                var iconChoice = (iconEditor.FindName("CmbCustomIcon") as ComboBox)?.SelectedItem as CustomIconChoice;
+                Require(iconChoice?.Uuid == historyIcon.Uuid && Field<PwEntry>(iconEditor, "_entry").IconIndex == 12,
+                    "WPF history restoration did not select the historical icon.");
+            }
+            finally { iconEditor.CancelForLock(); iconSource.ClearSecrets(); iconSnapshot.ClearSecrets(); historyIcon.Clear(); }
+            Console.WriteLine("Session verification: checking minimize.");
             Require(main.Title == "Synthetic WPF database - SQLitePass", "The WPF title did not use the authenticated database name.");
             var autoTypeCancellation = Field<CancellationTokenSource>(main, "_autoTypeCancellation");
             main.GetType().GetField("_isPerformingAutoType", Private)!.SetValue(main, true);

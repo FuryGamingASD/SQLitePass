@@ -291,7 +291,12 @@ public sealed partial class SqliteStorageProvider : IDisposable
             foreach (var group in groups)
                 if (group.CustomIconUuid != Guid.Empty && references.ContainsKey(group.CustomIconUuid)) references[group.CustomIconUuid]++;
             foreach (var entry in entries)
+            {
                 if (entry.CustomIconUuid != Guid.Empty && references.ContainsKey(entry.CustomIconUuid)) references[entry.CustomIconUuid]++;
+                foreach (var history in entry.History)
+                    if (history.ProjectedCustomIconUuid != Guid.Empty && references.ContainsKey(history.ProjectedCustomIconUuid))
+                        references[history.ProjectedCustomIconUuid]++;
+            }
             return new(icons.Select(icon => new CustomIconMaintenanceItem(icon.Uuid, icon.Name,
                 icon.LastModificationTime, references[icon.Uuid])).ToArray());
         }

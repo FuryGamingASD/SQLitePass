@@ -20,16 +20,20 @@ public sealed partial class AvaloniaVaultTests
         string export = Path.Combine(directory.FullName, "attachment-export.txt");
         var settings = new AppSettings { Language = "en", LastOpenedVaultPath = path, EnableDualFileBackup = false };
         DateTime expiry = new(2030, 2, 14);
-        Guid entryId;
+        Guid entryId, historicalIconId;
         try
         {
             File.WriteAllText(attachmentPath, "synthetic draft attachment");
             using var master = new MasterKey(password);
             await using (var vault = await VaultSession.CreateAsync(path, master, settings, "General", "Recycle bin"))
             {
+                var icon = new PwCustomIcon { Name = "Synthetic history icon", Data = [1, 2, 3] };
+                historicalIconId = icon.Uuid;
+                await vault.Storage.SaveCustomIconsAsync([icon]);
                 var entry = new PwEntry
                 {
-                    Title = "Earlier entry", GroupId = vault.Metadata.RootGroupId!.Value, Password = "earlier-secret", ExpiryDate = expiry
+                    Title = "Earlier entry", GroupId = vault.Metadata.RootGroupId!.Value, Password = "earlier-secret", ExpiryDate = expiry,
+                    CustomIconUuid = historicalIconId
                 };
                 entryId = entry.Id;
                 entry.CustomFields.Add(new PwCustomField { EntryId = entry.Id, Key = "Recovery hint", Value = "history-only", IsProtected = true });
@@ -43,6 +47,7 @@ public sealed partial class AvaloniaVaultTests
                 entry.History.Add(removedRevision);
                 entry.Title = "Current entry";
                 entry.ExpiryDate = null;
+                entry.CustomIconUuid = Guid.Empty;
                 try { await vault.Storage.SaveEntryAsync(entry, vault.Crypto); }
                 finally { entry.ClearSecrets(); }
             }
@@ -60,7 +65,7 @@ public sealed partial class AvaloniaVaultTests
                     var row = Assert.IsType<EntryRow>(Assert.Single(window.FindControl<ListBox>("Entries")!.Items));
                     var editing = window.OpenEditorAsync(row);
                     var editor = await FindDialogAsync<EntryEditor>(window, editing, timeout.Token);
-                    Assert.Single(editor.FindControl<ComboBox>("CustomIcon")!.Items);
+                    Assert.Equal(2, editor.FindControl<ComboBox>("CustomIcon")!.Items.Count);
                     var passwordField = editor.FindControl<TextBox>("Password")!;
                     editor.FindControl<Button>("GeneratePassword")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     var generator = await FindDialogAsync<PasswordGeneratorDialog>(editor, editing, timeout.Token);
@@ -111,6 +116,8 @@ public sealed partial class AvaloniaVaultTests
                     history.SelectedIndex = 0;
                     await ConfirmAsync(editor, editor.RestoreSelectedHistoryAsync(), true, timeout.Token);
                     Assert.Equal("Earlier entry", editor.FindControl<TextBox>("EntryTitle")!.Text);
+                    Assert.Equal(historicalIconId, Assert.IsType<SQLitePass.UI.Services.CustomIconChoice>(
+                        editor.FindControl<ComboBox>("CustomIcon")!.SelectedItem).Uuid);
                     Assert.Equal(expiry, editor.FindControl<DatePicker>("Expiry")!.SelectedDate!.Value.Date);
                     Assert.Equal("earlier.bin", Assert.IsType<PwAttachment>(Assert.Single(attachments.Items)).FileName);
                     editor.FindControl<TextBox>("FieldName")!.Text = "New field";
@@ -148,6 +155,7 @@ public sealed partial class AvaloniaVaultTests
             try
             {
                 Assert.Equal("Earlier entry", saved.Title);
+                Assert.Equal(historicalIconId, saved.CustomIconUuid);
                 Assert.Equal(expiry, saved.ExpiryDate);
                 Assert.Equal("history-only", saved.CustomFields.Single(field => field.Key == "Recovery hint").Value);
                 Assert.Equal("saved-inline", saved.CustomFields.Single(field => field.Key == "New field").Value);

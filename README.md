@@ -1,5 +1,7 @@
 # SQLitePass
 
+Custom icons used only in entry history are retained during maintenance and restored with the revision. KDBX and XML 2.x preserve the references. [Icon guide](docs/CUSTOM_ICONS.md).
+
 **28 December 2026 · Switch vault.** File → Switch Vault locks the current session and opens login with the next recent path selected. Each vault requires its own credentials. [Recent vault guide](docs/RECENT_VAULTS.md).
 
 **28 December 2026 · Recent vault management.** Both desktop clients can remove individual recent paths or clear the list with confirmation. Changes are local preferences and never delete vaults. [Recent vault guide](docs/RECENT_VAULTS.md).

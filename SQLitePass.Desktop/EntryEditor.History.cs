@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using SQLitePass.Core.Models;
+using SQLitePass.UI.Services;
 
 namespace SQLitePass.Desktop;
 
@@ -70,6 +71,12 @@ public sealed partial class EntryEditor
             token.ThrowIfCancellationRequested();
             if (snapshot != null)
             {
+                var icon = CustomIcon.Items.OfType<CustomIconChoice>().FirstOrDefault(choice =>
+                    (choice.Uuid ?? Guid.Empty) == snapshot.CustomIconUuid)
+                    ?? throw new InvalidDataException("The historical custom icon is missing.");
+                CustomIcon.SelectedItem = icon;
+                _draft.CustomIconUuid = snapshot.CustomIconUuid;
+                _draft.IconIndex = snapshot.IconIndex;
                 SetCredentialFields(snapshot);
                 AutoTypeEnabled.IsChecked = snapshot.AutoTypeEnabled;
                 UseKeePassModifiers.IsChecked = snapshot.AutoTypeUseKeePassModifiers;

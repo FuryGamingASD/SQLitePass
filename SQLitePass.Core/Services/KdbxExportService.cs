@@ -226,6 +226,7 @@ public static class KdbxExportService
 
     private static void PopulateDatabase(KdbxDatabase database, VaultSnapshot snapshot, CancellationToken token)
     {
+        var customIconIds = snapshot.Metadata.CustomIcons.Select(icon => icon.Uuid).ToHashSet();
         if (database.Version < new DgNet.Keepass.Version(4, 1) && snapshot.Groups.Any(group => !string.IsNullOrEmpty(group.Tags)))
             throw new InvalidDataException("I tag dei gruppi richiedono un profilo KDBX 4.1 o successivo.");
         Guid rootId = snapshot.Metadata.RootGroupId ?? throw new InvalidDataException("Il vault non contiene l’identificatore della radice.");
@@ -334,7 +335,7 @@ public static class KdbxExportService
             token.ThrowIfCancellationRequested();
             if (!groupsById.TryGetValue(entry.GroupId, out var destinationGroup))
                 throw new InvalidDataException("Una voce del vault non appartiene a un gruppo esportabile.");
-            var converted = ConvertEntry(entry, inheritedSequences[entry.GroupId], entryUuids[entry.Id], includeHistory: true);
+            var converted = ConvertEntry(entry, inheritedSequences[entry.GroupId], entryUuids[entry.Id], customIconIds, includeHistory: true);
             try { destinationGroup.AddEntry(converted); }
             catch
             {
@@ -373,8 +374,10 @@ public static class KdbxExportService
         };
     }
 
-    private static KdbxEntry ConvertEntry(PwEntry source, string? inheritedGroupSequence, Guid kdbxUuid, bool includeHistory)
+    private static KdbxEntry ConvertEntry(PwEntry source, string? inheritedGroupSequence, Guid kdbxUuid,
+        IReadOnlySet<Guid> customIconIds, bool includeHistory)
     {
+        ValidateCustomIconReference(source.CustomIconUuid, customIconIds);
         var destination = new KdbxEntry
         {
             Uuid = kdbxUuid,
@@ -447,7 +450,7 @@ public static class KdbxExportService
                     var previous = EntrySerialization.Deserialize(history.SnapshotJson);
                     try
                     {
-                        var snapshot = ConvertEntry(previous, inheritedGroupSequence, kdbxUuid, includeHistory: false);
+                        var snapshot = ConvertEntry(previous, inheritedGroupSequence, kdbxUuid, customIconIds, includeHistory: false);
                         snapshot.Uuid = kdbxUuid;
                         snapshot.Times.LastModificationTime = Utc(history.SavedAt);
                         destination.History.Add(snapshot);

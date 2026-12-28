@@ -1,49 +1,54 @@
-# SQLitePass — handoff for a fresh Codex session
+# SQLitePass — handoff
 
 ## Objective & Scope
 
-Complete implementable KeePass parity tracked in [the catalog](docs/audit/KEEPASS_FEATURE_CATALOG.md) and [the roadmap](docs/audit/KEEPASS_PARITY.md). Work in cohesive batches. Preserve SQLite Format 2 vaults, authenticated transactions, revision checks and bounded import/export. Never put real credentials in tests, logs or documentation.
-
-A batch is done when behavior and security tests pass, README, CHANGELOG, relevant guides, all four audit documents, release verification counts and this handoff are updated. Open a draft PR, wait for required CI, mark ready, squash merge and sync main. Run the full Release gate before declaring parity complete and stop opening PRs after the exit condition. Physical accessibility and printer audits require external equipment.
+Completare in ordine le Fasi 1, 2 e 3 del [piano verificabile](docs/audit/KEEPASS_PHASES_1_3_PLAN.md). Multi-vault simultaneo, sincronizzazione, plugin, trigger e CLI sono sospesi. Preservare Format 2, transazioni autenticate e limiti di sicurezza.
 
 ## Current Git & Environment State
 
-Snapshot before the final documentation commit on 28 December 2026. Branch `codex/switch-vault-workspace`, feature commit `47c951b127ab7d4d61817745700a814c699144b1`, based on `main` at `cfa1a9d` (PR #243). Only documentation and this handoff are pending, with no staged files at snapshot. Check `git status --short --branch`, `git log -n 10 --oneline` and `gh pr list --state open` on resume. The PR number and merge commit will be available from GitHub after publication.
-
-Windows x64, PowerShell 7.6.9, Git 2.56 and GitHub CLI 2.103.2 were used. `global.json` pins .NET SDK 10.0.404. No project environment variables are required for normal builds. `PATH` must locate Git, gh and dotnet. `RUNNER_ENVIRONMENT` is used by CI verification. Optional native checks use platform variables such as `DISPLAY`, `XDG_SESSION_ID` and `XDG_CURRENT_DESKTOP`. Independent KeePass checks use Windows PowerShell 5.1 and an installed KeePass.
+Branch del batch codex/phase1-group-history, basato su dd9681e. SDK .NET 10.0.404, Git, gh e PowerShell. Per l’interoperabilità indipendente servono KeePass e Windows PowerShell 5.1.
 
 ## Completed Work & Key Files
 
-- `SQLitePass.Core/Services/RecentVaultHistory.cs` adds `FindAlternative` using the platform path comparer.
-- `SQLitePass.Desktop/VaultWindow.axaml.cs` implements `SwitchVaultAsync` through the existing lock lifecycle. `VaultWindow.axaml` and `VaultWindow.Commands.cs` expose the menu action.
-- `SQLitePass.UI/MainWindow.Security.cs`, `MainWindow.xaml` and `MainWindow.xaml.cs` implement WPF switching, lock cleanup and per-vault view preference reload. `SQLitePass.UI/Dialogs/LoginWindow.xaml.cs` selects the alternative path for switch login.
-- Five localization catalogs provide the label. `SQLitePass.Tests/AvaloniaRecentVaultTests.cs` and `RecentVaultHistoryTests.cs` cover selection and a two-vault switch. `SQLitePass.UI.Verification/Program.cs` checks the WPF menu and isolated login selection.
-- README, CHANGELOG, [guide](docs/RECENT_VAULTS.md), all four audit documents and `scripts/Verify-ReleaseArtifacts.ps1` are updated. The expected layout count is corrected to 1,620.
+Gruppi, icone e cronologia riconciliati con #235–#237. La manutenzione protegge le icone usate solo nelle revisioni; ripristino e scambio sono verificati. Template e default sono completi con #238.
 
 ## Architectural Decisions & Trade-offs
 
-Switching closes the current authenticated session before asking for the next credential. Cancellation leaves the workspace locked. Credentials are never reused across vaults. WPF flushes view preferences before switching and reloads widths for the new vault identity. The existing lock lifecycle handles secret, clipboard and operation cleanup. SQLite format and storage contracts are unchanged.
-
-KeePass supports multiple simultaneously open database tabs and global Auto-Type across them. Those remain open work. A switch action is an incremental improvement and the catalog item remains partial.
+La proiezione della manutenzione legge solo gli UUID storici, azzerando i buffer temporanei. Le opzioni di manutenzione appartengono alle impostazioni database. Il cambio vault #244 chiude la sessione precedente.
 
 ## Verification & Test Results
 
-- `dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj --no-restore --verbosity minimal --filter 'FullyQualifiedName~RecentVault|FullyQualifiedName~SwitchingVault'` passed 9/9. After a temporary-file cleanup race, `dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj -c Release --no-restore --verbosity minimal --filter 'FullyQualifiedName~SwitchingVault'` and three subsequent no-build repetitions passed.
-- `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` and `dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal` passed 725/725 each.
-- `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror` and `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror` passed without warnings or errors.
-- `dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/switch-vault-workspace-20261228-r3` passed 1,620 in-memory layouts and the WPF switch login check.
-- `git diff --check` passed. No current failing tests are known. The initial Release run failed in temporary-directory cleanup with `System.IO.IOException: The process cannot access the file 'first.kpd' because it is being used by another process.` The test now waits for window closure and retries bounded cleanup.
+Suite Debug e Release 727/727. Build Release delle due solution senza warning. Verifica KeePass 2.61.1 per navigazione, template, XPath e campi. Verifier WPF comprende ripristino icona storica.
 
 ## Known Issues, Risks & Open Questions
 
-The catalog remains 18 complete, 24 partial, 5 missing and 1 out of scope. Multiple open vault tabs and global Auto-Type across them remain unimplemented. Remote providers, synchronization, remaining search and interoperability contracts, Auto-Type and browser integration, plugins, triggers and CLI still have open work. Physical accessibility and print checks remain external. WPF switch login selection is checked in memory; full interactive WPF switching remains a manual platform check.
+Restano ricerca e accessibilità della Fase 1. Le prove fisiche con screen reader, stampanti e TCATO richiedono ambienti esterni. Il riempimento browser diretto resta incompleto.
 
 ## Immediate Next Steps (Ordered)
 
-1. Check `gh pr list --state open` and `gh pr checks <number>`. After required checks pass, mark ready and squash merge using the full head SHA. Fetch and sync main with `git pull --ff-only origin main`.
-2. Inspect `SQLitePass.Desktop/VaultWindow.axaml.cs` and `SQLitePass.UI/MainWindow.xaml.cs` for session ownership before designing simultaneous vaults. Decide how to host independent sessions and route lock, close, search and global Auto-Type without sharing keys.
-3. Build the next cohesive batch around the selected session host, with tests for independent credentials, closing one session, locking all sessions and stale asynchronous work. Preserve single-vault behavior and Format 2 compatibility.
-4. Update batch documentation and handoff, run the AGENTS checks, open a draft PR and merge after required checks pass. Continue the catalog until the final Release gate and exit condition are met.
+1. Dopo il merge del batch, verificare la selezione in SQLitePass.Desktop/VaultWindow.axaml.cs rispetto a query, snapshot, lock e conflitti.
+2. Completare l’accessibilità automatizzabile e documentare le prove fisiche.
+3. Proseguire con le quattro voci della Fase 2 e le tre della Fase 3. Aggiornare documentazione e conteggi, attendere i check e fare squash merge per ogni batch.
+
+## PRIORITÀ E STATO DEL PIANO KEEPass
+
+Ordine vincolante Fase 1 → Fase 2 → Fase 3. Fasi 4–5 sospese. La prossima voce obbligatoria è ricerca e selezione. Requisiti e prove in [KEEPASS_PHASES_1_3_PLAN.md](docs/audit/KEEPASS_PHASES_1_3_PLAN.md).
+
+| Voce | Stato e requisito residuo | PR e verifiche esterne |
+| --- | --- | --- |
+| 1 Gruppi, icone, cronologia | Completa — icone storiche protette e ripristinate | #235–#237, batch corrente |
+| 2 Template e default | Completa — precedenze, UUID e regole di gruppo | #238, KeePass reale |
+| 3 Ricerca e selezione | Aperta — query, snapshot, lock e conflitti | #239–#242, confronto KeePass |
+| 4 Accessibilità | Aperta — verifiche automatiche e native | #239–#244, screen reader e DPI |
+| 5 KDBX | Aperta — proprietà, algoritmi e report perdite | #234–#237, fixture e KeePass |
+| 6 XML | Aperta — atomicità import attivo e Cestino | #237, fixture KeePass |
+| 7 HTML/TXT e stampa | Aperta — cleanup, spooler e prova fisica | Test report, stampanti Windows/Linux |
+| 8 Adapter | Aperta — inventario per formato e fixture | Test adapter, specifiche sorgente |
+| 9 Auto-Type | Aperta — TCATO nativo e backend supportati | Test Auto-Type, Windows/X11/Wayland |
+| 10 OTP | Aperta — scostamento UTC locale verificabile | Test RFC e clock iniettato |
+| 11 Browser Core | Aperta — autorizzazione, replay e confini del trasporto | Test browser; integrazione reale esterna |
+
+Aggiornare la tabella e la prossima voce dopo ogni intervento. Le verifiche fisiche restano pendenti fino a esecuzione documentata.
 
 ### Registro storico
 

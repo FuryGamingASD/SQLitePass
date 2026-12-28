@@ -1,5 +1,7 @@
 # Group notes and tags
 
+The Phase 1 group metadata and visual identification contract is verified through the bounded KDBX/XML and desktop tests. #237 adds system-group navigation and recycled subtree preservation. The [recycle hierarchy guide](RECYCLE_HIERARCHY.md) describes downgrade and merge limits.
+
 ## System groups on KDBX import and export
 
 A new SQLitePass vault keeps its local root and recycle-bin identities and localized names. The import applies their source UUIDs, icons, expanded state, notes, tags, dates, usage counts, custom data, search rules and Auto-Type defaults together in a revision-checked transaction. The bin can contain deleted group trees, including empty groups. KDBX preserves per-group navigation for the root, bin and nested groups. See [recycle hierarchy](RECYCLE_HIERARCHY.md) for safety and compatibility details.

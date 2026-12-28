@@ -1,5 +1,7 @@
 # Recycle bin hierarchy
 
+The Phase 1 group and history contract is reconciled with #235, #236 and #237. RecycleHierarchyTests and KeePassXmlExportTests cover the hierarchy, while the real KeePass verifier checks system navigation. History size policy and downgrade limits are described in the linked retention and storage contracts.
+
 ## Behavior
 
 Deleting a folder moves its entire subtree into the system recycle bin. Empty folders, group metadata and entry membership remain intact. Restore a folder to an active destination to restore its subtree. Emptying the bin permanently removes its entries and folders after checking the complete set of revisions and creating a recovery backup. Individual entries may also be restored to an active folder.

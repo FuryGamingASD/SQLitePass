@@ -462,7 +462,7 @@ public static class KdbxImportService
                     {
                         if (entries.Count + recycleBinEntries.Count >= MaximumEntries)
                             throw new InvalidDataException("Il database KeePass supera il limite di 100.000 voci nel Cestino.");
-                        PwEntry deleted = ConvertEntry(entry, groupSegments, groupDefaultSequences, groupAutoTypeRules, groupSearchRules);
+                        PwEntry deleted = ConvertEntry(entry, groupSegments, groupDefaultSequences, groupAutoTypeRules, groupSearchRules, customIconIds);
                         ValidateCustomIconReference(entry.CustomIconUuid, customIconIds);
                         AddUnsupported("KdbxUnsupportedAttachmentDates", entry.Binaries.Count);
                         AddUnsupported("KdbxUnsupportedHistoryBeyondLimit", Math.Max(0, entry.History.Count - 50));
@@ -471,7 +471,7 @@ public static class KdbxImportService
                     }
                     if (entries.Count + recycleBinEntries.Count >= MaximumEntries)
                         throw new InvalidDataException("Il database KeePass supera il limite di 100.000 voci.");
-                    PwEntry converted = ConvertEntry(entry, groupSegments, groupDefaultSequences, groupAutoTypeRules, groupSearchRules);
+                    PwEntry converted = ConvertEntry(entry, groupSegments, groupDefaultSequences, groupAutoTypeRules, groupSearchRules, customIconIds);
                     if (converted.AutoTypeEnabled)
                     {
                         try { AutoTypeService.ValidateSequence(converted); }
@@ -660,8 +660,9 @@ public static class KdbxImportService
 
     private static PwEntry ConvertEntry(KdbxEntry source, IReadOnlyList<string> groupSegments,
         IReadOnlyList<string?> groupDefaultAutoTypeSequences, IReadOnlyList<bool?> groupAutoTypeRules,
-        IReadOnlyList<bool?> groupSearchRules)
+        IReadOnlyList<bool?> groupSearchRules, IReadOnlySet<Guid> customIconIds)
     {
+        ValidateCustomIconReference(source.CustomIconUuid, customIconIds);
         if (source.OverrideUrl.Length > EntryUrlService.MaximumTemplateLength)
             throw new InvalidDataException("L’URL alternativo KeePass supera il limite consentito.");
         PwEntry.ValidateColor(source.ForegroundColor, "Il colore di primo piano KeePass");
@@ -731,7 +732,7 @@ public static class KdbxImportService
             PwEntry? snapshot = null;
             try
             {
-                snapshot = ConvertEntry(previous, groupSegments, groupDefaultAutoTypeSequences, groupAutoTypeRules, groupSearchRules);
+                snapshot = ConvertEntry(previous, groupSegments, groupDefaultAutoTypeSequences, groupAutoTypeRules, groupSearchRules, customIconIds);
                 string json = EntrySerialization.Serialize(snapshot, includeHistory: false);
                 entry.History.Add(new PwEntryHistory
                 {

@@ -1,5 +1,7 @@
 # Matrice dei contratti dati KeePass
 
+Le icone storiche sono incluse nel controllo dei riferimenti di manutenzione e nella validazione KDBX ricorsiva. La proiezione legge solo l’UUID dalla revisione; i buffer temporanei vengono azzerati.
+
 **28 dicembre 2026 · Cambio vault.** Il passaggio chiude la sessione autenticata prima di mostrare l’accesso successivo. Non trasferisce chiavi o dati tra vault. Le preferenze di visualizzazione restano associate all’identità del vault. [Guida](../RECENT_VAULTS.md).
 
 **28 dicembre 2026 · Vault recenti.** I percorsi recenti sono preferenze locali e non fanno parte del contratto KDBX. Le rimozioni individuali sono applicate alle impostazioni correnti sotto lock. Lo svuotamento confermato elimina tutte le preferenze recenti presenti al salvataggio, senza operazioni sui file. [Guida](../RECENT_VAULTS.md).
