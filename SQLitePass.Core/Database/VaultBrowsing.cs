@@ -125,6 +125,11 @@ public sealed partial class SqliteStorageProvider
             throw new ArgumentException("Unsupported entry query.", nameof(query));
         if (query.Expiry != EntryExpiryFilter.All && query.ExpiryReferenceDate == null)
             query = query with { ExpiryReferenceDate = DateOnly.FromDateTime(DateTime.Today) };
+        if (query.AdvancedSearch == null && !string.IsNullOrWhiteSpace(query.SearchText))
+        {
+            var quick = QuickEntrySearch.Parse(query.SearchText);
+            query = query with { SearchText = quick.Text, AdvancedSearch = quick.Options };
+        }
         if (query.AdvancedSearch?.Scope == EntrySearchScope.CurrentGroup && !query.GroupId.HasValue)
             throw new ArgumentException("Current-group search requires a group identity.", nameof(query));
         var matcher = query.AdvancedSearch == null ? null : new EntrySearchMatcher(query.SearchText, query.AdvancedSearch);

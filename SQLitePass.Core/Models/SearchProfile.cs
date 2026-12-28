@@ -41,7 +41,11 @@ public sealed class SearchProfile
             tag.Length > MaximumTagLength || tag.Any(char.IsControl) ||
             !Enum.IsDefined(source.Expiry) || !Enum.IsDefined(source.SortBy)) return false;
 
-        try { EntrySearchValidation.Validate(searchText, source.AdvancedSearch ?? new EntrySearchOptions()); }
+        try
+        {
+            if (source.AdvancedSearch == null) QuickEntrySearch.Validate(searchText);
+            else EntrySearchValidation.Validate(searchText, source.AdvancedSearch);
+        }
         catch (ArgumentException) { return false; }
         normalized = source.Copy();
         normalized.Name = name;
