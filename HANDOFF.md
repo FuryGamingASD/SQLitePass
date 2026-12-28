@@ -2,45 +2,47 @@
 
 ## Objective & Scope
 
-Complete implementable KeePass 2.x parity items in [the catalog](docs/audit/KEEPASS_FEATURE_CATALOG.md) and [the roadmap](docs/audit/KEEPASS_PARITY.md). Work in cohesive batches, update README, CHANGELOG, relevant guides, all four audit documents, release test count and this handoff. Run the required checks, open a draft PR, wait for required CI, mark ready, squash merge and sync main. Stop opening PRs after the final Release gate and verified completion. Physical accessibility audits remain external. Follow [AGENTS.md](AGENTS.md).
+Complete implementable KeePass 2.x parity tracked in [the feature catalog](docs/audit/KEEPASS_FEATURE_CATALOG.md) and [the parity roadmap](docs/audit/KEEPASS_PARITY.md). Work in cohesive batches. Preserve native SQLite Format 2 vaults, authenticated transactions, revision checks and bounded import/export. Never store real credentials in tests, logs or documentation. Follow [AGENTS.md](AGENTS.md).
 
-SQLite Format 2 remains native. Keep existing vaults readable, authenticated writes atomic and revision-checked, and interchange bounded. Never record real credentials or secrets.
+A batch is done when behavior and security tests pass, README, CHANGELOG, relevant guides, all four audit documents, release test count and this handoff are updated. Open a draft PR, wait for required CI, mark ready, squash merge and sync main. Run the full Release gate before declaring parity complete and stop opening PRs after the exit condition. Physical accessibility and printer audits require external equipment.
 
 ## Current Git & Environment State
 
-Snapshot before the final documentation commit on 28 December 2026. Branch `codex/quick-search-parity`, application commit `888e5fa`, based on main `5f4e040` (PR #238). Documentation changes are pending in this snapshot. On another machine fetch and inspect the actual branch and PR before editing.
+Snapshot before the final documentation commit on 28 December 2026. Branch `codex/keepass-xpath-functions`, feature commit `712ca14ee7ff2afbaa3aa4495fdbfd96cf0a496b`, based on `main` at `860ce50` (PR #239). Documentation changes and this handoff are pending. No staged files at snapshot. Check `git status --short --branch`, `git log -n 10 --oneline` and `gh pr list --state open` on resume. The PR number and merged commit will be available from GitHub after publication.
 
-Windows x64, PowerShell, .NET SDK 10.0.404 pinned in `global.json`, Git and authenticated GitHub CLI. Windows PowerShell 5.1 and KeePass 2.61.1.0 are used for independent local interop. No project environment variables are required. `RUNNER_ENVIRONMENT` is read by the UI verifier on CI. Do not copy credentials into this file.
+Windows x64, PowerShell 7.6.9, Git 2.56 and GitHub CLI 2.103.2 were used. `global.json` pins .NET SDK 10.0.404. No project environment variables are required for normal builds. `PATH` must locate Git, gh and dotnet. `RUNNER_ENVIRONMENT` is used by CI verification. Optional native checks use platform variables such as `DISPLAY`, `XDG_SESSION_ID` and `XDG_CURRENT_DESKTOP`. Real KeePass interoperability checks require an installed KeePass and Windows PowerShell 5.1. Do not copy credentials into this file.
 
 ## Completed Work & Key Files
 
-- `SQLitePass.Core/Services/QuickEntrySearch.cs` interprets quick search terms, quotes, exclusions and `//regex//` independently of advanced search. `SQLitePass.Core/Database/VaultBrowsing.cs` uses the bounded matcher and existing authenticated projections.
-- `SQLitePass.Core/Models/SearchProfile.cs` validates quick profiles with the same parser. Existing advanced profiles keep their own syntax.
-- `SQLitePass.UI/MainWindow.Browsing.cs` and `SQLitePass.Desktop/VaultWindow.axaml.cs` clear stale rows and show inline validation for invalid quick expressions.
-- `SQLitePass.Tests/QuickEntrySearchTests.cs` covers parsing, field selection, exclusions, paging, profile validation and vault writability. `AvaloniaVaultTests.cs` and `SQLitePass.UI.Verification/SessionVerification.cs` verify both desktop clients.
-- PR #238 integrated shared entry defaults, WPF generator profiles and fresh KeePass clone identities. KeePass 2.61.1 verified the template-group reference.
+- `SQLitePass.Core/Services/EntryXPathContext.cs` adds the documented `kp:matches` and `kp:string-compare` functions with bounded regex and culture options.
+- `SQLitePass.Core/Services/EntryXPathMatcher.cs` projects KeePass UUIDs, colors, custom icons and override URLs. Document construction has a text and value budget.
+- `SQLitePass.Core/Database/VaultBrowsing.cs` and `SQLitePass.Core/Models/EntrySerialization.cs` project the required search data and clear search-only values before returning results, including password-sorted XPath pages.
+- `SQLitePass.UI/MainWindow.Browsing.cs` and `SQLitePass.Desktop/VaultWindow.axaml.cs` clear stale results and show inline validation for invalid XPath.
+- `SQLitePass.Tests/EntryXPathFunctionTests.cs`, `SQLitePass.Tests/AvaloniaVaultTests.cs` and `SQLitePass.UI.Verification/SessionVerification.cs` cover functions, invalid input, bounded data and desktop behavior.
+- README, CHANGELOG, [search guide](docs/ADVANCED_SEARCH.md), the four audit documents and `scripts/Verify-ReleaseArtifacts.ps1` are updated for this batch.
 
 ## Architectural Decisions & Trade-offs
 
-Quick search uses KeePass-style simple terms by default and bounded .NET non-backtracking regexes between `//` delimiters. This broadens the previous whole-string substring match. The advanced dialog remains independent. Passwords and protected values require explicit advanced selection. Invalid expressions are validated before authenticated reads and clear the previous result set. Regex lookarounds and backreferences and KeePass XPath extension functions remain unsupported. No vault schema migration was needed.
+XPath runs on a bounded synthetic document for one entry and its direct group. A full KeePass database DOM would increase memory use and expose unrelated secrets. Only the two documented KeePass functions are resolved. External documents and variables remain disabled. Regex uses .NET non-backtracking execution and a timeout, so lookaround and backreferences are rejected. Comparison uses the requested culture or the current culture. Invalid expressions are input errors and must never trigger the storage integrity failure path. The native vault format is unchanged.
 
 ## Verification & Test Results
 
-- `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` and `dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal` passed 698/698 each.
+- `dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj --no-restore --filter 'FullyQualifiedName~XPath' --verbosity minimal` passed 15/15.
+- `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` and `dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal` passed 711/711 each on the final code.
 - `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror` and `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror` passed with zero warnings and errors.
-- `dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/quick-search-20261228` passed 1,560 headless layouts and the WPF quick-search checks.
-- `git diff --check` passed. No current failing checks are known locally. Generated verification artifacts remain untracked.
+- `dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/keepass-xpath-final-clean-20261228` passed 1,560 in-memory layouts and session/editor validation on the final code.
+- `git diff --check` passed. No current failing tests are known. Generated artifacts are ignored.
 
 ## Known Issues, Risks & Open Questions
 
-Catalog count is 18 complete, 24 partial, 5 missing and 1 out of scope. Search still lacks KeePass XPath extension functions, and regex support is intentionally bounded. Broader database settings, selection, accessibility, interchange, generator and automation work remains in the roadmap. Native screen-reader and physical printer checks need external equipment. Check PR and CI state after the documentation commit.
+The catalog remains 18 complete, 24 partial, 5 missing and 1 out of scope. XPath does not expose a full cross-group database DOM. History, custom fields, text and total document size are bounded. Regex lookaround and backreferences remain unsupported. Culture collation can vary by platform. Search and selection, interoperability, Auto-Type, browser integration, multi-vault synchronization, plugins, triggers and CLI still have open catalog work. Physical accessibility and print checks remain external. Check CI and merge status when resuming.
 
 ## Immediate Next Steps (Ordered)
 
-1. Run `git status --short --branch`, `git log -5 --oneline` and `gh pr list --state open`. Complete the current draft PR and merge only after required checks pass.
-2. On updated main, start the next search batch in `SQLitePass.Core/Services/EntryXPathMatcher.cs` by implementing a restricted KeePass `kp:string-compare` context. First add regressions for documented comparison options, invalid namespaces and culture handling in `SQLitePass.Tests/AdvancedEntrySearchTests.cs`.
-3. Preserve bounded document construction and reject external resolvers or unrecognized functions before authenticated reads. Consult [KeePass search](https://keepass.info/help/base/search.html) for the exact contract.
-4. Update documentation and handoff, run AGENTS checks, open a draft PR, wait for CI, squash merge and sync main. Continue through the remaining roadmap and final Release gate.
+1. Verify the current PR and CI with `gh pr list --state open` and `gh pr checks <number>`. After required checks pass, mark ready and squash merge using the full head SHA. Fetch and sync `main` with `git pull --ff-only origin main`.
+2. In `SQLitePass.Core/Services/EntryXPathMatcher.cs`, add a regression-backed representation of the validated ancestor group chain for XPath queries that address parent groups. Start with tests in `SQLitePass.Tests/EntryXPathFunctionTests.cs` for nested groups and direct-entry identity. Pass the validated context from `SQLitePass.Core/Database/VaultBrowsing.cs` without exposing unrelated entries.
+3. Keep the existing per-entry limits and external resolver restrictions. Test false positives, cyclic or invalid group trees, vault writability and both clients. Document the remaining full-DOM limitations.
+4. Run the AGENTS verification commands, update the batch documentation and handoff, open a draft PR and merge after required checks pass. Continue through the catalog and run the final Release gate when all implementable items are verified.
 
 ### Registro storico
 

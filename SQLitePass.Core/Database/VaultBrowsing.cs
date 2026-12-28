@@ -139,7 +139,7 @@ public sealed partial class SqliteStorageProvider
                 EntrySearchFields.Default | EntrySearchFields.Password | EntrySearchFields.CustomNames |
                 EntrySearchFields.CustomValues | EntrySearchFields.ProtectedCustomValues | EntrySearchFields.GroupNotes |
                 EntrySearchFields.AttachmentNames | EntrySearchFields.AttachmentContents | EntrySearchFields.History,
-                forGrid, sortByPassword: true);
+                forGrid, sortByPassword: true, includeOverrideUrl: true);
         else if (matcher != null && (matcher.NeedsAttachments || matcher.NeedsHistory))
             projection = EntrySerialization.CreateSearchProjection(query.AdvancedSearch!.Fields, forGrid,
                 query.SortBy == EntrySortField.Password || matcher.NeedsPassword);
@@ -205,10 +205,11 @@ public sealed partial class SqliteStorageProvider
                             groupsById.GetValueOrDefault(entry.GroupId)?.Notes,
                             groupsById.GetValueOrDefault(entry.GroupId)?.Name, groupsById)) continue;
                         ClearSearchOnlyData(entry, matcher);
+                        if (forGrid || matcher?.NeedsXPath == true) entry.OverrideUrl = string.Empty;
                         // Search-only fields never leave the scan. Preserve only the password needed for sorting.
                         foreach (var field in entry.CustomFields) field.Value = string.Empty;
                         entry.CustomFields.Clear();
-                        if (forGrid && query.SortBy != EntrySortField.Password && matcher?.NeedsPassword == true)
+                        if ((forGrid && matcher?.NeedsPassword == true || matcher?.NeedsXPath == true) && query.SortBy != EntrySortField.Password)
                         {
                             entry.GridPasswordLength = entry.Password?.Length ?? 0;
                             entry.Password = string.Empty;
@@ -241,13 +242,17 @@ public sealed partial class SqliteStorageProvider
                     next = new(selected[^1].Id, stamp, queryStamp);
                 if (firstIndex > 1)
                     previous = new(selected[0].Id, stamp, queryStamp, Backward: true);
-                if (forGrid)
+                if (forGrid || matcher?.NeedsXPath == true)
                 {
                     foreach (var entry in selected)
                     {
                         entry.GridPasswordLength ??= entry.Password?.Length ?? 0;
-                        entry.Password = entry.AutoTypeSequence = string.Empty;
-                        entry.GridAutoTypeSequenceLength = null;
+                        entry.Password = string.Empty;
+                        if (forGrid)
+                        {
+                            entry.AutoTypeSequence = string.Empty;
+                            entry.GridAutoTypeSequenceLength = null;
+                        }
                     }
                 }
                 return new VaultEntryPage(metadata, groups, selected, matched, total, firstIndex, start, next, previous) { SnapshotStamp = stamp };

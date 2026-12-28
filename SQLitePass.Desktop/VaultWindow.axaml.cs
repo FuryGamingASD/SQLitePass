@@ -426,22 +426,19 @@ public sealed partial class VaultWindow : Window
             try { QuickEntrySearch.Validate(query.SearchText); }
             catch (ArgumentException)
             {
-                var previousRows = Entries.Items.OfType<EntryRow>().ToArray();
-                _restoringEntrySelection = true;
-                try { Entries.ItemsSource = Array.Empty<EntryRow>(); }
-                finally { _restoringEntrySelection = false; }
-                foreach (var row in previousRows) row.ClearSensitiveValues();
-                _batchSelection.Clear(); _selectionQuery = null; _selectionSnapshotStamp = null;
-                _previous = _next = null;
-                EmptyEntryPanel.IsVisible = true;
-                UpdateEntryPreview(); UpdateSelectionCount(); UpdateVaultCommands();
-                StatusText.Text = Text("AdvancedSearchInvalid");
+                ClearInvalidSearchResults();
                 return;
             }
         }
         var storageQuery = query.GroupId.HasValue && query.GroupId == RootFolderId &&
             query.AdvancedSearch?.Scope != EntrySearchScope.CurrentGroup ? query with { GroupId = null } : query;
-        var page = await session.Storage.LoadEntryGridPageAsync(session.Crypto, storageQuery, cursor, token);
+        VaultEntryPage page;
+        try { page = await session.Storage.LoadEntryGridPageAsync(session.Crypto, storageQuery, cursor, token); }
+        catch (ArgumentException) when (query.AdvancedSearch?.Mode == EntrySearchMode.XPath)
+        {
+            ClearInvalidSearchResults();
+            return;
+        }
         bool groupsTransferred = false;
         try
         {
@@ -491,6 +488,20 @@ public sealed partial class VaultWindow : Window
             if (!groupsTransferred)
                 foreach (PwGroup group in page.Groups) group.ClearNotes();
         }
+    }
+
+    private void ClearInvalidSearchResults()
+    {
+        var previousRows = Entries.Items.OfType<EntryRow>().ToArray();
+        _restoringEntrySelection = true;
+        try { Entries.ItemsSource = Array.Empty<EntryRow>(); }
+        finally { _restoringEntrySelection = false; }
+        foreach (var row in previousRows) row.ClearSensitiveValues();
+        _batchSelection.Clear(); _selectionQuery = null; _selectionSnapshotStamp = null;
+        _previous = _next = null;
+        EmptyEntryPanel.IsVisible = true;
+        UpdateEntryPreview(); UpdateSelectionCount(); UpdateVaultCommands();
+        StatusText.Text = Text("AdvancedSearchInvalid");
     }
 
     private void Entries_SelectionChanged(object? sender, SelectionChangedEventArgs e)

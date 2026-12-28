@@ -90,6 +90,15 @@ internal static class SessionVerification
             try { search.Clear(); }
             finally { suppress.SetValue(main, false); }
             await InvokeTask(main, "RefreshEntryPageAsync", true);
+            var advanced = main.GetType().GetField("_advancedSearch", Private)!;
+            var advancedText = main.GetType().GetField("_advancedText", Private)!;
+            advanced.SetValue(main, new EntrySearchOptions(EntrySearchFields.Title, EntrySearchMode.XPath));
+            advancedText.SetValue(main, "//Entry[kp:matches('a', '[')]");
+            await InvokeTask(main, "RefreshEntryPageAsync", true);
+            Require(entries.Count == 0 && !storage.IsReadOnly && Field<TextBlock>(main, "TxtOperationStatus").Text ==
+                LocalizationManager.GetString("AdvancedSearchInvalid"), "Invalid XPath function did not clear WPF results safely.");
+            advanced.SetValue(main, null); advancedText.SetValue(main, string.Empty);
+            await InvokeTask(main, "RefreshEntryPageAsync", true);
             var loaded = (PwEntry)entries[0]!;
             foreach (string cursor in new[] { "_pageCursor", "_nextPageCursor", "_previousPageCursor" })
                 main.GetType().GetField(cursor, Private)!.SetValue(main, new EntryPageCursor(source.Id, "synthetic", "synthetic"));

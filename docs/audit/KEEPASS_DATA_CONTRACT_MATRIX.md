@@ -1,5 +1,7 @@
 # Matrice dei contratti dati KeePass
 
+**28 dicembre 2026 · Funzioni XPath KeePass.** `kp:matches` e `kp:string-compare` sono disponibili nella ricerca avanzata con opzioni documentate e limiti di esecuzione. Il documento sintetico include UUID, colori, icona personalizzata e URL alternativo. Resolver esterni e funzioni sconosciute restano disabilitati. Gli errori di input svuotano i risultati senza rendere il vault in sola lettura. [Guida e limiti](../ADVANCED_SEARCH.md).
+
 **28 dicembre 2026 · Ricerca rapida.** Le espressioni rapide usano solo i campi predefiniti. Password, campi protetti, allegati e storico richiedono selezione avanzata esplicita. La validazione delle regex avviene prima della lettura autenticata e i cursori sono legati alla query effettiva. [Contratto](../ADVANCED_SEARCH.md).
 
 **28 dicembre 2026 · Identità dei cloni.** Una copia o un draft da modello azzera l’UUID KeePass sorgente, il contatore d’uso e la cronologia, e assegna nuovi ID a campi e allegati. L’export usa l’identità nuova. Il gruppo modelli resta un metadato di navigazione KDBX/XML. Evidenza in `EntryTemplateTests` e `Verify-KeePassRealInterop.ps1 -RequireTemplates`.

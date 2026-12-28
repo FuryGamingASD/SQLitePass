@@ -1,5 +1,7 @@
 # Changelog
 
+- Add KeePass `kp:matches` and `kp:string-compare` to bounded advanced XPath search, with culture options and inline validation in both clients. Bound document construction and clear search-only passwords from returned pages. [Search guide](docs/ADVANCED_SEARCH.md).
+
 - Add KeePass-style quick search terms, exclusions, quoted phrases and `//regex//` to both clients. Reject invalid expressions inline and clear stale results. Search profiles validate the same syntax. [Search guide](docs/ADVANCED_SEARCH.md).
 
 - Unify new-entry defaults across both desktop clients and enable WPF to manage named generator profiles. Give duplicates and template drafts fresh KeePass identities. Verify 688 tests, 1,560 headless layouts and the template reference with KeePass 2.61.1. [Templates](docs/ENTRY_TEMPLATES.md).
