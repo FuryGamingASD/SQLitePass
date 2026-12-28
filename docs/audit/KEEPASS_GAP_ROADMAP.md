@@ -1,5 +1,7 @@
 # SQLitePass hardening and KeePass migration history
 
+**28 December 2026 · Recent vaults.** Both clients stage removal and confirmed clearing of local recent paths. The login target follows the remaining list when removed. Multi-vault sessions remain open work. [Guide](../RECENT_VAULTS.md).
+
 **28 dicembre 2026 · Campi di ricerca KeePass.** Nomi e percorsi dei gruppi e UUID sono selezionabili nella ricerca avanzata. I tag sono cercati singolarmente e includono quelli dei gruppi antenati. Cinque casi sintetici sono verificati con KeePass 2.61.1. Le opzioni sono locali alla ricerca e non modificano il vault. [Guida e limiti](../ADVANCED_SEARCH.md).
 
 **28 dicembre 2026 · Gerarchia XPath.** La ricerca proietta la catena dei gruppi antenati con metadati bounded. I nodi selezionati devono appartenere alla voce o alla sua cronologia. Sei casi sintetici sono verificati con KeePass 2.61.1. Restano esclusi i gruppi fratelli e le altre voci dal documento per voce. [Guida e limiti](../ADVANCED_SEARCH.md).
@@ -14,7 +16,7 @@
 
 ## Current work order · 27 December 2026
 
-Phase 0 is complete (6/6). Entry templates, new-entry defaults, quick search and bounded KeePass XPath functions, ancestor group searches and KeePass search fields are verified. Debug and Release pass 716/716 tests each. Both Release builds have zero warnings. The in-memory verifier completed 1,560 cases. The [live catalog](KEEPASS_FEATURE_CATALOG.md) contains 18 complete, 24 partial, 5 missing and 1 out of scope.
+Phase 0 is complete (6/6). Entry templates, new-entry defaults, quick search and bounded KeePass XPath functions, ancestor group searches, KeePass search fields and local recent-vault management are verified. Debug and Release pass 723/723 tests each. Both Release builds have zero warnings. The in-memory verifier completed 1,620 cases. The [live catalog](KEEPASS_FEATURE_CATALOG.md) contains 18 complete, 24 partial, 5 missing and 1 out of scope.
 
 1. Verify remaining search and selection contracts and desktop accessibility. Quick search, bounded XPath functions, template defaults, system group navigation and deleted hierarchy are covered.
 2. Finish KDBX properties and interoperability, XML, reports and print, then remaining import adapters. Record losses per format and independent producer evidence.

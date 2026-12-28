@@ -1,5 +1,7 @@
 # Changelog
 
+- Add recent-vault management to both login screens. Stage individual removals or a confirmed clear before saving local preferences, without accessing vault files. [Guide](docs/RECENT_VAULTS.md).
+
 - Add group name, group path and entry UUID search fields to both clients. Match individual inherited tags in quick and advanced search, with KeePass interoperability checks. [Search guide](docs/ADVANCED_SEARCH.md).
 
 - Resolve XPath searches through the current entry’s ancestor group chain. Match selected entry nodes and their descendants, and verify group queries against KeePass 2.61.1. [Search guide](docs/ADVANCED_SEARCH.md).

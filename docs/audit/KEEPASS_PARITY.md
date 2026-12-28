@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+**28 dicembre 2026 · Vault recenti.** Le due schermate di accesso permettono di rimuovere percorsi o svuotare l’elenco con conferma e salvataggio esplicito. Le modifiche riguardano le preferenze locali. Resta attivo un solo vault per finestra. [Guida e limiti](../RECENT_VAULTS.md).
+
 **28 dicembre 2026 · Campi di ricerca KeePass.** Nomi e percorsi dei gruppi e UUID sono selezionabili nella ricerca avanzata. I tag sono cercati singolarmente e includono quelli dei gruppi antenati. Cinque casi sintetici sono verificati con KeePass 2.61.1. Le opzioni sono locali alla ricerca e non modificano il vault. [Guida e limiti](../ADVANCED_SEARCH.md).
 
 **28 dicembre 2026 · Gerarchia XPath.** La ricerca proietta la catena dei gruppi antenati con metadati bounded. I nodi selezionati devono appartenere alla voce o alla sua cronologia. Sei casi sintetici sono verificati con KeePass 2.61.1. Restano esclusi i gruppi fratelli e le altre voci dal documento per voce. [Guida e limiti](../ADVANCED_SEARCH.md).

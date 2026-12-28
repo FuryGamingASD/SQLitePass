@@ -1,5 +1,7 @@
 # Matrice dei contratti dati KeePass
 
+**28 dicembre 2026 · Vault recenti.** I percorsi recenti sono preferenze locali e non fanno parte del contratto KDBX. Le rimozioni individuali sono applicate alle impostazioni correnti sotto lock. Lo svuotamento confermato elimina tutte le preferenze recenti presenti al salvataggio, senza operazioni sui file. [Guida](../RECENT_VAULTS.md).
+
 **28 dicembre 2026 · Campi di ricerca KeePass.** Nomi e percorsi dei gruppi e UUID sono selezionabili nella ricerca avanzata. I tag sono cercati singolarmente e includono quelli dei gruppi antenati. Cinque casi sintetici sono verificati con KeePass 2.61.1. Le opzioni sono locali alla ricerca e non modificano il vault. [Guida e limiti](../ADVANCED_SEARCH.md).
 
 **28 dicembre 2026 · Gerarchia XPath.** La ricerca proietta la catena dei gruppi antenati con metadati bounded. I nodi selezionati devono appartenere alla voce o alla sua cronologia. Sei casi sintetici sono verificati con KeePass 2.61.1. Restano esclusi i gruppi fratelli e le altre voci dal documento per voce. [Guida e limiti](../ADVANCED_SEARCH.md).
