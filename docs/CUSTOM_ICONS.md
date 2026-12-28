@@ -1,6 +1,6 @@
 # Icone personalizzate
 
-La manutenzione conta i riferimenti presenti solo nelle revisioni. L’inventario proietta gli UUID senza materializzare password, allegati o campi personalizzati. Il ripristino nelle due UI conserva icona standard e personalizzata. KDBX e XML 2.x conservano i riferimenti storici; un UUID assente è rifiutato allo scambio.
+La manutenzione conta i riferimenti presenti solo nelle revisioni. `VaultSecurityTests.HistoricalOnlyIconSurvivesMaintenanceRestoreAndInterchange` usa un’icona assente dalla voce corrente e referenziata soltanto da uno snapshot; verifica report, rimozione manuale, pruning per età e round-trip KDBX/XML. `AvaloniaVaultTests.SharedEditorRecoversAnEncryptedRevisionWithAttachmentAndCustomFields` verifica il ripristino UI e il salvataggio della revisione con icona. L’inventario proietta gli UUID senza materializzare password, allegati o campi personalizzati. KDBX e XML 2.x conservano i riferimenti storici; un UUID assente è rifiutato allo scambio.
 
 La creazione da KDBX verifica anche le icone di radice e Cestino prima di creare il vault. Un UUID assente dal catalogo o un indice fuori da 0–68 interrompe la preparazione. Gli UUID validi restano collegati al catalogo cifrato dopo la riapertura.
 

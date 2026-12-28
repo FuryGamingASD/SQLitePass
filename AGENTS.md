@@ -16,6 +16,9 @@
 
 ## Parity Completion & Batching Strategy
 - **Complete all agreed catalog and parity items:** Work systematically through all remaining open items explicitly listed in `docs/audit/KEEPASS_FEATURE_CATALOG.md` and `docs/audit/KEEPASS_PARITY.md` until every implementable requirement is completed and verified.
+- **Keep the phase order and handoff ledger:** Finish Phase 1, then Phase 2, then Phase 3. Keep `HANDOFF.md`'s `PRIORITÀ E STATO DEL PIANO KEEPass` section permanently and preserve all eleven original rows. After each batch, update each affected row with exact remaining requirements, evidence, associated PRs, external checks and the next mandatory row. Do not replace the table with only the latest PR summary.
+- **Keep browser scopes separate:** PR #254 is the non-secret Core authorization contract. Direct browser credential filling is a separate catalog feature and must not be reported complete as part of #254.
+- **Suspend Phase 4:** Do not start simultaneous multi-vault sessions, synchronization, plugins, triggers or CLI work until the implementable requirements of Phases 1–3 are complete or only documented external manual checks remain.
 - **Group changes into cohesive feature batches:** Do not open a PR for single micro-fixes or isolated catalog entries. Group an entire logical subsystem or related set of items from `docs/audit/KEEPASS_FEATURE_CATALOG.md` (typically 5–15 related items) into a single branch and PR.
 - **Update documentation once per batch:** For each completed batch, update `README.md`, `CHANGELOG.md`, the relevant feature guide, `docs/audit/KEEPASS_PARITY.md`, `docs/audit/KEEPASS_FEATURE_CATALOG.md`, `scripts/Verify-ReleaseArtifacts.ps1` (`ExpectedTests`), and milestone reports in a single final commit before marking the PR ready.
 - Mark a catalog item complete only after its behavior, security properties, and relevant interoperability checks have automated evidence.

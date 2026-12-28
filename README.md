@@ -1,5 +1,7 @@
 # SQLitePass
 
+**28 December 2026 · Phase 1 evidence reconciled.** PRs #237 and #238 remain closed on their merged evidence. A history-only custom icon survives maintenance and KDBX/XML interchange and is restored in the editor. Template values, intentional blanks, UUID renewal and generator/default precedence are covered. Focused tests passed **17/17** for icons/history/templates/defaults, **13/13** for search/selection, and **19/19** for workspace/accessibility/localization/column settings. The full Debug suite passed **1,003/1,003**. The UI verifier rendered **1,620** layouts without showing windows or sending desktop input. Native Narrator/NVDA, Orca/AT-SPI, high-contrast and DPI checks remain pending. [Phase plan](docs/audit/KEEPASS_PHASES_1_3_PLAN.md).
+
 The Core browser authorization contract validates the selected entry, origin, tab, confirmation and one-use request lifetime. Browser extensions and direct credential filling remain unimplemented. [Browser contract](docs/BROWSER_ORIGIN_CONTRACT.md).
 
 The Tools menu includes an offline OTP clock comparison. Capture local UTC and enter an independently recorded reference with its uncertainty. The comparison never adjusts the clock or changes OTP generation. [OTP guide](docs/OTP.md).
@@ -22,7 +24,7 @@ La selezione Avalonia resta valida tra pagine della stessa query e viene invalid
 
 Custom icons used only in entry history are retained during maintenance and restored with the revision. KDBX and XML 2.x preserve the references. [Icon guide](docs/CUSTOM_ICONS.md).
 
-**29 December 2026 · KeePass master-key change policy.** Both clients configure per-vault recommendation and required-change intervals, including KeePass’s one-time force flag. Required changes keep the vault locked if cancelled. Successful rotation updates the change date and clears the one-time flag. The KDBX writer uses KeePass's exact `True` boolean text, verified with KeePass 2.61.1.0. Debug and Release pass **997/997**, with no Format 2 migration. [Vault defaults](docs/VAULT_DEFAULTS.md).
+**28 December 2026 · KeePass master-key change policy.** Both clients configure per-vault recommendation and required-change intervals, including KeePass’s one-time force flag. Required changes keep the vault locked if cancelled. Successful rotation updates the change date and clears the one-time flag. The KDBX writer uses KeePass's exact `True` boolean text, verified with KeePass 2.61.1.0. Debug and Release pass **997/997**, with no Format 2 migration. [Vault defaults](docs/VAULT_DEFAULTS.md).
 
 **28 December 2026 · Switch vault.** File → Switch Vault locks the current session and opens login with the next recent path selected. Each vault requires its own credentials. [Recent vault guide](docs/RECENT_VAULTS.md).
 

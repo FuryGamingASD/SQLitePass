@@ -1,6 +1,6 @@
 # Modelli di voce
 
-The Phase 1 template and creation-default contract is verified by #238, EntryTemplateTests, VaultDefaultUserNameTests and the KeePass template verifier. Database maintenance options remain tracked separately in the catalog.
+The Phase 1 template and creation-default contract is verified by #238, `EntryTemplateTests`, `VaultDefaultUserNameTests` and the KeePass template verifier. Database maintenance options remain tracked separately in the catalog and do not block this contract. The exact outstanding settings are `MaintenanceHistoryDays` and its use as the default age-prune threshold, `Color`, and the five `MemoryProtection` defaults. A native KDF beyond Argon2id belongs to the separate key-derivation item.
 
 Le nuove voci standard applicano il nome utente del vault e, se configurato, il profilo locale di generazione automatica. Le voci da modello conservano esattamente i valori del modello, inclusi i campi vuoti. Copie e modelli ricevono un nuovo UUID KeePass al successivo export e azzerano utilizzo e navigazione.
 
