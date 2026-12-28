@@ -290,6 +290,7 @@
                 <MenuItem Header="{DynamicResource MenuChangeMasterPassword}" InputGestureText="Ctrl+M" Click="MenuChangeMasterPassword_Click"/>
                 <Separator Background="{DynamicResource BorderColor}"/>
                 <MenuItem Header="{DynamicResource MenuImportCsv}" Click="MenuImportCsv_Click"/>
+                <MenuItem x:Name="MenuImportOtherKeePassFormats" Header="{DynamicResource MenuImportOtherKeePassFormats}"/>
                 <MenuItem Header="{DynamicResource MenuImportCodeWalletTxt}" Click="MenuImportCodeWalletTxt_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportPasswordSafeXml}" Click="MenuImportPasswordSafeXml_Click"/>
                 <MenuItem Header="{DynamicResource MenuImportGenericCsv}" Click="MenuImportGenericCsv_Click"/>

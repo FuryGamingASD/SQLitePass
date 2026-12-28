@@ -141,6 +141,7 @@ public sealed partial class VaultWindow
                 VaultImportFormat.DashlaneCsv => "ImportDashlaneNote",
                 VaultImportFormat.KeeperCsv => "ImportKeeperNote",
                 VaultImportFormat.NortonIdentitySafeCsv => "ImportNortonIdentitySafeNote",
+                _ when KeePassImportProfiles.Supports(format) => "ImportOtherKeePassFormatsNote",
                 _ => "ImportBrowserCsvNote"
             });
             if (unsupportedXml2Fields > 0) note += "\n\n" + Text("ImportXml2UnsupportedFields", unsupportedXml2Fields);
@@ -186,7 +187,7 @@ public sealed partial class VaultWindow
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = Text(format switch
+            Title = KeePassImportProfiles.Supports(format) ? KeePassImportProfiles.DisplayName(format) : Text(format switch
             {
                 VaultImportFormat.KeePassCsv => "ImportKeePassTitle",
                 VaultImportFormat.CodeWalletTxt => "ImportCodeWalletTitle",
@@ -216,6 +217,7 @@ public sealed partial class VaultWindow
                 VaultImportFormat.KeePassXml1 => Xml1Format,
                 VaultImportFormat.CodeWalletTxt => CodeWalletTxtFormat,
                 VaultImportFormat.PasswordSafeXml => PasswordSafeXmlFormat,
+                _ when KeePassImportProfiles.IsXml(format) => XmlFormat,
                 _ => CsvFormat
             }]
         });

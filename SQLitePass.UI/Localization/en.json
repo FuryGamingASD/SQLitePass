@@ -153,6 +153,8 @@
   "MenuLockVault": "_Lock Vault",
   "MenuChangeMasterPassword": "_Change Master Password...",
   "MenuImportCsv": "_Import KeePass CSV...",
+  "MenuImportOtherKeePassFormats": "Other KeePass import formats...",
+  "ImportOtherKeePassFormatsNote": "Unrecognized fields are retained when representable. Review groups and data before confirming.",
   "MenuImportCodeWalletTxt": "Import CodeWallet TXT...",
   "MenuImportPasswordSafeXml": "Import Password Safe XML...",
   "MenuImportKeePassXml": "Import KeePass XML 2.x...",

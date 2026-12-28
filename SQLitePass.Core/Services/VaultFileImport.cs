@@ -5,7 +5,7 @@ using SQLitePass.Core.Models;
 
 namespace SQLitePass.Core.Services;
 
-public enum VaultImportFormat { KeePassCsv, KeePassXml, KeePassXml1, CodeWalletTxt, PasswordSafeXml, BitwardenJson, BrowserCsv, EnpassJson, MozillaBookmarksJson, FirefoxPasswordExporterCsv, GenericCsv, OnePasswordProTsv, LastPassCsv, OnePasswordCsv, DashlaneCsv, KeeperCsv, NortonIdentitySafeCsv }
+public enum VaultImportFormat { KeePassCsv, KeePassXml, KeePassXml1, CodeWalletTxt, PasswordSafeXml, BitwardenJson, BrowserCsv, EnpassJson, MozillaBookmarksJson, FirefoxPasswordExporterCsv, GenericCsv, OnePasswordProTsv, LastPassCsv, OnePasswordCsv, DashlaneCsv, KeeperCsv, NortonIdentitySafeCsv, PasswordAgentXml, KeePassXXml, FlexWalletXml, PasswordTresorXml, DesktopKnoxXml, KeyFolderXml, AnyPasswordCsv, DataVaultCsv, PasswordKeeperCsv, SteganosCsv, TrueKeyCsv, PasswordsPlusCsv, TurboPasswordsCsv, Whisper32Csv, AlleMeinePassworteXml, PasswordSaverXml, PasswordDepotXml, PasswordExporterXml, PasswordMemoryXml, RevelationXml, SafeWalletXml, StickyPasswordXml }
 
 public static partial class ImportExportService
 {
@@ -111,6 +111,7 @@ public static partial class ImportExportService
                     VaultImportFormat.GenericCsv or VaultImportFormat.OnePasswordProTsv => throw new ArgumentException("L’import CSV generico richiede opzioni e associazioni delle colonne.", nameof(format)),
                     VaultImportFormat.LastPassCsv or VaultImportFormat.OnePasswordCsv or VaultImportFormat.DashlaneCsv or VaultImportFormat.KeeperCsv or VaultImportFormat.NortonIdentitySafeCsv =>
                         ExternalImportAdapterRegistry.Get(format).Import(content, destination),
+                    _ when KeePassImportProfiles.Supports(format) => KeePassImportProfiles.Import(content, format, destination, token),
                     _ => throw new ArgumentOutOfRangeException(nameof(format))
                 };
             token.ThrowIfCancellationRequested();

@@ -1,0 +1,112 @@
+[
+  {
+    "format": "PasswordAgentXml",
+    "provider": "PwAgentXml3",
+    "file": "PwAgentXml3.xml"
+  },
+  {
+    "format": "KeePassXXml",
+    "provider": "KeePassXXml041",
+    "file": "KeePassXXml041.xml"
+  },
+  {
+    "format": "FlexWalletXml",
+    "provider": "FlexWalletXml17",
+    "file": "FlexWalletXml17.xml"
+  },
+  {
+    "format": "PasswordTresorXml",
+    "provider": "PwTresorXml100",
+    "file": "PwTresorXml100.xml"
+  },
+  {
+    "format": "DesktopKnoxXml",
+    "provider": "DesktopKnoxXml32",
+    "file": "DesktopKnoxXml32.xml"
+  },
+  {
+    "format": "KeyFolderXml",
+    "provider": "KeyFolderXml1",
+    "file": "KeyFolderXml1.xml"
+  },
+  {
+    "format": "AlleMeinePassworteXml",
+    "provider": "AmpXml250",
+    "file": "AmpXml250.xml"
+  },
+  {
+    "format": "PasswordSaverXml",
+    "provider": "PwSaverXml412",
+    "file": "PwSaverXml412.xml"
+  },
+  {
+    "format": "PasswordDepotXml",
+    "provider": "PwDepotXml26",
+    "file": "PwDepotXml26.xml"
+  },
+  {
+    "format": "PasswordExporterXml",
+    "provider": "PwExporterXml105",
+    "file": "PwExporterXml105.xml"
+  },
+  {
+    "format": "PasswordMemoryXml",
+    "provider": "PwMemory2008Xml104",
+    "file": "PwMemory2008Xml104.xml"
+  },
+  {
+    "format": "RevelationXml",
+    "provider": "RevelationXml04",
+    "file": "RevelationXml04.xml"
+  },
+  {
+    "format": "SafeWalletXml",
+    "provider": "SafeWalletXml3",
+    "file": "SafeWalletXml3.xml"
+  },
+  {
+    "format": "StickyPasswordXml",
+    "provider": "StickyPwXml50",
+    "file": "StickyPwXml50.xml"
+  },
+  {
+    "format": "AnyPasswordCsv",
+    "provider": "AnyPwCsv144",
+    "file": "AnyPwCsv144.csv"
+  },
+  {
+    "format": "DataVaultCsv",
+    "provider": "DataVaultCsv47",
+    "file": "DataVaultCsv47.csv"
+  },
+  {
+    "format": "PasswordKeeperCsv",
+    "provider": "PwKeeperCsv70",
+    "file": "PwKeeperCsv70.csv"
+  },
+  {
+    "format": "SteganosCsv",
+    "provider": "SteganosCsv20",
+    "file": "SteganosCsv20.csv"
+  },
+  {
+    "format": "TrueKeyCsv",
+    "provider": "TrueKeyCsv4",
+    "file": "TrueKeyCsv4.csv"
+  },
+  {
+    "format": "PasswordsPlusCsv",
+    "provider": "PwsPlusCsv1007",
+    "file": "PwsPlusCsv1007.csv"
+  },
+  {
+    "format": "TurboPasswordsCsv",
+    "provider": "TurboPwsCsv5",
+    "file": "TurboPwsCsv5.csv"
+  },
+  {
+    "format": "Whisper32Csv",
+    "provider": "Whisper32Csv116",
+    "file": "Whisper32Csv116.csv"
+  }
+]

@@ -1,0 +1,1 @@
+<folder><name>Root</name><folder><name>Group</name><item><name>Portal</name><username>synthetic-user</username><password>synthetic-pass</password><link><type>web</type><name>Website</name><url>https://example.invalid</url></link><note>Note</note></item></folder></folder>

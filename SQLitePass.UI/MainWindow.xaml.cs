@@ -71,6 +71,7 @@ namespace SQLitePass.UI
         {
             _ownsSession = enableDesktopIntegration;
             InitializeComponent();
+            InitializeKeePassImportProfiles();
             _customIconImageConverter = (Converters.CustomIconImageConverter)Resources["CustomIconImageConverter"];
             _customIconVisibilityConverter = (Converters.CustomIconVisibilityConverter)Resources["CustomIconVisibilityConverter"];
             InitializeSensitiveReveals();

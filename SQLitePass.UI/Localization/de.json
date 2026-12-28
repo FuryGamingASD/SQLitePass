@@ -153,6 +153,8 @@
   "MenuLockVault": "_Tresor sperren",
   "MenuChangeMasterPassword": "_Master-Passwort ändern...",
   "MenuImportCsv": "_KeePass CSV importieren...",
+  "MenuImportOtherKeePassFormats": "Weitere KeePass-Importformate...",
+  "ImportOtherKeePassFormatsNote": "Unbekannte Felder bleiben erhalten, soweit darstellbar. Gruppen und Daten vor der Bestätigung prüfen.",
   "MenuImportCodeWalletTxt": "CodeWallet-TXT importieren...",
   "MenuImportPasswordSafeXml": "Password-Safe-XML importieren...",
   "MenuImportKeePassXml": "KeePass XML 2.x importieren...",

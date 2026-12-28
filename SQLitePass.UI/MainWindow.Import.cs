@@ -11,6 +11,17 @@ namespace SQLitePass.UI;
 public partial class MainWindow
 {
     private CancellationTokenSource? _importCancellation;
+
+    private void InitializeKeePassImportProfiles()
+    {
+        foreach (VaultImportFormat format in KeePassImportProfiles.Formats)
+        {
+            var item = new System.Windows.Controls.MenuItem { Header = KeePassImportProfiles.DisplayName(format) };
+            item.Click += async (_, _) => await ImportFileAsync(format);
+            MenuImportOtherKeePassFormats.Items.Add(item);
+        }
+    }
+
     private async void MenuImportCsv_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.KeePassCsv);
     private async void MenuImportCodeWalletTxt_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.CodeWalletTxt);
     private async void MenuImportPasswordSafeXml_Click(object sender, RoutedEventArgs e) => await ImportFileAsync(VaultImportFormat.PasswordSafeXml);
@@ -34,7 +45,7 @@ public partial class MainWindow
         if (_isLocked || _isLocking || _importCancellation != null) return;
         var dialog = new OpenFileDialog
         {
-            Title = LocalizationManager.GetString(format switch
+            Title = KeePassImportProfiles.Supports(format) ? KeePassImportProfiles.DisplayName(format) : LocalizationManager.GetString(format switch
             {
                 VaultImportFormat.KeePassCsv => "ImportKeePassTitle",
                 VaultImportFormat.CodeWalletTxt => "ImportCodeWalletTitle",
@@ -64,6 +75,7 @@ public partial class MainWindow
                 VaultImportFormat.KeePassXml1 => "XML (*.xml)|*.xml",
                 VaultImportFormat.CodeWalletTxt => "CodeWallet TXT (*.txt)|*.txt",
                 VaultImportFormat.PasswordSafeXml => "Password Safe XML (*.xml)|*.xml",
+                _ when KeePassImportProfiles.IsXml(format) => "XML (*.xml)|*.xml",
                 _ => "CSV (*.csv)|*.csv"
             }
         };
@@ -141,6 +153,7 @@ public partial class MainWindow
                 VaultImportFormat.NortonIdentitySafeCsv => "ImportNortonIdentitySafeNote",
                 VaultImportFormat.GenericCsv => "GenericCsvImportNote",
                 VaultImportFormat.OnePasswordProTsv => "OnePasswordProImportNote",
+                _ when KeePassImportProfiles.Supports(format) => "ImportOtherKeePassFormatsNote",
                 _ => "ImportCsvNote"
             });
             if (unsupportedXml2Fields > 0) note += "\n\n" + LocalizationManager.GetString("ImportXml2UnsupportedFields", unsupportedXml2Fields);
