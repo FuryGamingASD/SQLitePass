@@ -46,14 +46,14 @@ Ordine vincolante Fase 1 → Fase 2 → Fase 3. Fasi 4–5 sospese. Le prove est
 | 7 HTML/TXT e stampa | Automatismi completi, stampa fisica pendente | #250, stampanti Windows/Linux |
 | 8 Adapter | Automatismi completi, PassKeeper e Steganos originali pendenti | #251, [procedure](docs/KEEPASS_IMPORT_INVENTORY.md) |
 | 9 Auto-Type | Contratti Windows/X11/XWayland coperti dal gate nativo | #252, Wayland nativo non supportato |
-| 10 OTP | Completa — confronto UTC offline con incertezza e clock iniettato | Lotto 10, riferimento indipendente per misure reali |
+| 10 OTP | Completa — confronto UTC offline con incertezza e clock iniettato | #253, riferimento indipendente per misure reali |
 | 11 Browser Core | Aperta — autorizzazione, replay e confini del trasporto | Test browser; integrazione reale esterna |
 
 Aggiornare questa tabella dopo ogni intervento. Le verifiche fisiche restano pendenti fino a esecuzione documentata.
 
 ### Registro storico
 
-La PR #252 ha verificato TCATO nativo con sostituzione esterna, fallback e ripristino Windows. Il lotto 10 aggiunge il confronto UTC offline. La voce successiva è il contratto Core browser.
+La PR #252 ha verificato TCATO nativo con sostituzione esterna, fallback e ripristino Windows. La PR #253 aggiunge il confronto UTC offline. La voce successiva è il contratto Core browser.
 
 La PR #241 (`c2d8580`) ha aggiunto la catena dei gruppi antenati alla ricerca XPath e corretto la selezione dei nodi. Sei casi sono stati verificati con KeePass 2.61.1.0. Le suite Debug e Release hanno superato 713 test.
 
