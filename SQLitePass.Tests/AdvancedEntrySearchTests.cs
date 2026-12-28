@@ -131,7 +131,7 @@ public partial class VaultSecurityTests
         Assert.Throws<ArgumentException>(() => EntrySearchValidation.Validate("//Entry[String[", options));
         Assert.False(vault.Storage.IsReadOnly);
 
-        var valid = query with { SearchText = "//Entry[String[Key = 'Title']/Value = 'Alpha']/.." };
+        var valid = query with { SearchText = "//Entry[String[Key = 'Title']/Value = 'Alpha']" };
         Assert.Single((await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, valid)).Entries);
     }
 

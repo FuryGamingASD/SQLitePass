@@ -7,7 +7,7 @@ using SQLitePass.Core.Models;
 namespace SQLitePass.Core.Services;
 
 // KeePass exposes XPath over its XML 2.x representation. SQLitePass evaluates a
-// bounded, in-memory representation of one entry and its direct group context;
+// bounded, in-memory representation of one entry and its ancestor group chain;
 // no document() resolver or external URI is enabled. Only the KeePass functions are available.
 internal sealed class EntryXPathMatcher
 {
@@ -23,10 +23,11 @@ internal sealed class EntryXPathMatcher
         _expression = XPathExpression.Compile(text, new EntryXPathContext());
     }
 
-    public bool Matches(PwEntry entry, string? groupName, string? groupNotes)
+    public bool Matches(PwEntry entry, string? groupName, string? groupNotes,
+        IReadOnlyDictionary<Guid, PwGroup>? groupsById = null)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        XDocument document = BuildDocument(entry, groupName, groupNotes);
+        XDocument document = BuildDocument(entry, groupName, groupNotes, groupsById);
         XPathNavigator navigator = document.CreateNavigator();
         try
         {
@@ -36,7 +37,7 @@ internal sealed class EntryXPathMatcher
                 bool value => value,
                 double value => value != 0 && !double.IsNaN(value),
                 string value => value.Length != 0,
-                XPathNodeIterator nodes => nodes.MoveNext(),
+                XPathNodeIterator nodes => ContainsEntryNode(nodes),
                 _ => false
             };
         }
@@ -44,13 +45,90 @@ internal sealed class EntryXPathMatcher
         { throw new ArgumentException("Invalid or unsupported XPath expression."); }
     }
 
-    private static XDocument BuildDocument(PwEntry entry, string? groupName, string? groupNotes)
+    private static bool ContainsEntryNode(XPathNodeIterator nodes)
+    {
+        while (nodes.MoveNext())
+        {
+            XPathNavigator? node = nodes.Current?.Clone();
+            while (node != null && node.NodeType != XPathNodeType.Root)
+            {
+                // A history entry also belongs to the enclosing current entry.
+                if (node.NodeType == XPathNodeType.Element && node.LocalName == "Entry")
+                {
+                    var parent = node.Clone();
+                    if (parent.MoveToParent() && parent.NodeType == XPathNodeType.Element && parent.LocalName == "Group")
+                        return true;
+                }
+                if (!node.MoveToParent()) break;
+            }
+        }
+        return false;
+    }
+
+    private static XDocument BuildDocument(PwEntry entry, string? groupName, string? groupNotes,
+        IReadOnlyDictionary<Guid, PwGroup>? groupsById)
     {
         var budget = new DocumentBudget();
-        var group = new XElement("Group",
-            Text(budget, "Name", groupName), Text(budget, "Notes", groupNotes),
-            BuildEntry(entry, budget));
-        return new XDocument(new XElement("KeePassFile", new XElement("Root", group)));
+        var root = new XElement("Root");
+        XElement parent = root;
+        if (groupsById == null)
+        {
+            var group = new XElement("Group", Text(budget, "Name", groupName), Text(budget, "Notes", groupNotes));
+            parent.Add(group);
+            parent = group;
+        }
+        else
+        {
+            var path = new Stack<PwGroup>();
+            var seen = new HashSet<Guid>();
+            Guid? current = entry.GroupId;
+            while (current.HasValue)
+            {
+                if (!seen.Add(current.Value) || seen.Count > 64 || !groupsById.TryGetValue(current.Value, out var group))
+                    throw new InvalidDataException("Invalid group hierarchy.");
+                path.Push(group);
+                current = group.ParentId;
+            }
+            foreach (var group in path)
+            {
+                var node = BuildGroup(group, budget);
+                parent.Add(node);
+                parent = node;
+            }
+        }
+        parent.Add(BuildEntry(entry, budget));
+        return new XDocument(new XElement("KeePassFile", root));
+    }
+
+    private static XElement BuildGroup(PwGroup group, DocumentBudget budget)
+    {
+        static string Date(DateTime value) => XmlConvert.ToString(value.ToUniversalTime(), XmlDateTimeSerializationMode.Utc);
+        static string Rule(bool? value) => value.HasValue ? (value.Value ? "True" : "False") : "Null";
+        var result = new XElement("Group",
+            Text(budget, "UUID", Convert.ToBase64String(GuidRfc4122.ToBytes(group.KeePassUuid ?? group.Id))),
+            Text(budget, "Name", group.Name), Text(budget, "Notes", group.Notes),
+            Text(budget, "IconID", group.IconIndex.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            new XElement("Times",
+                Text(budget, "CreationTime", Date(group.CreatedAt)), Text(budget, "LastModificationTime", Date(group.UpdatedAt)),
+                Text(budget, "LastAccessTime", Date(group.LastAccessAt ?? group.UpdatedAt)),
+                Text(budget, "ExpiryTime", Date(group.ExpiryDate ?? group.UpdatedAt)),
+                Text(budget, "Expires", (group.ExpiryDate.HasValue).ToString()),
+                Text(budget, "UsageCount", group.UsageCount.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                Text(budget, "LocationChanged", Date(group.LocationChangedAt ?? group.UpdatedAt))),
+            Text(budget, "IsExpanded", XmlConvert.ToString(group.IsExpanded)),
+            Text(budget, "DefaultAutoTypeSequence", group.DefaultAutoTypeSequence),
+            Text(budget, "EnableAutoType", Rule(group.EnableAutoType)), Text(budget, "EnableSearching", Rule(group.EnableSearching)));
+        if (!string.IsNullOrEmpty(group.Tags)) result.Add(Text(budget, "Tags", group.Tags));
+        if (group.CustomIconUuid != Guid.Empty)
+            result.Add(Text(budget, "CustomIconUUID", Convert.ToBase64String(GuidRfc4122.ToBytes(group.CustomIconUuid))));
+        if (group.CustomData.Count > 0)
+        {
+            var data = new XElement("CustomData");
+            foreach (var (key, value) in group.CustomData)
+                data.Add(new XElement("Item", Text(budget, "Key", key), Text(budget, "Value", value)));
+            result.Add(data);
+        }
+        return result;
     }
 
     private static XElement BuildEntry(PwEntry entry, DocumentBudget budget)

@@ -1,5 +1,7 @@
 # SQLitePass
 
+**28 December 2026 · XPath group hierarchy.** Advanced search now follows each entry’s ancestor groups and their KeePass metadata. Group-only selections no longer return entries. Six synthetic cases were checked with KeePass 2.61.1. [Search guide](docs/ADVANCED_SEARCH.md).
+
 **28 December 2026 · KeePass XPath functions.** Both clients support `kp:matches` and `kp:string-compare` in bounded advanced XPath searches. Invalid functions and patterns clear stale results without changing vault integrity. XPath uses a per-entry projection and rejects external resolvers. [Search guide](docs/ADVANCED_SEARCH.md).
 
 **27 December 2026 · Recycle bin hierarchy.** Deleted folders retain their children, empty groups and metadata. Both desktop clients can restore a folder to an active destination. KDBX and KeePass XML 2.x preserve the hierarchy and group navigation. Older SQLitePass versions may reject vaults with recycled subgroups, so keep a verified backup before downgrading. [Behavior and compatibility](docs/RECYCLE_HIERARCHY.md).

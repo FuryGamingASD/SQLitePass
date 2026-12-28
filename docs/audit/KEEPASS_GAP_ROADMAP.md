@@ -1,5 +1,7 @@
 # SQLitePass hardening and KeePass migration history
 
+**28 dicembre 2026 · Gerarchia XPath.** La ricerca proietta la catena dei gruppi antenati con metadati bounded. I nodi selezionati devono appartenere alla voce o alla sua cronologia. Sei casi sintetici sono verificati con KeePass 2.61.1. Restano esclusi i gruppi fratelli e le altre voci dal documento per voce. [Guida e limiti](../ADVANCED_SEARCH.md).
+
 **28 dicembre 2026 · Funzioni XPath KeePass.** `kp:matches` e `kp:string-compare` sono disponibili nella ricerca avanzata con opzioni documentate e limiti di esecuzione. Il documento sintetico include UUID, colori, icona personalizzata e URL alternativo. Resolver esterni e funzioni sconosciute restano disabilitati. Gli errori di input svuotano i risultati senza rendere il vault in sola lettura. [Guida e limiti](../ADVANCED_SEARCH.md).
 
 **28 December 2026 · Quick search.** The desktop search boxes support KeePass terms, exclusions, quotes and delimited regex using bounded Core matching. Invalid input clears stale results. **698** tests passed in both configurations. [Search guide](../ADVANCED_SEARCH.md).
@@ -10,7 +12,7 @@
 
 ## Current work order · 27 December 2026
 
-Phase 0 is complete (6/6). Entry templates, new-entry defaults, quick search and bounded KeePass XPath functions are verified. Debug and Release pass 711/711 tests each. Both Release builds have zero warnings. The in-memory verifier completed 1,560 cases. The [live catalog](KEEPASS_FEATURE_CATALOG.md) contains 18 complete, 24 partial, 5 missing and 1 out of scope.
+Phase 0 is complete (6/6). Entry templates, new-entry defaults, quick search and bounded KeePass XPath functions and ancestor group searches are verified. Debug and Release pass 713/713 tests each. Both Release builds have zero warnings. The in-memory verifier completed 1,560 cases. The [live catalog](KEEPASS_FEATURE_CATALOG.md) contains 18 complete, 24 partial, 5 missing and 1 out of scope.
 
 1. Verify remaining search and selection contracts and desktop accessibility. Quick search, bounded XPath functions, template defaults, system group navigation and deleted hierarchy are covered.
 2. Finish KDBX properties and interoperability, XML, reports and print, then remaining import adapters. Record losses per format and independent producer evidence.

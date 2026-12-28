@@ -77,7 +77,7 @@ public sealed partial class SqliteStorageProvider
         if (matcher != null)
         {
             if (query.AdvancedSearch!.Scope == EntrySearchScope.CurrentGroup && entry.GroupId != query.GroupId) return false;
-            return matcher.Matches(entry, groupNotes, groupName);
+            return matcher.Matches(entry, groupNotes, groupName, groupsById);
         }
         string search = query.SearchText.Trim();
         if (search.Length == 0) return !query.GroupId.HasValue ||

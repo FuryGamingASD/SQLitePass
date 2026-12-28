@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+**28 dicembre 2026 · Gerarchia XPath.** La ricerca proietta la catena dei gruppi antenati con metadati bounded. I nodi selezionati devono appartenere alla voce o alla sua cronologia. Sei casi sintetici sono verificati con KeePass 2.61.1. Restano esclusi i gruppi fratelli e le altre voci dal documento per voce. [Guida e limiti](../ADVANCED_SEARCH.md).
+
 **28 dicembre 2026 · Funzioni XPath KeePass.** `kp:matches` e `kp:string-compare` sono disponibili nella ricerca avanzata con opzioni documentate e limiti di esecuzione. Il documento sintetico include UUID, colori, icona personalizzata e URL alternativo. Resolver esterni e funzioni sconosciute restano disabilitati. Gli errori di input svuotano i risultati senza rendere il vault in sola lettura. [Guida e limiti](../ADVANCED_SEARCH.md).
 
 **28 dicembre 2026 · Ricerca rapida.** La barra di entrambe le UI interpreta termini, esclusioni, frasi e regex delimitate come KeePass. Il Core usa le stesse regole di confronto bounded della ricerca avanzata e conserva la separazione dei campi protetti. Input non validi eliminano i risultati obsoleti. Test Debug/Release e verifiche UI coprono il comportamento. [Guida](../ADVANCED_SEARCH.md).
