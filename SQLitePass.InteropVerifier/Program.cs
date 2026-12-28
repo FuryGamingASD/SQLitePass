@@ -5,16 +5,17 @@ using SQLitePass.Core.Services;
 
 if (args.Length > 0 && string.Equals(args[0], "create-export", StringComparison.Ordinal))
 {
-    if (args.Length != 3 && args is not [_, _, _, "--disabled-recycle-bin"])
+    if (args.Length < 3 || args.Skip(3).Any(arg => arg is not ("--disabled-recycle-bin" or "--templates")) ||
+        args.Skip(3).Distinct(StringComparer.Ordinal).Count() != args.Length - 3)
     {
-        Console.Error.WriteLine("Usage: SQLitePass.InteropVerifier create-export <sqlite-vault> <kdbx-output> [--disabled-recycle-bin]");
+        Console.Error.WriteLine("Usage: SQLitePass.InteropVerifier create-export <sqlite-vault> <kdbx-output> [--disabled-recycle-bin] [--templates]");
         return 2;
     }
 
     string vaultPath = Path.GetFullPath(args[1]);
     string exportPath = Path.GetFullPath(args[2]);
     string exportPassword = Console.ReadLine() ?? throw new InvalidDataException("The export password must be supplied on stdin.");
-    await CreateSyntheticExportAsync(vaultPath, exportPath, exportPassword, args.Length == 4);
+    await CreateSyntheticExportAsync(vaultPath, exportPath, exportPassword, args.Contains("--disabled-recycle-bin"), args.Contains("--templates"));
     Console.WriteLine(JsonSerializer.Serialize(new { Label = "SQLitePass synthetic export", Path = exportPath }));
     return 0;
 }
@@ -74,7 +75,7 @@ finally
     plan?.Dispose();
 }
 
-static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath, string password, bool disableRecycleBin)
+static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath, string password, bool disableRecycleBin, bool includeTemplates)
 {
     if (File.Exists(vaultPath) || File.Exists(exportPath))
         throw new IOException("The verifier refuses to overwrite an existing file.");
@@ -144,6 +145,16 @@ static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath
     await session.Storage.TrashGroupAsync(folder.Id, session.Crypto);
     await session.Storage.SaveKeePassNavigationAsync(nested.Id, recycleBin.Id);
     await session.Storage.SaveKeePassEntryNavigationAsync(nestedEntry.Id, entry.Id);
+
+    if (includeTemplates)
+    {
+        var templates = new PwGroup { Name = "Templates fixture", ParentId = general.Id };
+        await session.Storage.SaveGroupAsync(templates, session.Crypto);
+        await session.Storage.SetEntryTemplatesGroupAsync(templates.Id, templates.Revision, null, session.Crypto);
+        var template = new PwEntry { GroupId = templates.Id, Title = "Synthetic template fixture", UserName = "synthetic-user" };
+        try { await session.Storage.SaveEntryAsync(template, session.Crypto); }
+        finally { template.ClearSecrets(); }
+    }
 
     await session.Storage.ExportKdbxAsync(exportPath, session.Crypto, password);
 }

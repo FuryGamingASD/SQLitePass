@@ -244,9 +244,11 @@ namespace SQLitePass.Core.Models
             if (newIdentity)
             {
                 copy.Id = Guid.NewGuid(); copy.Revision = 0; copy.History.Clear();
-                copy.CreatedAt = copy.UpdatedAt = DateTime.UtcNow;
+                copy.KeePassUuid = null;
+                copy.CreatedAt = copy.UpdatedAt = copy.LastAccessAt = DateTime.UtcNow;
+                copy.UsageCount = 0; copy.LocationChangedAt = null;
                 foreach (var field in copy.CustomFields) { field.Id = Guid.NewGuid(); field.EntryId = copy.Id; }
-                foreach (var file in copy.Attachments) { file.Id = Guid.NewGuid(); file.EntryId = copy.Id; }
+                foreach (var file in copy.Attachments) { file.Id = Guid.NewGuid(); file.EntryId = copy.Id; file.CreatedAt = copy.CreatedAt; }
             }
             return copy;
         }
