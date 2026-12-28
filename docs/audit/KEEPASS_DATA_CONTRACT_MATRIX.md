@@ -1,5 +1,7 @@
 # Matrice dei contratti dati KeePass
 
+La selezione multipla è locale alla sessione e alla query. Le revisioni vengono verificate al salvataggio batch. XPath e regex mantengono i limiti descritti nella guida di ricerca.
+
 Le icone storiche sono incluse nel controllo dei riferimenti di manutenzione e nella validazione KDBX ricorsiva. La proiezione legge solo l’UUID dalla revisione; i buffer temporanei vengono azzerati.
 
 **28 dicembre 2026 · Cambio vault.** Il passaggio chiude la sessione autenticata prima di mostrare l’accesso successivo. Non trasferisce chiavi o dati tra vault. Le preferenze di visualizzazione restano associate all’identità del vault. [Guida](../RECENT_VAULTS.md).

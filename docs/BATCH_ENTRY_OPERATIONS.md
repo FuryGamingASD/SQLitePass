@@ -1,5 +1,9 @@
 # Operazioni su più voci
 
+La selezione viene invalidata quando cambia la query o lo snapshot. Il lock la elimina. Dopo un aggiornamento HOTP locale viene riselezionata solo la revisione appena salvata e riletta.
+
+**Keyboard selection.** With focus in the entry list, Ctrl+A selects the displayed entries. In Avalonia, selections from other pages of the same query remain selected. Use the clear-selection action to remove the full selection. Existing batch limits and revision checks still apply.
+
 SQLitePass consente di selezionare più voci visibili e applicare insieme le operazioni comuni di organizzazione. Le funzioni sono disponibili nelle interfacce WPF e Avalonia.
 
 ## Operazioni disponibili

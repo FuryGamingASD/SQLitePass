@@ -1,5 +1,7 @@
 # Changelog
 
+- Invalidate stale cross-page selections when the vault snapshot changes. Restore an explicitly updated HOTP row only after checking its revision. Add Ctrl+A selection in both clients. [Search guide](docs/ADVANCED_SEARCH.md).
+
 - Preserve custom icons referenced only by entry history during maintenance and restore historical icons in both clients. Validate KDBX references on import and export. [Guide](docs/CUSTOM_ICONS.md).
 
 - Add a Switch Vault action to both desktop clients. Lock and clear the current session before showing the next vault’s login. [Guide](docs/RECENT_VAULTS.md).

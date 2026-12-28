@@ -183,9 +183,10 @@ public sealed partial class VaultWindow
         await SearchAsync();
     }
 
-    private async Task RefreshEntryQueryAsync(VaultSession session, EntryPageQuery query, CancellationToken token)
+    private async Task RefreshEntryQueryAsync(VaultSession session, EntryPageQuery query, CancellationToken token,
+        (Guid Id, long Revision)? reselectAfterWrite = null)
     {
-        try { await LoadPageAsync(session, query, null, token); }
+        try { await LoadPageAsync(session, query, null, token, reselectAfterWrite); }
         catch (VaultPageChangedException) when (query.GroupId.HasValue)
         {
             query = query with { GroupId = null, OnlyRecycleBin = false };
