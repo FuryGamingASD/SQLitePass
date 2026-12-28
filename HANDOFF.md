@@ -8,29 +8,30 @@ A batch is done when behavior and security tests pass, README, CHANGELOG, releva
 
 ## Current Git & Environment State
 
-Snapshot before the final documentation commit on 28 December 2026. Branch `codex/keepass-xpath-group-context`, latest commit `1c8b3e8`, based on `main` at `0c741cc` (PR #240). Documentation changes and this handoff are pending. No staged files at snapshot. Check `git status --short --branch`, `git log -n 10 --oneline` and `gh pr list --state open` on resume. The PR number and merged commit will be available from GitHub after publication.
+Snapshot before the final documentation commit on 28 December 2026. Branch `codex/keepass-search-fields`, latest commit `a93a812b65e4bb8f269e577648a28adc07bac98e`, based on `main` at `c2d8580` (PR #241). Documentation changes and this handoff are pending. No staged files at snapshot. Check `git status --short --branch`, `git log -n 10 --oneline` and `gh pr list --state open` on resume. The PR number and merged commit will be available from GitHub after publication.
 
 Windows x64, PowerShell 7.6.9, Git 2.56 and GitHub CLI 2.103.2 were used. `global.json` pins .NET SDK 10.0.404. No project environment variables are required for normal builds. `PATH` must locate Git, gh and dotnet. `RUNNER_ENVIRONMENT` is used by CI verification. Optional native checks use platform variables such as `DISPLAY`, `XDG_SESSION_ID` and `XDG_CURRENT_DESKTOP`. Independent KeePass checks use Windows PowerShell 5.1 and an installed KeePass. Do not copy credentials into this file.
 
 ## Completed Work & Key Files
 
-- `SQLitePass.Core/Services/EntryXPathMatcher.cs` builds a bounded XML chain of ancestor groups with KeePass metadata and evaluates selected entry nodes or their descendants. Group-only selections produce no entry results.
-- `SQLitePass.Core/Services/EntrySearchMatcher.cs` and `SQLitePass.Core/Database/VaultBrowsing.cs` pass the authenticated group map into XPath evaluation. Ordinary field searches retain their direct-group behavior.
-- `SQLitePass.Tests/EntryXPathFunctionTests.cs` covers nested groups, selected descendants, group-only selections, metadata, scope and invalid chains. `SQLitePass.Tests/AdvancedEntrySearchTests.cs` uses a valid entry selection in its input-validation regression.
-- `scripts/Verify-KeePassXPathInterop.ps1` exercises six synthetic group queries using real KeePass 2.61.1.0 in Windows PowerShell 5.1. No vault or credentials are needed.
-- README, CHANGELOG, [search guide](docs/ADVANCED_SEARCH.md), the four audit documents and `scripts/Verify-ReleaseArtifacts.ps1` are updated for this batch.
+- `SQLitePass.Core/Models/VaultEntryPage.cs` adds explicit flags for direct group names, complete group paths and entry UUIDs. Existing flag values and defaults remain unchanged.
+- `SQLitePass.Core/Services/EntrySearchMatcher.cs` matches group context, source UUIDs and individual inherited tags. Group paths use newline separators. Quick search also sees inherited tags.
+- `SQLitePass.UI/Dialogs/AdvancedSearchDialog.cs` and `SQLitePass.Desktop/AdvancedSearchDialog.cs` expose the fields. Five language catalogs in `SQLitePass.UI/Localization/` provide labels.
+- `SQLitePass.Tests/AdvancedEntrySearchTests.cs` covers paths, UUIDs, group search rules, tags and profile compatibility. `SQLitePass.Tests/AvaloniaVaultTests.cs` checks the new controls.
+- `scripts/Verify-KeePassSearchFieldsInterop.ps1` verifies five synthetic cases with real KeePass 2.61.1.0. README, CHANGELOG, [search guide](docs/ADVANCED_SEARCH.md), the four audit documents and `scripts/Verify-ReleaseArtifacts.ps1` are updated.
 
 ## Architectural Decisions & Trade-offs
 
-XPath evaluates one entry and its ancestor chain within the authenticated read. Other entries and sibling groups remain outside the synthetic document. This limits exposure and memory consumption while supporting parent group predicates. Counts and sibling axes can differ from the full KeePass DOM. Selected groups no longer count as entries. Scalar expressions remain supported for existing SQLitePass searches. Document budgets and resolver restrictions still apply. No vault format change was needed.
+New flags are additive and opt-in for group names, group paths and UUIDs. Existing defaults now match inherited tags individually, as in KeePass. This changes regular expressions that previously matched a concatenated tag string. Source KeePass UUIDs are used when present and native IDs otherwise. Group notes remain direct-only in field searches. Group data is read from the validated authenticated snapshot. No vault schema change was needed.
 
 ## Verification & Test Results
 
-- `dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj --no-restore --filter 'FullyQualifiedName~XPath' --verbosity minimal` passed 17/17. The ancestor test was rerun after adding two assertions.
-- `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` and `dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal` passed 713/713 each.
+- The three new Core tests passed with `dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj --no-restore --filter 'FullyQualifiedName~AdvancedSearchFindsGroupNamesPathsAndSourceUuids|FullyQualifiedName~SearchUsesIndividualInheritedTagsAndHonorsGroupSearchRules|FullyQualifiedName~SearchProfilesPreserveNewFieldFlagsAndLegacyDefaults' --verbosity minimal`.
+- `dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj --no-restore --filter 'FullyQualifiedName~SharedDesktopRejectsBadCredentialsAndClearsThePageOnLock' --verbosity minimal` passed after adding the UI assertions.
+- `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` and `dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal` passed 716/716 each.
 - `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror` and `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror` passed without warnings or errors.
-- `dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/keepass-xpath-groups-20261228` passed session validation and 1,560 in-memory layouts.
-- `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/Verify-KeePassXPathInterop.ps1 -KeePassExePath <path-to-KeePass.exe>` passed 6/6 with KeePass 2.61.1.0. The execution policy override applied only to this process.
+- `dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/keepass-search-fields-20261228` passed 1,560 in-memory layouts and session validation.
+- `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/Verify-KeePassSearchFieldsInterop.ps1 -KeePassExePath <path-to-KeePass.exe>` passed 5/5 with KeePass 2.61.1.0. The execution policy override applied only to this process.
 - `git diff --check` passed. No current failing tests are known. Generated artifacts are ignored.
 
 ## Known Issues, Risks & Open Questions
@@ -40,11 +41,13 @@ The catalog remains 18 complete, 24 partial, 5 missing and 1 out of scope. XPath
 ## Immediate Next Steps (Ordered)
 
 1. Verify the current PR and CI with `gh pr list --state open` and `gh pr checks <number>`. After required checks pass, mark ready and squash merge using the full head SHA. Fetch and sync `main` with `git pull --ff-only origin main`.
-2. In `SQLitePass.Core/Models/VaultEntryPage.cs`, add explicit advanced-search flags for group names, group paths and entry UUIDs. Preserve existing flag values and default fields. Add tests in `SQLitePass.Tests/AdvancedEntrySearchTests.cs` before changing behavior.
-3. Implement the matching values in `SQLitePass.Core/Services/EntrySearchMatcher.cs` using validated group context from `SQLitePass.Core/Database/VaultBrowsing.cs`. Preserve direct group-note search and test inherited tags, disabled search groups, scope and profile compatibility. Expose the options in both advanced-search dialogs and all supported languages.
+2. In `SQLitePass.Core/Services/AppSettingsStore.cs`, add safe recent-vault removal and clearing operations that preserve unrelated settings. Add tests for path comparison, duplicates, last-opened fallback and missing files. Removing a recent item must never delete a vault.
+3. Connect the operations to WPF and Avalonia recent-vault controls, with localized labels and clear confirmation. Verify switching and locked-session behavior. Preserve existing settings and the single-active-vault contract.
 4. Run the AGENTS verification commands, update the batch documentation and handoff, open a draft PR and merge after required checks pass. Continue through the catalog and run the final Release gate when all implementable items are verified.
 
 ### Registro storico
+
+La PR #241 (`c2d8580`) ha aggiunto la catena dei gruppi antenati alla ricerca XPath e corretto la selezione dei nodi. Sei casi sono stati verificati con KeePass 2.61.1.0. Le suite Debug e Release hanno superato 713 test.
 
 La PR #240 (`0c741cc`) ha aggiunto le funzioni XPath KeePass con limiti di esecuzione e pulizia dei dati di ricerca. Le suite Debug e Release hanno superato 711 test e il verifier UI 1.560 layout.
 

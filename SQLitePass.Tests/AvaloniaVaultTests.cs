@@ -562,6 +562,11 @@ public sealed partial class AvaloniaVaultTests
                     while (entryList.Items.Count != 2 || !entryList.IsEnabled) await Task.Delay(10, timeout.Token);
                     window.FindControl<Button>("AdvancedSearch")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     var searchDialog = await FindDialogAsync<AdvancedSearchDialog>(window, Task.Delay(Timeout.Infinite, timeout.Token), timeout.Token);
+                    var searchFields = searchDialog.GetVisualDescendants().OfType<CheckBox>().Select(box => box.Content?.ToString()).ToArray();
+                    Assert.Contains("Direct parent group name", searchFields);
+                    Assert.Contains("Group path", searchFields);
+                    Assert.Contains("Entry UUID", searchFields);
+                    Assert.Contains("Entry and inherited tags", searchFields);
                     var searchInput = searchDialog.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "SearchExpression");
                     searchInput.Text = "^Synthetic mail$";
                     searchDialog.GetVisualDescendants().OfType<ComboBox>().First().SelectedIndex = 1;

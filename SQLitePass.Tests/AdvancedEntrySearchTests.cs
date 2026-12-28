@@ -31,6 +31,69 @@ public partial class VaultSecurityTests
     }
 
     [Fact]
+    public async Task AdvancedSearchFindsGroupNamesPathsAndSourceUuids()
+    {
+        using var vault = await TestVault.Create();
+        var parent = new PwGroup { Name = "Parent", ParentId = vault.Root.Id };
+        await vault.Storage.SaveGroupAsync(parent, vault.Crypto);
+        var child = new PwGroup { Name = "Child", ParentId = parent.Id };
+        await vault.Storage.SaveGroupAsync(child, vault.Crypto);
+        var direct = new PwEntry { GroupId = parent.Id, Title = "Direct", KeePassUuid = Guid.NewGuid() };
+        var nested = new PwEntry { GroupId = child.Id, Title = "Nested" };
+        await vault.Storage.SaveEntriesBatchAsync([direct, nested], vault.Crypto);
+        async Task<Guid[]> Search(string text, EntrySearchFields fields, EntrySearchMode mode = EntrySearchMode.Simple) =>
+            (await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, new EntryPageQuery(SearchText: text,
+                AdvancedSearch: new(fields, mode)))).Entries.Select(entry => entry.Id).ToArray();
+        try
+        {
+            Assert.Equal(direct.Id, Assert.Single(await Search("Parent", EntrySearchFields.GroupNames)));
+            Assert.Equal(nested.Id, Assert.Single(await Search("Child", EntrySearchFields.GroupNames)));
+            Assert.Equal(new[] { direct.Id, nested.Id }.Order(), (await Search("Parent", EntrySearchFields.GroupPaths)).Order());
+            string path = System.Text.RegularExpressions.Regex.Escape(vault.Root.Name + "\nParent\nChild");
+            Assert.Equal(nested.Id, Assert.Single(await Search("^" + path + "$", EntrySearchFields.GroupPaths, EntrySearchMode.RegularExpression)));
+            string source = Convert.ToHexString(DgNet.Keepass.GuidRfc4122.ToBytes(direct.KeePassUuid!.Value));
+            Assert.Equal(direct.Id, Assert.Single(await Search(source.ToLowerInvariant(), EntrySearchFields.Uuids)));
+            string native = Convert.ToHexString(DgNet.Keepass.GuidRfc4122.ToBytes(nested.Id));
+            Assert.Equal(nested.Id, Assert.Single(await Search(native, EntrySearchFields.Uuids)));
+            Assert.False(vault.Storage.IsReadOnly);
+        }
+        finally { direct.ClearSecrets(); nested.ClearSecrets(); }
+    }
+
+    [Fact]
+    public async Task SearchUsesIndividualInheritedTagsAndHonorsGroupSearchRules()
+    {
+        using var vault = await TestVault.Create();
+        var parent = new PwGroup { Name = "Parent", Tags = "fleet;shared", ParentId = vault.Root.Id, EnableSearching = false };
+        await vault.Storage.SaveGroupAsync(parent, vault.Crypto);
+        var child = new PwGroup { Name = "Child", Tags = "child", ParentId = parent.Id };
+        await vault.Storage.SaveGroupAsync(child, vault.Crypto);
+        var entry = new PwEntry { GroupId = child.Id, Title = "Nested", Tags = "direct;two" };
+        await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
+        var options = new EntrySearchOptions(EntrySearchFields.Tags, EntrySearchMode.RegularExpression);
+        var query = new EntryPageQuery(SearchText: "^fleet$", AdvancedSearch: options);
+        Assert.Empty((await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, query)).Entries);
+        query = query with { AdvancedSearch = options with { IgnoreGroupSearchSettings = true } };
+        Assert.Equal(entry.Id, Assert.Single((await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, query)).Entries).Id);
+        Assert.Empty((await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, query with { SearchText = "^fleet;shared$" })).Entries);
+        Assert.Equal(entry.Id, Assert.Single((await vault.Storage.LoadEntryGridPageAsync(vault.Crypto,
+            query with { SearchText = "^direct$" })).Entries).Id);
+        Assert.Empty((await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, query with
+        { SearchText = "fleet -direct", AdvancedSearch = new(EntrySearchFields.Tags, IgnoreGroupSearchSettings: true) })).Entries);
+    }
+
+    [Fact]
+    public void SearchProfilesPreserveNewFieldFlagsAndLegacyDefaults()
+    {
+        var fields = EntrySearchFields.GroupNames | EntrySearchFields.GroupPaths | EntrySearchFields.Uuids;
+        var profile = new SearchProfile { Name = "Synthetic", SearchText = "test", AdvancedSearch = new(fields) };
+        var roundTrip = System.Text.Json.JsonSerializer.Deserialize<SearchProfile>(System.Text.Json.JsonSerializer.Serialize(profile));
+        Assert.True(SearchProfile.TryNormalize(roundTrip, out var normalized));
+        Assert.Equal(fields, normalized.AdvancedSearch!.Fields);
+        Assert.False(new EntrySearchOptions().Fields.HasFlag(EntrySearchFields.GroupNames));
+    }
+
+    [Fact]
     public async Task AdvancedSearchCanSearchDirectParentGroupNotes()
     {
         using var vault = await TestVault.Create();

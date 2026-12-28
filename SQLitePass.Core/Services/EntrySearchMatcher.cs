@@ -1,3 +1,4 @@
+using DgNet.Keepass;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.XPath;
@@ -38,7 +39,7 @@ internal sealed class EntrySearchMatcher
         const EntrySearchFields allowed = EntrySearchFields.Default | EntrySearchFields.Password |
             EntrySearchFields.CustomNames | EntrySearchFields.CustomValues | EntrySearchFields.ProtectedCustomValues |
             EntrySearchFields.GroupNotes | EntrySearchFields.AttachmentNames | EntrySearchFields.AttachmentContents |
-            EntrySearchFields.History;
+            EntrySearchFields.History | EntrySearchFields.GroupNames | EntrySearchFields.GroupPaths | EntrySearchFields.Uuids;
         if (options.Fields == EntrySearchFields.None || (options.Fields & ~allowed) != 0 ||
             !Enum.IsDefined(options.Mode) || !Enum.IsDefined(options.Scope))
             throw new ArgumentException("Unsupported search options.", nameof(options));
@@ -89,7 +90,7 @@ internal sealed class EntrySearchMatcher
     {
         if (_xpath != null) return _xpath.Matches(entry, groupName, groupNotes, groupsById);
         if (_regex == null && _terms.Count == 0) return true;
-        IEnumerable<string> values = Values(entry, groupNotes);
+        IEnumerable<string> values = Values(entry, groupNotes, groupName, groupsById);
         if (_regex != null)
         {
             try { return values.Any(value => _regex.IsMatch(value)); }
@@ -104,15 +105,28 @@ internal sealed class EntrySearchMatcher
         return true;
     }
 
-    private IEnumerable<string> Values(PwEntry entry, string? groupNotes)
+    private IEnumerable<string> Values(PwEntry entry, string? groupNotes, string? groupName,
+        IReadOnlyDictionary<Guid, PwGroup>? groupsById)
     {
         var fields = _options.Fields;
         if (fields.HasFlag(EntrySearchFields.Title)) yield return entry.Title ?? "";
         if (fields.HasFlag(EntrySearchFields.UserName)) yield return entry.UserName ?? "";
         if (fields.HasFlag(EntrySearchFields.Url)) yield return entry.Url ?? "";
         if (fields.HasFlag(EntrySearchFields.Notes)) yield return entry.Notes ?? "";
-        if (fields.HasFlag(EntrySearchFields.Tags)) yield return entry.Tags ?? "";
+        if (fields.HasFlag(EntrySearchFields.Tags))
+        {
+            foreach (string tag in SplitTags(entry.Tags)) yield return tag;
+            foreach (var group in GroupAncestors(entry.GroupId, groupsById))
+                foreach (string tag in SplitTags(group.Tags)) yield return tag;
+        }
         if (fields.HasFlag(EntrySearchFields.GroupNotes)) yield return groupNotes ?? "";
+        if (fields.HasFlag(EntrySearchFields.GroupNames)) yield return groupName ?? "";
+        if (fields.HasFlag(EntrySearchFields.GroupPaths))
+        {
+            var names = GroupAncestors(entry.GroupId, groupsById).Select(group => group.Name ?? string.Empty).Reverse().ToArray();
+            yield return names.Length == 0 ? groupName ?? string.Empty : string.Join("\n", names);
+        }
+        if (fields.HasFlag(EntrySearchFields.Uuids)) yield return Convert.ToHexString(GuidRfc4122.ToBytes(entry.KeePassUuid ?? entry.Id));
         if (fields.HasFlag(EntrySearchFields.Password)) yield return entry.Password ?? "";
         foreach (var field in entry.CustomFields)
         {
@@ -141,4 +155,21 @@ internal sealed class EntrySearchMatcher
                 yield return snapshot.Notes ?? "";
             }
     }
+    private static IEnumerable<string> SplitTags(string? tags) => (tags ?? string.Empty)
+        .Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private static IEnumerable<PwGroup> GroupAncestors(Guid groupId, IReadOnlyDictionary<Guid, PwGroup>? groupsById)
+    {
+        if (groupsById == null) yield break;
+        var seen = new HashSet<Guid>();
+        Guid? current = groupId;
+        while (current.HasValue)
+        {
+            if (!seen.Add(current.Value) || seen.Count > 64 || !groupsById.TryGetValue(current.Value, out var group))
+                throw new InvalidDataException("Invalid group hierarchy.");
+            yield return group;
+            current = group.ParentId;
+        }
+    }
+
 }

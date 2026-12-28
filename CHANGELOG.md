@@ -1,5 +1,7 @@
 # Changelog
 
+- Add group name, group path and entry UUID search fields to both clients. Match individual inherited tags in quick and advanced search, with KeePass interoperability checks. [Search guide](docs/ADVANCED_SEARCH.md).
+
 - Resolve XPath searches through the current entry’s ancestor group chain. Match selected entry nodes and their descendants, and verify group queries against KeePass 2.61.1. [Search guide](docs/ADVANCED_SEARCH.md).
 
 - Add KeePass `kp:matches` and `kp:string-compare` to bounded advanced XPath search, with culture options and inline validation in both clients. Bound document construction and clear search-only passwords from returned pages. [Search guide](docs/ADVANCED_SEARCH.md).

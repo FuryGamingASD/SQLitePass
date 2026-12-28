@@ -1,5 +1,7 @@
 # SQLitePass
 
+**28 December 2026 · KeePass search fields.** Advanced search now supports direct group names, full group paths and entry UUIDs. Quick and advanced tag searches include inherited group tags. Both clients expose the options in five languages. Five synthetic cases passed with KeePass 2.61.1. [Search guide](docs/ADVANCED_SEARCH.md).
+
 **28 December 2026 · XPath group hierarchy.** Advanced search now follows each entry’s ancestor groups and their KeePass metadata. Group-only selections no longer return entries. Six synthetic cases were checked with KeePass 2.61.1. [Search guide](docs/ADVANCED_SEARCH.md).
 
 **28 December 2026 · KeePass XPath functions.** Both clients support `kp:matches` and `kp:string-compare` in bounded advanced XPath searches. Invalid functions and patterns clear stale results without changing vault integrity. XPath uses a per-entry projection and rejects external resolvers. [Search guide](docs/ADVANCED_SEARCH.md).
