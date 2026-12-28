@@ -1,5 +1,7 @@
 # SQLitePass
 
+The Core browser authorization contract validates the selected entry, origin, tab, confirmation and one-use request lifetime. Browser extensions and direct credential filling remain unimplemented. [Browser contract](docs/BROWSER_ORIGIN_CONTRACT.md).
+
 The Tools menu includes an offline OTP clock comparison. Capture local UTC and enter an independently recorded reference with its uncertainty. The comparison never adjusts the clock or changes OTP generation. [OTP guide](docs/OTP.md).
 
 Native two-channel Auto-Type verification checks clipboard use, restoration, external replacement and keyboard fallback on Windows and X11/XWayland. Native Wayland input remains unsupported. [Auto-Type guide](docs/AUTOTYPE_ASSOCIATIONS.md).

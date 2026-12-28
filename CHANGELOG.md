@@ -1,5 +1,7 @@
 # Changelog
 
+- Add a non-secret browser authorization broker bound to the authenticated entry and revision, with local confirmation, one-use tickets and current-tab checks. Direct filling remains unimplemented. [Contract](docs/BROWSER_ORIGIN_CONTRACT.md).
+
 - Add an offline, user-supplied UTC reference comparison for OTP, with bounded uncertainty and expired-sample detection. [OTP guide](docs/OTP.md).
 
 - Verify native two-channel Auto-Type transfer and external clipboard replacement. Preserve Windows text and locale formats and release partially sent paste chords. [Auto-Type guide](docs/AUTOTYPE_ASSOCIATIONS.md).

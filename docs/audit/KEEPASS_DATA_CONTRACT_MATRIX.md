@@ -1,5 +1,7 @@
 # Matrice dei contratti dati KeePass
 
+**Fase 3 · Confine browser.** Il broker legge in transazione autenticata solo ID, gruppo, revisione e URL della voce. Il controllo esclude il Cestino e non risolve credenziali o override. La risposta di controllo contiene solo decisione e motivo. [Contratto](../BROWSER_ORIGIN_CONTRACT.md).
+
 **Fase 3 · OTP e orologio, lotto 10 (#253).** Il confronto usa un riferimento UTC inserito dall’utente e un campione locale limitato a cinque minuti. L’incertezza comprende risoluzione e acquisizione. Nessun accesso alla rete o al vault. [Procedura](../OTP.md).
 
 **Fase 3 · Auto-Type e TCATO, lotto 9 (#252).** Il verificatore desktop controlla trasferimenti effettivi, pulizia, fallback e sostituzione esterna prima e durante l’incolla. Su Windows controlla il ripristino del testo. X11/XWayland conserva i limiti di proprietà della selezione. Wayland nativo e invocazione fra vault restano fuori dal backend supportato. [Guida e procedure](../AUTOTYPE_ASSOCIATIONS.md).

@@ -1,45 +1,33 @@
-# Browser origin contract (prototype)
+# Browser origin and authorization contract
 
-This document describes the first, non-interactive browser-integration boundary. It is a Core validation contract only; SQLitePass still has no browser extension, native-messaging host, credential injection or automatic form submission.
+SQLitePass provides a non-secret Core authorization boundary. No browser extension, native-messaging host, credential delivery, listener or form submission is implemented. Direct browser filling remains a separate catalog item.
 
-## Canonical origin
+## Origins and policy
 
-`BrowserOrigin` accepts a page URL only when it is an absolute `http` or `https` URL with a host and no embedded user information. The canonical value contains only:
+`BrowserOrigin` accepts absolute HTTP(S) page URLs without user information. It canonicalizes the scheme and host, converts internationalized DNS names to ASCII, omits default ports and brackets IPv6 addresses. Paths, queries and fragments are excluded from origin comparison. Trailing-dot hosts and zone identifiers are rejected.
 
-```text
-scheme://host[:non-default-port]
-```
+Allowlist entries contain only an origin. Matching is exact across scheme, host and port. Subdomains and alternate ports require separate entries. The extension allowlist matches the normalized browser name and exact extension ID. The default authorization window is 30 seconds, configurable from 1 to 120 seconds.
 
-The scheme and DNS host are lower-cased, internationalized DNS names are converted to their ASCII form, default ports are omitted, and paths, queries and fragments are ignored for the origin comparison. IPv6 hosts are serialized with brackets. Hostnames with a trailing dot or zone identifier are rejected to avoid ambiguous allowlist entries.
+## Control frames
 
-Allowlist entries are stricter than page URLs: they must contain the origin only, with no path, query, fragment or wildcard. Matching is exact across scheme, canonical host and port; subdomains and alternate ports do not match.
+`BrowserNativeMessageProtocol` reads and writes a four-byte little-endian length followed by UTF-8 JSON. Frames are bounded to 64 KiB, JSON depth to 32, type to 64 characters and request ID to 128 characters. The version 1 envelope requires exactly `protocolVersion`, `type`, `requestId` and `payload`. Duplicate, missing and unknown properties are rejected.
 
-## Versioned authorization decision (prototype)
+The permitted payloads are `hello` with `browser` and `extensionId`, `authorize` with a positive integer `tabId` and string `pageUrl`, `decision` with Boolean `authorized` and an enum `reason`, and `error` with `code` and `message`. Decision values must agree. Text fields are bounded, nonempty tokens without whitespace or control characters. Unsupported types, including credential-bearing messages, fail closed. Temporary frame buffers are cleared.
 
-`BrowserFillAuthorizationPolicy` adds a non-secret decision contract for a future fill request. Protocol version `1` requires all of the following before it returns `Authorized`:
+The broker accepts only a canonical origin in `authorize.pageUrl`, such as `https://example.com`. It rejects paths, queries, fragments and noncanonical spellings. The wire message cannot supply a confirmation or timestamp. The `hello` fields do not authenticate the sender.
 
-- the exact browser/extension identity is present in the configured allowlist;
-- the request uses a positive tab id and an allowlisted canonical origin;
-- the request timestamp is UTC, not in the future and no older than 30 seconds by default (the policy permits a deliberate window from 1 to 120 seconds);
-- the current tab id and current page origin are re-read and match the request;
-- the user has explicitly confirmed the operation.
+## Local authorization
 
-The result contains only an allow/deny flag and a reason. The policy never opens a vault, resolves an entry, reads a secret or returns credential data. Its exact extension and origin allowlists are immutable snapshots. This is a decision boundary, not a transport protocol: no extension, native-messaging host, permission request or browser connection is included yet.
+`BrowserFillAuthorizationBroker.BeginAsync` receives the extension identity from a trusted host, the selected entry ID and revision, and the active vault. It checks the policy and verifies the entry's stored URL origin, revision and active group in an authenticated read transaction. Only the ID, group ID, revision and URL are projected. It issues a local one-use ticket for confirmation. No password, username, override URL or placeholder is resolved.
 
-## Native-messaging framing (design boundary)
+`CompleteAsync` requires local confirmation and the same storage and crypto session. It consumes the ticket even when denied, rechecks the authenticated entry and asks the host for the current tab and page after that check. The policy checks the tab, origin, UTC window and confirmation. A monotonic deadline also limits the ticket lifetime. Request IDs are retained for the window to reject replay, with a maximum of 256 pending or consumed requests. Expired records are pruned on subsequent requests.
 
-`BrowserNativeMessageProtocol` now defines the transport prerequisite without implementing a browser connector. Each frame has a four-byte little-endian unsigned length followed by one UTF-8 JSON object. The body is bounded to 64 KiB, JSON nesting to 32 levels, `type` to 64 characters and `requestId` to 128 characters. Truncated, zero-length, oversized, invalid-UTF-8, invalid-JSON and unsupported-version frames fail closed.
+The host must call `Clear` on vault lock, switch or disconnect. This invalidates pending and in-flight decisions and releases vault references. Dispose the broker when its host shuts down. A decision is not a transferable capability and does not deliver credentials.
 
-Version `1` permits only the non-secret message types `hello`, `authorize` and `error`. Every envelope has `protocolVersion`, `type`, `requestId` and an object `payload`; each type has a bounded allowlist of non-secret fields (`browser`/`extensionId`, tab/origin request data, or error code/message), and the protocol rejects a future `fill`/`credentials` type. The codec clears temporary frame buffers and never logs or reads vault data. Payloads are intentionally non-secret: this contract does not define a credential-bearing envelope, a native host, an extension, browser permissions or a listener.
+## Trust boundary and remaining work
 
-Before a future connector can be added, its packaging must bind the exact extension identity to this versioned framing, request temporary page access, require the existing explicit confirmation, re-read the same tab and canonical origin immediately before filling, and undergo a separate credential-delivery threat review. The protocol tests prove framing and rejection behavior only; they do not prove browser interoperability or authorize a fill.
+The future host must authenticate the extension identity independently of message claims, obtain explicit confirmation inside SQLitePass, and read the actual current tab and origin through a trusted browser connection. Temporary page access must be user initiated. The host must bind any future credential retrieval to the same entry revision in an authenticated transaction and recheck the destination immediately before delivery. A decision cannot eliminate races between the browser, vault and eventual delivery.
 
-## Deliberate non-goals
+An allowed origin can still host hostile content. A future connector needs a separate review of extension permissions, packaging, native-host registration, redirects, frames and credential delivery. Do not send secrets in control frames or logs, open a local HTTP/WebSocket listener, or submit forms automatically. Browser interoperability and actual filling remain unimplemented and unverified.
 
-- No browser permissions are requested or persisted.
-- No extension protocol or native-messaging process is implemented.
-- No local HTTP, WebSocket or other listener is opened.
-- No vault entry, secret, placeholder or Auto-Type sequence is read by this contract.
-- No credential is sent to a page and no form is submitted.
-
-The next design gate is the versioned extension/native-messaging transport with an exact extension allowlist, temporary user-granted page access, an explicit SQLitePass confirmation and a same-tab/same-origin re-check immediately before any future fill operation. The origin match and this non-secret decision contract are not authentication of a page; they do not authorize filling until the transport, permissions and credential-delivery threat review are complete.
+The [threat model](THREAT_MODEL.md#browser-form-filling-not-implemented) records the remaining trust assumptions.
