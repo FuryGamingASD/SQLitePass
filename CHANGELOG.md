@@ -1,5 +1,7 @@
 # Changelog
 
+- Preserve KeePass `PreviousParentGroup` through KDBX 3.1/4.0/4.1 and `QualityCheck=False` through KDBX 4.1, including history. Preserve per-item modification times for `Meta/CustomData` in KDBX 4.1 and reject downgrade exports that would discard these properties. Group/entry custom-data timestamps remain report-only because the KeePass 4.1 specification defines this timestamp under `Meta/CustomData`. KeePass 2.61.1.0 opens the synthetic round-trip fixture; the Debug suite passes **1,003/1,003** and existing Format 2 vaults require no migration. [KDBX interoperability](docs/KDBX_INTEROPERABILITY.md).
+
 - Add KeePass per-vault master-key recommendation, required-change and one-time force settings to both desktop clients. Preserve the policy through KDBX/XML and clear one-time force only after a successful credential rotation. Serialize `MasterKeyChangeForceOnce` using KeePass's exact `True` text and verify that KeePass 2.61.1.0 reads it as enabled. Debug and Release pass **997/997**, both Release builds have zero warnings, and the UI verifier passes **1,620** layouts. Existing Format 2 vaults need no migration. [Vault defaults](docs/VAULT_DEFAULTS.md).
 
 - Add a non-secret browser authorization broker bound to the authenticated entry and revision, with local confirmation, one-use tickets and current-tab checks. Direct filling remains unimplemented. [Contract](docs/BROWSER_ORIGIN_CONTRACT.md).

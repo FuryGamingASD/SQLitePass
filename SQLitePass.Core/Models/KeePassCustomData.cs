@@ -22,4 +22,18 @@ public static class KeePassCustomData
                 throw new InvalidDataException($"{fieldName} contiene un valore non valido o troppo lungo.");
         }
     }
+
+    public static void ValidateModificationTimes(IReadOnlyDictionary<string, string>? values,
+        IReadOnlyDictionary<string, DateTime>? modificationTimes, string fieldName)
+    {
+        if (modificationTimes is null) return;
+        if (modificationTimes.Count > MaximumItems)
+            throw new InvalidDataException($"{fieldName} supera {MaximumItems} timestamp.");
+        foreach (var (key, timestamp) in modificationTimes)
+        {
+            if (string.IsNullOrWhiteSpace(key) || key.Length > MaximumKeyLength || key.Any(char.IsControl) ||
+                values is null || !values.ContainsKey(key) || timestamp == DateTime.MinValue)
+                throw new InvalidDataException($"{fieldName} contiene un timestamp orfano o non valido.");
+        }
+    }
 }

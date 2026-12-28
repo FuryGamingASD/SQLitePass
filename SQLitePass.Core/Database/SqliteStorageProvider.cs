@@ -120,6 +120,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
             m.KeePassMasterKeyChangeForce); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I metadata di provenienza KeePass non sono validi.", error); }
         KeePassCustomData.Validate(m.KeePassCustomData, "I metadata CustomData KeePass");
+        KeePassCustomData.ValidateModificationTimes(m.KeePassCustomData, m.KeePassCustomDataModificationTimes,
+            "I timestamp CustomData KeePass");
         try { VaultMetadata.ValidateKeePassPublicCustomData(m.KeePassPublicCustomData); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I metadata PublicCustomData KeePass non sono validi.", error); }
         try { VaultMetadata.ValidateKeePassHeaderComment(m.KeePassHeaderComment); }
@@ -486,11 +488,15 @@ public sealed partial class SqliteStorageProvider : IDisposable
         DateTime? databaseNameChanged = null, DateTime? databaseDescriptionChanged = null,
         DateTime? settingsChanged = null, IReadOnlyDictionary<string, string>? customData = null,
         IReadOnlyList<KeePassDeletedObject>? deletedObjects = null, byte[]? publicCustomData = null, string? headerComment = null,
-        bool? masterKeyChangeForceOnce = null)
+        bool? masterKeyChangeForceOnce = null,
+        IReadOnlyDictionary<string, DateTime>? customDataModificationTimes = null)
     {
         VaultMetadata.ValidateKeePassDatabaseProvenance(generator, masterKeyChanged, masterKeyChangeRec, masterKeyChangeForce,
             maintenanceHistoryDays, databaseColor);
         KeePassCustomData.Validate(customData, "KeePass metadata CustomData");
+        if (customData is not null)
+            KeePassCustomData.ValidateModificationTimes(customData, customDataModificationTimes,
+                "KeePass metadata CustomData timestamps");
         VaultMetadata.ValidateKeePassDeletedObjects(deletedObjects);
         VaultMetadata.ValidateKeePassPublicCustomData(publicCustomData);
         VaultMetadata.ValidateKeePassHeaderComment(headerComment);
@@ -512,8 +518,19 @@ public sealed partial class SqliteStorageProvider : IDisposable
             metadata.KeePassEntryTemplatesGroupChanged = entryTemplatesGroupChanged;
             if (customData != null)
             {
+                Dictionary<string, DateTime>? modificationTimes = customDataModificationTimes is not null
+                    ? CopyCustomDataModificationTimes(customDataModificationTimes)
+                    : ReconcileCustomDataModificationTimes(customData, null,
+                        metadata.KeePassCustomData, metadata.KeePassCustomDataModificationTimes);
                 metadata.KeePassCustomData.Clear();
                 foreach (var (key, value) in customData) metadata.KeePassCustomData.Add(key, value);
+                metadata.KeePassCustomDataModificationTimes = modificationTimes;
+            }
+            else if (customDataModificationTimes is not null)
+            {
+                KeePassCustomData.ValidateModificationTimes(metadata.KeePassCustomData, customDataModificationTimes,
+                    "KeePass metadata CustomData timestamps");
+                metadata.KeePassCustomDataModificationTimes = CopyCustomDataModificationTimes(customDataModificationTimes);
             }
             if (deletedObjects != null)
             {
@@ -1015,11 +1032,22 @@ public sealed partial class SqliteStorageProvider : IDisposable
         var copy = JsonSerializer.Deserialize<PwGroup>(JsonSerializer.Serialize(group, EntrySerialization.Options), EntrySerialization.Options)!;
         copy.Revision = group.Revision + 1;
         if (!preserveUpdatedAt) copy.UpdatedAt = DateTime.UtcNow;
-        byte[] plain = JsonSerializer.SerializeToUtf8Bytes(copy, EntrySerialization.Options);
-        try { Upsert(c, tx, "sp_groups", "parent_id", copy.Id, copy.ParentId, group.Revision, crypto.EncryptBytes(plain, Context(m, "groups", copy.Id, copy.ParentId, copy.Revision))); }
-        finally { CryptographicOperations.ZeroMemory(plain); }
+        byte[]? plain = null;
+        try
+        {
+            plain = JsonSerializer.SerializeToUtf8Bytes(copy, EntrySerialization.Options);
+            Upsert(c, tx, "sp_groups", "parent_id", copy.Id, copy.ParentId, group.Revision,
+                crypto.EncryptBytes(plain, Context(m, "groups", copy.Id, copy.ParentId, copy.Revision)));
+        }
+        finally
+        {
+            if (plain != null) CryptographicOperations.ZeroMemory(plain);
+            copy.Notes = copy.Tags = string.Empty;
+            ClearCustomDataValues(copy.CustomData);
+        }
     }
-    private static HashSet<Guid> WriteEntry(SqliteConnection c, SqliteTransaction tx, PwEntry entry, CryptoEngine crypto, VaultMetadata m, bool preserveUpdatedAt = false)
+    private static HashSet<Guid> WriteEntry(SqliteConnection c, SqliteTransaction tx, PwEntry entry, CryptoEngine crypto,
+        VaultMetadata m, bool preserveUpdatedAt = false)
     {
         if (!entry.HasLoadedDetails) throw new InvalidOperationException("Una vista parziale non può essere salvata. Caricare prima i dettagli completi.");
         if (entry.OverrideUrl.Length > EntryUrlService.MaximumTemplateLength)
@@ -1047,6 +1075,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
         finally
         {
             if (plain != null) CryptographicOperations.ZeroMemory(plain);
+            copy.Title = copy.UserName = copy.Password = copy.Url = copy.OverrideUrl = copy.Notes = copy.Tags = string.Empty;
+            ClearCustomDataValues(copy.CustomData);
             foreach (var history in copy.History) history.ClearSensitiveValues();
             copy.History.Clear();
         }
@@ -1067,21 +1097,33 @@ public sealed partial class SqliteStorageProvider : IDisposable
         await WriteAsync((c, tx, key, m) =>
         {
             var existing = ReadGroups(c, tx, key, m).ToDictionary(group => group.Id);
-            foreach (var group in list)
+            List<PwGroup>? all = null;
+            try
             {
-                if (existing.TryGetValue(group.Id, out var previous) && previous.IsRecycleBin &&
-                    (group.Id != m.RecycleBinGroupId || group.ParentId != previous.ParentId) ||
-                    group.ParentId is Guid parent && existing.GetValueOrDefault(parent)?.IsRecycleBin == true &&
-                    group.Id != m.RecycleBinGroupId)
-                    throw new VaultConflictException("Use the recycle bin operations to change recycled folders.");
+                foreach (var group in list)
+                {
+                    if (existing.TryGetValue(group.Id, out var previous) && previous.IsRecycleBin &&
+                        (group.Id != m.RecycleBinGroupId || group.ParentId != previous.ParentId) ||
+                        group.ParentId is Guid parent && existing.GetValueOrDefault(parent)?.IsRecycleBin == true &&
+                        group.Id != m.RecycleBinGroupId)
+                        throw new VaultConflictException("Use the recycle bin operations to change recycled folders.");
+                }
+                foreach (var group in list) WriteGroup(c, tx, group, key, m, preserveUpdatedAt);
+                all = ReadGroups(c, tx, key, m); ValidateTree(all, []);
+                m.RootGroupId ??= all.FirstOrDefault(g => g.ParentId == null)?.Id;
+                m.RecycleBinGroupId ??= list.FirstOrDefault(g => g.IsRecycleBin)?.Id;
+                ValidateSystemGroups(all, m);
             }
-            foreach (var group in list) WriteGroup(c, tx, group, key, m, preserveUpdatedAt);
-            var all = ReadGroups(c, tx, key, m); ValidateTree(all, []);
-            m.RootGroupId ??= all.FirstOrDefault(g => g.ParentId == null)?.Id;
-            m.RecycleBinGroupId ??= list.FirstOrDefault(g => g.IsRecycleBin)?.Id;
-            ValidateSystemGroups(all, m);
+            finally
+            {
+                foreach (PwGroup group in existing.Values) ClearGroupCustomData(group);
+                if (all is not null) foreach (PwGroup group in all) ClearGroupCustomData(group);
+            }
         }).ConfigureAwait(false);
-        foreach (var g in list) { g.Revision++; g.IsRoot = g.Id == _metadata!.RootGroupId; g.IsRecycleBin = g.Id == _metadata.RecycleBinGroupId; }
+        foreach (var g in list)
+        {
+            g.Revision++; g.IsRoot = g.Id == _metadata!.RootGroupId; g.IsRecycleBin = g.Id == _metadata.RecycleBinGroupId;
+        }
     }
     public Task SaveEntryAsync(PwEntry entry, CryptoEngine crypto, bool encryptUsernameUrl = true) => SaveEntriesBatchAsync([entry], crypto, encryptUsernameUrl);
     public async Task SaveEntriesBatchAsync(IEnumerable<PwEntry> entries, CryptoEngine crypto, bool encryptUsernameUrl = true)
@@ -1102,8 +1144,52 @@ public sealed partial class SqliteStorageProvider : IDisposable
                 entry.History.Remove(history);
             }
         }
-        foreach (var entry in list) { entry.Revision++; entry.UpdatedAt = DateTime.UtcNow; }
+        foreach (var entry in list)
+        {
+            entry.Revision++; entry.UpdatedAt = DateTime.UtcNow;
+        }
     }
+
+    private static void ClearCustomDataValues(IDictionary<string, string> values)
+    {
+        foreach (string key in values.Keys.ToArray()) values[key] = string.Empty;
+        values.Clear();
+    }
+
+    private static void ClearGroupCustomData(PwGroup group)
+    {
+        group.Notes = group.Tags = string.Empty;
+        ClearCustomDataValues(group.CustomData);
+    }
+
+    private static Dictionary<string, DateTime>? ReconcileCustomDataModificationTimes(
+        IReadOnlyDictionary<string, string> currentValues,
+        IReadOnlyDictionary<string, DateTime>? currentModificationTimes,
+        IReadOnlyDictionary<string, string> previousValues,
+        IReadOnlyDictionary<string, DateTime>? previousModificationTimes)
+    {
+        var result = new Dictionary<string, DateTime>(StringComparer.Ordinal);
+        DateTime changedAt = DateTime.UtcNow;
+        foreach (var (key, value) in currentValues)
+        {
+            if (previousValues.TryGetValue(key, out string? previousValue) &&
+                string.Equals(value, previousValue, StringComparison.Ordinal))
+            {
+                if (previousModificationTimes?.TryGetValue(key, out DateTime previousTime) == true)
+                    result.Add(key, previousTime);
+                else if (currentModificationTimes?.TryGetValue(key, out DateTime suppliedTime) == true)
+                    result.Add(key, suppliedTime);
+            }
+            else result.Add(key, changedAt);
+        }
+        return result.Count == 0 ? null : result;
+    }
+
+    private static Dictionary<string, DateTime>? CopyCustomDataModificationTimes(
+        IReadOnlyDictionary<string, DateTime>? modificationTimes) =>
+        modificationTimes is { Count: > 0 }
+            ? new Dictionary<string, DateTime>(modificationTimes, StringComparer.Ordinal)
+            : null;
 
     public async Task<HistoryMaintenanceResult> DeleteHistoryOlderThanDaysAsync(int days, CryptoEngine crypto,
         CancellationToken cancellationToken = default, IProgress<HistoryMaintenanceProgress>? progress = null)

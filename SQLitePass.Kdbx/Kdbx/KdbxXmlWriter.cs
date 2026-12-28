@@ -108,12 +108,7 @@ public class KdbxXmlWriter {
 			}
 			el.Add(iconsEl);
 		}
-		if (meta.CustomData.Count > 0) {
-			var customDataEl = new XElement("CustomData");
-			foreach (var (key, value) in meta.CustomData)
-				customDataEl.Add(new XElement("Item", new XElement("Key", key), new XElement("Value", value)));
-			el.Add(customDataEl);
-		}
+		AddCustomData(el, meta.CustomData, meta.CustomDataModificationTimes);
 		if (!string.IsNullOrEmpty(meta.Generator))
 			el.Add(new XElement("Generator", meta.Generator));
 		if (meta.MasterKeyChanged.HasValue)
@@ -175,6 +170,8 @@ public class KdbxXmlWriter {
 			new XElement("IsExpanded", group.IsExpanded ? "True" : "False"),
 			WriteTimes(group.Times)
 		);
+		if (group.PreviousParentGroupUuid is Guid previousParent)
+			el.Add(new XElement("PreviousParentGroup", GuidToBase64(previousParent)));
 		if (group.CustomIconUuid != Guid.Empty)
 			el.Add(new XElement("CustomIconUUID", GuidToBase64(group.CustomIconUuid)));
 		if (group.EnableAutoType.HasValue)
@@ -185,12 +182,7 @@ public class KdbxXmlWriter {
 			el.Add(new XElement("LastTopVisibleEntry", GuidToBase64(group.LastTopVisibleEntryUuid)));
 		if (_db.Version >= new DgNet.Keepass.Version(4, 1) && !string.IsNullOrEmpty(group.Tags))
 			el.Add(new XElement("Tags", group.Tags));
-		if (group.CustomData.Count > 0) {
-			var customData = new XElement("CustomData");
-			foreach (var (key, value) in group.CustomData)
-				customData.Add(new XElement("Item", new XElement("Key", key), new XElement("Value", value)));
-			el.Add(customData);
-		}
+		AddCustomData(el, group.CustomData);
 
 		foreach (var entry in group.Entries)
 			el.Add(WriteEntry(entry));
@@ -213,6 +205,10 @@ public class KdbxXmlWriter {
 			new XElement("Tags",            entry.Tags),
 			WriteTimes(entry.Times)
 		);
+		if (entry.PreviousParentGroupUuid is Guid previousParent)
+			el.Add(new XElement("PreviousParentGroup", GuidToBase64(previousParent)));
+		if (entry.QualityCheck == false)
+			el.Add(new XElement("QualityCheck", "False"));
 		if (entry.CustomIconUuid != Guid.Empty)
 			el.Add(new XElement("CustomIconUUID", GuidToBase64(entry.CustomIconUuid)));
 
@@ -238,12 +234,7 @@ public class KdbxXmlWriter {
 				valEl
 			));
 		}
-		if (entry.CustomData.Count > 0) {
-			var customData = new XElement("CustomData");
-			foreach (var (key, value) in entry.CustomData)
-				customData.Add(new XElement("Item", new XElement("Key", key), new XElement("Value", value)));
-			el.Add(customData);
-		}
+		AddCustomData(el, entry.CustomData);
 
 		// Binaries — write pool index as <Value Ref="N"/>
 		foreach (var bin in entry.Binaries) {
@@ -298,6 +289,20 @@ public class KdbxXmlWriter {
 			new XElement("UsageCount",           times.UsageCount),
 			new XElement("LocationChanged",      FormatDate(times.LocationChanged))
 		);
+
+	private void AddCustomData(XElement parent, Dictionary<string, string> values,
+		Dictionary<string, DateTime>? modificationTimes = null) {
+		if (values.Count == 0) return;
+		var customData = new XElement("CustomData");
+		foreach (var (key, value) in values) {
+			var item = new XElement("Item", new XElement("Key", key), new XElement("Value", value));
+			if (_db.Version >= new DgNet.Keepass.Version(4, 1) &&
+				modificationTimes?.TryGetValue(key, out DateTime modified) == true)
+				item.Add(new XElement("LastModificationTime", FormatDate(modified)));
+			customData.Add(item);
+		}
+		parent.Add(customData);
+	}
 
 	// ── Binary pool ───────────────────────────────────────────────────────────
 

@@ -53,6 +53,10 @@ namespace SQLitePass.Core.Models
         /// <summary>Optional source KeePass UUID retained for KDBX boundary round-trips.</summary>
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public Guid? KeePassUuid { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public Guid? KeePassPreviousParentGroupUuid { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public bool? KeePassQualityCheck { get; set; }
         [System.Text.Json.Serialization.JsonIgnore]
         public IReadOnlyList<string>? SourceGroupSegments { get; set; }
         [System.Text.Json.Serialization.JsonIgnore]
@@ -259,6 +263,8 @@ namespace SQLitePass.Core.Models
             {
                 Id = Id, GroupId = GroupId, CustomIconUuid = CustomIconUuid, Revision = Revision, Title = Title, UserName = UserName, Password = Password,
                 KeePassUuid = KeePassUuid,
+                KeePassPreviousParentGroupUuid = KeePassPreviousParentGroupUuid,
+                KeePassQualityCheck = KeePassQualityCheck,
                 Url = Url, OverrideUrl = OverrideUrl, Notes = Notes, Tags = Tags, ForegroundColor = ForegroundColor,
                 BackgroundColor = BackgroundColor, IconIndex = IconIndex, ExpiryDate = ExpiryDate,
                 UsageCount = UsageCount, LocationChangedAt = LocationChangedAt,

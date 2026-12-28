@@ -14,6 +14,8 @@ KeePass XML 1.x/2.x import and export use bounded plaintext exchange. Active and
 
 KDBX 3.1, 4.0 and 4.1 interchange supports bounded cipher and KDF profiles. Unknown properties are reported, and incompatible exports are rejected. [KDBX guide](docs/KDBX_INTEROPERABILITY.md).
 
+**28 December 2026 · KDBX residual properties.** KDBX now preserves `PreviousParentGroup` in 3.1/4.0/4.1 and preserves `QualityCheck=False` plus `Meta/CustomData/Item/LastModificationTime` in 4.1, including entry history. Downgrades that would lose the latter properties are rejected. KeePass 2.61.1.0 independently opened the synthetic fixture and verified the properties and metadata timestamp. The Debug suite passes **1,003/1,003** and existing Format 2 vaults remain compatible. [KDBX guide](docs/KDBX_INTEROPERABILITY.md).
+
 Both clients expose localized accessible names and keyboard navigation. Automated contrast and layout checks cover the supported themes. Native screen-reader and DPI checks remain pending. [Accessibility guide](docs/KEYBOARD_ACCESSIBILITY.md).
 
 La selezione Avalonia resta valida tra pagine della stessa query e viene invalidata quando cambia lo snapshot. [Guida ricerca](docs/ADVANCED_SEARCH.md).

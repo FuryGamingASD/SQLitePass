@@ -56,6 +56,11 @@ public class KdbxXmlReader {
 		var rootEl = keePassFile.Element("Root")!;
 		if (metaEl.ElementsAfterSelf().FirstOrDefault() != rootEl || rootEl.Elements("Group").Count() != 1)
 			throw new InvalidDataException("Invalid KDBX XML section order.");
+		if (_db.Version < new Version(4, 1) && keePassFile.Descendants().Any(element =>
+			(element.Name == "QualityCheck" && element.Parent?.Name == "Entry") ||
+			(element.Name == "LastModificationTime" && element.Parent?.Name == "Item" &&
+			 element.Parent.Parent?.Name == "CustomData" && element.Parent.Parent.Parent?.Name == "Meta")))
+			throw new InvalidDataException("KDBX QualityCheck and CustomData item timestamps require version 4.1.");
 		bool loaded = false;
 		try {
 			if (_requireHeaderHash && !_isV4 && metaEl.Element("HeaderHash") == null)
@@ -127,15 +132,15 @@ public class KdbxXmlReader {
 			["KeePassFile"] = "Meta Root",
 			["Meta"] = "Generator HeaderHash DatabaseName DatabaseNameChanged DatabaseDescription DatabaseDescriptionChanged DefaultUserName DefaultUserNameChanged MaintenanceHistoryDays Color MasterKeyChanged MasterKeyChangeRec MasterKeyChangeForce MasterKeyChangeForceOnce MemoryProtection CustomIcons CustomData Binaries RecycleBinEnabled RecycleBinUUID RecycleBinChanged EntryTemplatesGroup EntryTemplatesGroupChanged HistoryMaxItems HistoryMaxSize LastSelectedGroup LastTopVisibleGroup LastSelectedEntry LastTopVisibleEntry SettingsChanged DeletedObjects",
 			["Root"] = "Group DeletedObjects",
-			["Group"] = "UUID Name Notes IconID CustomIconUUID Times IsExpanded DefaultAutoTypeSequence EnableAutoType EnableSearching LastTopVisibleEntry Tags CustomData Entry Group",
-			["Entry"] = "UUID IconID CustomIconUUID ForegroundColor BackgroundColor OverrideURL Tags Times String Binary AutoType History CustomData",
+			["Group"] = "UUID PreviousParentGroup Name Notes IconID CustomIconUUID Times IsExpanded DefaultAutoTypeSequence EnableAutoType EnableSearching LastTopVisibleEntry Tags CustomData Entry Group",
+			["Entry"] = "UUID PreviousParentGroup QualityCheck IconID CustomIconUUID ForegroundColor BackgroundColor OverrideURL Tags Times String Binary AutoType History CustomData",
 			["Times"] = "CreationTime LastModificationTime LastAccessTime ExpiryTime Expires UsageCount LocationChanged",
 			["String"] = "Key Value", ["Binary"] = "Key Value",
 			["AutoType"] = "Enabled DataTransferObfuscation DefaultSequence Association",
 			["Association"] = "Window KeystrokeSequence", ["History"] = "Entry",
 			["MemoryProtection"] = "ProtectTitle ProtectUserName ProtectPassword ProtectURL ProtectNotes",
 			["CustomIcons"] = "Icon", ["Icon"] = "UUID Name Data LastModificationTime",
-			["CustomData"] = "Item", ["Item"] = "Key Value", ["Binaries"] = "Binary",
+			["CustomData"] = "Item", ["Item"] = "Key Value LastModificationTime", ["Binaries"] = "Binary",
 			["DeletedObjects"] = "Object", ["Object"] = "UUID DeletionTime"
 		};
 		var repeated = new HashSet<(string Parent, string Child)> {
@@ -162,10 +167,16 @@ public class KdbxXmlReader {
 			var seen = new HashSet<string>(StringComparer.Ordinal);
 			foreach (var child in el.Elements()) {
 				string childName = child.Name.ToString();
-				if (!allowed.Contains(childName)) {
-					// KeePass defaults quality estimation to enabled when the property is absent.
-					if (name == "Entry" && childName == "QualityCheck" &&
-						child.Value.Equals("True", StringComparison.OrdinalIgnoreCase)) continue;
+				bool supported = allowed.Contains(childName);
+				if (plaintext && ((name == "Group" && childName == "PreviousParentGroup") ||
+					(name == "Entry" && childName is "PreviousParentGroup" or "QualityCheck")))
+					supported = false;
+				if (name == "Item" && childName == "LastModificationTime" &&
+					(child.Parent?.Parent?.Parent?.Name == "Group" || child.Parent?.Parent?.Parent?.Name == "Entry"))
+					supported = false;
+				if (plaintext && name == "Entry" && childName == "QualityCheck" &&
+					child.Value.Equals("True", StringComparison.OrdinalIgnoreCase)) continue;
+				if (!supported) {
 					count++;
 					continue;
 				}
@@ -182,7 +193,7 @@ public class KdbxXmlReader {
 
 	private Metadata ParseMeta(XElement? el) {
 		if (el == null) return new Metadata();
-		return new Metadata {
+		var metadata = new Metadata {
 			Name              = el.Element("DatabaseName")?.Value ?? "",
 			Description       = el.Element("DatabaseDescription")?.Value ?? "",
 			DefaultUserName   = el.Element("DefaultUserName")?.Value ?? "",
@@ -215,9 +226,10 @@ public class KdbxXmlReader {
 			ProtectUrl        = ParseBool(el.Element("MemoryProtection")?.Element("ProtectURL")?.Value, false),
 			ProtectNotes      = ParseBool(el.Element("MemoryProtection")?.Element("ProtectNotes")?.Value, false),
 			CustomIcons       = ParseCustomIcons(el.Element("CustomIcons")),
-			CustomData        = ParseCustomData(el.Element("CustomData")),
 			DeletedObjects    = ParseDeletedObjects(el.Element("DeletedObjects")),
 		};
+		ParseMetadataCustomData(el.Element("CustomData"), metadata);
+		return metadata;
 	}
 
 	private List<DeletedObject> ParseDeletedObjects(XElement? el) {
@@ -233,18 +245,6 @@ public class KdbxXmlReader {
 				throw new InvalidDataException("KDBX DeletedObjects supera il limite supportato.");
 		}
 		return result;
-	}
-
-	private Dictionary<string, string> ParseCustomData(XElement? el) {
-		var data = new Dictionary<string, string>(StringComparer.Ordinal);
-		if (el == null) return data;
-		foreach (var item in el.Elements("Item")) {
-			string? key = item.Element("Key")?.Value;
-			string? value = item.Element("Value")?.Value;
-			if (key == null || value == null || !data.TryAdd(key, value))
-				throw new InvalidDataException("Invalid KeePass metadata CustomData.");
-		}
-		return data;
 	}
 
 	// ── Custom icons ──────────────────────────────────────────────────────────
@@ -332,6 +332,7 @@ public class KdbxXmlReader {
 			throw new InvalidDataException("KDBX group hierarchy exceeds the supported depth.");
 		var group = new Group {
 			Uuid            = ParseUuid(el.Element("UUID")?.Value),
+			PreviousParentGroupUuid = ParseOptionalUuid(el.Element("PreviousParentGroup")),
 			LastTopVisibleEntryUuid = ParseUuid(el.Element("LastTopVisibleEntry")?.Value),
 			Name            = el.Element("Name")?.Value ?? "",
 			Notes           = el.Element("Notes")?.Value ?? "",
@@ -364,6 +365,8 @@ public class KdbxXmlReader {
 			throw new InvalidDataException("Nested KDBX entry history exceeds the supported depth.");
 		var entry = new Entry {
 			Uuid            = ParseUuid(el.Element("UUID")?.Value),
+			PreviousParentGroupUuid = ParseOptionalUuid(el.Element("PreviousParentGroup")),
+			QualityCheck    = ParseBoolNullable(el.Element("QualityCheck")?.Value),
 			IconId          = ParseInt(el.Element("IconID")?.Value, 0),
 			CustomIconUuid  = ParseUuid(el.Element("CustomIconUUID")?.Value),
 			ForegroundColor = el.Element("ForegroundColor")?.Value ?? "",
@@ -435,6 +438,17 @@ public class KdbxXmlReader {
 		}
 	}
 
+	private void ParseMetadataCustomData(XElement? element, Metadata metadata) {
+		ParseCustomData(element, metadata.CustomData);
+		if (element == null) return;
+		foreach (var item in element.Elements("Item")) {
+			string? key = item.Element("Key")?.Value;
+			XElement? time = item.Element("LastModificationTime");
+			if (key is not null && time is not null)
+				metadata.CustomDataModificationTimes.Add(key, ParseDate(time.Value));
+		}
+	}
+
 	// ── AutoType ──────────────────────────────────────────────────────────────
 
 	private static AutoType ParseAutoType(XElement? el) {
@@ -500,6 +514,13 @@ public class KdbxXmlReader {
 			if (bytes.Length != 16) throw new InvalidDataException("Invalid KDBX UUID length.");
 			return new Guid(bytes);
 		} finally { CryptographicOperations.ZeroMemory(bytes); }
+	}
+
+	private static Guid? ParseOptionalUuid(XElement? element) {
+		if (element == null) return null;
+		Guid uuid = ParseUuid(element.Value);
+		if (uuid == Guid.Empty) throw new InvalidDataException("Invalid KDBX previous-parent UUID.");
+		return uuid;
 	}
 
 	private static bool ParseBool(string? value, bool defaultValue) {

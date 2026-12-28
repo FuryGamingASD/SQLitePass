@@ -14,7 +14,8 @@ param(
     [switch]$RequireDisabledRecycleBin,
     [switch]$RequireSystemNavigation,
     [switch]$RequireTemplates,
-    [switch]$RequireMasterKeyPolicy
+    [switch]$RequireMasterKeyPolicy,
+    [switch]$RequireKdbx41Residuals
 )
 
 Set-StrictMode -Version Latest
@@ -121,6 +122,49 @@ function Assert-MasterKeyPolicy($database, [string]$label) {
     Assert-Interop $database.MasterKeyChangeForceOnce "${label}: one-time force flag changed"
 }
 
+function Assert-KeePassUuid($actual, [string]$expected, [string]$label) {
+    Assert-Interop ($null -ne $actual) "${label}: previous-parent UUID is missing"
+    $expectedBytes = [Guid]::Parse($expected).ToByteArray()
+    $expectedHex = [BitConverter]::ToString($expectedBytes).Replace('-', '')
+    $actualHex = [BitConverter]::ToString([byte[]]$actual.UuidBytes).Replace('-', '')
+    Assert-Interop ($actualHex -eq $expectedHex) "${label}: previous-parent UUID changed"
+}
+
+function Assert-CustomDataItemTime($owner, [string]$key, [string]$expectedValue,
+    [DateTime]$expected, [string]$label) {
+    Assert-Interop ($owner.CustomData.Get($key) -ne $null) "${label}: custom data item is missing"
+    Assert-Interop ($owner.CustomData.Get($key) -ceq $expectedValue) "${label}: custom data value changed"
+    $dictionary = [KeePassLib.Collections.StringDictionaryEx]$owner.CustomData
+    $method = $dictionary.GetType().GetMethod('GetLastModificationTime',
+        [Reflection.BindingFlags]'Instance,NonPublic,Public')
+    Assert-Interop ($null -ne $method) "${label}: KeePassLib does not expose custom data modification-time inspection"
+    $actual = $method.Invoke($dictionary, [object[]]@($key))
+    Assert-Interop ($null -ne $actual) "${label}: custom data modification time is missing"
+    Assert-Interop (([DateTime]$actual).ToUniversalTime() -eq $expected) "${label}: custom data modification time changed"
+}
+
+function Assert-Kdbx41Residuals($database, [string]$label) {
+    $expectedParent = 'dddddddd-dddd-dddd-dddd-dddddddddddd'
+    $expectedTime = [DateTime]::new(2026, 12, 23, 10, 11, 12, [DateTimeKind]::Utc)
+    $entry = @($database.RootGroup.GetEntries($true) | Where-Object { (Read-KeePassString $_ 'Title') -eq 'SQLitePass interop fixture' } | Select-Object -First 1)[0]
+    Assert-Interop ($null -ne $entry) "${label}: residual-property entry is missing"
+    Assert-Interop (-not $entry.QualityCheck) "${label}: QualityCheck=False was not preserved"
+    Assert-KeePassUuid $entry.PreviousParentGroup $expectedParent $label
+    Assert-Interop ($entry.CustomData.Get('SQLitePass.Interop.Entry') -ceq 'synthetic entry value') "${label}: entry CustomData value changed"
+
+    $group = $entry.ParentGroup
+    Assert-Interop ($null -ne $group -and $group.Name -eq 'KDBX 4.1 residual fixture') "${label}: residual-property group is missing"
+    Assert-KeePassUuid $group.PreviousParentGroup $expectedParent $label
+    Assert-Interop ($group.CustomData.Get('SQLitePass.Interop.Group') -ceq 'synthetic group value') "${label}: group CustomData value changed"
+    Assert-CustomDataItemTime $database 'SQLitePass.Interop.Metadata' 'synthetic metadata value' $expectedTime $label
+
+    $history = @($entry.History)
+    Assert-Interop ($history.Count -eq 1) "${label}: residual-property history is missing"
+    Assert-Interop (-not $history[0].QualityCheck) "${label}: historical QualityCheck=False was not preserved"
+    Assert-KeePassUuid $history[0].PreviousParentGroup $expectedParent "$label history"
+    Assert-Interop ($history[0].CustomData.Get('SQLitePass.Interop.Entry') -ceq 'synthetic entry value') "${label}: history CustomData value changed"
+}
+
 $keepassPath = (Resolve-Path -LiteralPath $KeePassExePath).ProviderPath
 $sourcePath = (Resolve-Path -LiteralPath $KeePassKdbxPath).ProviderPath
 $script:KeePassVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($keepassPath).ProductVersion
@@ -132,6 +176,7 @@ try {
     $sourceDatabase = Open-KeePassDatabase $sourcePath $KeePassPassword
     if ($RequireSystemNavigation) { Assert-SystemNavigation $sourceDatabase 'KeePass source' }
     if ($RequireTemplates) { Assert-Templates $sourceDatabase 'KeePass source' }
+    if ($RequireKdbx41Residuals) { Assert-Kdbx41Residuals $sourceDatabase 'KeePass source' }
     if ($RequireDisabledRecycleBin) {
         Assert-Interop (-not $sourceDatabase.RecycleBinEnabled) 'source recycling must be disabled'
         $bin = @($sourceDatabase.RootGroup.GetGroups($true) |
@@ -157,6 +202,7 @@ if (-not [string]::IsNullOrWhiteSpace($SQLitePassKdbxPath)) {
         if ($RequireSystemNavigation) { Assert-SystemNavigation $exportDatabase 'SQLitePass export' }
         if ($RequireTemplates) { Assert-Templates $exportDatabase 'SQLitePass export' }
         if ($RequireMasterKeyPolicy) { Assert-MasterKeyPolicy $exportDatabase 'SQLitePass export' }
+        if ($RequireKdbx41Residuals) { Assert-Kdbx41Residuals $exportDatabase 'SQLitePass export' }
         $results.Add((Assert-KeePassPayload $exportDatabase 'SQLitePass KDBX -> KeePassLib' $ExpectedTitle $ExpectedTag $RequireAttachment.IsPresent $RequireHistory.IsPresent $RequireRecycleBin.IsPresent))
     }
     finally {
@@ -178,5 +224,10 @@ $verifierArgs = @(
 $importOutput = @($KeePassPassword | & dotnet $verifierArgs)
 if ($LASTEXITCODE -ne 0) { throw 'SQLitePass import verification failed. See the verifier diagnostic above; no password is printed.' }
 $results.Add(($importOutput -join [Environment]::NewLine | ConvertFrom-Json))
+if ($RequireKdbx41Residuals) {
+    $residualOutput = @($KeePassPassword | & dotnet $verifierPath verify-kdbx41-residuals $sourcePath)
+    if ($LASTEXITCODE -ne 0) { throw 'SQLitePass KDBX 4.1 residual-property import verification failed. See the verifier diagnostic above; no password is printed.' }
+    $results.Add(($residualOutput -join [Environment]::NewLine | ConvertFrom-Json))
+}
 
 $results | ConvertTo-Json -Depth 4

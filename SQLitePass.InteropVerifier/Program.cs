@@ -43,13 +43,41 @@ if (args.Length == 2 && string.Equals(args[0], "create-xml-fixtures", StringComp
     return 0;
 }
 
+if (args.Length == 2 && string.Equals(args[0], "verify-kdbx41-residuals", StringComparison.Ordinal))
+{
+    string path = Path.GetFullPath(args[1]);
+    string residualPassword = Console.ReadLine() ?? throw new InvalidDataException("The KDBX password must be supplied on stdin.");
+    using var residualPlan = await KdbxImportService.ReadAsync(path, residualPassword);
+    Guid previousParentUuid = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd");
+    DateTime expectedTime = new(2026, 12, 23, 10, 11, 12, DateTimeKind.Utc);
+    PwEntry entry = residualPlan.Entries.Single(item => item.Title == "SQLitePass interop fixture");
+    if (entry.KeePassQualityCheck != false || entry.KeePassPreviousParentGroupUuid != previousParentUuid ||
+        entry.CustomData.GetValueOrDefault("SQLitePass.Interop.Entry") != "synthetic entry value")
+        throw new InvalidDataException("SQLitePass KDBX 4.1 import did not preserve the synthetic entry properties.");
+    PwEntry history = EntrySerialization.Deserialize(entry.History.Single().SnapshotJson);
+    try
+    {
+        if (history.KeePassQualityCheck != false || history.KeePassPreviousParentGroupUuid != previousParentUuid ||
+            history.CustomData.GetValueOrDefault("SQLitePass.Interop.Entry") != "synthetic entry value")
+            throw new InvalidDataException("SQLitePass KDBX 4.1 import did not preserve historical properties.");
+    }
+    finally { history.ClearSecrets(); }
+    VaultImportGroup group = residualPlan.Groups.Single(item => item.Path[^1] == "KDBX 4.1 residual fixture");
+    if (group.PreviousParentGroupSourceKeePassUuid != previousParentUuid ||
+        residualPlan.MetadataCustomDataModificationTimes.GetValueOrDefault("SQLitePass.Interop.Metadata") != expectedTime)
+        throw new InvalidDataException("SQLitePass KDBX 4.1 import did not preserve group or metadata properties.");
+    Console.WriteLine(JsonSerializer.Serialize(new { Label = "KeePass KDBX 4.1 residual properties -> SQLitePass", Profile = residualPlan.Report.FormatVersion }));
+    return 0;
+}
+
 if (args.Length > 0 && string.Equals(args[0], "create-export", StringComparison.Ordinal))
 {
-    if (args.Length < 3 || args.Skip(3).Any(arg => arg is not ("--disabled-recycle-bin" or "--templates" or "--kdbx40" or "--kdbx31")) ||
+    if (args.Length < 3 || args.Skip(3).Any(arg => arg is not ("--disabled-recycle-bin" or "--templates" or "--kdbx40" or "--kdbx31" or "--residual-properties")) ||
         args.Skip(3).Distinct(StringComparer.Ordinal).Count() != args.Length - 3 ||
-        (args.Contains("--kdbx40") && args.Contains("--kdbx31")))
+        (args.Contains("--kdbx40") && args.Contains("--kdbx31")) ||
+        (args.Contains("--residual-properties") && (args.Contains("--kdbx40") || args.Contains("--kdbx31"))))
     {
-        Console.Error.WriteLine("Usage: SQLitePass.InteropVerifier create-export <sqlite-vault> <kdbx-output> [--disabled-recycle-bin] [--templates] [--kdbx40 | --kdbx31]");
+        Console.Error.WriteLine("Usage: SQLitePass.InteropVerifier create-export <sqlite-vault> <kdbx-output> [--disabled-recycle-bin] [--templates] [--kdbx40 | --kdbx31] [--residual-properties]");
         return 2;
     }
 
@@ -57,7 +85,7 @@ if (args.Length > 0 && string.Equals(args[0], "create-export", StringComparison.
     string exportPath = Path.GetFullPath(args[2]);
     string exportPassword = Console.ReadLine() ?? throw new InvalidDataException("The export password must be supplied on stdin.");
     await CreateSyntheticExportAsync(vaultPath, exportPath, exportPassword, args.Contains("--disabled-recycle-bin"), args.Contains("--templates"),
-        args.Contains("--kdbx40") ? 40 : args.Contains("--kdbx31") ? 31 : 41);
+        args.Contains("--kdbx40") ? 40 : args.Contains("--kdbx31") ? 31 : 41, args.Contains("--residual-properties"));
     Console.WriteLine(JsonSerializer.Serialize(new { Label = "SQLitePass synthetic export", Path = exportPath }));
     return 0;
 }
@@ -117,7 +145,8 @@ finally
     plan?.Dispose();
 }
 
-static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath, string password, bool disableRecycleBin, bool includeTemplates, int profile)
+static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath, string password, bool disableRecycleBin,
+    bool includeTemplates, int profile, bool includeResidualProperties)
 {
     if (File.Exists(vaultPath) || File.Exists(exportPath))
         throw new IOException("The verifier refuses to overwrite an existing file.");
@@ -130,6 +159,20 @@ static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath
         "General",
         "Recycle Bin");
     await session.Storage.SaveMasterKeyChangePolicyAsync(365, 730, forceOnce: true, crypto: session.Crypto);
+    if (includeResidualProperties)
+    {
+        DateTime customDataTime = new(2026, 12, 23, 10, 11, 12, DateTimeKind.Utc);
+        await session.Storage.SaveKeePassDatabaseProvenanceAsync(null, null, null,
+            customData: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["SQLitePass.Interop.Metadata"] = "synthetic metadata value"
+            },
+            customDataModificationTimes: new Dictionary<string, DateTime>(StringComparer.Ordinal)
+            {
+                ["SQLitePass.Interop.Metadata"] = customDataTime
+            });
+        await session.Storage.SaveMasterKeyChangePolicyAsync(365, 730, forceOnce: true, crypto: session.Crypto);
+    }
     var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
     PwGroup general = groups.Single(group => !group.IsRoot && !group.IsRecycleBin);
     PwGroup recycleBin = groups.Single(group => group.IsRecycleBin);
@@ -141,9 +184,23 @@ static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath
         recycleBin.IsExpanded = false;
         await session.Storage.SaveGroupAsync(recycleBin, session.Crypto);
     }
+    Guid entryGroupId = general.Id;
+    Guid previousParentUuid = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd");
+    if (includeResidualProperties)
+    {
+        var residualGroup = new PwGroup
+        {
+            Name = "KDBX 4.1 residual fixture",
+            ParentId = general.Id,
+            KeePassPreviousParentGroupUuid = previousParentUuid,
+            CustomData = { ["SQLitePass.Interop.Group"] = "synthetic group value" }
+        };
+        await session.Storage.SaveGroupAsync(residualGroup, session.Crypto, preserveUpdatedAt: true);
+        entryGroupId = residualGroup.Id;
+    }
     var entry = new PwEntry
     {
-        GroupId = general.Id,
+        GroupId = entryGroupId,
         Title = "SQLitePass interop fixture",
         UserName = "synthetic-user",
         Password = "synthetic-password",
@@ -152,8 +209,12 @@ static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath
         Tags = "synthetic;interop",
         AutoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}",
         CreatedAt = new DateTime(2026, 12, 24, 12, 0, 0, DateTimeKind.Utc),
-        UpdatedAt = new DateTime(2026, 12, 24, 12, 1, 0, DateTimeKind.Utc)
+        UpdatedAt = new DateTime(2026, 12, 24, 12, 1, 0, DateTimeKind.Utc),
+        KeePassPreviousParentGroupUuid = includeResidualProperties ? previousParentUuid : null,
+        KeePassQualityCheck = includeResidualProperties ? false : null
     };
+    if (includeResidualProperties)
+        entry.CustomData["SQLitePass.Interop.Entry"] = "synthetic entry value";
     entry.Attachments.Add(new PwAttachment
     {
         FileName = "synthetic-attachment.txt",
@@ -181,13 +242,14 @@ static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath
     var nestedEntry = new PwEntry { GroupId = nested.Id, Title = "Nested deleted entry fixture", Password = "synthetic" };
     try { await session.Storage.SaveEntryAsync(nestedEntry, session.Crypto); }
     finally { nestedEntry.ClearSecrets(); }
-    nested.KeePassLastTopVisibleEntryId = nestedEntry.Id;
-    general.KeePassLastTopVisibleEntryId = entry.Id;
-    recycleBin.KeePassLastTopVisibleEntryId = deleted.Id;
+    nested.KeePassLastTopVisibleEntryId = includeResidualProperties ? null : nestedEntry.Id;
+    general.KeePassLastTopVisibleEntryId = includeResidualProperties ? null : entry.Id;
+    recycleBin.KeePassLastTopVisibleEntryId = includeResidualProperties ? null : deleted.Id;
     await session.Storage.SaveGroupsBatchAsync([nested, general, recycleBin], session.Crypto);
     await session.Storage.TrashGroupAsync(folder.Id, session.Crypto);
     await session.Storage.SaveKeePassNavigationAsync(nested.Id, recycleBin.Id);
-    await session.Storage.SaveKeePassEntryNavigationAsync(nestedEntry.Id, entry.Id);
+    if (!includeResidualProperties)
+        await session.Storage.SaveKeePassEntryNavigationAsync(nestedEntry.Id, entry.Id);
 
     if (includeTemplates)
     {
@@ -212,4 +274,12 @@ static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath
     if (exportedPolicy.MasterKeyChangeRec != 365 || exportedPolicy.MasterKeyChangeForce != 730 ||
         !exportedPolicy.MasterKeyChangeForceOnce)
         throw new InvalidDataException("SQLitePass KDBX export did not preserve the synthetic master-key policy.");
+    if (includeResidualProperties)
+    {
+        using var residuals = await KdbxImportService.ReadAsync(exportPath, password);
+        PwEntry imported = residuals.Entries.Single(item => item.Title == "SQLitePass interop fixture");
+        if (imported.KeePassQualityCheck != false || imported.KeePassPreviousParentGroupUuid != previousParentUuid ||
+            imported.CustomData.GetValueOrDefault("SQLitePass.Interop.Entry") != "synthetic entry value")
+            throw new InvalidDataException("SQLitePass KDBX 4.1 export failed its residual-property readback.");
+    }
 }

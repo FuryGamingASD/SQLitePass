@@ -19,6 +19,8 @@ public class Entry {
 	public string BackgroundColor { get; set; } = "";
 	public string OverrideUrl     { get; set; } = "";
 	public string Tags            { get; set; } = "";
+	public Guid? PreviousParentGroupUuid { get; set; }
+	public bool? QualityCheck { get; set; }
 	public Times  Times           { get; set; } = Times.Create();
 	public Dictionary<string, EntryString> Strings  { get; set; } = new();
 	public Dictionary<string, string> CustomData { get; set; } = new();
@@ -103,6 +105,8 @@ public class Entry {
 			BackgroundColor = this.BackgroundColor,
 			OverrideUrl     = this.OverrideUrl,
 			Tags            = this.Tags,
+			PreviousParentGroupUuid = this.PreviousParentGroupUuid,
+			QualityCheck = this.QualityCheck,
 			Times           = this.Times.Clone(),
 			AutoType        = CloneAutoType(this.AutoType),
 		};

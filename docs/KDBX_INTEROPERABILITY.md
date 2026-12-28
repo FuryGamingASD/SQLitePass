@@ -9,19 +9,23 @@ Il vault nativo resta SQLite Format 2. KDBX è un formato di scambio cifrato. L�
 | 3.1 | AES-256, ChaCha20, Twofish-256 | AES-KDF | Password, file chiave, entrambi |
 | 4.0 e 4.1 | AES-256, ChaCha20, Twofish-256 | AES-KDF, Argon2d e Argon2id v1.3 | Password, file chiave, entrambi |
 
-Il profilo predefinito resta KDBX 4.1 ChaCha20/Argon2id. Il Core espone la versione minore 4.0 tramite KdbxExportOptions.Kdbx4MinorVersion. I gruppi con tag e le icone con nome o data richiedono 4.1. I profili incompatibili vengono rifiutati prima di sostituire la destinazione. Gli algoritmi di plug-in, i parametri KDF sconosciuti e i parametri Argon2 con segreto o dati associati vengono rifiutati.
+Il profilo predefinito resta KDBX 4.1 ChaCha20/Argon2id. Il Core espone la versione minore 4.0 tramite `KdbxExportOptions.Kdbx4MinorVersion`. I gruppi con tag, le icone con nome o data, `QualityCheck=False` e i timestamps di `Meta/CustomData/Item` richiedono 4.1. `PreviousParentGroup` è conservato anche nei profili precedenti e da solo non forza 4.1. I profili incompatibili vengono rifiutati prima di sostituire la destinazione. Gli algoritmi di plug-in, i parametri KDF sconosciuti e i parametri Argon2 con segreto o dati associati vengono rifiutati.
 
 ## Confini e perdite
 
 | Proprietà | Trattamento |
 | --- | --- |
+| `PreviousParentGroup` | Preservato per gruppi, voci e revisioni in KDBX 3.1/4.0/4.1. Il riferimento storico non forza il formato 4.1. |
+| `QualityCheck` | `False` è preservato per voci correnti e storiche in KDBX 4.1; `True` resta implicito. Un export KDBX 3.1/4.0 viene rifiutato se perderebbe `False`. |
+| `Meta/CustomData/Item/LastModificationTime` | Preservato per il CustomData metadata database in KDBX 4.1. Le modifiche ai valori aggiornano il timestamp durante la scrittura autenticata di Format 2. Un export 3.1/4.0 viene rifiutato quando perderebbe una data. KeePass XML non rappresenta questo elemento. |
+| Timestamp in `Group/CustomData` o `Entry/CustomData` | Non fanno parte del contratto KDBX documentato da KeePass. Il reader li tratta come proprietà non rappresentate e li conta nel report senza conservare nomi o valori del campo. |
 | Header, cifrario, compressione, KDF | Campi obbligatori, dimensioni, duplicati, terminatore e versione validati. Header sconosciuti rifiutati. AES-KDF fino a 20 milioni di round, Argon2 fino a 512 MiB, 10 iterazioni e parallelismo 16. |
 | Integrità | KDBX 4 verifica hash e HMAC dell’header e dei blocchi. KDBX 3 verifica i blocchi e, se presente, HeaderHash. La nuova esportazione 3.1 include HeaderHash. |
 | Campi protetti | Decodifica nell’ordine XML, inclusa la cronologia. I binary protetti 3.1 vengono consumati prima delle stringhe. Elementi protetti sconosciuti, chiavi duplicate e riferimenti binary invalidi vengono rifiutati. |
 | Gruppi, voci, cronologia, icone, navigazione | Conservati entro i limiti descritti nella matrice dati. Le regole di gruppo null/True/False mantengono l’ereditarietà. DeletedObjects è scritto sotto Root; il vecchio percorso Meta resta leggibile. |
 | Allegati | Nome, bytes e flag di protezione conservati. KeePass non assegna date individuali. SQLitePass usa la data di importazione e segnala il limite nel report. |
 | Cronologia e associazioni | Le revisioni oltre il limite di 50 e la retention del vault, nonché le associazioni oltre il limite, sono segnalate nel report. |
-| Proprietà XML non rappresentate | QualityCheck disabilitato, PreviousParentGroup, timestamp degli elementi CustomData e proprietà o attributi sconosciuti sono conteggiati nel report di importazione. I nomi e i valori sconosciuti non sono inclusi nel report. Il valore predefinito QualityCheck=True è implicito. |
+| Proprietà XML non rappresentate | Proprietà o attributi non modellati e timestamps CustomData presenti sotto gruppi o voci sono conteggiati nel report senza nomi o valori. `QualityCheck=False`, `PreviousParentGroup` e il timestamp `Meta/CustomData` sono conservati come descritto sopra. |
 | Policy cambio master key | `MasterKeyChanged`, `MasterKeyChangeRec`, `MasterKeyChangeForce` e `MasterKeyChangeForceOnce` sono letti, conservati nel payload autenticato Format 2 ed esportati. I booleani usano la grafia KeePass `True`/`False`, inclusa la forzatura monouso, per compatibilità con il parser KeePass. `-1` significa mai, `0` significa subito. Un rekey riuscito aggiorna la data e cancella il flag monouso. |
 | Dati pubblici e commento | PublicCustomData 4.x è conservato come VariantMap bounded, Comment è validato e conservato. L’esportazione 3.1 rifiuta PublicCustomData. |
 
@@ -29,7 +33,7 @@ La matrice [KEEPASS_DATA_CONTRACT_MATRIX](audit/KEEPASS_DATA_CONTRACT_MATRIX.md)
 
 ## Verifica
 
-I test KdbxBoundaryContractTests coprono tutte le combinazioni della tabella, le tre modalità di credenziale, header e mappe malformati, limiti KDF, ordine dei valori protetti e regole ereditate. KdbxImportTests usa fixture indipendenti KeePass 2.62 e 2.61.1. Il verifier reale apre gli export sintetici 3.1, 4.0 e 4.1 con KeePass 2.60 e 2.61.1 e li reimporta nel Core.
+I test `KdbxBoundaryContractTests` coprono tutte le combinazioni della tabella, le tre modalità di credenziale, header e mappe malformati, limiti KDF, ordine dei valori protetti e regole ereditate. `KdbxImportTests` usa fixture indipendenti KeePass 2.62 e 2.61.1. `KdbxExportTests` verifica le nuove proprietà anche nelle revisioni, il rifiuto dei downgrade e che `PreviousParentGroup` da solo resti esportabile in 4.0. Il verifier reale apre gli export sintetici 3.1, 4.0 e 4.1 con KeePass 2.60 e 2.61.1 e li reimporta nel Core. KeePass 2.61.1.0 conferma inoltre `QualityCheck=False`, i riferimenti di gruppo precedente, CustomData e timestamp in `Meta/CustomData` nel fixture KDBX 4.1.
 
 Il comando create-export del progetto SQLitePass.InteropVerifier accetta --kdbx31 o --kdbx40. Il profilo predefinito è 4.1. `Verify-KeePassRealInterop.ps1 -RequireMasterKeyPolicy` controlla con KeePassLib reale i valori 365/730 e il flag monouso nel KDBX esportato. Una regressione verifica inoltre che il writer emetta il booleano KeePass `True`, non il testo XML minuscolo `true`. Per il controllo indipendente usare lo script con Windows PowerShell 5.1 e dati esclusivamente sintetici.
 

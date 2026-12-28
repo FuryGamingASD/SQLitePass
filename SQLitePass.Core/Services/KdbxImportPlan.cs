@@ -9,6 +9,7 @@ public sealed class KdbxImportPlan : IDisposable
     private List<PwEntry>? _recycleBinEntries;
     private List<PwCustomIcon>? _customIcons;
     private Dictionary<string, string> _metadataCustomData;
+    private Dictionary<string, DateTime> _metadataCustomDataModificationTimes;
     private List<KeePassDeletedObject> _deletedObjects;
     private byte[]? _publicCustomData;
     private string? _headerComment;
@@ -31,7 +32,8 @@ public sealed class KdbxImportPlan : IDisposable
         IReadOnlyDictionary<string, string>? metadataCustomData = null,
         IReadOnlyList<KeePassDeletedObject>? deletedObjects = null,
         Guid? recycleBinKeePassUuid = null, byte[]? publicCustomData = null, string? headerComment = null,
-        bool masterKeyChangeForceOnce = false)
+        bool masterKeyChangeForceOnce = false,
+        IReadOnlyDictionary<string, DateTime>? metadataCustomDataModificationTimes = null)
     {
         _entries = entries;
         _recycleBinEntries = recycleBinEntries?.ToList() ?? [];
@@ -65,6 +67,8 @@ public sealed class KdbxImportPlan : IDisposable
         MasterKeyChangeForceOnce = masterKeyChangeForceOnce;
         _metadataCustomData = metadataCustomData is null ? new(StringComparer.Ordinal) :
             new Dictionary<string, string>(metadataCustomData, StringComparer.Ordinal);
+        _metadataCustomDataModificationTimes = metadataCustomDataModificationTimes is null ? new(StringComparer.Ordinal) :
+            new Dictionary<string, DateTime>(metadataCustomDataModificationTimes, StringComparer.Ordinal);
         _deletedObjects = deletedObjects?.Select(item => new KeePassDeletedObject { Uuid = item.Uuid, DeletedAt = item.DeletedAt }).ToList() ?? [];
         RecycleBinKeePassUuid = recycleBinKeePassUuid;
         _publicCustomData = publicCustomData?.ToArray();
@@ -102,6 +106,7 @@ public sealed class KdbxImportPlan : IDisposable
     internal bool? RecycleBinEnabled { get; }
     internal bool MasterKeyChangeForceOnce { get; }
     internal IReadOnlyDictionary<string, string> MetadataCustomData => _metadataCustomData;
+    internal IReadOnlyDictionary<string, DateTime> MetadataCustomDataModificationTimes => _metadataCustomDataModificationTimes;
     internal IReadOnlyList<KeePassDeletedObject> DeletedObjects => _deletedObjects;
     internal Guid? RecycleBinKeePassUuid { get; }
     internal byte[]? PublicCustomData => _publicCustomData;
@@ -144,6 +149,7 @@ public sealed class KdbxImportPlan : IDisposable
         ClearGroup(RootGroup);
         if (RecycleBinGroup != null) ClearGroup(RecycleBinGroup);
         _metadataCustomData.Clear();
+        _metadataCustomDataModificationTimes.Clear();
         _deletedObjects.Clear();
         if (_publicCustomData != null) CryptographicOperations.ZeroMemory(_publicCustomData);
         _publicCustomData = null;
