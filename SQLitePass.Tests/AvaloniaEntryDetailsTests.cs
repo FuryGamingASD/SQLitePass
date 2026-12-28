@@ -62,7 +62,10 @@ public sealed partial class AvaloniaVaultTests
                 {
                     window.FindControl<TextBox>("MasterPassword")!.Text = password;
                     await window.OpenVaultAsync();
-                    var row = Assert.IsType<EntryRow>(Assert.Single(window.FindControl<ListBox>("Entries")!.Items));
+                    var entries = window.FindControl<ListBox>("Entries")!;
+                    Assert.True(entries.Items.Count == 1,
+                        $"Expected one opened entry, found {entries.Items.Count}. Owner status: {window.FindControl<TextBlock>("StatusText")?.Text}");
+                    var row = Assert.IsType<EntryRow>(Assert.Single(entries.Items));
                     var editing = window.OpenEditorAsync(row);
                     var editor = await FindDialogAsync<EntryEditor>(window, editing, timeout.Token);
                     Assert.Equal(2, editor.FindControl<ComboBox>("CustomIcon")!.Items.Count);
