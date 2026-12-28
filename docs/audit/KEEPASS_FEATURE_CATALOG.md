@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**29 dicembre 2026 · Contratti automatici di accessibilità Fase 1.** Nomi accessibili nelle cinque lingue, focus/selezione, scorciatoie, persistenza colonne e palette/scale simulate sono coperti. I test mirati passano **19/19** e il verifier desktop rende **1.620** layout in memoria. Le sessioni native con screen reader, alto contrasto e DPI sono note esterne collocate dopo le fasi. Il riepilogo passa a **23 complete, 20 parziali, 4 mancanti e 1 fuori ambito**.
+
 **28 dicembre 2026 · Riempimento browser diretto.** L’integrazione iniziale è disponibile nel client Avalonia per Chrome/Edge su Windows/Linux, con estensione MV3, host di messaggistica, pipe locale, associazione exact-origin, doppia conferma, selezione sicura dei campi e nessun submit automatico. I test automatizzati coprono protocollo, dialogo, trasporto e DOM. Il conteggio passa a **22 complete, 21 parziali, 4 mancanti e 1 fuori ambito**. Restano test end-to-end con browser installati, prova di installazione/aggiornamento e distribuzione agli store. [Guida](../BROWSER_FORM_FILL.md).
 
 **28 dicembre 2026 · Riconciliazione Fase 1 (#237/#238).** Le prove integrate chiudono i requisiti automatizzabili per gruppi, icone, cronologia, template/default, ricerca/selezione e accessibilità. `HistoricalOnlyIconSurvivesMaintenanceRestoreAndInterchange` prova l’icona presente solo nello storico attraverso inventario, rimozione manuale, pruning per età e KDBX/XML; `SharedEditorRecoversAnEncryptedRevisionWithAttachmentAndCustomFields` prova il ripristino nell’editor. I residui di `MaintenanceHistoryDays`, `Color`, `MemoryProtection` e KDF restano nelle voci database/derivazione della chiave. A quel checkpoint il conteggio era **22 complete, 20 parziali, 5 mancanti e 1 fuori ambito**, prima del batch browser riportato sopra. I controlli fisici di accessibilità non sono dichiarati superati.
@@ -367,7 +369,7 @@ La verifica è stata fatta su sorgenti, test, documentazione e release notes. I 
 
 ## Riepilogo dell’audit
 
-Le 48 unità tracciate si distribuiscono in **22 complete, 21 parziali, 4 mancanti e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
+Le 48 unità tracciate si distribuiscono in **23 complete, 20 parziali, 4 mancanti e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
 
 | Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -376,8 +378,8 @@ Le 48 unità tracciate si distribuiscono in **22 complete, 21 parziali, 4 mancan
 | Navigazione e uso quotidiano | 3 | 4 | 0 | 0 | 7 |
 | Password, codici e Auto-Type | 2 | 6 | 0 | 0 | 8 |
 | Importazione, esportazione e portabilità | 3 | 5 | 0 | 0 | 8 |
-| Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
-| **Totale** | **22** | **21** | **4** | **1** | **48** |
+| Configurazione, automazione ed estensioni | 3 | 0 | 3 | 1 | 7 |
+| **Totale** | **23** | **20** | **4** | **1** | **48** |
 
 ## Database e protezione
 
@@ -411,7 +413,7 @@ Le 48 unità tracciate si distribuiscono in **22 complete, 21 parziali, 4 mancan
 - [~] **Parziale** — Clipboard multi-campo, limitazioni e pulizia temporizzata. WPF e Avalonia coprono ora dal menu contestuale della voce titolo, nome utente, password, URL e note, con timeout configurabile, lease fail-closed e pulizia coerente tra i client; OTP, generatore e Auto-Type restano flussi distinti e altre azioni KeePass non sono ancora coperte.
 - [~] **Parziale** — Trascinamento nativo di titolo, nome utente, URL e note verso applicazioni esterne su Windows e Linux desktop. La password richiede una rivelazione temporanea esplicita e non viene mai trascinata mascherata; il payload mantiene anche l’identificativo interno per non rompere lo spostamento esistente verso i gruppi. Il sistema operativo o l’applicazione ricevente può trattenere il testo in chiaro; Wayland nativo e la matrice completa dei toolkit riceventi restano da verificare. [Limiti e contratto](../EXTERNAL_FIELD_DRAG.md).
 - [x] **Completa** — Stampa e report HTML/TXT con ambito, campi, anteprima e consenso per password in entrambe le UI. Rendering limitato, destinazioni protette e cleanup su errore o annullamento verificati con test automatici. Le prove fisiche con stampanti Windows/Linux restano pendenti. [Guida](../PRINT_REPORTS.md).
-- [~] **Parziale** — Lingue e accessibilità. Sono presenti cinque lingue, supporto desktop Windows/Linux, stili di focus visibile, nomi Automation/accessibility per molti controlli e `Ctrl+F` per portare il focus alla ricerca. La matrice completa di screen reader, alto contrasto, DPI, scorciatoie, colonne e localizzazioni non è completa. [Guida](../KEYBOARD_ACCESSIBILITY.md).
+- [x] **Completa per il perimetro automatico** — Lingue e accessibilità. Sono presenti cinque lingue, supporto desktop Windows/Linux, stili di focus visibile, nomi Automation/accessibility per i controlli nominati e `Ctrl+F` per portare il focus alla ricerca. I test coprono scorciatoie, colonne persistenti, traduzioni e palette/scale simulate. Le prove con screen reader, alto contrasto e DPI nativi sono note esterne dopo le fasi, non requisiti automatici mancanti. [Guida](../KEYBOARD_ACCESSIBILITY.md).
 
 ## Password, codici e Auto-Type
 

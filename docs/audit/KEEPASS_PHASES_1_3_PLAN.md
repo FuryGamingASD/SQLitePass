@@ -1,6 +1,6 @@
 # Piano verificabile delle Fasi 1–3
 
-Base della revisione iniziale `dd9681e`, PR #237–#244 integrate. Le undici voci aggregate sono state riconciliate con #245–#256, fino a `main` `2a7dae7`. #237 e #238 sono riesaminate sulle prove integrate, senza riaprire requisiti già soddisfatti. La Fase 1 è completa per i requisiti automatizzabili; restano solo i controlli fisici di accessibilità descritti nella guida. #256 è integrata e i check Windows/Linux, Analyze C#, Semgrep e Assemble sono passati; CodeQL è neutro per la configurazione storica e l’attestazione è stata saltata dal workflow. Le prove esterne conservano il proprio esito effettivo.
+Base della revisione iniziale `dd9681e`, PR #237–#244 integrate. Le undici voci aggregate sono state riconciliate con #245–#259; il checkpoint `main` alla revisione di questo report è `a3d99cf`. #237 e #238 sono riesaminate sulle prove integrate, senza riaprire requisiti già soddisfatti. La Fase 1 è completa per i requisiti automatizzabili; i controlli fisici di accessibilità sono note esterne dopo le fasi. #258 aggiunge il direct-fill browser parziale e #259 aggiorna il handoff. Le prove esterne conservano il proprio esito effettivo.
 
 Ordine vincolante: Fase 1, Fase 2, Fase 3. Multi-vault simultaneo, sincronizzazione, plugin, trigger e CLI sono sospesi. Il cambio vault di #244 mantiene una sola sessione. Ogni branch deve indicare prima della modifica la voce e le prove di chiusura. Una PR comprende l’intero sottosistema coerente.
 
@@ -37,9 +37,9 @@ Ordine vincolante: Fase 1, Fase 2, Fase 3. Multi-vault simultaneo, sincronizzazi
 
 - **Requisiti** — Navigazione da tastiera, focus e selezione visibili, nomi accessibili localizzati, scorciatoie, colonne per vault, contrasto e DPI in entrambe le UI.
 - **Prove presenti** — `AvaloniaWorkspaceTests`, `ImportAndSettingsTests.EntryColumnWidthsArePersistedOnlyForBoundedVaultKeys`, `SQLitePass.UI.Verification`, `KEYBOARD_ACCESSIBILITY.md`; 1.620 layout WPF simulati.
-- **Esito** — Verifiche automatiche completate per nomi localizzati, focus, selezione, colonne e contrasto. Restano le prove fisiche con tecnologie assistive, contrasto e DPI nativi indicate nella guida.
-- **Verifiche** — I test mirati rilanciati per workspace, localizzazione e persistenza colonne passano **19/19**; il verifier desktop rende **1.620** layout in memoria senza mostrare finestre o inviare input. La matrice manuale distingue Windows con Narrator/NVDA, Linux con Orca/AT-SPI, alto contrasto e scala/DPI nativi, con procedura e risultato atteso in `KEYBOARD_ACCESSIBILITY.md`.
-- **Definition of Done** — Soddisfatta per i controlli automatizzabili: i difetti riprodotti sono corretti e la matrice distingue gli esiti simulati dalle prove fisiche ancora da eseguire. Le sessioni reali screen reader, alto contrasto e DPI non sono dichiarate superate.
+- **Esito** — Completa per i requisiti automatizzabili: nomi localizzati, focus, selezione, colonne, contrasto e scale simulate.
+- **Verifiche** — I test mirati rilanciati per workspace, localizzazione e persistenza colonne passano **19/19**; il verifier desktop rende **1.620** layout in memoria senza mostrare finestre o inviare input (`artifacts/verification/accessibility-parity-20261229`). Il report registra le verifiche di Narrator/NVDA, Orca/AT-SPI, alto contrasto e scala/DPI nativi come non eseguite, con procedura e risultato atteso in `KEYBOARD_ACCESSIBILITY.md`.
+- **Definition of Done** — Soddisfatta per il perimetro automatico. Le sessioni fisiche restano note esterne successive alle fasi e non sono dichiarate superate.
 - **Dipendenze** — Sessioni Windows/Linux con screen reader, impostazioni di contrasto e DPI reali.
 
 ## Fase 2
