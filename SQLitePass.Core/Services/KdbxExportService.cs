@@ -226,6 +226,9 @@ public static class KdbxExportService
 
     private static void PopulateDatabase(KdbxDatabase database, VaultSnapshot snapshot, CancellationToken token)
     {
+        if (database.Version < new DgNet.Keepass.Version(4, 1) &&
+            snapshot.Metadata.CustomIcons.Any(icon => !string.IsNullOrEmpty(icon.Name) || icon.LastModificationTime.HasValue))
+            throw new InvalidDataException("I nomi e le date delle icone personalizzate richiedono KDBX 4.1.");
         var customIconIds = snapshot.Metadata.CustomIcons.Select(icon => icon.Uuid).ToHashSet();
         if (database.Version < new DgNet.Keepass.Version(4, 1) && snapshot.Groups.Any(group => !string.IsNullOrEmpty(group.Tags)))
             throw new InvalidDataException("I tag dei gruppi richiedono un profilo KDBX 4.1 o successivo.");

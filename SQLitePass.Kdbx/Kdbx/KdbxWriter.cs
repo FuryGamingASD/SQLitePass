@@ -43,13 +43,23 @@ public class KdbxWriter {
 		// Patch inner-stream fields into the header before writing it
 		header.SetInnerStream(ps.Algorithm, ps.Key);
 
-		var headerWriter = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
-		header.Write(headerWriter);
-		headerWriter.Flush();
+		using var headerStream = new MemoryStream();
+		header.Write(headerStream);
+		byte[] headerBytes = headerStream.ToArray();
+		byte[] headerHash;
+		try {
+			stream.Write(headerBytes);
+			headerHash = SHA256.HashData(headerBytes);
+		} finally {
+			CryptographicOperations.ZeroMemory(headerBytes);
+			if (headerStream.TryGetBuffer(out var buffer))
+				CryptographicOperations.ZeroMemory(buffer.AsSpan(0, checked((int)headerStream.Length)));
+		}
 
 		using var xmlMs = new MemoryStream();
 		// V3: binary pool is written into <Meta><Binaries> by KdbxXmlWriter
-		new KdbxXmlWriter(_db, ps, isV4: false).WriteTo(xmlMs);
+		try { new KdbxXmlWriter(_db, ps, isV4: false) { HeaderHash = headerHash }.WriteTo(xmlMs); }
+		finally { CryptographicOperations.ZeroMemory(headerHash); }
 		byte[] xml = xmlMs.ToArray();
 		using var plainMem = new MemoryStream();
 		byte[]? plaintext = null;

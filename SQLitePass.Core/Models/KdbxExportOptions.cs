@@ -17,6 +17,7 @@ public enum KdbxExportKeyDerivation
 public sealed record KdbxExportOptions
 {
     public KdbxFormat Format { get; init; } = KdbxFormat.Kdbx4;
+    public ushort Kdbx4MinorVersion { get; init; } = 1;
     public CipherAlgorithm Cipher { get; init; } = CipherAlgorithm.ChaCha20;
     public bool IsCompressed { get; init; } = true;
     public ProtectedStreamAlgorithm InnerStreamAlgorithm { get; init; } = ProtectedStreamAlgorithm.ChaCha20;
@@ -41,6 +42,7 @@ public sealed record KdbxExportOptions
         return new Settings
         {
             Format = Format,
+            Kdbx4MinorVersion = Kdbx4MinorVersion,
             Cipher = Cipher,
             IsCompressed = IsCompressed,
             InnerStreamAlgorithm = InnerStreamAlgorithm,
@@ -50,13 +52,14 @@ public sealed record KdbxExportOptions
 
     public void Validate()
     {
+        if (Kdbx4MinorVersion > 1) throw new InvalidDataException("La versione minore KDBX 4 non è supportata.");
         if (!Enum.IsDefined(Format)) throw new InvalidDataException("Il formato KDBX non è supportato.");
         if (!Enum.IsDefined(Cipher)) throw new InvalidDataException("Il cifrario KDBX non è supportato.");
         if (!Enum.IsDefined(InnerStreamAlgorithm)) throw new InvalidDataException("Il protected stream KDBX non è supportato.");
         if (!Enum.IsDefined(KeyDerivation)) throw new InvalidDataException("L'algoritmo KDF KDBX non è supportato.");
         if (Format == KdbxFormat.Kdbx3 && KeyDerivation != KdbxExportKeyDerivation.Aes)
             throw new InvalidDataException("KDBX 3.1 richiede AES-KDF.");
-        if (Format == KdbxFormat.Kdbx4 && KeyDerivation == KdbxExportKeyDerivation.Aes && AesKdfRounds is < 1 or > 20_000_000)
+        if (KeyDerivation == KdbxExportKeyDerivation.Aes && AesKdfRounds is < 1 or > 20_000_000)
             throw new InvalidDataException("I round AES-KDF devono essere compresi tra 1 e 20.000.000.");
         if ((KeyDerivation is KdbxExportKeyDerivation.Argon2id or KdbxExportKeyDerivation.Argon2d) &&
             (Argon2Iterations is < 1 or > 10 || Argon2MemoryKib < Math.Max(8, Argon2Parallelism * 8) ||

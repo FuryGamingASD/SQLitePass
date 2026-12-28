@@ -1,5 +1,7 @@
 # Matrice dei contratti dati KeePass
 
+**Confine KDBX.** `QualityCheck=False`, `PreviousParentGroup`, timestamp degli elementi `CustomData` e proprietà o attributi sconosciuti sono perdite conteggiate nel report. Il valore predefinito `QualityCheck=True` è implicito. Gli header, i riferimenti binary e i parametri KDF non validi sono rifiutati. `DeletedObjects` viene scritto sotto `Root`, con lettura compatibile del precedente percorso `Meta`. [Profili e limiti](../KDBX_INTEROPERABILITY.md).
+
 Le preferenze di colonna restano locali e associate al vault. I nomi accessibili sono localizzati in entrambe le UI; le verifiche native restano pendenti.
 
 La selezione multipla è locale alla sessione e alla query. Le revisioni vengono verificate al salvataggio batch. XPath e regex mantengono i limiti descritti nella guida di ricerca.

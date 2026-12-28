@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+**Fase 2 · KDBX.** Profili 3.1, 4.0 e 4.1 verificati con 819 test complessivi e KeePass 2.60/2.61.1. Header e KDF non validi sono rifiutati, le proprietà XML non rappresentate vengono conteggiate nel report. [Contratto KDBX](../KDBX_INTEROPERABILITY.md). La prossima voce è XML 1.x/2.x.
+
 **28 dicembre 2026 · Cambio vault.** Il comando File → Cambia vault blocca la sessione corrente e presenta l’accesso a un altro percorso recente. Le credenziali devono essere reinserite. Restano aperte le schede con più database simultanei e la ricerca Auto-Type tra vault. [Guida](../RECENT_VAULTS.md).
 
 **28 dicembre 2026 · Vault recenti.** Le due schermate di accesso permettono di rimuovere percorsi o svuotare l’elenco con conferma e salvataggio esplicito. Le modifiche riguardano le preferenze locali. Resta attivo un solo vault per finestra. [Guida e limiti](../RECENT_VAULTS.md).

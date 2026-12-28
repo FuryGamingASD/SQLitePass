@@ -15,6 +15,7 @@ public class KdbxXmlWriter {
 	private readonly ProtectedStream _ps;
 	private readonly bool            _isV4;
 	private readonly List<(bool IsProtected, byte[] Data)> _binaryPool;
+	public byte[]? HeaderHash { get; set; }
 
 	// Exposed for KdbxWriter.WriteV4 so it can write binaries to the inner header
 	// before calling WriteTo(). Pool is built eagerly in the constructor.
@@ -31,10 +32,19 @@ public class KdbxXmlWriter {
 		var xml = new XDocument(
 			new XElement("KeePassFile",
 				WriteMeta(_db.Metadata!),
-				new XElement("Root", WriteGroup(_db.RootGroup!))
+				new XElement("Root", WriteGroup(_db.RootGroup!), WriteDeletedObjects(_db.Metadata.DeletedObjects))
 			)
 		);
 		xml.Save(stream);
+	}
+
+	private XElement? WriteDeletedObjects(List<DeletedObject> objects) {
+		if (objects.Count == 0) return null;
+		var result = new XElement("DeletedObjects");
+		foreach (var deleted in objects)
+			result.Add(new XElement("Object", new XElement("UUID", GuidToBase64(deleted.Uuid)),
+				new XElement("DeletionTime", FormatDate(deleted.DeletionTime))));
+		return result;
 	}
 
 	// ── Meta ──────────────────────────────────────────────────────────────────
@@ -59,6 +69,8 @@ public class KdbxXmlWriter {
 				new XElement("ProtectNotes",      meta.ProtectNotes ? "True" : "False")
 			)
 		);
+		if (!_isV4 && HeaderHash != null)
+			el.Add(new XElement("HeaderHash", Convert.ToBase64String(HeaderHash)));
 		if (meta.DefaultUserNameChanged.HasValue)
 			el.Add(new XElement("DefaultUserNameChanged", FormatDate(meta.DefaultUserNameChanged.Value)));
 		if (meta.DatabaseNameChanged.HasValue)
@@ -110,14 +122,6 @@ public class KdbxXmlWriter {
 			el.Add(new XElement("MasterKeyChangeRec", meta.MasterKeyChangeRec));
 		if (meta.MasterKeyChangeForce != 0)
 			el.Add(new XElement("MasterKeyChangeForce", meta.MasterKeyChangeForce));
-		if (meta.DeletedObjects.Count > 0) {
-			var deletedObjects = new XElement("DeletedObjects");
-			foreach (var deleted in meta.DeletedObjects)
-				deletedObjects.Add(new XElement("Object",
-					new XElement("UUID", GuidToBase64(deleted.Uuid)),
-					new XElement("DeletionTime", FormatDate(deleted.DeletionTime))));
-			el.Add(deletedObjects);
-		}
 
 		// V3: binary pool lives in <Meta><Binaries>; V4: it goes in the inner header
 		if (!_isV4 && _binaryPool.Count > 0) {

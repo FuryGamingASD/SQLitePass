@@ -338,6 +338,8 @@ public static class KdbxImportService
                 throw new InvalidDataException("I metadata colore/manutenzione KDBX non sono validi.", error);
             }
             var unsupported = new Dictionary<string, int?>(StringComparer.Ordinal);
+            if (database.Metadata.UnrepresentedPropertyCount > 0)
+                unsupported["KdbxUnsupportedProperties"] = database.Metadata.UnrepresentedPropertyCount;
             var groupSegments = new List<string>();
             int groupCount = 0;
             Guid recycleBinId = database.Metadata.RecycleBinUuid;
@@ -373,6 +375,17 @@ public static class KdbxImportService
                 unsupported[code] = unsupported.TryGetValue(code, out var previous)
                     ? (previous.HasValue && count.HasValue ? previous.Value + count.Value : null)
                     : count;
+            }
+
+            void ReportEntryLosses(KdbxEntry entry)
+            {
+                AddUnsupported("KdbxUnsupportedHistoryBeyondLimit", Math.Max(0, entry.History.Count - 50));
+                foreach (var revision in entry.History.TakeLast(50).Prepend(entry))
+                {
+                    AddUnsupported("KdbxUnsupportedAttachmentDates", revision.Binaries.Count);
+                    AddUnsupported("KdbxUnsupportedAutoTypeAssociations",
+                        Math.Max(0, revision.AutoType.Associations.Count - AutoTypeWindowMatcher.MaximumAssociations));
+                }
             }
 
             void RegisterSourceUuid(Guid uuid, string objectType)
@@ -458,14 +471,13 @@ public static class KdbxImportService
                     RegisterSourceUuid(entry.Uuid, "voce");
                     sourceEntryUuids.Add(entry.Uuid);
                     preservedEntryCustomData |= entry.CustomData.Count > 0;
+                    ReportEntryLosses(entry);
                     if (inRecycleBin)
                     {
                         if (entries.Count + recycleBinEntries.Count >= MaximumEntries)
                             throw new InvalidDataException("Il database KeePass supera il limite di 100.000 voci nel Cestino.");
                         PwEntry deleted = ConvertEntry(entry, groupSegments, groupDefaultSequences, groupAutoTypeRules, groupSearchRules, customIconIds);
                         ValidateCustomIconReference(entry.CustomIconUuid, customIconIds);
-                        AddUnsupported("KdbxUnsupportedAttachmentDates", entry.Binaries.Count);
-                        AddUnsupported("KdbxUnsupportedHistoryBeyondLimit", Math.Max(0, entry.History.Count - 50));
                         recycleBinEntries.Add(deleted);
                         continue;
                     }
@@ -483,9 +495,6 @@ public static class KdbxImportService
                     }
                     entries.Add(converted);
                     ValidateCustomIconReference(entry.CustomIconUuid, customIconIds);
-                    AddUnsupported("KdbxUnsupportedAutoTypeAssociations", Math.Max(0, entry.AutoType.Associations.Count - AutoTypeWindowMatcher.MaximumAssociations));
-                    AddUnsupported("KdbxUnsupportedAttachmentDates", entry.Binaries.Count);
-                    AddUnsupported("KdbxUnsupportedHistoryBeyondLimit", Math.Max(0, entry.History.Count - 50));
                 }
 
                 foreach (var (child, childIndex) in group.Groups.Select((child, index) => (child, index)))

@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
@@ -22,13 +23,17 @@ public class KdbxXmlReader {
 
 	// _pool is set in ReadFrom: either _binaryPool (V4) or parsed from <Meta><Binaries> (V3)
 	private List<(bool IsProtected, byte[] Data)> _pool = [];
+	private readonly HashSet<int> _poolIds = [];
+	private readonly Dictionary<XElement, string> _protectedValues = [];
+	private readonly byte[]? _headerHash;
 
 	public KdbxXmlReader(Database db, ProtectedStream ps, bool isV4,
-	                     IReadOnlyList<(bool IsProtected, byte[] Data)>? binaryPool = null) {
+	                     IReadOnlyList<(bool IsProtected, byte[] Data)>? binaryPool = null, byte[]? headerHash = null) {
 		_db         = db;
 		_ps         = ps;
 		_isV4       = isV4;
 		_binaryPool = binaryPool ?? [];
+		_headerHash = headerHash;
 	}
 
 	public void ReadFrom(Stream stream) {
@@ -42,20 +47,130 @@ public class KdbxXmlReader {
 		var keePassFile = xml.Root
 			?? throw new InvalidDataException("Missing root XML element.");
 
-		if (_isV4) {
-			_pool = [.. _binaryPool];
-		} else {
-			// V3: binary pool is stored in <Meta><Binaries>
-			_pool = ParseMetaBinaries(keePassFile.Element("Meta"));
+		if (keePassFile.Name != "KeePassFile" || keePassFile.Elements("Meta").Count() != 1 ||
+			keePassFile.Elements("Root").Count() != 1)
+			throw new InvalidDataException("Invalid KDBX XML root.");
+		var metaEl = keePassFile.Element("Meta")!;
+		var rootEl = keePassFile.Element("Root")!;
+		if (metaEl.ElementsAfterSelf().FirstOrDefault() != rootEl || rootEl.Elements("Group").Count() != 1)
+			throw new InvalidDataException("Invalid KDBX XML section order.");
+		bool loaded = false;
+		try {
+			if (!_isV4 && metaEl.Element("HeaderHash") is { } hashEl) {
+				byte[] actual = Convert.FromBase64String(hashEl.Value);
+				try {
+					if (_headerHash == null || !CryptographicOperations.FixedTimeEquals(actual, _headerHash))
+						throw new InvalidDataException("KDBX 3 header hash verification failed.");
+				} finally { CryptographicOperations.ZeroMemory(actual); }
+			}
+			_pool = _isV4 ? [.. _binaryPool] : ParseMetaBinaries(metaEl);
+			DecodeProtectedValues(keePassFile, metaEl);
+			int unrepresented = CountUnrepresented(keePassFile);
+			var meta = ParseMeta(metaEl);
+			meta.UnrepresentedPropertyCount = unrepresented;
+			if (rootEl.Element("DeletedObjects") is { } deleted) {
+				if (metaEl.Element("DeletedObjects") != null)
+					throw new InvalidDataException("Duplicate KDBX DeletedObjects sections.");
+				meta.DeletedObjects = ParseDeletedObjects(deleted);
+			}
+			var root = ParseGroup(rootEl.Element("Group")!, 0);
+			_db.SetupLoadedData(new DatabaseData(meta, root));
+			loaded = true;
+		} finally {
+			_protectedValues.Clear();
+			_poolIds.Clear();
+			if (!_isV4 && !loaded) foreach (var binary in _pool) CryptographicOperations.ZeroMemory(binary.Data);
 		}
+	}
 
-		var meta = ParseMeta(keePassFile.Element("Meta"));
+	private void DecodeProtectedValues(XElement root, XElement meta) {
+		foreach (var el in root.Descendants()) {
+			string? flag = (string?)el.Attribute("Protected");
+			if (flag != null && !flag.Equals("True", StringComparison.OrdinalIgnoreCase) &&
+				!flag.Equals("False", StringComparison.OrdinalIgnoreCase))
+				throw new InvalidDataException("Invalid KDBX protection flag.");
+			if (!string.Equals(flag, "True", StringComparison.OrdinalIgnoreCase)) continue;
+			if (!_isV4 && el.Name == "Binary" && el.Parent?.Name == "Binaries" && el.Parent.Parent == meta)
+				continue;
+			if (el.Name != "Value" || el.Parent?.Name != "String" || el.Parent.Parent?.Name != "Entry" ||
+				!IsEntryLocation(el.Parent.Parent))
+				throw new InvalidDataException("Unsupported protected KDBX XML element.");
+			byte[] cipher = Convert.FromBase64String(el.Value);
+			try {
+				byte[] plain = _ps.Process(cipher);
+				try { _protectedValues.Add(el, new UTF8Encoding(false, true).GetString(plain)); }
+				finally { CryptographicOperations.ZeroMemory(plain); }
+			} finally { CryptographicOperations.ZeroMemory(cipher); }
+		}
+	}
 
-		var rootGroupEl = keePassFile.Element("Root")?.Element("Group")
-			?? throw new InvalidDataException("Missing <Root><Group> element.");
+	private static bool IsEntryLocation(XElement element) {
+		XElement? current = element;
+		for (int depth = 0; current != null && depth < 140; depth++) {
+			if (current.Name == "Entry" && current.Parent?.Name is { } ep && (ep == "Group" || ep == "History"))
+				current = current.Parent;
+			else if (current.Name == "History" && current.Parent?.Name == "Entry")
+				current = current.Parent;
+			else if (current.Name == "Group" && current.Parent?.Name == "Group")
+				current = current.Parent;
+			else return current.Name == "Group" && current.Parent?.Name == "Root" && current.Parent.Parent?.Name == "KeePassFile";
+		}
+		return false;
+	}
 
-		var root = ParseGroup(rootGroupEl, 0);
-		_db.SetupLoadedData(new DatabaseData(meta, root));
+	private static int CountUnrepresented(XElement root) {
+		var schema = new Dictionary<string, string>(StringComparer.Ordinal) {
+			["KeePassFile"] = "Meta Root",
+			["Meta"] = "Generator HeaderHash DatabaseName DatabaseNameChanged DatabaseDescription DatabaseDescriptionChanged DefaultUserName DefaultUserNameChanged MaintenanceHistoryDays Color MasterKeyChanged MasterKeyChangeRec MasterKeyChangeForce MemoryProtection CustomIcons CustomData Binaries RecycleBinEnabled RecycleBinUUID RecycleBinChanged EntryTemplatesGroup EntryTemplatesGroupChanged HistoryMaxItems HistoryMaxSize LastSelectedGroup LastTopVisibleGroup LastSelectedEntry LastTopVisibleEntry SettingsChanged DeletedObjects",
+			["Root"] = "Group DeletedObjects",
+			["Group"] = "UUID Name Notes IconID CustomIconUUID Times IsExpanded DefaultAutoTypeSequence EnableAutoType EnableSearching LastTopVisibleEntry Tags CustomData Entry Group",
+			["Entry"] = "UUID IconID CustomIconUUID ForegroundColor BackgroundColor OverrideURL Tags Times String Binary AutoType History CustomData",
+			["Times"] = "CreationTime LastModificationTime LastAccessTime ExpiryTime Expires UsageCount LocationChanged",
+			["String"] = "Key Value", ["Binary"] = "Key Value",
+			["AutoType"] = "Enabled DataTransferObfuscation DefaultSequence Association",
+			["Association"] = "Window KeystrokeSequence", ["History"] = "Entry",
+			["MemoryProtection"] = "ProtectTitle ProtectUserName ProtectPassword ProtectURL ProtectNotes",
+			["CustomIcons"] = "Icon", ["Icon"] = "UUID Name Data LastModificationTime",
+			["CustomData"] = "Item", ["Item"] = "Key Value", ["Binaries"] = "Binary",
+			["DeletedObjects"] = "Object", ["Object"] = "UUID DeletionTime"
+		};
+		var repeated = new HashSet<(string Parent, string Child)> {
+			("Group", "Entry"), ("Group", "Group"), ("Entry", "String"), ("Entry", "Binary"),
+			("History", "Entry"), ("AutoType", "Association"), ("CustomIcons", "Icon"),
+			("CustomData", "Item"), ("Binaries", "Binary"), ("DeletedObjects", "Object")
+		};
+		int count = 0;
+		void Visit(XElement el, int depth) {
+			if (depth > 140) throw new InvalidDataException("KDBX XML nesting exceeds the supported limit.");
+			string name = el.Name.ToString();
+			foreach (var attribute in el.Attributes()) {
+				bool supported = (name == "Value" && (attribute.Name == "Protected" || attribute.Name == "Ref")) ||
+					(name == "Binary" && el.Parent?.Name == "Binaries" &&
+					 (attribute.Name == "ID" || attribute.Name == "Compressed" || attribute.Name == "Protected"));
+				if (!supported) count++;
+			}
+			if (!schema.TryGetValue(name, out string? children) || (name == "Binary" && el.Parent?.Name == "Binaries")) {
+				if (el.HasElements) count++;
+				return;
+			}
+			var allowed = new HashSet<string>(children.Split(' '), StringComparer.Ordinal);
+			var seen = new HashSet<string>(StringComparer.Ordinal);
+			foreach (var child in el.Elements()) {
+				string childName = child.Name.ToString();
+				if (!allowed.Contains(childName)) {
+					// KeePass defaults quality estimation to enabled when the property is absent.
+					if (name == "Entry" && childName == "QualityCheck" &&
+						child.Value.Equals("True", StringComparison.OrdinalIgnoreCase)) continue;
+					count++;
+					continue;
+				}
+				if (!seen.Add(childName) && !repeated.Contains((name, childName)))
+					throw new InvalidDataException("Duplicate KDBX XML property.");
+				Visit(child, depth + 1);
+			}
+		}
+		Visit(root, 0);
+		return count;
 	}
 
 	// ── Meta ─────────────────────────────────────────────────────────────────
@@ -159,7 +274,8 @@ public class KdbxXmlReader {
 		try {
 			foreach (var el in binariesEl.Elements("Binary")) {
 				var idAttr = el.Attribute("ID");
-				if (idAttr == null || !int.TryParse(idAttr.Value, out int id)) continue;
+				if (idAttr == null || !int.TryParse(idAttr.Value, out int id) || !_poolIds.Add(id))
+					throw new InvalidDataException("Invalid or duplicate KDBX binary-pool ID.");
 				if (id < 0 || id >= MaxBinaryItems)
 					throw new InvalidDataException("KDBX binary-pool ID exceeds the supported limit.");
 
@@ -253,21 +369,18 @@ public class KdbxXmlReader {
 		};
 
 		foreach (var strEl in el.Elements("String")) {
-			var key   = strEl.Element("Key")?.Value ?? "";
+			var key = strEl.Element("Key")?.Value;
 			var valEl = strEl.Element("Value");
-			if (valEl == null) continue;
+			if (string.IsNullOrEmpty(key) || valEl == null || entry.Strings.ContainsKey(key))
+				throw new InvalidDataException("Invalid or duplicate KDBX string key.");
 
 			bool isProtected = valEl.Attribute("Protected")?.Value
 				.Equals("True", StringComparison.OrdinalIgnoreCase) ?? false;
 
 			string value;
 			if (isProtected) {
-				byte[] cipher = Convert.FromBase64String(valEl.Value);
-				try {
-					byte[] plain = _ps.Process(cipher);
-					try { value = Encoding.UTF8.GetString(plain); }
-					finally { CryptographicOperations.ZeroMemory(plain); }
-				} finally { CryptographicOperations.ZeroMemory(cipher); }
+				value = _protectedValues.TryGetValue(valEl, out var decoded)
+					? decoded : throw new InvalidDataException("Missing protected KDBX value.");
 			} else {
 				value = valEl.Value;
 			}
@@ -277,14 +390,15 @@ public class KdbxXmlReader {
 		ParseCustomData(el.Element("CustomData"), entry.CustomData);
 
 		// Binaries — resolve pool index from <Value Ref="N"/>
+		var binaryNames = new HashSet<string>(StringComparer.Ordinal);
 		foreach (var binEl in el.Elements("Binary")) {
-			var key    = binEl.Element("Key")?.Value ?? "";
-			var valEl  = binEl.Element("Value");
-			if (valEl == null) continue;
-
-			var refAttr = valEl.Attribute("Ref");
-			if (refAttr == null || !int.TryParse(refAttr.Value, out int idx)) continue;
-			if (idx < 0 || idx >= _pool.Count) continue;
+			var key = binEl.Element("Key")?.Value;
+			var valEl = binEl.Element("Value");
+			var refAttr = valEl?.Attribute("Ref");
+			if (string.IsNullOrEmpty(key) || !binaryNames.Add(key) ||
+				refAttr == null || !int.TryParse(refAttr.Value, out int idx) ||
+				idx < 0 || idx >= _pool.Count || (!_isV4 && !_poolIds.Contains(idx)))
+				throw new InvalidDataException("Invalid or duplicate KDBX binary reference.");
 
 			var (isProtected, data) = _pool[idx];
 			entry.Binaries.Add(new EntryBinary { Name = key, Data = data, IsProtected = isProtected });
@@ -360,34 +474,42 @@ public class KdbxXmlReader {
 	private DateTime ParseDate(string? value) {
 		if (string.IsNullOrEmpty(value)) return DateTime.MinValue;
 		if (_isV4) {
-			byte[] bytes   = Convert.FromBase64String(value);
-			long   seconds = BinaryPrimitives.ReadInt64LittleEndian(bytes);
-			return KdbxV4Epoch.AddSeconds(seconds);
+			byte[] bytes = Convert.FromBase64String(value);
+			try {
+				if (bytes.Length != 8) throw new InvalidDataException("Invalid KDBX timestamp length.");
+				long seconds = BinaryPrimitives.ReadInt64LittleEndian(bytes);
+				try { return KdbxV4Epoch.AddSeconds(seconds); }
+				catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("Invalid KDBX timestamp.", error); }
+			} finally { CryptographicOperations.ZeroMemory(bytes); }
 		}
-		return DateTime.Parse(value, null, DateTimeStyles.RoundtripKind);
+		if (!DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var date))
+			throw new InvalidDataException("Invalid KDBX timestamp.");
+		return date;
 	}
 
 	private static Guid ParseUuid(string? value) {
 		if (string.IsNullOrEmpty(value)) return Guid.Empty;
+		byte[] bytes = Convert.FromBase64String(value);
 		try {
-			return new Guid(Convert.FromBase64String(value));
-		} catch {
-			return Guid.Empty;
-		}
+			if (bytes.Length != 16) throw new InvalidDataException("Invalid KDBX UUID length.");
+			return new Guid(bytes);
+		} finally { CryptographicOperations.ZeroMemory(bytes); }
 	}
 
 	private static bool ParseBool(string? value, bool defaultValue) {
 		if (string.IsNullOrEmpty(value)) return defaultValue;
-		return value.Equals("True", StringComparison.OrdinalIgnoreCase);
+		if (bool.TryParse(value, out bool result)) return result;
+		throw new InvalidDataException("Invalid KDBX boolean.");
 	}
 
-	private static bool? ParseBoolNullable(string? value) {
-		if (string.IsNullOrEmpty(value)) return null;
-		return value.Equals("True", StringComparison.OrdinalIgnoreCase);
-	}
+	private static bool? ParseBoolNullable(string? value) =>
+		string.IsNullOrEmpty(value) || value.Equals("null", StringComparison.OrdinalIgnoreCase) ? null : ParseBool(value, false);
 
-	private static int ParseInt(string? value, int defaultValue) =>
-		int.TryParse(value, out int n) ? n : defaultValue;
+	private static int ParseInt(string? value, int defaultValue) {
+		if (string.IsNullOrEmpty(value)) return defaultValue;
+		if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number)) return number;
+		throw new InvalidDataException("Invalid KDBX integer.");
+	}
 
 	private static int ParseMaintenanceHistoryDays(XElement? element) {
 		if (element == null) return 365;
@@ -396,8 +518,11 @@ public class KdbxXmlReader {
 		return value;
 	}
 
-	private static long ParseLong(string? value, long defaultValue) =>
-		long.TryParse(value, out long n) ? n : defaultValue;
+	private static long ParseLong(string? value, long defaultValue) {
+		if (string.IsNullOrEmpty(value)) return defaultValue;
+		if (long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long number)) return number;
+		throw new InvalidDataException("Invalid KDBX integer.");
+	}
 
 	private static byte[] Decompress(byte[] data, int maximumBytes) {
 		using var input  = new MemoryStream(data);

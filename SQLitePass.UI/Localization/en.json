@@ -768,6 +768,7 @@
   "KdbxUnsupportedUsageAndMoveDates": "Usage counts and move dates: these are not preserved.",
   "KdbxUnsupportedAttachmentProtectionFlags": "Attachment protection: the KeePass marker is not kept; SQLitePass always encrypts attachments.",
   "KdbxPreservedAttachments": "Attachment names and binary contents",
+  "KdbxUnsupportedProperties": "Some KeePass XML properties cannot be represented and were omitted.",
   "KdbxUnsupportedDatabaseMetadata": "Other database metadata and global settings, plugin data, and unknown KDBX elements are not imported.",
   "KdbxPreservedDefaultUserName": "Default username for new entries",
   "KdbxPreservedDatabaseName": "Database name",

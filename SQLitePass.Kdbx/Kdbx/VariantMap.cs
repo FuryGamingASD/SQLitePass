@@ -25,28 +25,36 @@ public class VariantMap {
 
 			while (true) {
 				byte type = reader.ReadByte();
-				if (type == 0x00) break;
+				if (type == 0x00) {
+					if (reader.BaseStream.Position != reader.BaseStream.Length)
+						throw new InvalidDataException("Trailing KDBX variant-map data.");
+					break;
+				}
 
 				byte[] keyBytes = ReadLengthPrefixedBytes(reader);
 				byte[]? val = null;
 				bool retained = false;
 				try {
-					string key = Encoding.UTF8.GetString(keyBytes);
+					string key = new UTF8Encoding(false, true).GetString(keyBytes);
+					if (key.Length == 0 || map.ContainsKey(key))
+						throw new InvalidDataException("Empty or duplicate KDBX variant-map key.");
 					val = ReadLengthPrefixedBytes(reader);
+					if ((type is 0x04 or 0x0C && val.Length != 4) ||
+						(type is 0x05 or 0x0D && val.Length != 8) ||
+						(type == 0x08 && (val.Length != 1 || val[0] > 1)))
+						throw new InvalidDataException("Invalid KDBX variant-map value size.");
 					object parsed = type switch {
 						0x04 => BinaryPrimitives.ReadUInt32LittleEndian(val),
 						0x05 => BinaryPrimitives.ReadUInt64LittleEndian(val),
 						0x08 => val[0] != 0,
 						0x0C => BinaryPrimitives.ReadInt32LittleEndian(val),
 						0x0D => BinaryPrimitives.ReadInt64LittleEndian(val),
-						0x18 => Encoding.UTF8.GetString(val),
+						0x18 => new UTF8Encoding(false, true).GetString(val),
 						0x42 => val,
 						_ => throw new NotSupportedException($"Unknown variant map type: 0x{type:X2}")
 					};
+					map.Add(key, parsed);
 					if (type == 0x42) retained = true;
-					if (map.TryGetValue(key, out var previous) && previous is byte[] previousBytes)
-						CryptographicOperations.ZeroMemory(previousBytes);
-					map[key] = parsed;
 				} finally {
 					CryptographicOperations.ZeroMemory(keyBytes);
 					if (!retained && val != null) CryptographicOperations.ZeroMemory(val);
@@ -107,6 +115,8 @@ public class VariantMap {
 		writer.Flush();
 		return ms.ToArray();
 	}
+
+	internal IEnumerable<string> Keys => _data.Keys;
 
 	public bool TryGetValue(string key, out object? value) => _data.TryGetValue(key, out value);
 
