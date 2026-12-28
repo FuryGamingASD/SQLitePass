@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+**28 dicembre 2026 · Ricerca rapida.** La barra di entrambe le UI interpreta termini, esclusioni, frasi e regex delimitate come KeePass. Il Core usa le stesse regole di confronto bounded della ricerca avanzata e conserva la separazione dei campi protetti. Input non validi eliminano i risultati obsoleti. Test Debug/Release e verifiche UI coprono il comportamento. [Guida](../ADVANCED_SEARCH.md).
+
 **28 dicembre 2026 · Modelli e default.** Entrambe le UI applicano i default alle nuove voci standard; i modelli conservano i propri valori. I cloni ricevono un’identità KeePass nuova. WPF gestisce i profili locali del generatore. Verifiche: 688 test Debug/Release, 1.560 layout e KeePass 2.61.1 per il gruppo modelli. La voce catalogo dei modelli è completa. [Guida](../ENTRY_TEMPLATES.md).
 
 **27 dicembre 2026 · Gerarchia del Cestino e navigazione.** I gruppi eliminati mantengono sottogruppi vuoti, metadati e voci. Il ripristino riguarda l’intero sottoalbero e lo svuotamento verifica tutte le revisioni. KDBX rimappa la navigazione di radice e Cestino, XML 2.x conserva la gerarchia eliminata e la navigazione dei gruppi. Verifica indipendente con KeePass 2.61.1 e 683 test Debug/Release. Restano aperti i contratti più ampi del catalogo. [Guida](../RECYCLE_HIERARCHY.md).

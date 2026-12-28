@@ -1,5 +1,7 @@
 # Changelog
 
+- Add KeePass-style quick search terms, exclusions, quoted phrases and `//regex//` to both clients. Reject invalid expressions inline and clear stale results. Search profiles validate the same syntax. [Search guide](docs/ADVANCED_SEARCH.md).
+
 - Unify new-entry defaults across both desktop clients and enable WPF to manage named generator profiles. Give duplicates and template drafts fresh KeePass identities. Verify 688 tests, 1,560 headless layouts and the template reference with KeePass 2.61.1. [Templates](docs/ENTRY_TEMPLATES.md).
 
 - Preserve deleted folder trees, including empty groups and metadata, and restore them from either desktop client. Keep KDBX system-group navigation and XML 2.x recycled hierarchy, exclude recycled subtrees from search and Auto-Type, and reject overdeep moves. Verify with 683 tests, 1,560 headless layouts and KeePass 2.61.1. Older clients may require a pre-upgrade backup. [Compatibility guide](docs/RECYCLE_HIERARCHY.md).

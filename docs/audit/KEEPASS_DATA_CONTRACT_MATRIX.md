@@ -1,5 +1,7 @@
 # Matrice dei contratti dati KeePass
 
+**28 dicembre 2026 · Ricerca rapida.** Le espressioni rapide usano solo i campi predefiniti. Password, campi protetti, allegati e storico richiedono selezione avanzata esplicita. La validazione delle regex avviene prima della lettura autenticata e i cursori sono legati alla query effettiva. [Contratto](../ADVANCED_SEARCH.md).
+
 **28 dicembre 2026 · Identità dei cloni.** Una copia o un draft da modello azzera l’UUID KeePass sorgente, il contatore d’uso e la cronologia, e assegna nuovi ID a campi e allegati. L’export usa l’identità nuova. Il gruppo modelli resta un metadato di navigazione KDBX/XML. Evidenza in `EntryTemplateTests` e `Verify-KeePassRealInterop.ps1 -RequireTemplates`.
 
 **27 dicembre 2026 · Misura della cronologia.** Controllati i due criteri e le soglie esatte con 676 test in Debug e Release. [Contratto di conservazione](../ENTRY_HISTORY_RETENTION.md).

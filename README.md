@@ -239,6 +239,8 @@ The 27 December 2026 audit tracks 48 built-in KeePass 2.x capabilities. SQLitePa
 
 ## Recent development progress
 
+**28 December 2026 — Quick search parity.** Both clients now support combined terms, exclusions, quoted phrases and `//regex//` in the quick search box. Invalid expressions clear stale results without affecting vault integrity. Advanced search remains independently configured. **698 tests** pass in Debug and Release. [Search guide](docs/ADVANCED_SEARCH.md).
+
 **28 December 2026 — Entry defaults and templates.** Both desktop clients use the same new-entry defaults. WPF now manages named generator profiles and can enable automatic generation for new entries. Cloned entries receive fresh KeePass identities; KeePass 2.61.1 verified the template-group reference. **688 tests** pass in Debug and Release, with 1,560 headless layouts. [Templates](docs/ENTRY_TEMPLATES.md) · [Generator](docs/PASSWORD_GENERATOR.md).
 
 **23 December 2026 — KeePass standard-field protection and entry colors.** WPF/Avalonia batch editors can apply the five KeePass `ProtectInMemory` markers and apply or clear entry colors. Core validation runs before mutation, SQLitePass encryption remains independent, and no schema migration is required. The full suite passes **586/586 tests**. [Batch operations](docs/BATCH_ENTRY_OPERATIONS.md) · [Data contract matrix](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md) · [KeePass parity roadmap](docs/audit/KEEPASS_PARITY.md#fase-1--modello-di-dominio-e-produttività).
