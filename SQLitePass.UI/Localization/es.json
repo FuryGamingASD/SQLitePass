@@ -256,6 +256,7 @@
   "VaultDefaultUserNameSaved": "Nombre de usuario predeterminado guardado.",
   "HistoryRetentionTitle": "Conservación del historial",
   "HistoryMaxItemsLabel": "Número máximo de elementos del historial por entrada",
+  "KeePassHistoryMaxSizeLabel": "Límite por entrada (estimación de KeePass en MiB)",
   "HistoryMaxSizeLabel": "Tamaño máximo del historial por entrada (MiB)",
   "HistoryUnlimited": "Sin límite",
   "HistoryRetentionInvalid": "Introduce valores no negativos o selecciona Sin límite. El tamaño del historial supera el intervalo admitido.",

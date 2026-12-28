@@ -67,7 +67,7 @@ public static class KdbxImportService
             staging = await VaultSession.CreateAsync(stagingPath, destinationMasterKey, stagingSettings,
                 generalGroupName, recycleBinName, cancellationToken, kdfParameters).ConfigureAwait(false);
             await staging.Storage.SaveHistoryRetentionAsync(plan.HistoryMaxItems, plan.HistoryMaxSize,
-                staging.Crypto, cancellationToken).ConfigureAwait(false);
+                staging.Crypto, cancellationToken, initializeFromKeePass: true).ConfigureAwait(false);
             await staging.Storage.SaveDefaultUserNameAsync(plan.DefaultUserName, cancellationToken).ConfigureAwait(false);
             staging.Metadata.DefaultUserName = plan.DefaultUserName;
             await staging.Storage.SaveDescriptionAsync(plan.Description, cancellationToken).ConfigureAwait(false);
@@ -497,7 +497,7 @@ public static class KdbxImportService
             int historyRetentionPruned = 0;
             foreach (PwEntry entry in entries.Concat(recycleBinEntries))
                 historyRetentionPruned = checked(historyRetentionPruned + EntryHistoryRetention.CountPruned(
-                    entry, historyMaxItems, historyMaxSize));
+                    entry, historyMaxItems, historyMaxSize, useKeePassSize: true));
             if (historyRetentionPruned > 0)
                 AddUnsupported("KdbxUnsupportedHistoryRetention", historyRetentionPruned);
             if (templatesId != Guid.Empty && templatesPath == null) AddUnsupported("KdbxUnsupportedTemplatesGroup", 1);
@@ -714,6 +714,8 @@ public static class KdbxImportService
                     Url = snapshot.Url,
                     Notes = snapshot.Notes,
                     SnapshotJson = json,
+                    KeePassSourceSize = EntryHistoryRetention.EstimateKeePassSize(snapshot,
+                        previous.Strings.Sum(field => EntryHistoryRetention.StringSize(field.Key, field.Value.Value))),
                     SavedAt = Utc(previous.Times.LastModificationTime)
                 });
             }

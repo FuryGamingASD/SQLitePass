@@ -1334,7 +1334,7 @@ namespace SQLitePass.UI
                     ?? throw new InvalidDataException("Gruppo radice mancante.");
                 var dialog = new VaultDefaultsDialog(_metadata.DefaultUserName, root,
                     _metadata.EffectiveHistoryMaxItems, _metadata.EffectiveHistoryMaxSize,
-                    _metadata.Description, _metadata.VaultName) { Owner = this };
+                    _metadata.Description, _metadata.VaultName, _metadata.UseKeePassHistorySize) { Owner = this };
                 if (dialog.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
                 await _storage.SaveVaultDefaultsAsync(dialog.DefaultUserName,
                     dialog.RootDraft ?? throw new InvalidOperationException("Impostazioni predefinite mancanti."), _crypto,

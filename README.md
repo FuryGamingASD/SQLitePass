@@ -1,5 +1,7 @@
 # SQLitePass
 
+**27 December 2026 · History limits in KDBX imports.** Newly imported vaults use the KeePass size estimate for the import preview and later edits. Both desktop clients label the limit. Existing vaults and new native vaults keep their JSON measure. Keep the original file until the new vault has been verified with a compatible reader. [Retention rules](docs/ENTRY_HISTORY_RETENTION.md) · [Current parity status](docs/audit/KEEPASS_PARITY.md) · [Development handoff](HANDOFF.md).
+
 **27 December 2026 — KDBX system groups.** Imports into new vaults now keep root and recycle-bin icons, tags, dates and group settings. When recycling is disabled, an export with deleted entries retains the bin UUID and disables search and Auto-Type on that group. Earlier exports with a missing bin UUID may expose deleted entries as active on reimport. Review those files before using them. [Details](docs/GROUP_NOTES.md).
 
 **27 December 2026 — KeePass fixtures.** Phase 0 now covers encrypted files from KeePass for KDBX 3.1, 4.0 and 4.1. Tests verify the import plan and the authenticated vault, including history, protected attachments, group settings, Auto-Type and icons. See the [fixture guide](SQLitePass.Tests/Fixtures/KDBX-PRODUCER-FIXTURE.md) and [remaining interoperability limits](docs/audit/KEEPASS_DATA_CONTRACT_MATRIX.md).

@@ -256,6 +256,7 @@
   "VaultDefaultUserNameSaved": "Default username saved.",
   "HistoryRetentionTitle": "History retention",
   "HistoryMaxItemsLabel": "Maximum history items per entry",
+  "KeePassHistoryMaxSizeLabel": "Per-entry history limit (KeePass estimate in MiB)",
   "HistoryMaxSizeLabel": "Maximum history size per entry (MiB)",
   "HistoryUnlimited": "Unlimited",
   "HistoryRetentionInvalid": "Enter non-negative values or choose Unlimited. The history size is outside the supported range.",

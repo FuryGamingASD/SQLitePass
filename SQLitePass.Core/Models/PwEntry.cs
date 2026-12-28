@@ -291,6 +291,7 @@ namespace SQLitePass.Core.Models
                     Url = history.Url,
                     Notes = history.Notes,
                     SnapshotJson = history.SnapshotJson,
+                    KeePassSourceSize = history.KeePassSourceSize,
                     SavedAt = history.SavedAt
                 });
             return copy;

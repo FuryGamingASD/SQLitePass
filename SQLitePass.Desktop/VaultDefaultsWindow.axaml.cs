@@ -21,7 +21,8 @@ public sealed partial class VaultDefaultsWindow : Window
         int historyMaxItems = VaultMetadata.DefaultHistoryMaxItems,
         long historyMaxSize = VaultMetadata.DefaultHistoryMaxSize,
         string description = "",
-        string databaseName = "")
+        string databaseName = "",
+        bool useKeePassHistorySize = false)
     {
         _text = text;
         _rootGroup = rootGroup.DeepClone();
@@ -47,7 +48,7 @@ public sealed partial class VaultDefaultsWindow : Window
         UnlimitedHistorySize.IsChecked = historyMaxSize < 0;
         HistoryRetentionHeading.Text = text("HistoryRetentionTitle", []);
         HistoryMaxItemsLabel.Text = text("HistoryMaxItemsLabel", []);
-        HistoryMaxSizeLabel.Text = text("HistoryMaxSizeLabel", []);
+        HistoryMaxSizeLabel.Text = text(useKeePassHistorySize ? "KeePassHistoryMaxSizeLabel" : "HistoryMaxSizeLabel", []);
         AutomationProperties.SetName(HistoryMaxItems, HistoryMaxItemsLabel.Text);
         AutomationProperties.SetName(HistoryMaxSizeMiB, HistoryMaxSizeLabel.Text);
         UnlimitedHistoryItems.Click += (_, _) => UpdateRetentionControls();

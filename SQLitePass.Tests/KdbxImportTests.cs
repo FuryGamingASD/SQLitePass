@@ -558,6 +558,8 @@ public sealed class KdbxImportTests
             Assert.Equal("Synthetic attachment payload only.", Encoding.UTF8.GetString(attachment.Data));
             var revision = Assert.Single(item.History);
             Assert.Equal(password, revision.Password);
+            // KeePassLib 2.61.1 PwEntry.GetSize on all three independent producer files.
+            Assert.Equal(1225L, revision.KeePassSourceSize);
             Assert.EndsWith(" historical revision", revision.Notes);
         }
     }
@@ -585,6 +587,112 @@ public sealed class KdbxImportTests
         Assert.NotEmpty(entry.Attachments);
         Assert.NotEmpty(entry.History);
         Assert.NotEmpty(plan.RecycleBinEntries);
+    }
+
+    [Theory]
+    [InlineData(723, false)]
+    [InlineData(724, true)]
+    [InlineData(-1, true)]
+    public async Task KeePassHistorySizeMatchesPreviewAndSubsequentWrites(long limit, bool keep)
+    {
+        using var scratch = new Scratch();
+        string source = CreateKdbx4(scratch.Path, entryCount: 1, historyMaxSize: limit);
+        using var plan = await KdbxImportService.ReadAsync(source, SourcePassword);
+        Assert.Equal(724L, Assert.Single(Assert.Single(plan.Entries).History).KeePassSourceSize);
+        Assert.Equal(!keep, plan.Report.UnsupportedData.Any(item =>
+            item.TextKey == "KdbxUnsupportedHistoryRetention" && item.Count == 1));
+
+        using var master = new MasterKey("synthetic destination");
+        var created = await KdbxImportService.CreateNewVaultAsync(plan,
+            System.IO.Path.Combine(scratch.Path, "size.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        await using var session = created.Session;
+        Assert.True(session.Metadata.UseKeePassHistorySize);
+        var snapshot = await session.Storage.LoadSnapshotAsync(session.Crypto);
+        var draft = new PwEntry();
+        try
+        {
+            var entry = Assert.Single(snapshot.Entries, item => item.GroupId != session.Metadata.RecycleBinGroupId);
+            Assert.Equal(keep ? 1 : 0, entry.History.Count);
+            await session.Storage.SaveHistoryRetentionAsync(-1, 534, session.Crypto);
+            Assert.True((await session.Storage.LoadVaultMetadataAsync())!.UseKeePassHistorySize);
+            draft.Id = entry.Id;
+            var newest = draft.CreateHistorySnapshot();
+            newest.SavedAt = DateTime.UtcNow.AddMinutes(1);
+            entry.History.Add(newest);
+            await session.Storage.SaveEntryAsync(entry, session.Crypto);
+            Assert.Equal(newest.Id, Assert.Single(entry.History).Id);
+            await session.Storage.SaveHistoryRetentionAsync(-1, 533, session.Crypto);
+            await session.Storage.SaveEntryAsync(entry, session.Crypto);
+            Assert.Empty(entry.History);
+            Assert.Empty(newest.SnapshotJson);
+        }
+        finally
+        {
+            draft.ClearSecrets();
+            foreach (var item in snapshot.Entries) item.ClearSecrets();
+            foreach (var group in snapshot.Groups) group.ClearNotes();
+        }
+    }
+
+    [Fact]
+    public async Task SparseKeePassRevisionKeepsSourceSizeAcrossStorageCopies()
+    {
+        using var scratch = new Scratch();
+        string path = System.IO.Path.Combine(scratch.Path, "sparse.kdbx");
+        using (var database = KdbxDatabase.Create(SourcePassword, new Settings
+        {
+            Cipher = CipherAlgorithm.ChaCha20,
+            Kdf = new Argon2Kdf(RandomNumberGenerator.GetBytes(16), 1, 8192, 1)
+        }))
+        {
+            database.Metadata.HistoryMaxSize = 328;
+            var entry = new KdbxEntry { Title = "Current" };
+            entry.History.Add(new KdbxEntry { Title = "Ω" });
+            database.RootGroup.AddEntry(entry);
+            database.SaveAs(path);
+        }
+        using var plan = await KdbxImportService.ReadAsync(path, SourcePassword);
+        Assert.DoesNotContain(plan.Report.UnsupportedData, item => item.TextKey == "KdbxUnsupportedHistoryRetention");
+        using var master = new MasterKey("synthetic destination");
+        var created = await KdbxImportService.CreateNewVaultAsync(plan,
+            System.IO.Path.Combine(scratch.Path, "sparse.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        await using var session = created.Session;
+        var snapshot = await session.Storage.LoadSnapshotAsync(session.Crypto);
+        try
+        {
+            var imported = Assert.Single(snapshot.Entries);
+            Assert.Equal(328L, Assert.Single(imported.History).KeePassSourceSize);
+            await session.Storage.SaveEntryAsync(imported, session.Crypto);
+            Assert.Equal("Ω", Assert.Single(imported.History).Title);
+        }
+        finally
+        {
+            foreach (var item in snapshot.Entries) item.ClearSecrets();
+            foreach (var group in snapshot.Groups) group.ClearNotes();
+        }
+    }
+
+    [Fact]
+    public void KeePassHistorySizeUsesUtf16AndRawAttachments()
+    {
+        var entry = new PwEntry
+        {
+            Title = "syntheticΩ", Tags = "one;two,one", OverrideUrl = "https://example.invalid/",
+            AutoTypeSequence = "{URL}",
+            AutoTypeAssociations = [new AutoTypeWindowAssociation { Window = "app", Sequence = "{TAB}" }]
+        };
+        try
+        {
+            entry.Attachments.Add(new PwAttachment { FileName = "file", Data = new byte[1024] });
+            entry.CustomFields.Add(new PwCustomField { Key = "extra", Value = "abc", IsProtected = true });
+            entry.CustomData.Add("xyz", "abc");
+            Assert.Equal(1861L, EntryHistoryRetention.EstimateKeePassSize(entry));
+            entry.Title += "🔐";
+            Assert.Equal(1865L, EntryHistoryRetention.EstimateKeePassSize(entry));
+        }
+        finally { entry.ClearSecrets(); }
     }
 
     [Fact]

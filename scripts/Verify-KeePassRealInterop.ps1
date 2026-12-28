@@ -10,6 +10,7 @@ param(
     [switch]$RequireAttachment,
     [switch]$RequireHistory,
     [switch]$RequireRecycleBin,
+    [long]$ExpectedSourceHistoryBytes = -1,
     [switch]$RequireDisabledRecycleBin
 )
 
@@ -38,7 +39,7 @@ function Open-KeePassDatabase([string]$path, [string]$password) {
 }
 
 function Assert-KeePassPayload($database, [string]$label, [string]$title, [string]$tag,
-    [bool]$requireAttachment, [bool]$requireHistory, [bool]$requireRecycleBin) {
+    [bool]$requireAttachment, [bool]$requireHistory, [bool]$requireRecycleBin, [long]$expectedSize = -1) {
     $entries = @($database.RootGroup.GetEntries($true))
     $entry = $entries | Where-Object { (Read-KeePassString $_ 'Title') -eq $title } | Select-Object -First 1
     Assert-Interop ($null -ne $entry) "${label}: entry '$title' was not found"
@@ -58,6 +59,11 @@ function Assert-KeePassPayload($database, [string]$label, [string]$title, [strin
     }
     if ($requireHistory) {
         Assert-Interop (@($entry.History).Count -gt 0) "${label}: history is missing"
+    }
+    if ($expectedSize -ge 0) {
+        $history = @($entry.History)
+        Assert-Interop ($history.Count -eq 1) "expected one source revision for size verification"
+        Assert-Interop ($history[0].GetSize() -eq $expectedSize) "unexpected source history size"
     }
     if ($requireRecycleBin) {
         $recycleBin = $groups | Where-Object { $_.Uuid.Equals($database.RecycleBinUuid) } | Select-Object -First 1
@@ -100,7 +106,7 @@ try {
         Assert-Interop (-not $bin[0].IsExpanded) 'expected a collapsed recycle bin'
         Assert-Interop ($bin[0].Tags -contains 'synthetic-trash') 'missing recycle bin tag'
     }
-    $results.Add((Assert-KeePassPayload $sourceDatabase 'KeePass source -> KeePassLib' $ExpectedTitle $ExpectedTag $RequireAttachment.IsPresent $RequireHistory.IsPresent $RequireRecycleBin.IsPresent))
+    $results.Add((Assert-KeePassPayload $sourceDatabase 'KeePass source -> KeePassLib' $ExpectedTitle $ExpectedTag $RequireAttachment.IsPresent $RequireHistory.IsPresent $RequireRecycleBin.IsPresent $ExpectedSourceHistoryBytes))
 }
 finally {
     if ($null -ne $sourceDatabase) { $sourceDatabase.Close() }

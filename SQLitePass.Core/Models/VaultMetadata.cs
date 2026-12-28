@@ -100,6 +100,8 @@ namespace SQLitePass.Core.Models
         public int? HistoryMaxItems { get; set; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public long? HistoryMaxSize { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool UseKeePassHistorySize { get; set; }
 
         [JsonIgnore]
         public int EffectiveHistoryMaxItems => HistoryMaxItems ?? DefaultHistoryMaxItems;

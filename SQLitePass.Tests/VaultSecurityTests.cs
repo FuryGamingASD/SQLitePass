@@ -694,6 +694,7 @@ public partial class VaultSecurityTests
         string json = JsonSerializer.Serialize(new VaultMetadata());
         Assert.DoesNotContain("HistoryMaxItems", json, StringComparison.Ordinal);
         Assert.DoesNotContain("HistoryMaxSize", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("UseKeePassHistorySize", json, StringComparison.Ordinal);
     }
 
     [Fact]

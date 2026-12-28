@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**27 dicembre 2026 · Cronologia per voce completata.** La stima KeePass nei nuovi vault KDBX è verificata con tre file indipendenti. La misura JSON dei vault nativi e preesistenti rimane invariata. Suite **676/676** in Debug e Release. Il riepilogo corrente è calcolato sulle caselle delle sei aree. I paragrafi datati descrivono lo stato dei singoli interventi.
+
 **27 dicembre 2026 · Gruppi di sistema KDBX.** Verificati radice e Cestino nel nuovo vault, sia senza voci attive sia con voci eliminate. Confermato con KeePass 2.61.1 che il Cestino disabilitato ma popolato resta identificabile e ha ricerca e Auto-Type disattivati. Debug e Release **671/671**. Il catalogo mantiene 16 voci complete, 26 parziali, 5 mancanti e 1 fuori ambito.
 
 **Inventario del 27 dicembre 2026.** La Fase 0 è completa. Le tre [fixture KeePass](../../SQLitePass.Tests/Fixtures/KDBX-PRODUCER-FIXTURE.md) coprono KDBX 3.1, 4.0 e 4.1 con verifica nel vault autenticato. Suite Debug e Release **661/661**. La PR #168 aveva spostato la libreria di adapter da mancante a parziale senza aggiornare il riepilogo. Il conteggio delle righe corregge quella discrepanza. I conteggi precedenti nelle note datate sono storici.
@@ -329,17 +331,17 @@ La verifica è stata fatta su sorgenti, test, documentazione e release notes. I 
 
 ## Riepilogo dell’audit
 
-Le 48 unità tracciate si distribuiscono in **16 complete, 26 parziali, 5 mancanti e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
+Le 48 unità tracciate si distribuiscono in **17 complete, 25 parziali, 5 mancanti e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
 
 | Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Database e protezione | 4 | 4 | 1 | 0 | 9 |
-| Voci, gruppi e organizzazione | 5 | 4 | 0 | 0 | 9 |
+| Voci, gruppi e organizzazione | 6 | 3 | 0 | 0 | 9 |
 | Navigazione e uso quotidiano | 2 | 5 | 0 | 0 | 7 |
 | Password, codici e Auto-Type | 1 | 6 | 1 | 0 | 8 |
 | Importazione, esportazione e portabilità | 2 | 6 | 0 | 0 | 8 |
 | Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
-| **Totale** | **16** | **26** | **5** | **1** | **48** |
+| **Totale** | **17** | **25** | **5** | **1** | **48** |
 
 ## Database e protezione
 
@@ -359,7 +361,7 @@ Le 48 unità tracciate si distribuiscono in **16 complete, 26 parziali, 5 mancan
 - [x] **Completa** — Campi personalizzati, allegati e scadenza delle credenziali.
 - [x] **Completa** — Gruppi annidati, riordino, spostamento e operazioni sulle voci.
 - [x] **Completa** — Cestino con ripristino e svuotamento.
-- [~] **Parziale** — Cronologia per voce con snapshot automatici, ripristino, cancellazione completa, rimozione selettiva e manutenzione globale per età. I limiti configurabili per numero e dimensione applicano rimozione delle revisioni più vecchie alla successiva scrittura. KDBX/XML conservano i valori della policy. La misura della dimensione differisce da KeePass e i backup possono conservare revisioni rimosse. [Guida e differenze di misura](../ENTRY_HISTORY_RETENTION.md).
+- [x] **Completa** — Cronologia per voce con snapshot, ripristino, rimozione selettiva o completa e manutenzione per età. Conteggio e dimensione eliminano prima le revisioni più vecchie. I nuovi vault KDBX usano la stima KeePass per anteprima e salvataggi. Vault preesistenti e nativi mantengono il conteggio JSON. KDBX/XML scambiano le soglie. I backup possono conservare revisioni rimosse. [Prove, compatibilità e limiti](../ENTRY_HISTORY_RETENTION.md).
 - [~] **Parziale** — Tag, icone e identificazione visiva. I tag sono conservati e filtrabili. Il catalogo custom-icon è cifrato e scambiato via KDBX/XML 2.x; gruppi e voci mantengono i riferimenti, gli editor WPF/Avalonia assegnano gli UUID, albero/griglia mostrano immagini bounded con fallback neutro e la manutenzione desktop usa inventario autenticato, conferma e copia di recupero. Radice e Cestino conservano icone, tag e date in KDBX 4.1. Restano i limiti di navigazione per i gruppi di sistema e la gerarchia sotto il Cestino. I gruppi configurano sequenze Auto-Type e regole ereditabili per Auto-Type e ricerca, e supportano note cifrate con editor, ricerca esplicita, il placeholder `{GROUP_NOTES}` e import/export KDBX/XML. [Guida](../CUSTOM_ICONS.md).
 - [~] **Parziale** — Gruppo cifrato di modelli, selezione nelle due interfacce e draft indipendente. KDBX e XML conservano il gruppo, anche vuoto, nell’import e nell’export. Restano valori predefiniti e verifica indipendente con KeePass. [Guida](../ENTRY_TEMPLATES.md).
 - [~] **Parziale** — Protezione selezionabile dei campi personalizzati e dei cinque campi standard KeePass. I marker `ProtectInMemory` per-entry sono configurabili nel batch editor e scambiati da KDBX/XML; la cifratura SQLitePass resta indipendente. Manca ancora la configurazione equivalente per gli altri oggetti.

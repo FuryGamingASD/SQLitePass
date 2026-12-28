@@ -22,9 +22,12 @@ public partial class VaultDefaultsDialog : Window
         int historyMaxItems = VaultMetadata.DefaultHistoryMaxItems,
         long historyMaxSize = VaultMetadata.DefaultHistoryMaxSize,
         string description = "",
-        string databaseName = "")
+        string databaseName = "",
+        bool useKeePassHistorySize = false)
     {
         InitializeComponent();
+        if (useKeePassHistorySize)
+            HistorySizeLabel.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "KeePassHistoryMaxSizeLabel");
         _rootGroup = rootGroup.DeepClone();
         _initialHistoryMaxSize = historyMaxSize;
         _initialHistoryMaxSizeMiBText = FormatMiB(historyMaxSize >= 0 ? historyMaxSize : VaultMetadata.DefaultHistoryMaxSize);

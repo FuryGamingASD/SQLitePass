@@ -404,7 +404,11 @@ public sealed partial class SqliteStorageProvider : IDisposable
     }
 
     public Task SaveHistoryRetentionAsync(int historyMaxItems, long historyMaxSize, CryptoEngine crypto,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        SaveHistoryRetentionAsync(historyMaxItems, historyMaxSize, crypto, cancellationToken, initializeFromKeePass: false);
+
+    internal Task SaveHistoryRetentionAsync(int historyMaxItems, long historyMaxSize, CryptoEngine crypto,
+        CancellationToken cancellationToken, bool initializeFromKeePass)
     {
         CheckCrypto(crypto);
         VaultMetadata.ValidateHistoryRetention(historyMaxItems, historyMaxSize);
@@ -412,6 +416,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
         {
             metadata.HistoryMaxItems = VaultMetadata.NormalizeHistoryMaxItems(historyMaxItems);
             metadata.HistoryMaxSize = VaultMetadata.NormalizeHistoryMaxSize(historyMaxSize);
+            if (initializeFromKeePass) metadata.UseKeePassHistorySize = true;
         }, cancellationToken);
     }
 
@@ -989,7 +994,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
         byte[]? plain = null;
         try
         {
-            HashSet<Guid> retainedHistoryIds = EntryHistoryRetention.Prune(copy, m.EffectiveHistoryMaxItems, m.EffectiveHistoryMaxSize);
+            HashSet<Guid> retainedHistoryIds = EntryHistoryRetention.Prune(copy, m.EffectiveHistoryMaxItems,
+                m.EffectiveHistoryMaxSize, m.UseKeePassHistorySize);
             plain = JsonSerializer.SerializeToUtf8Bytes(copy, EntrySerialization.Options);
             if (plain.Length > 64 * 1024 * 1024 - 28) throw new InvalidDataException("La voce e la sua cronologia superano 64 MB. Ridurre allegati o revisioni.");
             Upsert(c, tx, "sp_entries", "group_id", copy.Id, copy.GroupId, entry.Revision, crypto.EncryptBytes(plain, Context(m, "entries", copy.Id, copy.GroupId, copy.Revision)));
