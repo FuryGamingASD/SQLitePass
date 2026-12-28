@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
+using DgNet.Keepass;
 using Org.BouncyCastle.Crypto.Engines;
 using Org.BouncyCastle.Crypto.Parameters;
 using SQLitePass.Core.Services;
@@ -10,7 +11,7 @@ namespace SQLitePass.Tests;
 public sealed class KdbLegacyCipherTests
 {
     // Convert an independently produced KeePass AES fixture to the KDB 1.x Twofish variant.
-    // AES and Twofish are implemented here independently of the KDB reader.
+    // The CBC encryption is independent of the reader; the standard KDB AES-KDF is shared.
     private static byte[] ConvertToTwofish(byte[] original, byte[]? keyFile)
     {
         byte[] header = original[..124];
@@ -27,24 +28,11 @@ public sealed class KdbLegacyCipherTests
                     try { CryptographicOperations.ZeroMemory(raw); raw = SHA256.HashData(combined); }
                     finally { CryptographicOperations.ZeroMemory(combined); }
                 }
-                using var aes = Aes.Create();
-                aes.Key = header[88..120]; aes.Mode = CipherMode.ECB; aes.Padding = PaddingMode.None;
-                using var transform = aes.CreateEncryptor();
-                byte[] buffer = new byte[32];
-                try
-                {
-                    uint rounds = BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(120, 4));
-                    for (uint i = 0; i < rounds; i++)
-                    {
-                        transform.TransformBlock(raw, 0, 32, buffer, 0);
-                        (raw, buffer) = (buffer, raw);
-                    }
-                    byte[] transformed = SHA256.HashData(raw);
-                    byte[] salted = [.. header.AsSpan(16, 16), .. transformed];
-                    try { return SHA256.HashData(salted); }
-                    finally { CryptographicOperations.ZeroMemory(transformed); CryptographicOperations.ZeroMemory(salted); }
-                }
-                finally { CryptographicOperations.ZeroMemory(buffer); }
+                using var kdf = new AesKdf(header[88..120], BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(120, 4)));
+                byte[] transformed = kdf.Transform(raw);
+                byte[] salted = [.. header.AsSpan(16, 16), .. transformed];
+                try { return SHA256.HashData(salted); }
+                finally { CryptographicOperations.ZeroMemory(transformed); CryptographicOperations.ZeroMemory(salted); }
             }
             finally { CryptographicOperations.ZeroMemory(raw); }
         }

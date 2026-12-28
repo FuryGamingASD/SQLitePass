@@ -2411,3 +2411,5 @@ Locked restores passed; Debug build passed with zero warnings/errors; focused te
 - Il batch è integrato: Avalonia registra global Auto-Type `Ctrl+Alt+A` su Linux X11 locale con fallback fail-closed, senza leggere segreti nel listener. Suite Debug/Release verificata **623/623**, UI verifier **1.560** casi sintetici; il conteggio atomico resta **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
 - Phase 4 non è iniziata. Residui fasi 0–3: KeePass reale multi-versione, proprietà/adapter ancora modellabili, accessibilità nativa, Wayland/ulteriori desktop Auto-Type, clock drift TOTP e trasporto/packaging browser con threat model.
 - Prossimo blocco: scegliere il prossimo residuo locale verificabile, aggiornare i report solo con evidenza automatizzata e mantenere separati i gate esterni non disponibili.
+
+Nota di verifica della #251: il collector Cobertura può segnalare `0x01` nei nomi dei tipi XAML generati da Avalonia. I test terminano con successo e il formato JSON del collector produce il report. Il warning non costituisce un gate di copertura.
