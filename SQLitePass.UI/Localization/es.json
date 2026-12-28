@@ -149,6 +149,7 @@
   "MenuFile": "_Archivo",
   "MenuAddEntry": "_Añadir entrada...",
   "MenuAddGroup": "_Añadir grupo...",
+  "MenuSwitchVault": "_Cambiar de bóveda...",
   "MenuLockVault": "_Bloquear bóveda",
   "MenuChangeMasterPassword": "_Cambiar contraseña maestra...",
   "MenuImportCsv": "_Importar CSV KeePass...",

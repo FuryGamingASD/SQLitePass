@@ -32,13 +32,17 @@ public partial class LoginWindow : Window
         return metadata;
     }
 
-    public LoginWindow()
+    public LoginWindow() : this(null) { }
+
+    internal LoginWindow(string? previousVaultPath)
     {
         InitializeComponent();
         var settings = AppSettingsManager.Load();
         WindowSecurityService.ApplyProtection(this, settings.ProtectScreenCapture);
         CmbRecentVaults.ItemsSource = settings.RecentVaults;
-        CmbRecentVaults.Text = settings.LastOpenedVaultPath ?? settings.RecentVaults.FirstOrDefault() ?? "";
+        CmbRecentVaults.Text = previousVaultPath == null
+            ? settings.LastOpenedVaultPath ?? settings.RecentVaults.FirstOrDefault() ?? ""
+            : RecentVaultHistory.FindAlternative(settings.RecentVaults, previousVaultPath) ?? "";
         ManageRecentVaultsButton.IsEnabled = settings.RecentVaults.Count != 0;
         UpdateBackupBadge();
         Closing += (_, e) => e.Cancel = _busy;

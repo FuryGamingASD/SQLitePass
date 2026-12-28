@@ -5,6 +5,15 @@ namespace SQLitePass.Tests;
 public sealed class RecentVaultHistoryTests
 {
     [Fact]
+    public void AlternativeSkipsTheCurrentPathAndHandlesAnEmptyHistory()
+    {
+        Assert.Equal("second", RecentVaultHistory.FindAlternative(["first", "second"], "first"));
+        Assert.Null(RecentVaultHistory.FindAlternative(["first"], "first"));
+        Assert.Null(RecentVaultHistory.FindAlternative(null, "first"));
+        Assert.Equal(OperatingSystem.IsWindows() ? null : "Vault", RecentVaultHistory.FindAlternative(["Vault"], "vault"));
+    }
+
+    [Fact]
     public void RecordingPromotesDeduplicatesAndLimitsHistory()
     {
         var settings = new AppSettings { RecentVaults = Enumerable.Range(0, 12).Select(i => $"vault-{i}").ToList() };
