@@ -96,7 +96,7 @@ public static class KdbxImportService
                 plan.DefaultUserNameChanged, plan.RecycleBinChanged, plan.EntryTemplatesGroupChanged,
                 plan.MaintenanceHistoryDays, plan.DatabaseColor, plan.DatabaseNameChanged,
                 plan.DatabaseDescriptionChanged, plan.SettingsChanged, plan.MetadataCustomData,
-                plan.DeletedObjects, plan.PublicCustomData, plan.HeaderComment).ConfigureAwait(false);
+                plan.DeletedObjects, plan.PublicCustomData, plan.HeaderComment, plan.MasterKeyChangeForceOnce).ConfigureAwait(false);
             staging.Metadata.KeePassGenerator = plan.Generator;
             staging.Metadata.KeePassMaintenanceHistoryDays = plan.MaintenanceHistoryDays;
             staging.Metadata.KeePassDatabaseColor = plan.DatabaseColor;
@@ -106,6 +106,7 @@ public static class KdbxImportService
             staging.Metadata.KeePassMasterKeyChanged = plan.MasterKeyChanged;
             staging.Metadata.KeePassMasterKeyChangeRec = plan.MasterKeyChangeRec;
             staging.Metadata.KeePassMasterKeyChangeForce = plan.MasterKeyChangeForce;
+            staging.Metadata.KeePassMasterKeyChangeForceOnce = plan.MasterKeyChangeForceOnce;
             staging.Metadata.KeePassDefaultUserNameChanged = plan.DefaultUserNameChanged;
             staging.Metadata.KeePassRecycleBinChanged = plan.RecycleBinChanged;
             staging.Metadata.KeePassEntryTemplatesGroupChanged = plan.EntryTemplatesGroupChanged;
@@ -607,8 +608,8 @@ public static class KdbxImportService
                 customIcons, ReadMemoryProtection(database.Metadata),
                 string.IsNullOrEmpty(database.Metadata.Generator) ? null : database.Metadata.Generator,
                 database.Metadata.MasterKeyChanged,
-                database.Metadata.MasterKeyChangeRec == 0 ? null : database.Metadata.MasterKeyChangeRec,
-                database.Metadata.MasterKeyChangeForce == 0 ? null : database.Metadata.MasterKeyChangeForce,
+                database.Metadata.MasterKeyChangeRec,
+                database.Metadata.MasterKeyChangeForce,
                 UtcOrNull(database.Metadata.DefaultUserNameChanged ?? default),
                 UtcOrNull(database.Metadata.RecycleBinChanged ?? default),
                 UtcOrNull(database.Metadata.EntryTemplatesGroupChanged ?? default),
@@ -619,7 +620,8 @@ public static class KdbxImportService
                 UtcOrNull(database.Metadata.SettingsChanged ?? default),
                 lastSelectedEntryUuid, lastTopVisibleEntryUuid,
                 database.Metadata.RecycleBinEnabled, recycleBinEntries, metadataCustomData, deletedObjects,
-                recycleBinId == Guid.Empty ? null : recycleBinId, publicCustomData, headerComment)
+                recycleBinId == Guid.Empty ? null : recycleBinId, publicCustomData, headerComment,
+                database.Metadata.MasterKeyChangeForceOnce)
             {
                 RecycleBinGroups = recycleBinGroups,
                 LastSelectedGroupUuid = sourceGroupUuids.Contains(database.Metadata.LastSelectedGroupUuid) ? database.Metadata.LastSelectedGroupUuid : null,

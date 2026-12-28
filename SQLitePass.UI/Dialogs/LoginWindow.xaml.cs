@@ -229,7 +229,8 @@ public partial class LoginWindow : Window
             {
                 VaultName = Path.GetFileNameWithoutExtension(dialog.FileName), SaltBase64 = Convert.ToBase64String(salt),
                 VerificationCanary = crypto.GenerateCanaryToken(), UsesKeyFile = ChkUseKeyFile.IsChecked == true,
-                KdfIterations = kdf.Iterations, KdfMemoryKb = kdf.MemoryKb, KdfParallelism = kdf.Parallelism
+                KdfIterations = kdf.Iterations, KdfMemoryKb = kdf.MemoryKb, KdfParallelism = kdf.Parallelism,
+                KeePassMasterKeyChanged = DateTime.UtcNow
             };
             var root = new PwGroup { Name = metadata.VaultName, IsRoot = true };
             var general = new PwGroup { ParentId = root.Id, Name = LocalizationManager.GetString("DefaultGeneralGroup") };

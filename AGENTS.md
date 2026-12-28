@@ -23,6 +23,7 @@
 ## Verification Strategy
 
 - Serialize Avalonia headless sessions using the "Avalonia headless" xUnit collection. UI tests must wait for the current page and selection after authenticated refreshes.
+- On Windows, dispose each Avalonia `HeadlessUnitTestSession` before removing its synthetic vault directory. Where SQLite native handles release asynchronously at shutdown, probe exclusive file access with a bounded wait and fail if the vault remains open after the timeout.
 The repository pins `.NET SDK 10.0.404` in `global.json`.
 
 - **During Development & Feature PRs (Fast Feedback):**

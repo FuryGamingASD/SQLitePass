@@ -20,6 +20,8 @@ La selezione Avalonia resta valida tra pagine della stessa query e viene invalid
 
 Custom icons used only in entry history are retained during maintenance and restored with the revision. KDBX and XML 2.x preserve the references. [Icon guide](docs/CUSTOM_ICONS.md).
 
+**29 December 2026 · KeePass master-key change policy.** Both clients configure per-vault recommendation and required-change intervals, including KeePass’s one-time force flag. Required changes keep the vault locked if cancelled. Successful rotation updates the change date and clears the one-time flag. The KDBX writer uses KeePass's exact `True` boolean text, verified with KeePass 2.61.1.0. Debug and Release pass **997/997**, with no Format 2 migration. [Vault defaults](docs/VAULT_DEFAULTS.md).
+
 **28 December 2026 · Switch vault.** File → Switch Vault locks the current session and opens login with the next recent path selected. Each vault requires its own credentials. [Recent vault guide](docs/RECENT_VAULTS.md).
 
 **28 December 2026 · Recent vault management.** Both desktop clients can remove individual recent paths or clear the list with confirmation. Changes are local preferences and never delete vaults. [Recent vault guide](docs/RECENT_VAULTS.md).

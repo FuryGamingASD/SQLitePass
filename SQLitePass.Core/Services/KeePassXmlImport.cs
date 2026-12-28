@@ -568,7 +568,7 @@ public static partial class ImportExportService
             ReadDate(meta, "EntryTemplatesGroupChanged"), ReadUuid(SingleChild(meta, "LastSelectedGroup", false)),
             ReadUuid(SingleChild(meta, "LastTopVisibleGroup", false)), ReadUuid(SingleChild(meta, "LastSelectedEntry", false)),
             ReadUuid(SingleChild(meta, "LastTopVisibleEntry", false)), customData,
-            ReadDeletedObjects(deletedObjectsElement));
+            ReadDeletedObjects(deletedObjectsElement), ReadBoolean(meta, "MasterKeyChangeForceOnce", false));
     }
 
     private static List<KeePassDeletedObject> ReadDeletedObjects(XElement? element)

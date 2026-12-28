@@ -97,7 +97,7 @@ namespace SQLitePass.UI
             OpenVaultWindow();
         }
 
-        private void OpenVaultWindow()
+        private async void OpenVaultWindow()
         {
             if (_openingVault) return;
             _openingVault = true;
@@ -113,6 +113,13 @@ namespace SQLitePass.UI
             if (result == true && login.StorageProvider != null && login.AuthenticatedCrypto != null && login.Metadata != null)
             {
                 var mainWin = new MainWindow(login.StorageProvider, login.AuthenticatedCrypto, login.Metadata);
+                if (!await mainWin.EnforceMasterKeyChangePolicyAsync())
+                {
+                    await mainWin.DiscardSessionAfterRequiredKeyChangeAsync();
+                    mainWin.CloseAfterRequiredKeyChangeFailure();
+                    if (_startupTray == null) Shutdown();
+                    return;
+                }
                 _startupTray?.Dispose(); _startupTray = null;
                 MainWindow = mainWin;
                 ShutdownMode = ShutdownMode.OnMainWindowClose;

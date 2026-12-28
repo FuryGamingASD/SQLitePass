@@ -13,7 +13,8 @@ param(
     [long]$ExpectedSourceHistoryBytes = -1,
     [switch]$RequireDisabledRecycleBin,
     [switch]$RequireSystemNavigation,
-    [switch]$RequireTemplates
+    [switch]$RequireTemplates,
+    [switch]$RequireMasterKeyPolicy
 )
 
 Set-StrictMode -Version Latest
@@ -114,6 +115,12 @@ function Assert-Templates($database, [string]$label) {
     Assert-Interop ($entries.Count -eq 1 -and (Read-KeePassString $entries[0] 'UserName') -eq 'synthetic-user') "${label}: template data changed"
 }
 
+function Assert-MasterKeyPolicy($database, [string]$label) {
+    Assert-Interop ($database.MasterKeyChangeRec -eq 365) "${label}: master-key recommendation interval changed"
+    Assert-Interop ($database.MasterKeyChangeForce -eq 730) "${label}: forced master-key interval changed"
+    Assert-Interop $database.MasterKeyChangeForceOnce "${label}: one-time force flag changed"
+}
+
 $keepassPath = (Resolve-Path -LiteralPath $KeePassExePath).ProviderPath
 $sourcePath = (Resolve-Path -LiteralPath $KeePassKdbxPath).ProviderPath
 $script:KeePassVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($keepassPath).ProductVersion
@@ -149,6 +156,7 @@ if (-not [string]::IsNullOrWhiteSpace($SQLitePassKdbxPath)) {
         $exportDatabase = Open-KeePassDatabase $SQLitePassKdbxPath $SQLitePassPassword
         if ($RequireSystemNavigation) { Assert-SystemNavigation $exportDatabase 'SQLitePass export' }
         if ($RequireTemplates) { Assert-Templates $exportDatabase 'SQLitePass export' }
+        if ($RequireMasterKeyPolicy) { Assert-MasterKeyPolicy $exportDatabase 'SQLitePass export' }
         $results.Add((Assert-KeePassPayload $exportDatabase 'SQLitePass KDBX -> KeePassLib' $ExpectedTitle $ExpectedTag $RequireAttachment.IsPresent $RequireHistory.IsPresent $RequireRecycleBin.IsPresent))
     }
     finally {

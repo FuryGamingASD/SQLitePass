@@ -118,10 +118,12 @@ public class KdbxXmlWriter {
 			el.Add(new XElement("Generator", meta.Generator));
 		if (meta.MasterKeyChanged.HasValue)
 			el.Add(new XElement("MasterKeyChanged", FormatDate(meta.MasterKeyChanged.Value)));
-		if (meta.MasterKeyChangeRec != 0)
+		if (meta.MasterKeyChangeRec != -1)
 			el.Add(new XElement("MasterKeyChangeRec", meta.MasterKeyChangeRec));
-		if (meta.MasterKeyChangeForce != 0)
+		if (meta.MasterKeyChangeForce != -1)
 			el.Add(new XElement("MasterKeyChangeForce", meta.MasterKeyChangeForce));
+		if (meta.MasterKeyChangeForceOnce)
+			el.Add(new XElement("MasterKeyChangeForceOnce", "True"));
 
 		// V3: binary pool lives in <Meta><Binaries>; V4: it goes in the inner header
 		if (!_isV4 && _binaryPool.Count > 0) {

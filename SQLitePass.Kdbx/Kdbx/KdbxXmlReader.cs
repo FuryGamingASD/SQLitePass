@@ -125,7 +125,7 @@ public class KdbxXmlReader {
 	public static int CountUnrepresented(XElement root, bool plaintext = false) {
 		var schema = new Dictionary<string, string>(StringComparer.Ordinal) {
 			["KeePassFile"] = "Meta Root",
-			["Meta"] = "Generator HeaderHash DatabaseName DatabaseNameChanged DatabaseDescription DatabaseDescriptionChanged DefaultUserName DefaultUserNameChanged MaintenanceHistoryDays Color MasterKeyChanged MasterKeyChangeRec MasterKeyChangeForce MemoryProtection CustomIcons CustomData Binaries RecycleBinEnabled RecycleBinUUID RecycleBinChanged EntryTemplatesGroup EntryTemplatesGroupChanged HistoryMaxItems HistoryMaxSize LastSelectedGroup LastTopVisibleGroup LastSelectedEntry LastTopVisibleEntry SettingsChanged DeletedObjects",
+			["Meta"] = "Generator HeaderHash DatabaseName DatabaseNameChanged DatabaseDescription DatabaseDescriptionChanged DefaultUserName DefaultUserNameChanged MaintenanceHistoryDays Color MasterKeyChanged MasterKeyChangeRec MasterKeyChangeForce MasterKeyChangeForceOnce MemoryProtection CustomIcons CustomData Binaries RecycleBinEnabled RecycleBinUUID RecycleBinChanged EntryTemplatesGroup EntryTemplatesGroupChanged HistoryMaxItems HistoryMaxSize LastSelectedGroup LastTopVisibleGroup LastSelectedEntry LastTopVisibleEntry SettingsChanged DeletedObjects",
 			["Root"] = "Group DeletedObjects",
 			["Group"] = "UUID Name Notes IconID CustomIconUUID Times IsExpanded DefaultAutoTypeSequence EnableAutoType EnableSearching LastTopVisibleEntry Tags CustomData Entry Group",
 			["Entry"] = "UUID IconID CustomIconUUID ForegroundColor BackgroundColor OverrideURL Tags Times String Binary AutoType History CustomData",
@@ -194,8 +194,9 @@ public class KdbxXmlReader {
 			SettingsChanged = ParseDateNullable(el.Element("SettingsChanged")?.Value),
 			Generator         = el.Element("Generator")?.Value ?? "",
 			MasterKeyChanged  = ParseDateNullable(el.Element("MasterKeyChanged")?.Value),
-			MasterKeyChangeRec = ParseInt(el.Element("MasterKeyChangeRec")?.Value, 0),
-			MasterKeyChangeForce = ParseInt(el.Element("MasterKeyChangeForce")?.Value, 0),
+			MasterKeyChangeRec = ParseInt(el.Element("MasterKeyChangeRec")?.Value, -1),
+			MasterKeyChangeForce = ParseInt(el.Element("MasterKeyChangeForce")?.Value, -1),
+			MasterKeyChangeForceOnce = ParseBool(el.Element("MasterKeyChangeForceOnce")?.Value, false),
 			RecycleBinEnabled = ParseBool(el.Element("RecycleBinEnabled")?.Value, true),
 			RecycleBinUuid    = ParseUuid(el.Element("RecycleBinUUID")?.Value),
 			RecycleBinChanged = ParseDateNullable(el.Element("RecycleBinChanged")?.Value),

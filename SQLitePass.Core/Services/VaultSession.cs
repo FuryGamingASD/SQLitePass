@@ -116,7 +116,8 @@ public sealed class VaultSession : IAsyncDisposable
                 UsesKeyFile = master.UsesKeyFile,
                 KdfIterations = kdfParameters.Iterations,
                 KdfMemoryKb = kdfParameters.MemoryKb,
-                KdfParallelism = kdfParameters.Parallelism
+                KdfParallelism = kdfParameters.Parallelism,
+                KeePassMasterKeyChanged = DateTime.UtcNow
             };
             var root = new PwGroup { Name = metadata.VaultName, IsRoot = true };
             var general = new PwGroup { ParentId = root.Id, Name = generalGroupName };

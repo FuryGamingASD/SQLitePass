@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="SQLitePass.Desktop.VaultDefaultsWindow"
-        Width="520" Height="620" MinWidth="420" MinHeight="500"
+        Width="520" Height="720" MinWidth="420" MinHeight="560"
         WindowStartupLocation="CenterOwner" CanResize="True">
   <Grid RowDefinitions="Auto,*,Auto" Margin="20">
     <TextBlock x:Name="Heading" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12" />
@@ -31,6 +31,12 @@
           <TextBox x:Name="HistoryMaxSizeMiB" Width="140" MaxLength="40" />
           <CheckBox x:Name="UnlimitedHistorySize" VerticalAlignment="Center" />
         </StackPanel>
+        <TextBlock x:Name="MasterKeyChangeHeading" FontWeight="SemiBold" Margin="0,14,0,0" />
+        <TextBlock x:Name="MasterKeyChangeRecLabel" TextWrapping="Wrap" />
+        <TextBox x:Name="MasterKeyChangeRec" Width="140" MaxLength="11" HorizontalAlignment="Left" />
+        <TextBlock x:Name="MasterKeyChangeForceLabel" TextWrapping="Wrap" Margin="0,6,0,0" />
+        <TextBox x:Name="MasterKeyChangeForce" Width="140" MaxLength="11" HorizontalAlignment="Left" />
+        <CheckBox x:Name="MasterKeyChangeForceOnce" />
         <TextBlock x:Name="Validation" TextWrapping="Wrap" IsVisible="False"
                    AutomationProperties.LiveSetting="Polite" />
       </StackPanel>

@@ -1,6 +1,6 @@
 # Piano verificabile delle Fasi 1–3
 
-Base della revisione `dd9681e`, PR #237–#244 integrate. La matrice contiene le undici voci aggregate inizialmente aperte. Le chiusure riguardano il comportamento documentato e richiedono le prove indicate. Le prove esterne conservano il proprio esito effettivo.
+Base della revisione iniziale `dd9681e`, PR #237–#244 integrate. La matrice contiene le undici voci aggregate inizialmente aperte ed è stata riconciliata con #245–#254, fino alla base `945b8c8`. Le chiusure riguardano il comportamento documentato e richiedono le prove indicate. Le prove esterne conservano il proprio esito effettivo.
 
 Ordine vincolante: Fase 1, Fase 2, Fase 3. Multi-vault simultaneo, sincronizzazione, plugin, trigger e CLI sono sospesi. Il cambio vault di #244 mantiene una sola sessione. Ogni branch deve indicare prima della modifica la voce e le prove di chiusura. Una PR comprende l’intero sottosistema coerente.
 
@@ -49,6 +49,8 @@ Ordine vincolante: Fase 1, Fase 2, Fase 3. Multi-vault simultaneo, sincronizzazi
 **Completa per il contratto documentato.** KDBX 3.1, 4.0 e 4.1 supportano i profili della [guida](../KDBX_INTEROPERABILITY.md). Header e KDF invalidi sono rifiutati prima della derivazione. L’ordine dei valori protetti, i riferimenti binary e le regole di gruppo sono verificati. I campi non rappresentati sono conteggiati nel report. Le voci atomiche di import/export restano parziali per le proprietà esplicitamente non rappresentate.
 
 **PR** #248. **Prove** — 63 combinazioni di versione, cifrario, KDF e credenziali, test di corruzione e limiti, fixture KeePass indipendenti e apertura dei tre export con KeePass 2.60 e 2.61.1. Suite Debug e Release 819/819, build Release senza warning.
+
+**Incremento in corso della voce parziale “Impostazioni specifiche del database”.** Le due UI configurano per-vault `MasterKeyChangeRec`, `MasterKeyChangeForce` e `MasterKeyChangeForceOnce`. La valutazione usa l’intervallo UTC trascorso da `MasterKeyChanged`. Un obbligo richiede rekey prima dell’accesso e l’annullamento mantiene il vault bloccato. Il rekey aggiorna la data e cancella il flag monouso. KDBX e XML conservano tutti i campi. Format 2 non cambia e non serve migrazione. La regressione `MasterKeyForceOnceUsesKeePassBooleanTextEncoding` controlla la serializzazione esatta `True`, e `Verify-KeePassRealInterop.ps1 -RequireMasterKeyPolicy` con KeePass 2.61.1.0 verifica che l’export mantenga il flag monouso attivo. Suite Debug/Release **997/997** e verifier UI **1.620**. La distinta voce database resta parziale per requisiti puntuali: configurazione UI di `MaintenanceHistoryDays`, colore database `Color`, flag globali `MemoryProtection`, precompilazione della manutenzione dal limite salvato e selezione di un KDF nativo diverso da Argon2id. I marker `MemoryProtection` sono metadata d’interchange e non protezione equivalente delle stringhe in memoria. Cipher e compressione KeePass sono opzioni KDBX, mentre SQLitePass usa AES-256-GCM e storage SQLite nativi. [Guida](../VAULT_DEFAULTS.md), [matrice](KEEPASS_DATA_CONTRACT_MATRIX.md).
 
 ### 6. XML KeePass 1.x/2.x
 

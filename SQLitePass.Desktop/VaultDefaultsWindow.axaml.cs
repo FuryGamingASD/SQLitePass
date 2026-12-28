@@ -22,7 +22,10 @@ public sealed partial class VaultDefaultsWindow : Window
         long historyMaxSize = VaultMetadata.DefaultHistoryMaxSize,
         string description = "",
         string databaseName = "",
-        bool useKeePassHistorySize = false)
+        bool useKeePassHistorySize = false,
+        int masterKeyChangeRec = -1,
+        int masterKeyChangeForce = -1,
+        bool masterKeyChangeForceOnce = false)
     {
         _text = text;
         _rootGroup = rootGroup.DeepClone();
@@ -51,6 +54,15 @@ public sealed partial class VaultDefaultsWindow : Window
         HistoryMaxSizeLabel.Text = text(useKeePassHistorySize ? "KeePassHistoryMaxSizeLabel" : "HistoryMaxSizeLabel", []);
         AutomationProperties.SetName(HistoryMaxItems, HistoryMaxItemsLabel.Text);
         AutomationProperties.SetName(HistoryMaxSizeMiB, HistoryMaxSizeLabel.Text);
+        MasterKeyChangeHeading.Text = text("MasterKeyChangePolicyTitle", []);
+        MasterKeyChangeRecLabel.Text = text("MasterKeyChangeRecLabel", []);
+        MasterKeyChangeRec.Text = masterKeyChangeRec.ToString(CultureInfo.InvariantCulture);
+        MasterKeyChangeForceLabel.Text = text("MasterKeyChangeForceLabel", []);
+        MasterKeyChangeForce.Text = masterKeyChangeForce.ToString(CultureInfo.InvariantCulture);
+        MasterKeyChangeForceOnce.Content = text("MasterKeyChangeForceOnce", []);
+        MasterKeyChangeForceOnce.IsChecked = masterKeyChangeForceOnce;
+        AutomationProperties.SetName(MasterKeyChangeRec, MasterKeyChangeRecLabel.Text);
+        AutomationProperties.SetName(MasterKeyChangeForce, MasterKeyChangeForceLabel.Text);
         UnlimitedHistoryItems.Click += (_, _) => UpdateRetentionControls();
         UnlimitedHistorySize.Click += (_, _) => UpdateRetentionControls();
         UpdateRetentionControls();
@@ -75,6 +87,9 @@ public sealed partial class VaultDefaultsWindow : Window
             AutoTypeSequence.Clear();
             HistoryMaxItems.Clear();
             HistoryMaxSizeMiB.Clear();
+            MasterKeyChangeRec.Clear();
+            MasterKeyChangeForce.Clear();
+            MasterKeyChangeForceOnce.IsChecked = false;
             AutoTypeRule.ItemsSource = null;
             SearchRule.ItemsSource = null;
         };
@@ -83,6 +98,9 @@ public sealed partial class VaultDefaultsWindow : Window
     internal string Value { get; private set; } = string.Empty;
     internal int HistoryMaxItemsValue { get; private set; } = VaultMetadata.DefaultHistoryMaxItems;
     internal long HistoryMaxSizeValue { get; private set; } = VaultMetadata.DefaultHistoryMaxSize;
+    internal int MasterKeyChangeRecValue { get; private set; } = -1;
+    internal int MasterKeyChangeForceValue { get; private set; } = -1;
+    internal bool MasterKeyChangeForceOnceValue { get; private set; }
     internal PwGroup? RootDraft { get; private set; }
 
     private static string FormatMiB(long bytes) => ((decimal)bytes / (1024m * 1024m))
@@ -160,11 +178,24 @@ public sealed partial class VaultDefaultsWindow : Window
         }
         else historyMaxSize = decimal.ToInt64(decimal.Round(sizeMiB * (1024m * 1024m), 0, MidpointRounding.AwayFromZero));
 
+        if (!int.TryParse(MasterKeyChangeRec.Text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture,
+                out int masterKeyChangeRec) || masterKeyChangeRec < -1 ||
+            !int.TryParse(MasterKeyChangeForce.Text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture,
+                out int masterKeyChangeForce) || masterKeyChangeForce < -1)
+        {
+            Validation.Text = _text("MasterKeyChangePolicyInvalid", []);
+            Validation.IsVisible = true;
+            return;
+        }
+
         Value = DefaultUserName.Text ?? string.Empty;
         DatabaseNameValue = DatabaseName.Text ?? string.Empty;
         DatabaseDescriptionValue = DatabaseDescription.Text ?? string.Empty;
         HistoryMaxItemsValue = historyMaxItems;
         HistoryMaxSizeValue = historyMaxSize;
+        MasterKeyChangeRecValue = masterKeyChangeRec;
+        MasterKeyChangeForceValue = masterKeyChangeForce;
+        MasterKeyChangeForceOnceValue = MasterKeyChangeForceOnce.IsChecked == true;
         RootDraft = CreateRootDraft();
         Close(true);
     }

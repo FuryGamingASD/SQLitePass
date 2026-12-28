@@ -268,8 +268,9 @@ public static class KdbxExportService
         database.Metadata.HistoryMaxSize = snapshot.Metadata.EffectiveHistoryMaxSize;
         database.Metadata.Generator = snapshot.Metadata.KeePassGenerator ?? string.Empty;
         database.Metadata.MasterKeyChanged = snapshot.Metadata.KeePassMasterKeyChanged;
-        database.Metadata.MasterKeyChangeRec = snapshot.Metadata.KeePassMasterKeyChangeRec ?? 0;
-        database.Metadata.MasterKeyChangeForce = snapshot.Metadata.KeePassMasterKeyChangeForce ?? 0;
+        database.Metadata.MasterKeyChangeRec = snapshot.Metadata.KeePassMasterKeyChangeRec ?? -1;
+        database.Metadata.MasterKeyChangeForce = snapshot.Metadata.KeePassMasterKeyChangeForce ?? -1;
+        database.Metadata.MasterKeyChangeForceOnce = snapshot.Metadata.KeePassMasterKeyChangeForceOnce;
         database.Metadata.DefaultUserNameChanged = snapshot.Metadata.KeePassDefaultUserNameChanged;
         database.Metadata.RecycleBinChanged = snapshot.Metadata.KeePassRecycleBinChanged;
         database.Metadata.EntryTemplatesGroupChanged = snapshot.Metadata.KeePassEntryTemplatesGroupChanged;

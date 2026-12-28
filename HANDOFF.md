@@ -2,55 +2,87 @@
 
 ## Objective & Scope
 
-Completare in ordine le Fasi 1, 2 e 3 del [piano verificabile](docs/audit/KEEPASS_PHASES_1_3_PLAN.md). Multi-vault simultaneo, sincronizzazione, plugin, trigger e CLI restano sospesi. Preservare Format 2, transazioni autenticate e limiti di sicurezza.
+Proseguire la parità funzionale con KeePass seguendo il [piano verificabile delle Fasi 1–3](docs/audit/KEEPASS_PHASES_1_3_PLAN.md) e i cataloghi di audit. Le undici voci iniziali sono riconciliate con le PR #245–#254. I contratti automatizzabili delle Fasi 1 sono implementati; accessibilità fisica e verifiche prodotto rimangono registrate come pendenti. Questo batch aggiunge la policy per-vault di raccomandazione e obbligo di cambio della master key e corregge l’interoperabilità del flag KDBX monouso. KDBX è ancora parziale per proprietà residue enumerate nel piano.
+
+Multi-vault simultaneo, sincronizzazione, plugin, trigger e CLI restano sospesi. Preservare i vault Format 2 esistenti, transazioni autenticate, controlli delle revisioni e pulizia dei segreti. Non avviare la Fase 4.
 
 ## Current Git & Environment State
 
-Branch `codex/phase3-browser-core` basato su main `629118b` dopo #253. SDK .NET 10.0.404, Git, gh e PowerShell. Conservare gli altri worktree e le modifiche locali.
+Branch `codex/database-master-key-policy`, basato su `origin/main` al merge #254 `945b8c8`, ultimo commit `f2f9c05` (`Add KeePass master key change policy`). PR draft [#255](https://github.com/FuryGamingASD/SQLitePass/pull/255) è aperta verso `main`. I check Windows, Linux x64, CodeQL e Semgrep sono in corso. SDK .NET 10.0.404 da `global.json`, Git, GitHub CLI e Windows PowerShell 5.1. Per l’interop locale è installato KeePass 2.61.1.0. Non sono richieste variabili d’ambiente.
 
 ## Completed Work & Key Files
 
-- `SQLitePass.Core/Services/BrowserFillAuthorizationBroker.cs` coordina ticket monouso, conferma locale e ricontrollo del contesto.
-- `SQLitePass.Core/Database/VaultBrowserAuthorization.cs` verifica voce e revisione con proiezione autenticata minima.
-- `SQLitePass.Core/Services/BrowserNativeMessageProtocol.cs` valida richieste e decisioni non segrete. I test sono in `SQLitePass.Tests/BrowserFillAuthorizationBrokerTests.cs` e `BrowserNativeMessageProtocolTests.cs`. [Contratto](docs/BROWSER_ORIGIN_CONTRACT.md).
+- `SQLitePass.Core/Services/KeePassMasterKeyChangePolicy.cs` valuta `Current`, `Recommended` e `Required`, i sentinel KeePass `-1`, gli intervalli e la forzatura monouso.
+- `SQLitePass.Core/Database/VaultMasterKeyChangePolicy.cs` espone il salvataggio autenticato della policy. `SqliteStorageProvider.SaveVaultDefaultsAsync` salva i campi insieme agli altri default con validazione atomica.
+- `VaultMetadata`, `VaultSession` e `SqliteStorageProvider.RotateMasterKeyAsync` aggiungono persistenza compatibile, data aggiornata al rekey e cancellazione di `MasterKeyChangeForceOnce` solo dopo il successo.
+- `KdbxXmlReader`, `KdbxXmlWriter`, import/export Core e servizi KeePass XML leggono e scambiano i campi policy. Le due UI forniscono impostazioni, raccomandazione, obbligo e flusso di cambio credenziale localizzato.
+- `SQLitePass.Tests/KeePassMasterKeyChangePolicyTests.cs`, `VaultMasterKeyChangePolicyTests.cs` e `AvaloniaVaultTests.cs` verificano confini temporali, round-trip, rekey, annullamento e sblocco UI. `scripts/Verify-KeePassRealInterop.ps1` controlla la policy con KeePassLib reale.
+- Aggiornati `README.md`, `CHANGELOG.md`, `docs/VAULT_DEFAULTS.md`, i report audit KeePass e `scripts/Verify-ReleaseArtifacts.ps1`.
+- `AGENTS.md` ora codifica il teardown bounded dei test Avalonia su Windows, dopo la chiusura della sessione e prima della rimozione dei vault sintetici.
 
 ## Architectural Decisions & Trade-offs
 
-Il broker conserva solo dati di controllo e riferimenti temporanei alla sessione. Il futuro host dovrà autenticare l’identità dell’estensione, ottenere la conferma locale e rileggere il contesto attuale. Il riempimento diretto richiede una revisione separata del percorso credenziali.
+La policy è metadato per-vault e non richiede una nuova tabella o una migrazione. `-1` conserva il significato KeePass “mai”, `0` significa immediato. Una raccomandazione può essere ignorata. Un obbligo richiede il rekey prima dell’esposizione dei dati e l’annullamento lascia il vault bloccato. Il flag monouso resta attivo se il rekey non riesce. Il rekey aggiorna `MasterKeyChanged` e lo cancella solo nel commit riuscito.
+
+Il writer KDBX serializza `MasterKeyChangeForceOnce` come `True` maiuscolo perché KeePass 2.61.1 non interpreta il testo XML `true` minuscolo come booleano vero. Un test di regressione sul documento XML e la verifica indipendente con KeePassLib coprono l’encoding.
+
+I profili KDBX rimangono boundary cifrati mentre SQLite è il formato nativo. KDBX importa la policy in un nuovo vault. L’import XML verso un vault già esistente mostra i metadata sorgente e non sovrascrive i default del destinatario.
 
 ## Verification & Test Results
 
-Test browser 60/60, suite Debug e Release 982/982, due build Release senza warning e verifier UI 1.620 casi in memoria. `git diff --check` pulito. La PR #254 contiene il lotto 11. Verificare CI prima del merge. Comandi in AGENTS.md.
+Debug e Release hanno entrambi passato **997/997**. Le build Release condivisa e Legacy WPF passano con `--warnaserror`, zero warning ed errori. Il verifier UI ha completato **1.620** layout in `artifacts/verification/master-key-policy-final-20261229`. Il verifier PowerShell 5.1 con KeePass 2.61.1.0 ha aperto l’export sintetico e confermato `MasterKeyChangeForceOnce=True`. Il test mirato di rotazione UI è passato in tre esecuzioni Release consecutive. Il teardown del test attende per un massimo di 2 secondi la chiusura del file dopo lo shutdown del runner Avalonia; se il file resta aperto, il test fallisce. In precedenza la rimozione immediata della directory generava `IOException: The process cannot access the file 'policy.kpd' because it is being used by another process`; tale difetto di sincronizzazione del test è coperto dal cleanup bounded. `git diff --check` è passato dopo gli ultimi aggiornamenti.
+
+Comandi di build, test e verifica passati:
+
+```powershell
+dotnet test SQLitePass.slnx --no-restore --verbosity minimal
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/master-key-policy-final-20261229
+git diff --check
+```
+
+L’interoperabilità è stata rilanciata con `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Verify-KeePassRealInterop.ps1`, KeePass 2.61.1.0, entrambi i percorsi sul fixture sintetico `artifacts/verification/master-key-policy-interop-recheck-20261229/synthetic.kdbx` e `-RequireMasterKeyPolicy`. Il valore di test usato come password è omesso.
 
 ## Known Issues, Risks & Open Questions
 
-Restano le prove fisiche di accessibilità e stampa, e i test con PassKeeper 1.2 e Steganos 2007 originali. Wayland nativo non dispone di un backend Auto-Type verificato. Il riempimento browser diretto richiede host, estensione e revisione di sicurezza. L’invocazione fra vault è sospesa con la Fase 4.
+Il catalogo complessivo resta a **22 complete, 20 parziali, 5 mancanti e 1 fuori ambito**. La policy di cambio master key è implementata, mentre il residuo KDBX deve essere auditato per proprietà singole: `QualityCheck=False`, `PreviousParentGroup`, timestamp di `CustomData`, proprietà/attributi sconosciuti e `PublicCustomData` nell’export KDBX 3. KeePass 1.x non rappresenta gruppi vuoti, impostazioni gruppo, Cestino, tag, allegati, Auto-Type o cronologia; sono perdite documentate del formato. Restano inoltre le prove fisiche Windows Narrator/NVDA, Linux Orca/AT-SPI, alto contrasto/DPI e stampanti; gli archivi originali PassKeeper 1.2 e Steganos 2007; le prove Auto-Type con ulteriori KeePass e desktop X11. Wayland nativo non dispone di un backend supportato. Il riempimento browser diretto resta mancante. Fasi 4–5 sospese.
 
 ## Immediate Next Steps (Ordered)
 
-1. Verificare i check della PR #254, marcarla pronta e fare squash merge dopo esito positivo.
-2. Eseguire il gate Release finale su main secondo AGENTS.md e confrontare il tree con il candidato verificato.
-3. Fermare lo sviluppo. Le verifiche esterne restano documentate e la Fase 4 resta sospesa.
+1. Attendere tutti i check della PR #255 e controllare il diff finale. Marcarla pronta e fare squash merge solo dopo il successo dei check.
+2. Aggiornare questo handoff con il commit di merge e gli esiti CI, quindi creare il branch coeso successivo per la voce KDBX della Fase 2.
+3. Per la prossima voce KDBX, sostituire i residui generici della matrice con una decisione per ciascuna proprietà `QualityCheck=False`, `PreviousParentGroup`, timestamp `CustomData`, proprietà sconosciute e `PublicCustomData` KDBX 3. Implementare nello stesso batch quelle trasferibili senza perdita e compatibili con Format 2. Non avviare la Fase 4.
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
 
 Ordine vincolante Fase 1 → Fase 2 → Fase 3. Fasi 4–5 sospese. Le prove esterne documentate possono restare pendenti. [Piano](docs/audit/KEEPASS_PHASES_1_3_PLAN.md).
 
-| Voce | Stato e requisito residuo | PR e verifiche esterne |
+| Voce | Stato e requisiti esatti | Prove, PR e dipendenze esterne |
 | --- | --- | --- |
-| 1 Gruppi, icone, cronologia | Completa — icone storiche protette e ripristinate | #235–#237, #245 |
-| 2 Template e default | Completa — precedenze, UUID e regole di gruppo | #238, KeePass reale |
-| 3 Ricerca e selezione | Completa — query, snapshot, lock e conflitti verificati | #239–#242, #246 |
-| 4 Accessibilità | Automatismi completi, screen reader e DPI nativi pendenti | #247, prove fisiche |
-| 5 KDBX | Completa per i profili documentati | #248, KeePass 2.60/2.61.1 |
-| 6 XML | Completa — transazione unica, perdite e scambio | #249, KeePass 2.61.1 |
-| 7 HTML/TXT e stampa | Automatismi completi, stampa fisica pendente | #250, stampanti Windows/Linux |
-| 8 Adapter | Automatismi completi, PassKeeper e Steganos originali pendenti | #251, [procedure](docs/KEEPASS_IMPORT_INVENTORY.md) |
-| 9 Auto-Type | Contratti Windows/X11/XWayland coperti dal gate nativo | #252, Wayland nativo non supportato |
-| 10 OTP | Completa — confronto UTC offline con incertezza e clock iniettato | #253, riferimento indipendente per misure reali |
-| 11 Browser Core | Completa — binding autenticato, conferma locale, TTL, replay e contesto | #254, 60 test browser; fill diretto separato |
+| 1 Gruppi, icone e cronologia | Completata per gerarchie attive/eliminate, gruppi speciali, tag ereditati, cronologia, limiti e icone standard/custom. Il riferimento icon-only in una revisione storica deve sopravvivere a report manutenzione, prune, restore, export/import KDBX/XML. | #235–#237, #245; `HistoricalOnlyIconSurvivesMaintenanceRestoreAndInterchange`; KeePass 2.61.1. |
+| 2 Template e default | Completata per precedenze, vuoti intenzionali, nuovi UUID, duplicazione, generator profile solo per nuove voci standard e default ereditati di gruppo. Le opzioni di retention restano nella voce database. | #238; `EntryTemplateTests`, `VaultEntryTemplates`, `Verify-KeePassRealInterop.ps1 -RequireTemplates`; confronto KeePass 2.61.1. |
+| 3 Ricerca e selezione | Completata per campi/omissioni, filtri combinati, tag ereditati, gruppi/UUID, scadenze/Cestino, XPath, regex, selezione multipla, pagine, cambio query/snapshot, lock e conflitti. Differenze fissate: XPath per-entry con antenati ma senza fratelli/altre voci; regex .NET NonBacktracking con timeout e senza lookaround/backreference; campi standard e allegati testuali bounded. | #239–#242, #246; test search/selection e oracle KeePass per i casi rappresentabili. Nessuna verifica esterna aperta per il contratto bounded. |
+| 4 Accessibilità | Automatismi completati per focus, selezione, nomi localizzati, scorciatoie, colonne e contrasti/layout simulati. | #247; pendono Windows Narrator/NVDA, Linux Orca/AT-SPI, alto contrasto e DPI nativi. Seguire ambiente, procedura e risultati attesi in `docs/KEYBOARD_ACCESSIBILITY.md`. |
+| 5 KDBX 3.x/4.x | Parziale oltre i profili documentati #248. Il batch corrente conserva la policy master-key e corregge `MasterKeyChangeForceOnce` in testo `True`. Da decidere e chiudere individualmente: import/export di `QualityCheck=False`, `PreviousParentGroup`, timestamp degli item `CustomData`; comportamento dei campi sconosciuti è conteggio senza valori; KDBX 3 rifiuta `PublicCustomData` 4.x. Per ogni proprietà stabilire se è conservabile nel Format 2 e se KDBX 3 la rappresenta, quindi aggiungere test round-trip/perdita. | #248, PR #255; fixture KeePass 2.62, KeePass 2.60 e 2.61.1; interop `MasterKeyChangeForceOnce=True` con KeePass 2.61.1. |
+| 6 XML KeePass 1.x/2.x | Completata per il perimetro finito: parser bounded/no DTD, transazione unica e rollback, report perdite, file atomici, gruppi/Cestino/storico/icone dove rappresentabili, consenso plaintext. Perdite 1.x: gruppi vuoti/settings, Cestino, tag, allegati, Auto-Type, history. XML 2.x segnala `QualityCheck=False`, `PreviousParentGroup`, timestamp CustomData, unknown properties/attributes e storia oltre limite. | #249; fixture file-based e rollback, scambio KeePass 2.61.1. XML è plaintext per natura e richiede conferma. |
+| 7 HTML/TXT e stampa | Completata automaticamente per anteprima/export dagli stessi campi/ambito, consenso password, output atomico, difesa destinazioni SQLite e cleanup su successo/errore/annullamento. | #250; spooler controllato. Pendono solo driver/stampanti fisici Windows e Linux, da registrare con sistema, driver, stampante ed esito in `docs/PRINT_REPORTS.md`. |
+| 8 Adapter | Implementazione automatica completata per l’inventario dei 61 provider di import KeePass, inclusi profili file e procedure UIA assistite; nessun file/script sorgente viene eseguito. | #251; fixture e verifier nativo sintetico. Pendono PassKeeper 1.2 e Steganos Password Manager 2007 originali su Windows, con procedure/esiti attesi in `docs/KEEPASS_IMPORT_INVENTORY.md`. |
+| 9 Auto-Type, placeholder e TCATO | Placeholder KeePass 2.x implementati nei contesti bounded documentati. Limite CMD deliberato: solo exe assoluti allowlisted, `M=C`, `W=1`, `V` e documenti rifiutati, `O`/`WS` bounded; no shell. Wayland nativo non supportato. La frase finale “altri placeholder” era stale ed è stata sostituita da limiti e prove esatte. | #252, test `AutoTypeTests` e verifier nativo Windows/X11/XWayland. Pendono interoperabilità reale con più versioni KeePass/clipboard Windows e più desktop X11. Nessun avvio browser direct fill o invocazione tra vault. |
+| 10 OTP e scostamento orologio | Completata per confronto offline con UTC immesso dall’utente, incertezza bounded, scadenza campione e rilevamento salto clock; non cambia ora o OTP. | #253; `OtpClockComparisonTests`, `AvaloniaOtpClockDialogTests`. Per misure reali serve un riferimento UTC indipendente con incertezza stimabile, senza servizio di rete. |
+| 11 Browser Core | Completato per broker non-segreto, origine/tab, conferma locale, ticket monouso/TTL, replay e binding a UUID/revisione, lock/Cestino. | #254; 60 test Core/browser. Il riempimento diretto in pagina, host ed estensione restano voci atomiche mancanti separate e non fanno parte del broker consegnato. |
 
-Aggiornare questa tabella dopo ogni intervento. Le undici voci del piano hanno concluso i requisiti implementabili nel perimetro concordato. Le verifiche fisiche restano pendenti fino a esecuzione documentata. Il catalogo mantiene separati i requisiti del riempimento diretto. Nessuna attività di Fase 4 è autorizzata.
+La distinta atomica separata “Impostazioni specifiche del database” è ancora parziale per questi requisiti: configurare `MaintenanceHistoryDays` e usarlo come valore iniziale della manutenzione per età; modificare/esporre il colore `Color`; configurare i cinque flag `MemoryProtection` come default dei nuovi elementi; decidere e documentare il KDF nativo oltre Argon2id. SQLitePass usa AES-256-GCM e storage SQLite. Cipher e compressione KeePass sono opzioni del boundary KDBX e non possono essere presentate come controlli del vault nativo. I flag `MemoryProtection` restano un gap separato perché il loro round-trip XML/KDBX non implementa stringhe segrete protette nella memoria gestita.
+
+Aggiornare questa tabella dopo ogni intervento senza rimuovere le undici righe. Le verifiche fisiche restano pendenti fino a evidenza registrata. Ordine vincolante Fase 1 → 2 → 3. Nessuna attività multi-vault simultaneo, sync, plugin, trigger o CLI è autorizzata.
+
+### Batch corrente — Policy cambio master key KeePass
+
+- Entrambe le UI espongono gli intervalli KeePass per-vault `MasterKeyChangeRec` e `MasterKeyChangeForce` e il flag `MasterKeyChangeForceOnce`. La raccomandazione può essere ignorata. Un obbligo richiede il rekey prima dello sblocco e l’annullamento mantiene il vault bloccato.
+- Il rekey riuscito aggiorna `MasterKeyChanged` e cancella il flag monouso. KDBX importa/esporta i campi e KeePass XML li conserva in export e nei metadata sorgente di import. Format 2 non cambia.
+- Verifica completata in locale con 997 test Debug e Release, due build Release senza warning, verifier UI 1.620 e interop KeePass 2.61.1.0 per il booleano monouso. Tre run mirati Release confermano il test di rotazione UI con cleanup bounded. Il test writer e i test provider mirati passano 3/3.
+- Il branch è `codex/database-master-key-policy`, derivato dal merge #254 `945b8c8`, ultimo commit `f2f9c05`. La PR draft #255 è aperta. I check CI e analisi sono in corso. Attendere esito verde prima di `ready` e merge.
 
 ### Registro storico
 

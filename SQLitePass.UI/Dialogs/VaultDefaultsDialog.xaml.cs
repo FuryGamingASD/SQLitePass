@@ -17,13 +17,19 @@ public partial class VaultDefaultsDialog : Window
     public PwGroup? RootDraft { get; private set; }
     public int HistoryMaxItems { get; private set; } = VaultMetadata.DefaultHistoryMaxItems;
     public long HistoryMaxSize { get; private set; } = VaultMetadata.DefaultHistoryMaxSize;
+    public int MasterKeyChangeRec { get; private set; } = -1;
+    public int MasterKeyChangeForce { get; private set; } = -1;
+    public bool MasterKeyChangeForceOnce { get; private set; }
 
     public VaultDefaultsDialog(string defaultUserName, PwGroup rootGroup,
         int historyMaxItems = VaultMetadata.DefaultHistoryMaxItems,
         long historyMaxSize = VaultMetadata.DefaultHistoryMaxSize,
         string description = "",
         string databaseName = "",
-        bool useKeePassHistorySize = false)
+        bool useKeePassHistorySize = false,
+        int masterKeyChangeRec = -1,
+        int masterKeyChangeForce = -1,
+        bool masterKeyChangeForceOnce = false)
     {
         InitializeComponent();
         if (useKeePassHistorySize)
@@ -40,6 +46,9 @@ public partial class VaultDefaultsDialog : Window
         ChkUnlimitedHistoryItems.IsChecked = historyMaxItems < 0;
         TxtHistoryMaxSizeMiB.Text = _initialHistoryMaxSizeMiBText;
         ChkUnlimitedHistorySize.IsChecked = historyMaxSize < 0;
+        TxtMasterKeyChangeRec.Text = masterKeyChangeRec.ToString(CultureInfo.InvariantCulture);
+        TxtMasterKeyChangeForce.Text = masterKeyChangeForce.ToString(CultureInfo.InvariantCulture);
+        ChkMasterKeyChangeForceOnce.IsChecked = masterKeyChangeForceOnce;
         UpdateRetentionControls();
         TxtDefaultAutoTypeSequence.Text = rootGroup.DefaultAutoTypeSequence ?? string.Empty;
         string[] ruleOptions = [LocalizationManager.GetString("GroupRuleInherit"),
@@ -56,6 +65,9 @@ public partial class VaultDefaultsDialog : Window
             TxtDefaultAutoTypeSequence.Clear();
             TxtHistoryMaxItems.Clear();
             TxtHistoryMaxSizeMiB.Clear();
+            TxtMasterKeyChangeRec.Clear();
+            TxtMasterKeyChangeForce.Clear();
+            ChkMasterKeyChangeForceOnce.IsChecked = false;
             CmbAutoTypeRule.ItemsSource = null;
             CmbSearchRule.ItemsSource = null;
         };
@@ -136,11 +148,24 @@ public partial class VaultDefaultsDialog : Window
         }
         else historyMaxSize = decimal.ToInt64(decimal.Round(sizeMiB * (1024m * 1024m), 0, MidpointRounding.AwayFromZero));
 
+        if (!int.TryParse(TxtMasterKeyChangeRec.Text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture,
+                out int masterKeyChangeRec) || masterKeyChangeRec < -1 ||
+            !int.TryParse(TxtMasterKeyChangeForce.Text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture,
+                out int masterKeyChangeForce) || masterKeyChangeForce < -1)
+        {
+            TxtValidation.Text = LocalizationManager.GetString("MasterKeyChangePolicyInvalid");
+            TxtValidation.Visibility = Visibility.Visible;
+            return;
+        }
+
         DefaultUserName = TxtDefaultUserName.Text;
         DatabaseName = TxtDatabaseName.Text;
         DatabaseDescription = TxtDatabaseDescription.Text;
         HistoryMaxItems = historyMaxItems;
         HistoryMaxSize = historyMaxSize;
+        MasterKeyChangeRec = masterKeyChangeRec;
+        MasterKeyChangeForce = masterKeyChangeForce;
+        MasterKeyChangeForceOnce = ChkMasterKeyChangeForceOnce.IsChecked == true;
         RootDraft = CreateRootDraft();
         DialogResult = true;
     }

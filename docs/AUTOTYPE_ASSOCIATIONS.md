@@ -78,7 +78,7 @@ Le sequenze supportano anche `{DT_SIMPLE}`, `{DT_YEAR}`, `{DT_MONTH}`, `{DT_DAY}
 
 Il testo Auto-Type espanso resta limitato a 4.096 unità UTF-16.
 
-Restano da implementare altri placeholder e verifiche native con clipboard Windows in più versioni di KeePass e condizioni della clipboard. Su Linux restano l’interoperabilità nativa con KeePass, la verifica su più desktop X11 e il supporto Wayland nativo. [Guida Auto-Type KeePass](https://keepass.info/help/base/autotype.html).
+L’inventario dei placeholder KeePass 2.x nel catalogo copre i token implementati nei contesti bounded descritti sopra. `{CMD}` conserva una differenza deliberata per sicurezza: SQLitePass rifiuta shell (`M=S`), documenti, verbi `V` e avvio senza attesa (`W=0`); consente solo eseguibili assoluti nell’allowlist, avviati direttamente (`M=C`) con output opzionale e attesa limitata. Restano da verificare l’interoperabilità nativa con più versioni KeePass e condizioni reali della clipboard Windows, oltre a KeePass su più desktop Linux X11. Wayland nativo non è supportato. [Placeholder KeePass](https://keepass.info/help/base/placeholders.html) · [Guida Auto-Type KeePass](https://keepass.info/help/base/autotype.html).
 
 ## Verifica nativa TCATO
 

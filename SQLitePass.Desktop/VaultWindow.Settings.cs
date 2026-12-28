@@ -20,13 +20,17 @@ public sealed partial class VaultWindow
             ?? throw new InvalidDataException("Gruppo radice mancante.");
         var dialog = new VaultDefaultsWindow(session.Metadata.DefaultUserName, root, Text,
             session.Metadata.EffectiveHistoryMaxItems, session.Metadata.EffectiveHistoryMaxSize,
-            session.Metadata.Description, session.Metadata.VaultName, session.Metadata.UseKeePassHistorySize);
+            session.Metadata.Description, session.Metadata.VaultName, session.Metadata.UseKeePassHistorySize,
+            session.Metadata.KeePassMasterKeyChangeRec ?? -1,
+            session.Metadata.KeePassMasterKeyChangeForce ?? -1,
+            session.Metadata.KeePassMasterKeyChangeForceOnce);
         if (!await ShowOwnedAsync(dialog)) return;
         token.ThrowIfCancellationRequested();
         await session.Storage.SaveVaultDefaultsAsync(dialog.Value,
             dialog.RootDraft ?? throw new InvalidOperationException("Impostazioni predefinite mancanti."), session.Crypto, token,
             dialog.HistoryMaxItemsValue, dialog.HistoryMaxSizeValue, dialog.DatabaseDescriptionValue,
-            dialog.DatabaseNameValue);
+            dialog.DatabaseNameValue, dialog.MasterKeyChangeRecValue, dialog.MasterKeyChangeForceValue,
+            dialog.MasterKeyChangeForceOnceValue);
         token.ThrowIfCancellationRequested();
         if (_session != session) return;
         session.Metadata.DefaultUserName = dialog.Value;
@@ -35,6 +39,12 @@ public sealed partial class VaultWindow
         UpdateVaultPresentation(session.Metadata.VaultName);
         session.Metadata.HistoryMaxItems = VaultMetadata.NormalizeHistoryMaxItems(dialog.HistoryMaxItemsValue);
         session.Metadata.HistoryMaxSize = VaultMetadata.NormalizeHistoryMaxSize(dialog.HistoryMaxSizeValue);
+        session.Metadata.KeePassMasterKeyChangeRec = dialog.MasterKeyChangeRecValue < 0 ? null : dialog.MasterKeyChangeRecValue;
+        session.Metadata.KeePassMasterKeyChangeForce = dialog.MasterKeyChangeForceValue < 0 ? null : dialog.MasterKeyChangeForceValue;
+        session.Metadata.KeePassMasterKeyChangeForceOnce = dialog.MasterKeyChangeForceOnceValue;
+        if (session.Metadata.KeePassMasterKeyChanged == null &&
+            (dialog.MasterKeyChangeRecValue >= 0 || dialog.MasterKeyChangeForceValue >= 0 || dialog.MasterKeyChangeForceOnceValue))
+            session.Metadata.KeePassMasterKeyChanged = DateTime.UtcNow;
         await RefreshEntryQueryAsync(session, _query, token);
         if (_session != session || token.IsCancellationRequested) return;
         StatusText.Text = Text("VaultDefaultsSaved");

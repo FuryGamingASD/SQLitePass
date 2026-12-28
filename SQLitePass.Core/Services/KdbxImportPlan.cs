@@ -30,7 +30,8 @@ public sealed class KdbxImportPlan : IDisposable
         bool? recycleBinEnabled = null, IReadOnlyList<PwEntry>? recycleBinEntries = null,
         IReadOnlyDictionary<string, string>? metadataCustomData = null,
         IReadOnlyList<KeePassDeletedObject>? deletedObjects = null,
-        Guid? recycleBinKeePassUuid = null, byte[]? publicCustomData = null, string? headerComment = null)
+        Guid? recycleBinKeePassUuid = null, byte[]? publicCustomData = null, string? headerComment = null,
+        bool masterKeyChangeForceOnce = false)
     {
         _entries = entries;
         _recycleBinEntries = recycleBinEntries?.ToList() ?? [];
@@ -61,6 +62,7 @@ public sealed class KdbxImportPlan : IDisposable
         RecycleBinChanged = recycleBinChanged;
         EntryTemplatesGroupChanged = entryTemplatesGroupChanged;
         RecycleBinEnabled = recycleBinEnabled;
+        MasterKeyChangeForceOnce = masterKeyChangeForceOnce;
         _metadataCustomData = metadataCustomData is null ? new(StringComparer.Ordinal) :
             new Dictionary<string, string>(metadataCustomData, StringComparer.Ordinal);
         _deletedObjects = deletedObjects?.Select(item => new KeePassDeletedObject { Uuid = item.Uuid, DeletedAt = item.DeletedAt }).ToList() ?? [];
@@ -98,6 +100,7 @@ public sealed class KdbxImportPlan : IDisposable
     internal DateTime? RecycleBinChanged { get; }
     internal DateTime? EntryTemplatesGroupChanged { get; }
     internal bool? RecycleBinEnabled { get; }
+    internal bool MasterKeyChangeForceOnce { get; }
     internal IReadOnlyDictionary<string, string> MetadataCustomData => _metadataCustomData;
     internal IReadOnlyList<KeePassDeletedObject> DeletedObjects => _deletedObjects;
     internal Guid? RecycleBinKeePassUuid { get; }

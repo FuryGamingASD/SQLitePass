@@ -22,6 +22,7 @@ Il profilo predefinito resta KDBX 4.1 ChaCha20/Argon2id. Il Core espone la versi
 | Allegati | Nome, bytes e flag di protezione conservati. KeePass non assegna date individuali. SQLitePass usa la data di importazione e segnala il limite nel report. |
 | Cronologia e associazioni | Le revisioni oltre il limite di 50 e la retention del vault, nonché le associazioni oltre il limite, sono segnalate nel report. |
 | Proprietà XML non rappresentate | QualityCheck disabilitato, PreviousParentGroup, timestamp degli elementi CustomData e proprietà o attributi sconosciuti sono conteggiati nel report di importazione. I nomi e i valori sconosciuti non sono inclusi nel report. Il valore predefinito QualityCheck=True è implicito. |
+| Policy cambio master key | `MasterKeyChanged`, `MasterKeyChangeRec`, `MasterKeyChangeForce` e `MasterKeyChangeForceOnce` sono letti, conservati nel payload autenticato Format 2 ed esportati. I booleani usano la grafia KeePass `True`/`False`, inclusa la forzatura monouso, per compatibilità con il parser KeePass. `-1` significa mai, `0` significa subito. Un rekey riuscito aggiorna la data e cancella il flag monouso. |
 | Dati pubblici e commento | PublicCustomData 4.x è conservato come VariantMap bounded, Comment è validato e conservato. L’esportazione 3.1 rifiuta PublicCustomData. |
 
 La matrice [KEEPASS_DATA_CONTRACT_MATRIX](audit/KEEPASS_DATA_CONTRACT_MATRIX.md) descrive i campi del vault e i limiti di conversione. Le proprietà riportate come perdita non vengono ricostruite al successivo export. Un backup del file sorgente resta necessario se servono tali proprietà.
@@ -30,7 +31,7 @@ La matrice [KEEPASS_DATA_CONTRACT_MATRIX](audit/KEEPASS_DATA_CONTRACT_MATRIX.md)
 
 I test KdbxBoundaryContractTests coprono tutte le combinazioni della tabella, le tre modalità di credenziale, header e mappe malformati, limiti KDF, ordine dei valori protetti e regole ereditate. KdbxImportTests usa fixture indipendenti KeePass 2.62 e 2.61.1. Il verifier reale apre gli export sintetici 3.1, 4.0 e 4.1 con KeePass 2.60 e 2.61.1 e li reimporta nel Core.
 
-Il comando create-export del progetto SQLitePass.InteropVerifier accetta --kdbx31 o --kdbx40. Il profilo predefinito è 4.1. Per il controllo indipendente usare scripts/Verify-KeePassRealInterop.ps1 con Windows PowerShell 5.1 e dati esclusivamente sintetici.
+Il comando create-export del progetto SQLitePass.InteropVerifier accetta --kdbx31 o --kdbx40. Il profilo predefinito è 4.1. `Verify-KeePassRealInterop.ps1 -RequireMasterKeyPolicy` controlla con KeePassLib reale i valori 365/730 e il flag monouso nel KDBX esportato. Una regressione verifica inoltre che il writer emetta il booleano KeePass `True`, non il testo XML minuscolo `true`. Per il controllo indipendente usare lo script con Windows PowerShell 5.1 e dati esclusivamente sintetici.
 
 Riferimenti [specifica KDBX](https://keepass.info/help/kb/kdbx.html) e [modifiche KDBX 4.1](https://keepass.info/help/kb/kdbx_4.1.html).
 

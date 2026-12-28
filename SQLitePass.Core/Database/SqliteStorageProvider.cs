@@ -360,7 +360,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
 
     public Task SaveVaultDefaultsAsync(string? defaultUserName, PwGroup rootGroup, CryptoEngine crypto,
         CancellationToken cancellationToken = default, int? historyMaxItems = null, long? historyMaxSize = null,
-        string? description = null, string? vaultName = null)
+        string? description = null, string? vaultName = null, int? masterKeyChangeRec = null,
+        int? masterKeyChangeForce = null, bool? masterKeyChangeForceOnce = null)
     {
         ArgumentNullException.ThrowIfNull(rootGroup);
         CheckCrypto(crypto);
@@ -368,6 +369,10 @@ public sealed partial class SqliteStorageProvider : IDisposable
             throw new ArgumentOutOfRangeException(nameof(historyMaxItems), "Il numero massimo di revisioni deve essere almeno -1.");
         if (historyMaxSize.HasValue && historyMaxSize.Value < -1)
             throw new ArgumentOutOfRangeException(nameof(historyMaxSize), "La dimensione massima della cronologia deve essere almeno -1.");
+        if (masterKeyChangeRec.HasValue)
+            Services.KeePassMasterKeyChangePolicy.ValidateDays(masterKeyChangeRec, nameof(masterKeyChangeRec));
+        if (masterKeyChangeForce.HasValue)
+            Services.KeePassMasterKeyChangePolicy.ValidateDays(masterKeyChangeForce, nameof(masterKeyChangeForce));
         defaultUserName ??= string.Empty;
         if (defaultUserName.Length > 1024)
             throw new ArgumentOutOfRangeException(nameof(defaultUserName), "Il nome utente predefinito supera 1024 unità UTF-16.");
@@ -405,6 +410,16 @@ public sealed partial class SqliteStorageProvider : IDisposable
                 metadata.HistoryMaxItems = VaultMetadata.NormalizeHistoryMaxItems(historyMaxItems.Value);
             if (historyMaxSize.HasValue)
                 metadata.HistoryMaxSize = VaultMetadata.NormalizeHistoryMaxSize(historyMaxSize.Value);
+            if (masterKeyChangeRec.HasValue)
+                metadata.KeePassMasterKeyChangeRec = masterKeyChangeRec.Value == -1 ? null : masterKeyChangeRec.Value;
+            if (masterKeyChangeForce.HasValue)
+                metadata.KeePassMasterKeyChangeForce = masterKeyChangeForce.Value == -1 ? null : masterKeyChangeForce.Value;
+            if (masterKeyChangeForceOnce.HasValue)
+                metadata.KeePassMasterKeyChangeForceOnce = masterKeyChangeForceOnce.Value;
+            if (metadata.KeePassMasterKeyChanged == null &&
+                (metadata.KeePassMasterKeyChangeRec.HasValue || metadata.KeePassMasterKeyChangeForce.HasValue ||
+                 metadata.KeePassMasterKeyChangeForceOnce))
+                metadata.KeePassMasterKeyChanged = DateTime.UtcNow;
         }, cancellationToken);
     }
 
@@ -470,7 +485,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
         int? maintenanceHistoryDays = null, string? databaseColor = null,
         DateTime? databaseNameChanged = null, DateTime? databaseDescriptionChanged = null,
         DateTime? settingsChanged = null, IReadOnlyDictionary<string, string>? customData = null,
-        IReadOnlyList<KeePassDeletedObject>? deletedObjects = null, byte[]? publicCustomData = null, string? headerComment = null)
+        IReadOnlyList<KeePassDeletedObject>? deletedObjects = null, byte[]? publicCustomData = null, string? headerComment = null,
+        bool? masterKeyChangeForceOnce = null)
     {
         VaultMetadata.ValidateKeePassDatabaseProvenance(generator, masterKeyChanged, masterKeyChangeRec, masterKeyChangeForce,
             maintenanceHistoryDays, databaseColor);
@@ -487,8 +503,10 @@ public sealed partial class SqliteStorageProvider : IDisposable
             metadata.KeePassDatabaseDescriptionChanged = databaseDescriptionChanged;
             metadata.KeePassSettingsChanged = settingsChanged;
             metadata.KeePassMasterKeyChanged = masterKeyChanged;
-            metadata.KeePassMasterKeyChangeRec = masterKeyChangeRec is 0 ? null : masterKeyChangeRec;
-            metadata.KeePassMasterKeyChangeForce = masterKeyChangeForce is 0 ? null : masterKeyChangeForce;
+            metadata.KeePassMasterKeyChangeRec = masterKeyChangeRec;
+            metadata.KeePassMasterKeyChangeForce = masterKeyChangeForce;
+            if (masterKeyChangeForceOnce.HasValue)
+                metadata.KeePassMasterKeyChangeForceOnce = masterKeyChangeForceOnce.Value;
             metadata.KeePassDefaultUserNameChanged = defaultUserNameChanged;
             metadata.KeePassRecycleBinChanged = recycleBinChanged;
             metadata.KeePassEntryTemplatesGroupChanged = entryTemplatesGroupChanged;
@@ -1264,6 +1282,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
             var originalMetadata = JsonSerializer.Deserialize<VaultMetadata>(JsonSerializer.Serialize(m))!;
             CreateSnapshot(PreservedBackupPath("pre-rekey"));
             m.SaltBase64 = salt; m.KdfIterations = iterations; m.KdfMemoryKb = memoryKb; m.KdfParallelism = parallelism;
+            m.KeePassMasterKeyChanged = DateTime.UtcNow;
+            m.KeePassMasterKeyChangeForceOnce = false;
             m.VerificationCanary = newCrypto.GenerateCanaryToken(); m.KeyEpoch = Guid.NewGuid(); m.UsesKeyFile = newCrypto.DerivedWithKeyFile ?? usesKeyFile; m.EncryptUsernameUrl = true;
             m.DefaultUserNameProtected = defaultUserName.Length == 0
                 ? string.Empty

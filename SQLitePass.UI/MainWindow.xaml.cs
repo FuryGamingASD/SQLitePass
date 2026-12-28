@@ -1270,7 +1270,65 @@ namespace SQLitePass.UI
         {
             int generation = _sessionGeneration;
             if (_isLocked) return;
+            await ChangeMasterPasswordAsync(generation, refreshAfterChange: true);
+        }
 
+        internal async Task<bool> EnforceMasterKeyChangePolicyAsync()
+        {
+            var state = KeePassMasterKeyChangePolicy.Evaluate(
+                _metadata.KeePassMasterKeyChangeRec,
+                _metadata.KeePassMasterKeyChangeForce,
+                _metadata.KeePassMasterKeyChangeForceOnce,
+                _metadata.KeePassMasterKeyChanged,
+                DateTime.UtcNow);
+            if (state == MasterKeyChangeState.Current) return true;
+
+            bool required = state == MasterKeyChangeState.Required;
+            if (!required && MessageBox.Show(this,
+                    LocalizationManager.GetString("MasterKeyChangeRecommended"),
+                    LocalizationManager.GetString("MasterChangeTitle"),
+                    MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes)
+                return true;
+
+            bool changed = await ChangeMasterPasswordAsync(_sessionGeneration, refreshAfterChange: false);
+            if (!changed && required)
+                MessageBox.Show(this, LocalizationManager.GetString("MasterKeyChangeRequired"),
+                    LocalizationManager.GetString("MasterChangeTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            return !required || changed;
+        }
+
+        internal async Task DiscardSessionAfterRequiredKeyChangeAsync()
+        {
+            StopExternalChangeMonitoring();
+            _isLocked = true;
+            _isLocking = true;
+            ResetEntryBrowsing();
+            HideRevealedSecrets();
+            foreach (var entry in _visibleEntries) entry.ClearSecrets();
+            foreach (var group in _rootGroups) group.ClearNotes();
+            foreach (var icon in _metadata.CustomIcons) icon.Clear();
+            _metadata.CustomIcons.Clear();
+            _visibleEntries.Clear();
+            _rootGroups.Clear();
+            _storage.BackupStatusChanged -= StorageBackupStatusChanged;
+            try { await _storage.CloseAsync(); }
+            finally
+            {
+                _storage.Dispose();
+                _crypto.Dispose();
+                _isLocking = false;
+            }
+        }
+
+        internal void CloseAfterRequiredKeyChangeFailure()
+        {
+            _isExplicitShutdown = true;
+            Close();
+        }
+
+        private async Task<bool> ChangeMasterPasswordAsync(int generation, bool refreshAfterChange)
+        {
+            if (_isLocked || _isLocking) return false;
             var dlg = new ChangeMasterPasswordDialog(_crypto, _metadata) { Owner = this };
             if (dlg.ShowDialog() == true && dlg.NewCrypto != null)
             {
@@ -1290,28 +1348,35 @@ namespace SQLitePass.UI
                         dlg.UsesKeyFile
                     );
 
-                    if (_isLocked || generation != _sessionGeneration) return;
+                    if (_isLocked || generation != _sessionGeneration)
+                    {
+                        newCrypto.Dispose();
+                        return false;
+                    }
 
                     // Update memory state
-                    if (_isLocked) { newCrypto.Dispose(); return; }
+                    if (_isLocked) { newCrypto.Dispose(); return false; }
                     _crypto = newCrypto;
                     _metadata = await _storage.LoadVaultMetadataAsync() ?? throw new InvalidDataException("Header mancante dopo il cambio chiave.");
                     _metadata.DefaultUserName = await _storage.LoadDefaultUserNameAsync();
                     oldCrypto.Dispose();
 
                     // Refresh in-memory data
-                    await RefreshDataAsync();
-                    if (_isLocked || generation != _sessionGeneration) return;
+                    if (refreshAfterChange) await RefreshDataAsync();
+                    if (_isLocked || generation != _sessionGeneration) return false;
 
                     MessageBox.Show(this, LocalizationManager.GetString("CredentialChanged"), LocalizationManager.GetString("MasterChangeTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
+                    return true;
                 }
                 catch (Exception ex)
                 {
                     if (!ReferenceEquals(_crypto, dlg.NewCrypto)) dlg.NewCrypto.Dispose();
                     AppLogger.LogError("Failed to change master password", ex);
                     ShowGroupError(ex, generation);
+                    return false;
                 }
             }
+            return false;
         }
 
         private async void MenuSettings_Click(object sender, RoutedEventArgs e)
@@ -1342,12 +1407,18 @@ namespace SQLitePass.UI
                     ?? throw new InvalidDataException("Gruppo radice mancante.");
                 var dialog = new VaultDefaultsDialog(_metadata.DefaultUserName, root,
                     _metadata.EffectiveHistoryMaxItems, _metadata.EffectiveHistoryMaxSize,
-                    _metadata.Description, _metadata.VaultName, _metadata.UseKeePassHistorySize) { Owner = this };
+                    _metadata.Description, _metadata.VaultName, _metadata.UseKeePassHistorySize,
+                    _metadata.KeePassMasterKeyChangeRec ?? -1,
+                    _metadata.KeePassMasterKeyChangeForce ?? -1,
+                    _metadata.KeePassMasterKeyChangeForceOnce) { Owner = this };
                 if (dialog.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
                 await _storage.SaveVaultDefaultsAsync(dialog.DefaultUserName,
                     dialog.RootDraft ?? throw new InvalidOperationException("Impostazioni predefinite mancanti."), _crypto,
                     historyMaxItems: dialog.HistoryMaxItems, historyMaxSize: dialog.HistoryMaxSize,
-                    description: dialog.DatabaseDescription, vaultName: dialog.DatabaseName);
+                    description: dialog.DatabaseDescription, vaultName: dialog.DatabaseName,
+                    masterKeyChangeRec: dialog.MasterKeyChangeRec,
+                    masterKeyChangeForce: dialog.MasterKeyChangeForce,
+                    masterKeyChangeForceOnce: dialog.MasterKeyChangeForceOnce);
                 if (_isLocked || generation != _sessionGeneration) return;
                 _metadata.DefaultUserName = dialog.DefaultUserName;
                 _metadata.Description = dialog.DatabaseDescription;
@@ -1355,6 +1426,12 @@ namespace SQLitePass.UI
                 UpdateVaultTitle();
                 _metadata.HistoryMaxItems = VaultMetadata.NormalizeHistoryMaxItems(dialog.HistoryMaxItems);
                 _metadata.HistoryMaxSize = VaultMetadata.NormalizeHistoryMaxSize(dialog.HistoryMaxSize);
+                _metadata.KeePassMasterKeyChangeRec = dialog.MasterKeyChangeRec < 0 ? null : dialog.MasterKeyChangeRec;
+                _metadata.KeePassMasterKeyChangeForce = dialog.MasterKeyChangeForce < 0 ? null : dialog.MasterKeyChangeForce;
+                _metadata.KeePassMasterKeyChangeForceOnce = dialog.MasterKeyChangeForceOnce;
+                if (_metadata.KeePassMasterKeyChanged == null &&
+                    (dialog.MasterKeyChangeRec >= 0 || dialog.MasterKeyChangeForce >= 0 || dialog.MasterKeyChangeForceOnce))
+                    _metadata.KeePassMasterKeyChanged = DateTime.UtcNow;
                 await RefreshDataAsync();
                 if (_isLocked || generation != _sessionGeneration) return;
                 TxtOperationStatus.Text = LocalizationManager.GetString("VaultDefaultsSaved");
@@ -1407,7 +1484,7 @@ namespace SQLitePass.UI
             if (userInitiated) PromptUnlock();
         }
 
-        private void PromptUnlock(string? previousVaultPath = null)
+        private async void PromptUnlock(string? previousVaultPath = null)
         {
             if (!_isLocked || _isLocking || _unlockPromptOpen) return;
             _unlockPromptOpen = true;
@@ -1422,9 +1499,20 @@ namespace SQLitePass.UI
             finally { _unlockPromptOpen = false; }
             if (result == true && login.AuthenticatedCrypto != null && login.StorageProvider != null && login.Metadata != null)
             {
+                var previousCrypto = _crypto;
                 _storage = login.StorageProvider;
                 _crypto = login.AuthenticatedCrypto;
                 _metadata = login.Metadata;
+                if (!ReferenceEquals(previousCrypto, _crypto)) previousCrypto.Dispose();
+                _isLocked = false;
+                if (!await EnforceMasterKeyChangePolicyAsync())
+                {
+                    await DiscardSessionAfterRequiredKeyChangeAsync();
+                    var lockedSettings = AppSettingsManager.Load();
+                    if (lockedSettings.MinimizeToTray) Hide();
+                    else WindowState = WindowState.Minimized;
+                    return;
+                }
                 if (_viewPreferencesClosing)
                 {
                     _viewPreferencesClosing = false;
@@ -1432,7 +1520,6 @@ namespace SQLitePass.UI
                     _entryColumnWidths = [200, 160, 140, 210, 300, 135];
                     LoadEntryColumnWidths(null, new RoutedEventArgs());
                 }
-                _isLocked = false;
                 StartExternalChangeMonitoring();
                 UpdateVaultTitle();
                 SetVaultSurfaceEnabled(true);

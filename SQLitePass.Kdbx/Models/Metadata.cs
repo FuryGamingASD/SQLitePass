@@ -13,8 +13,9 @@ public class Metadata {
 	public string             Color             { get; set; } = "";
 	public string             Generator         { get; set; } = "";
 	public DateTime?          MasterKeyChanged  { get; set; }
-	public int                MasterKeyChangeRec { get; set; }
-	public int                MasterKeyChangeForce { get; set; }
+	public int                MasterKeyChangeRec { get; set; } = -1;
+	public int                MasterKeyChangeForce { get; set; } = -1;
+	public bool               MasterKeyChangeForceOnce { get; set; }
 	public DateTime?          DefaultUserNameChanged { get; set; }
 	public DateTime?          DatabaseNameChanged { get; set; }
 	public DateTime?          DatabaseDescriptionChanged { get; set; }
