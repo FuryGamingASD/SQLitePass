@@ -419,7 +419,8 @@ public sealed partial class VaultWindow : Window
         }
     });
 
-    private async Task LoadPageAsync(VaultSession session, EntryPageQuery query, EntryPageCursor? cursor, CancellationToken token)
+    private async Task LoadPageAsync(VaultSession session, EntryPageQuery query, EntryPageCursor? cursor, CancellationToken token,
+        (Guid Id, long Revision)? reselectAfterWrite = null)
     {
         if (query.AdvancedSearch == null)
         {
@@ -443,17 +444,10 @@ public sealed partial class VaultWindow : Window
         try
         {
             token.ThrowIfCancellationRequested();
-            var visibleSelectedIds = Entries.SelectedItems?.OfType<EntryRow>().Select(row => row.Id).ToHashSet() ?? [];
             bool queryChanged = _selectionQuery != null && _selectionQuery != query;
             bool snapshotChanged = _selectionSnapshotStamp != null && _selectionSnapshotStamp != page.SnapshotStamp;
-            if (queryChanged)
+            if (queryChanged || snapshotChanged)
                 _batchSelection.Clear();
-            else if (snapshotChanged)
-            {
-                _batchSelection.Clear();
-                foreach (var entry in page.Entries)
-                    if (visibleSelectedIds.Contains(entry.Id)) _batchSelection[entry.Id] = entry.Revision;
-            }
             _selectionQuery = query;
             _selectionSnapshotStamp = page.SnapshotStamp;
             SetGroupChoices(page.Groups, query.GroupId, session.Metadata.VaultId);
@@ -463,6 +457,9 @@ public sealed partial class VaultWindow : Window
                 entry.HasPassword, entry.Url, NotePreview(entry.Notes),
                 entry.UpdatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture),
                 CustomIconPreview.TryDecode(session.Metadata.CustomIcons.FirstOrDefault(icon => icon.Uuid == entry.CustomIconUuid)?.Data))).ToArray();
+            if (!queryChanged && reselectAfterWrite is { } written &&
+                rows.Any(row => row.Id == written.Id && row.Revision == written.Revision))
+                _batchSelection[written.Id] = written.Revision;
             var oldRows = Entries.Items.OfType<EntryRow>().ToArray();
             _restoringEntrySelection = true;
             try

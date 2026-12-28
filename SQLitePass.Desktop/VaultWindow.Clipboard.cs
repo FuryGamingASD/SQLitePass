@@ -87,7 +87,7 @@ public sealed partial class VaultWindow
         {
             token.ThrowIfCancellationRequested();
             if (!ReferenceEquals(_session, session)) return;
-            await RefreshEntryQueryAsync(session, _query, token);
+            await RefreshEntryQueryAsync(session, _query, token, (row.Id, generated.Revision));
             if (!ReferenceEquals(_session, session)) return;
             await ShowOwnedAsync(new HmacOtpDisplayDialog(code, Text, CopyHmacOtpCodeAsync));
         }
@@ -107,7 +107,7 @@ public sealed partial class VaultWindow
         {
             token.ThrowIfCancellationRequested();
             if (!ReferenceEquals(_session, session)) return;
-            await RefreshEntryQueryAsync(session, _query, token);
+            await RefreshEntryQueryAsync(session, _query, token, (row.Id, generated.Revision));
             if (!ReferenceEquals(_session, session)) return;
             ClipboardStatus.Text = await CopyHmacOtpCodeAsync(code, token);
         }

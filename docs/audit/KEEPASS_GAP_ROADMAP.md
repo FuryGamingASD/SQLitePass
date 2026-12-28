@@ -1,5 +1,7 @@
 # SQLitePass hardening and KeePass migration history
 
+**Fase 1, ricerca e selezione.** I contratti di ricerca bounded, paginazione, lock e conflitti sono verificati. Le differenze XPath/regex restano documentate. La prossima voce è accessibilità.
+
 **Fase 1.** Tag, icone, gruppi e cronologia verificati anche per le icone usate solo nelle revisioni. I template/default di #238 sono completi. Le impostazioni di manutenzione restano nella voce database. Prossime voci ricerca e accessibilità. [Piano](KEEPASS_PHASES_1_3_PLAN.md).
 
 **28 December 2026 · Switch vault.** Both clients lock the current session before showing another login. The Avalonia regression checks clearing the previous view and opening a second synthetic vault. Multiple open tabs remain pending. [Guide](../RECENT_VAULTS.md).

@@ -40,6 +40,12 @@ public sealed partial class VaultWindow
 
     private async void Entries_KeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.Key == Key.A && e.KeyModifiers == KeyModifiers.Control && _session != null && _operation == null)
+        {
+            Entries.SelectAll();
+            e.Handled = true;
+            return;
+        }
         if (Entries.SelectedItem is not EntryRow row) return;
         switch (e.Key)
         {

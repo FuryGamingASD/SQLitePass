@@ -6,11 +6,11 @@ Completare in ordine le Fasi 1, 2 e 3 del [piano verificabile](docs/audit/KEEPAS
 
 ## Current Git & Environment State
 
-Branch del batch codex/phase1-group-history, basato su dd9681e. SDK .NET 10.0.404, Git, gh e PowerShell. Per l’interoperabilità indipendente servono KeePass e Windows PowerShell 5.1.
+Branch del batch codex/phase1-search-selection, basato sul blocco gruppi della PR #245. SDK .NET 10.0.404, Git, gh e PowerShell. Per l’interoperabilità indipendente servono KeePass e Windows PowerShell 5.1.
 
 ## Completed Work & Key Files
 
-Gruppi, icone e cronologia riconciliati con #235–#237. La manutenzione protegge le icone usate solo nelle revisioni; ripristino e scambio sono verificati. Template e default sono completi con #238.
+Ricerca e selezione sono verificate per query, snapshot, pagine, lock e conflitti. Le differenze XPath/regex sono documentate in ADVANCED_SEARCH.md. Gruppi, icone e cronologia riconciliati con #235–#237. La manutenzione protegge le icone usate solo nelle revisioni; ripristino e scambio sono verificati. Template e default sono completi con #238.
 
 ## Architectural Decisions & Trade-offs
 
@@ -18,27 +18,27 @@ La proiezione della manutenzione legge solo gli UUID storici, azzerando i buffer
 
 ## Verification & Test Results
 
-Suite Debug e Release 727/727. Build Release delle due solution senza warning. Verifica KeePass 2.61.1 per navigazione, template, XPath e campi. Verifier WPF comprende ripristino icona storica.
+Suite Debug e Release 727/727. Build Release delle due solution senza warning. Verifica KeePass 2.61.1 per navigazione, template, XPath e campi. Verifier WPF comprende ripristino icona storica. I test di selezione, lock e conflitto sono verificati.
 
 ## Known Issues, Risks & Open Questions
 
-Restano ricerca e accessibilità della Fase 1. Le prove fisiche con screen reader, stampanti e TCATO richiedono ambienti esterni. Il riempimento browser diretto resta incompleto.
+Resta l’accessibilità automatizzabile della Fase 1. Le prove fisiche con screen reader, stampanti e TCATO richiedono ambienti esterni. Il riempimento browser diretto resta incompleto.
 
 ## Immediate Next Steps (Ordered)
 
-1. Dopo il merge del batch, verificare la selezione in SQLitePass.Desktop/VaultWindow.axaml.cs rispetto a query, snapshot, lock e conflitti.
-2. Completare l’accessibilità automatizzabile e documentare le prove fisiche.
+1. Dopo il merge, completare la matrice automatizzabile di accessibilità nelle due UI e documentare le prove fisiche pendenti.
+2. Completare le prove automatiche e aggiornare la matrice di accessibilità.
 3. Proseguire con le quattro voci della Fase 2 e le tre della Fase 3. Aggiornare documentazione e conteggi, attendere i check e fare squash merge per ogni batch.
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
 
-Ordine vincolante Fase 1 → Fase 2 → Fase 3. Fasi 4–5 sospese. La prossima voce obbligatoria è ricerca e selezione. Requisiti e prove in [KEEPASS_PHASES_1_3_PLAN.md](docs/audit/KEEPASS_PHASES_1_3_PLAN.md).
+Ordine vincolante Fase 1 → Fase 2 → Fase 3. Fasi 4–5 sospese. La prossima voce obbligatoria è accessibilità. Requisiti e prove in [KEEPASS_PHASES_1_3_PLAN.md](docs/audit/KEEPASS_PHASES_1_3_PLAN.md).
 
 | Voce | Stato e requisito residuo | PR e verifiche esterne |
 | --- | --- | --- |
 | 1 Gruppi, icone, cronologia | Completa — icone storiche protette e ripristinate | #235–#237, batch corrente |
 | 2 Template e default | Completa — precedenze, UUID e regole di gruppo | #238, KeePass reale |
-| 3 Ricerca e selezione | Aperta — query, snapshot, lock e conflitti | #239–#242, confronto KeePass |
+| 3 Ricerca e selezione | Completa — query, snapshot, lock e conflitti verificati; limiti XPath/regex documentati | #239–#242, batch corrente, confronto KeePass |
 | 4 Accessibilità | Aperta — verifiche automatiche e native | #239–#244, screen reader e DPI |
 | 5 KDBX | Aperta — proprietà, algoritmi e report perdite | #234–#237, fixture e KeePass |
 | 6 XML | Aperta — atomicità import attivo e Cestino | #237, fixture KeePass |

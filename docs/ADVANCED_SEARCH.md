@@ -39,3 +39,23 @@ Il limite è di 4.096 unità UTF-16, 64 termini semplici, 4 MiB di contenuto tes
 
 La verifica indipendente dei casi di gerarchia usa `scripts/Verify-KeePassXPathInterop.ps1` con Windows PowerShell 5.1 e il percorso di KeePass.exe. Il test crea esclusivamente dati sintetici in memoria.
 La verifica dei campi di ricerca usa `scripts/Verify-KeePassSearchFieldsInterop.ps1` con Windows PowerShell 5.1 e il percorso di KeePass.exe. Il test crea esclusivamente dati sintetici in memoria.
+
+## Matrice di verifica della Fase 1
+
+| Contratto | Prove automatiche |
+| --- | --- |
+| Campi standard, campi personalizzati e protetti, termini inclusi ed esclusi, ambito | AdvancedEntrySearchTests.cs, QuickEntrySearchTests.cs |
+| Filtri combinati, scadenze, tag esatti ereditati, gruppi e UUID | VaultFilterTests.cs, AdvancedEntrySearchTests.cs, VaultBrowsingTests.cs |
+| Cestino e discendenti, esclusione dalle ricerche normali | RecycleHierarchyTests.cs, VaultBrowsingTests.cs |
+| XPath, funzioni KeePass, regex e sintassi invalida senza vault in sola lettura | EntryXPathFunctionTests.cs, AdvancedEntrySearchTests.cs, QuickEntrySearchTests.cs |
+| Confronto indipendente di campi e gerarchia XPath | Verify-KeePassSearchFieldsInterop.ps1, Verify-KeePassXPathInterop.ps1 |
+| Pagine avanti/indietro, ordinamento, cursori e snapshot | VaultBrowsingTests.cs, VaultFilterTests.cs |
+| Selezione tra pagine, Ctrl+A, cambio query e aggiornamento esterno | AvaloniaVaultTests.SharedDesktopBatchEditorKeepsSelectionAcrossPages |
+| Lock e pulizia di righe e selezione | AvaloniaVaultTests.SharedDesktopRejectsBadCredentialsAndClearsThePageOnLock, SessionVerification |
+| Conflitto e atomicità del batch | EntryBatchEditTests.BatchSaveConflictLeavesEarlierEntryUnchanged |
+
+La selezione tra pagine resta valida per la stessa query e lo stesso snapshot. Un aggiornamento esterno invalida tutta la selezione. Dopo un HOTP generato localmente si può riselezionare solo la voce con la revisione appena salvata e riletta. Un cambio query o il lock elimina la selezione.
+
+XPath valuta un documento sintetico per voce con la catena degli antenati. Gruppi fratelli e altre voci sono assenti, quindi conteggi, posizioni e assi possono differire da KeePass. Il risultato di un insieme di nodi deve appartenere alla voce o al suo storico; sono ammessi anche risultati scalari. Il documento limita ogni valore a 1.048.576 unità UTF-16, il testo totale a 8.388.608, i valori a 16.384, i campi custom a 256 e le revisioni a 256. Lo storico proiettato contiene i cinque campi standard e la data di modifica. I nomi degli allegati sono presenti, i bytes non vengono inseriti nel documento XML. I resolver esterni e le funzioni non supportate sono rifiutati.
+
+Le regex usano il motore non-backtracking con timeout di 200 ms e rifiutano lookaround e backreference. La ricerca per campi nello storico comprende i cinque campi standard. Il contenuto testuale degli allegati è limitato ai primi 4 MiB. I confronti indipendenti coprono i casi rappresentabili con queste regole.

@@ -538,6 +538,12 @@ namespace SQLitePass.UI
 
         private void DgEntries_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (e.Key == Key.A && Keyboard.Modifiers == ModifierKeys.Control && !_isLocked && !_isLocking)
+            {
+                DgEntries.SelectAll();
+                e.Handled = true;
+                return;
+            }
             if (e.Key == Key.Delete)
             {
                 if (_selectedEntry != null)

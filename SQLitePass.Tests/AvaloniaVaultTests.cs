@@ -1,10 +1,12 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using SQLitePass.Core.Crypto;
+using SQLitePass.Core.Database;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
 using SQLitePass.Desktop;
@@ -418,6 +420,15 @@ public sealed partial class AvaloniaVaultTests
                     await window.OpenVaultAsync();
                     var entries = window.FindControl<ListBox>("Entries")!;
                     Assert.Equal(200, entries.Items.Count);
+                    entries.RaiseEvent(new KeyEventArgs
+                    {
+                        RoutedEvent = InputElement.KeyDownEvent,
+                        Key = Key.A,
+                        KeyModifiers = KeyModifiers.Control
+                    });
+                    Assert.Equal(200, entries.SelectedItems!.Count);
+                    window.FindControl<Button>("ClearEntrySelection")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert.Empty(entries.SelectedItems);
                     var firstPageEntry = Assert.IsType<EntryRow>(entries.Items[0]);
                     entries.SelectedItems!.Add(firstPageEntry);
                     Assert.Equal("1 selected", window.FindControl<TextBlock>("SelectionCount")!.Text);
@@ -427,7 +438,12 @@ public sealed partial class AvaloniaVaultTests
                     nextPage.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     while (entries.Items.Count != 1) await Task.Delay(10, timeout.Token);
                     Assert.Equal("1 selected", window.FindControl<TextBlock>("SelectionCount")!.Text);
-                    entries.SelectedItems!.Add(Assert.IsType<EntryRow>(entries.Items[0]));
+                    entries.RaiseEvent(new KeyEventArgs
+                    {
+                        RoutedEvent = InputElement.KeyDownEvent,
+                        Key = Key.A,
+                        KeyModifiers = KeyModifiers.Control
+                    });
                     Assert.Equal("2 selected", window.FindControl<TextBlock>("SelectionCount")!.Text);
                     Assert.True(window.FindControl<MenuItem>("BatchEditEntriesCommand")!.IsEnabled);
 
@@ -453,6 +469,20 @@ public sealed partial class AvaloniaVaultTests
                     clearSelection.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     Assert.False(clearSelection.IsVisible);
                     Assert.Empty(entries.SelectedItems);
+                    var selected = Assert.IsType<EntryRow>(entries.Items[0]);
+                    entries.SelectedItems!.Add(selected);
+                    using (var external = new SqliteStorageProvider(path, enableBackup: false))
+                    {
+                        var metadata = (await external.LoadVaultMetadataAsync())!;
+                        using var crypto = CryptoEngine.FromMasterKey(master, Convert.FromBase64String(metadata.SaltBase64),
+                            metadata.KdfIterations, metadata.KdfMemoryKb, metadata.KdfParallelism);
+                        var changed = await external.LoadEntryAsync(selected.Id, crypto);
+                        try { changed.Notes = "synthetic concurrent update"; await external.SaveEntryAsync(changed, crypto); }
+                        finally { changed.ClearSecrets(); }
+                    }
+                    await window.SearchAsync();
+                    Assert.Empty(entries.SelectedItems);
+                    Assert.Equal("", window.FindControl<TextBlock>("SelectionCount")!.Text);
                 }
                 finally
                 {
@@ -597,6 +627,8 @@ public sealed partial class AvaloniaVaultTests
                     editor = await FindDialogAsync<EntryEditor>(window, editing, timeout.Token);
                     editor.FindControl<TextBox>("UserName")!.Text = "discarded-user";
 
+                    entryList.SelectedItems!.Add(row);
+                    Assert.Equal("1 selected", window.FindControl<TextBlock>("SelectionCount")!.Text);
                     var lockedRows = entryList.Items.OfType<EntryRow>().ToArray();
                     await window.LockVaultAsync();
                     await editing;
@@ -605,6 +637,8 @@ public sealed partial class AvaloniaVaultTests
                     Assert.False(vaultPanel.IsVisible);
                     Assert.False(editor.IsVisible);
                     Assert.Empty(entryList.Items);
+                    Assert.Empty(entryList.SelectedItems);
+                    Assert.Equal("", window.FindControl<TextBlock>("SelectionCount")!.Text);
                     Assert.Empty(groups.Items);
                     Assert.True(string.IsNullOrEmpty(passwordBox.Text));
                     Assert.True(string.IsNullOrEmpty(window.FindControl<TextBox>("SearchBox")!.Text));

@@ -1,5 +1,7 @@
 # SQLitePass
 
+La selezione Avalonia resta valida tra pagine della stessa query e viene invalidata quando cambia lo snapshot. [Guida ricerca](docs/ADVANCED_SEARCH.md).
+
 Custom icons used only in entry history are retained during maintenance and restored with the revision. KDBX and XML 2.x preserve the references. [Icon guide](docs/CUSTOM_ICONS.md).
 
 **28 December 2026 · Switch vault.** File → Switch Vault locks the current session and opens login with the next recent path selected. Each vault requires its own credentials. [Recent vault guide](docs/RECENT_VAULTS.md).
