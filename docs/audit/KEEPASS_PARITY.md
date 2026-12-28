@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+**28 dicembre 2026 · Cambio vault.** Il comando File → Cambia vault blocca la sessione corrente e presenta l’accesso a un altro percorso recente. Le credenziali devono essere reinserite. Restano aperte le schede con più database simultanei e la ricerca Auto-Type tra vault. [Guida](../RECENT_VAULTS.md).
+
 **28 dicembre 2026 · Vault recenti.** Le due schermate di accesso permettono di rimuovere percorsi o svuotare l’elenco con conferma e salvataggio esplicito. Le modifiche riguardano le preferenze locali. Resta attivo un solo vault per finestra. [Guida e limiti](../RECENT_VAULTS.md).
 
 **28 dicembre 2026 · Campi di ricerca KeePass.** Nomi e percorsi dei gruppi e UUID sono selezionabili nella ricerca avanzata. I tag sono cercati singolarmente e includono quelli dei gruppi antenati. Cinque casi sintetici sono verificati con KeePass 2.61.1. Le opzioni sono locali alla ricerca e non modificano il vault. [Guida e limiti](../ADVANCED_SEARCH.md).

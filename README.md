@@ -1,5 +1,7 @@
 # SQLitePass
 
+**28 December 2026 · Switch vault.** File → Switch Vault locks the current session and opens login with the next recent path selected. Each vault requires its own credentials. [Recent vault guide](docs/RECENT_VAULTS.md).
+
 **28 December 2026 · Recent vault management.** Both desktop clients can remove individual recent paths or clear the list with confirmation. Changes are local preferences and never delete vaults. [Recent vault guide](docs/RECENT_VAULTS.md).
 
 **28 December 2026 · KeePass search fields.** Advanced search now supports direct group names, full group paths and entry UUIDs. Quick and advanced tag searches include inherited group tags. Both clients expose the options in five languages. Five synthetic cases passed with KeePass 2.61.1. [Search guide](docs/ADVANCED_SEARCH.md).

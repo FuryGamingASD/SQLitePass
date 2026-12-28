@@ -286,6 +286,7 @@
                 <MenuItem Header="{DynamicResource MenuAddGroup}" InputGestureText="Ctrl+G" Click="BtnAddGroup_Click"/>
                 <Separator Background="{DynamicResource BorderColor}"/>
                 <MenuItem Header="{DynamicResource MenuLockVault}" InputGestureText="Ctrl+L" Click="BtnLock_Click"/>
+                <MenuItem x:Name="MenuSwitchVault" Header="{DynamicResource MenuSwitchVault}" Click="SwitchVault_Click"/>
                 <MenuItem Header="{DynamicResource MenuChangeMasterPassword}" InputGestureText="Ctrl+M" Click="MenuChangeMasterPassword_Click"/>
                 <Separator Background="{DynamicResource BorderColor}"/>
                 <MenuItem Header="{DynamicResource MenuImportCsv}" Click="MenuImportCsv_Click"/>

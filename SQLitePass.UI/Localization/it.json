@@ -149,6 +149,7 @@
   "MenuFile": "_File",
   "MenuAddEntry": "_Aggiungi Voce...",
   "MenuAddGroup": "_Aggiungi Gruppo...",
+  "MenuSwitchVault": "_Cambia vault...",
   "MenuLockVault": "_Blocca Vault",
   "MenuChangeMasterPassword": "_Cambia Master Password...",
   "MenuImportCsv": "_Importa CSV KeePass...",

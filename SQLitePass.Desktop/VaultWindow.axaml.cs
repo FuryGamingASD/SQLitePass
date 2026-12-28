@@ -620,6 +620,25 @@ public sealed partial class VaultWindow : Window
 
     private async void LockVault_Click(object? sender, RoutedEventArgs e) => await LockVaultAsync();
 
+    private bool _switchingVault;
+    private async void SwitchVault_Click(object? sender, RoutedEventArgs e) => await SwitchVaultAsync();
+
+    internal async Task SwitchVaultAsync()
+    {
+        if (_session == null || _operation != null || _closing || _systemLocked || _switchingVault) return;
+        _switchingVault = true;
+        string? current = VaultPath.Text;
+        try
+        {
+            await LockVaultAsync();
+            if (_closing || _systemLocked || _session != null) return;
+            VaultPath.Text = RecentVaultHistory.FindAlternative(_settings.RecentVaults, current) ?? string.Empty;
+            UpdateRecentVaults();
+            MasterPassword.Focus();
+        }
+        finally { _switchingVault = false; }
+    }
+
     internal async Task<bool> LockAfterUnexpectedErrorAsync()
     {
         bool hadVault = _session != null && !_closing;

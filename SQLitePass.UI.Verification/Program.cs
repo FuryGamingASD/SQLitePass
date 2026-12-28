@@ -72,6 +72,31 @@ internal static class Program
             await storage.SaveEntriesBatchAsync(seed, crypto);
             foreach (var item in seed) item.ClearSecrets();
             var page = await storage.LoadEntryPageAsync(crypto, new EntryPageQuery());
+            var originalRecent = AppSettingsManager.Load();
+            try
+            {
+                AppSettingsManager.Update(settings =>
+                {
+                    settings.RecentVaults = ["synthetic-first.kpd", "synthetic-second.kpd"];
+                    settings.LastOpenedVaultPath = "synthetic-first.kpd";
+                });
+                var switchLogin = new LoginWindow("synthetic-first.kpd");
+                try
+                {
+                    if (switchLogin.FindName("CmbRecentVaults") is not ComboBox recentPaths ||
+                        recentPaths.Text != "synthetic-second.kpd")
+                        throw new InvalidDataException("The WPF switch login did not select the alternative vault.");
+                }
+                finally { switchLogin.Close(); }
+            }
+            finally
+            {
+                AppSettingsManager.Update(settings =>
+                {
+                    settings.RecentVaults = originalRecent.RecentVaults;
+                    settings.LastOpenedVaultPath = originalRecent.LastOpenedVaultPath;
+                });
+            }
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
             foreach (string language in TranslationCatalog.Languages)
             foreach (string theme in new[] { "light", "dark", "high-contrast-simulated" })
@@ -88,6 +113,9 @@ internal static class Program
                 var populated = new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false);
                 populated.ApplyVerificationPage(page with { Groups = page.Groups.Select(group => group.DeepClone()).ToList(), Entries = page.Entries.Select(item => item.CreateOverview()).ToList() });
                 populated.DgEntries.SelectedIndex = 0;
+                if (populated.FindName("MenuSwitchVault") is not MenuItem switchVault ||
+                    switchVault.Header?.ToString() != LocalizationManager.GetString("MenuSwitchVault"))
+                    throw new InvalidDataException("The WPF workspace is missing the localized switch-vault action.");
                 var dirty = new EntryEditDialog(entry); dirty.TxtTitle.Text = "Changed synthetic title";
                 if (dirty.FindName("TxtOverrideUrl") is not TextBox overrideUrl || overrideUrl.Text != entry.OverrideUrl)
                     throw new InvalidDataException("The WPF entry editor did not load the URL override.");

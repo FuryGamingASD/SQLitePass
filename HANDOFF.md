@@ -4,43 +4,46 @@
 
 Complete implementable KeePass parity tracked in [the catalog](docs/audit/KEEPASS_FEATURE_CATALOG.md) and [the roadmap](docs/audit/KEEPASS_PARITY.md). Work in cohesive batches. Preserve SQLite Format 2 vaults, authenticated transactions, revision checks and bounded import/export. Never put real credentials in tests, logs or documentation.
 
-A batch is done when behavior and security tests pass, README, CHANGELOG, relevant guides, all four audit documents, release test count and this handoff are updated. Open a draft PR, wait for required CI, mark ready, squash merge and sync main. Run the full Release gate before declaring parity complete and stop opening PRs after the exit condition. Physical accessibility and printer audits require external equipment.
+A batch is done when behavior and security tests pass, README, CHANGELOG, relevant guides, all four audit documents, release verification counts and this handoff are updated. Open a draft PR, wait for required CI, mark ready, squash merge and sync main. Run the full Release gate before declaring parity complete and stop opening PRs after the exit condition. Physical accessibility and printer audits require external equipment.
 
 ## Current Git & Environment State
 
-Snapshot before the final documentation commit on 28 December 2026. Branch `codex/recent-vault-management`, feature commit `58d7303d7c7f9604eb63ae396dad648403057647`, based on `main` at `09737e6` (PR #242). Only documentation and this handoff are pending, with no staged files at snapshot. Check `git status --short --branch`, `git log -n 10 --oneline` and `gh pr list --state open` on resume. The PR number and merge commit will be available from GitHub after publication.
+Snapshot before the final documentation commit on 28 December 2026. Branch `codex/switch-vault-workspace`, feature commit `47c951b127ab7d4d61817745700a814c699144b1`, based on `main` at `cfa1a9d` (PR #243). Only documentation and this handoff are pending, with no staged files at snapshot. Check `git status --short --branch`, `git log -n 10 --oneline` and `gh pr list --state open` on resume. The PR number and merge commit will be available from GitHub after publication.
 
 Windows x64, PowerShell 7.6.9, Git 2.56 and GitHub CLI 2.103.2 were used. `global.json` pins .NET SDK 10.0.404. No project environment variables are required for normal builds. `PATH` must locate Git, gh and dotnet. `RUNNER_ENVIRONMENT` is used by CI verification. Optional native checks use platform variables such as `DISPLAY`, `XDG_SESSION_ID` and `XDG_CURRENT_DESKTOP`. Independent KeePass checks use Windows PowerShell 5.1 and an installed KeePass.
 
 ## Completed Work & Key Files
 
-- `SQLitePass.Core/Services/RecentVaultHistory.cs` adds `RecentVaultHistory`, `RecentVaultChanges` and `RecentVaultEditSession` for bounded, staged recent-path edits and selection fallback.
-- `SQLitePass.Core/Services/AppSettingsManager.cs` and `AppSettingsStore.cs` apply edits under the existing settings lease and normalize paths with platform-appropriate comparison.
-- `SQLitePass.UI/Dialogs/RecentVaultsDialog.cs`, `LoginWindow.xaml` and `LoginWindow.xaml.cs` implement WPF management. `SQLitePass.Desktop/RecentVaultsDialog.cs`, `VaultWindow.Workspace.cs`, `VaultWindow.axaml` and `VaultWindow.axaml.cs` implement Avalonia management.
-- Five localization catalogs supply labels. `SQLitePass.Tests/RecentVaultHistoryTests.cs`, `AvaloniaRecentVaultTests.cs` and `SQLitePass.UI.Verification/Program.cs` verify behavior and layout. README, CHANGELOG, [guide](docs/RECENT_VAULTS.md), four audit documents and release test count are updated.
+- `SQLitePass.Core/Services/RecentVaultHistory.cs` adds `FindAlternative` using the platform path comparer.
+- `SQLitePass.Desktop/VaultWindow.axaml.cs` implements `SwitchVaultAsync` through the existing lock lifecycle. `VaultWindow.axaml` and `VaultWindow.Commands.cs` expose the menu action.
+- `SQLitePass.UI/MainWindow.Security.cs`, `MainWindow.xaml` and `MainWindow.xaml.cs` implement WPF switching, lock cleanup and per-vault view preference reload. `SQLitePass.UI/Dialogs/LoginWindow.xaml.cs` selects the alternative path for switch login.
+- Five localization catalogs provide the label. `SQLitePass.Tests/AvaloniaRecentVaultTests.cs` and `RecentVaultHistoryTests.cs` cover selection and a two-vault switch. `SQLitePass.UI.Verification/Program.cs` checks the WPF menu and isolated login selection.
+- README, CHANGELOG, [guide](docs/RECENT_VAULTS.md), all four audit documents and `scripts/Verify-ReleaseArtifacts.ps1` are updated. The expected layout count is corrected to 1,620.
 
 ## Architectural Decisions & Trade-offs
 
-Recent paths remain local preferences. Removing a path never accesses or deletes a vault or its backups. The dialog stages edits until Save, with confirmation for clearing and cancellation on close. Individual removals merge against the latest settings under the existing lease. Clear removes all paths present at save time. Windows paths compare case-insensitively and other platforms case-sensitively. One vault remains active per window. No schema migration was needed.
+Switching closes the current authenticated session before asking for the next credential. Cancellation leaves the workspace locked. Credentials are never reused across vaults. WPF flushes view preferences before switching and reloads widths for the new vault identity. The existing lock lifecycle handles secret, clipboard and operation cleanup. SQLite format and storage contracts are unchanged.
+
+KeePass supports multiple simultaneously open database tabs and global Auto-Type across them. Those remain open work. A switch action is an incremental improvement and the catalog item remains partial.
 
 ## Verification & Test Results
 
-- `dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj --no-restore --verbosity minimal --filter 'FullyQualifiedName~RecentVault'` passed 7/7.
-- `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` and `dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal` passed 723/723 each.
+- `dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj --no-restore --verbosity minimal --filter 'FullyQualifiedName~RecentVault|FullyQualifiedName~SwitchingVault'` passed 9/9. After a temporary-file cleanup race, `dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj -c Release --no-restore --verbosity minimal --filter 'FullyQualifiedName~SwitchingVault'` and three subsequent no-build repetitions passed.
+- `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` and `dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal` passed 725/725 each.
 - `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror` and `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror` passed without warnings or errors.
-- `dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/recent-vault-management-20261228` passed 1,620 in-memory layouts, including the recent-vault dialog and staged-edit checks.
-- `git diff --check` passed. No current failing tests are known. Generated artifacts are ignored.
+- `dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/switch-vault-workspace-20261228-r3` passed 1,620 in-memory layouts and the WPF switch login check.
+- `git diff --check` passed. No current failing tests are known. The initial Release run failed in temporary-directory cleanup with `System.IO.IOException: The process cannot access the file 'first.kpd' because it is being used by another process.` The test now waits for window closure and retries bounded cleanup.
 
 ## Known Issues, Risks & Open Questions
 
-The catalog remains 18 complete, 24 partial, 5 missing and 1 out of scope. Recent vault management is partial until switching from an open session and multiple-vault behavior are defined and verified. Multi-vault synchronization, remote providers, remaining search and interoperability contracts, Auto-Type and browser integration, plugins, triggers and CLI still have open work. Physical accessibility and print checks remain external.
+The catalog remains 18 complete, 24 partial, 5 missing and 1 out of scope. Multiple open vault tabs and global Auto-Type across them remain unimplemented. Remote providers, synchronization, remaining search and interoperability contracts, Auto-Type and browser integration, plugins, triggers and CLI still have open work. Physical accessibility and print checks remain external. WPF switch login selection is checked in memory; full interactive WPF switching remains a manual platform check.
 
 ## Immediate Next Steps (Ordered)
 
 1. Check `gh pr list --state open` and `gh pr checks <number>`. After required checks pass, mark ready and squash merge using the full head SHA. Fetch and sync main with `git pull --ff-only origin main`.
-2. Start the next cohesive batch in `SQLitePass.Desktop/VaultWindow.Workspace.cs` by adding an explicit switch-vault action that invokes the existing lock lifecycle before returning to login. Inspect `LockVaultAsync` in `VaultWindow.axaml.cs` first. Do not reuse credentials or bypass cancellation and cleanup.
-3. Align the WPF flow in `SQLitePass.UI/MainWindow.Security.cs` and the existing login lifecycle. Add tests for cancellation, locking, clearing sensitive UI state and opening a different synthetic vault. Define multi-window ownership separately before implementing synchronization.
-4. Run the AGENTS verification commands, update batch documentation and handoff, open a draft PR and merge after required checks pass. Continue the catalog until the final Release gate and exit condition are met.
+2. Inspect `SQLitePass.Desktop/VaultWindow.axaml.cs` and `SQLitePass.UI/MainWindow.xaml.cs` for session ownership before designing simultaneous vaults. Decide how to host independent sessions and route lock, close, search and global Auto-Type without sharing keys.
+3. Build the next cohesive batch around the selected session host, with tests for independent credentials, closing one session, locking all sessions and stale asynchronous work. Preserve single-vault behavior and Format 2 compatibility.
+4. Update batch documentation and handoff, run the AGENTS checks, open a draft PR and merge after required checks pass. Continue the catalog until the final Release gate and exit condition are met.
 
 ### Registro storico
 

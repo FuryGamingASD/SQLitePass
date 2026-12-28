@@ -191,7 +191,7 @@ namespace SQLitePass.UI
         protected override void OnActivated(EventArgs e)
         {
             base.OnActivated(e);
-            if (_isLocked && !_isLocking && !_isPerformingAutoType)
+            if (_isLocked && !_isLocking && !_isPerformingAutoType && !_switchingVault)
             {
                 PromptUnlock();
             }
@@ -1400,11 +1400,11 @@ namespace SQLitePass.UI
             if (userInitiated) PromptUnlock();
         }
 
-        private void PromptUnlock()
+        private void PromptUnlock(string? previousVaultPath = null)
         {
             if (!_isLocked || _isLocking || _unlockPromptOpen) return;
             _unlockPromptOpen = true;
-            var login = new LoginWindow();
+            var login = new LoginWindow(previousVaultPath);
             if (IsVisible && WindowState != WindowState.Minimized)
             {
                 login.Owner = this;
@@ -1418,6 +1418,13 @@ namespace SQLitePass.UI
                 _storage = login.StorageProvider;
                 _crypto = login.AuthenticatedCrypto;
                 _metadata = login.Metadata;
+                if (_viewPreferencesClosing)
+                {
+                    _viewPreferencesClosing = false;
+                    _entryColumnWidthsLoaded = false;
+                    _entryColumnWidths = [200, 160, 140, 210, 300, 135];
+                    LoadEntryColumnWidths(null, new RoutedEventArgs());
+                }
                 _isLocked = false;
                 StartExternalChangeMonitoring();
                 UpdateVaultTitle();

@@ -149,6 +149,7 @@
   "MenuFile": "_Datei",
   "MenuAddEntry": "_Eintrag hinzufügen...",
   "MenuAddGroup": "_Gruppe hinzufügen...",
+  "MenuSwitchVault": "Vault _wechseln...",
   "MenuLockVault": "_Tresor sperren",
   "MenuChangeMasterPassword": "_Master-Passwort ändern...",
   "MenuImportCsv": "_KeePass CSV importieren...",

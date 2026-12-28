@@ -10,6 +10,28 @@ namespace SQLitePass.UI;
 
 public partial class MainWindow
 {
+    private bool _switchingVault;
+
+    private async void SwitchVault_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isLocked || _isLocking || _switchingVault) return;
+        _switchingVault = true;
+        string previousPath = _storage.FilePath;
+        try
+        {
+            FlushViewPreferences();
+            LockVault(userInitiated: false);
+            await _lockCompletion;
+            if (_isLocked && !_isLocking && IsLoaded) PromptUnlock(previousPath);
+        }
+        catch (Exception error)
+        {
+            AppLogger.LogError("Could not switch vault", error);
+            if (!_isLocked) TxtOperationStatus.Text = LocalizationManager.GetString("ErrorUnexpected");
+        }
+        finally { _switchingVault = false; }
+    }
+
     private void CloseSensitiveDialogs()
     {
         foreach (Window owned in OwnedWindows.Cast<Window>().ToArray())

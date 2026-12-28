@@ -13,6 +13,9 @@ public static class RecentVaultHistory
     public static List<string> Normalize(IEnumerable<string>? paths) => (paths ?? [])
         .Where(path => !string.IsNullOrWhiteSpace(path)).Distinct(PathComparer).Take(MaximumEntries).ToList();
 
+    public static string? FindAlternative(IEnumerable<string>? paths, string? current) =>
+        Normalize(paths).FirstOrDefault(path => !PathComparer.Equals(path, current));
+
     public static void Record(AppSettings settings, string path)
     {
         ArgumentNullException.ThrowIfNull(settings);
