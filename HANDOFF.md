@@ -46,7 +46,7 @@ Ordine vincolante Fase 1 → Fase 2 → Fase 3. Fasi 4–5 sospese. Le prove est
 | 6 XML | Completa — transazione unica, perdite e scambio | #249, KeePass 2.61.1 |
 | 7 HTML/TXT e stampa | Automatismi completi, stampa fisica pendente | #250, stampanti Windows/Linux |
 | 8 Adapter | Automatismi completi, PassKeeper e Steganos originali pendenti | #251, [procedure](docs/KEEPASS_IMPORT_INVENTORY.md) |
-| 9 Auto-Type | Contratti Windows/X11/XWayland coperti dal gate nativo | Lotto 9, Wayland nativo non supportato |
+| 9 Auto-Type | Contratti Windows/X11/XWayland coperti dal gate nativo | #252, Wayland nativo non supportato |
 | 10 OTP | Aperta — scostamento UTC locale verificabile | Test RFC e clock iniettato |
 | 11 Browser Core | Aperta — autorizzazione, replay e confini del trasporto | Test browser; integrazione reale esterna |
 
@@ -54,7 +54,7 @@ Aggiornare questa tabella dopo ogni intervento. Le verifiche fisiche restano pen
 
 ### Registro storico
 
-Il lotto 9 aggiunge la verifica nativa TCATO con sostituzione esterna, fallback e ripristino Windows. La voce successiva è OTP.
+La PR #252 aggiunge la verifica nativa TCATO con sostituzione esterna, fallback e ripristino Windows. La voce successiva è OTP.
 
 La PR #241 (`c2d8580`) ha aggiunto la catena dei gruppi antenati alla ricerca XPath e corretto la selezione dei nodi. Sei casi sono stati verificati con KeePass 2.61.1.0. Le suite Debug e Release hanno superato 713 test.
 

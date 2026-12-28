@@ -81,7 +81,7 @@ Ordine vincolante: Fase 1, Fase 2, Fase 3. Multi-vault simultaneo, sincronizzazi
 - **Definition of Done** — Confermare con i due prodotti sorgente campi e gruppi, password protette, annullamento e assenza di modifiche alla sorgente. Registrare versione e risultato. I limiti di recupero e i dati non applicati restano documentati.
 - **Dipendenze** — Windows con i due prodotti e archivi sintetici. Le prove esterne non impediscono di iniziare la Fase 3.
 
-### 9. Auto-Type e TCATO
+### 9. Auto-Type e TCATO (#252)
 
 - **Requisiti** — Associazioni, precedenza, scelta dei match ambigui, placeholder, input sicuro, conferme e fallback TCATO.
 - **Prove** — `AutoTypeTests`, `AutoTypeAssociationStorageTests`, `AutoTypeCandidateChoiceTests`, `WindowsAutoTypeClipboardFormatTests` e verifica desktop nativa in `NativeAutoTypeVerification`.

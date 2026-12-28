@@ -1,6 +1,6 @@
 # Matrice dei contratti dati KeePass
 
-**Fase 3 · Auto-Type e TCATO, lotto 9.** Il verificatore desktop controlla trasferimenti effettivi, pulizia, fallback e sostituzione esterna prima e durante l’incolla. Su Windows controlla il ripristino del testo. X11/XWayland conserva i limiti di proprietà della selezione. Wayland nativo e invocazione fra vault restano fuori dal backend supportato. [Guida e procedure](../AUTOTYPE_ASSOCIATIONS.md).
+**Fase 3 · Auto-Type e TCATO, lotto 9 (#252).** Il verificatore desktop controlla trasferimenti effettivi, pulizia, fallback e sostituzione esterna prima e durante l’incolla. Su Windows controlla il ripristino del testo. X11/XWayland conserva i limiti di proprietà della selezione. Wayland nativo e invocazione fra vault restano fuori dal backend supportato. [Guida e procedure](../AUTOTYPE_ASSOCIATIONS.md).
 
 **Confine adapter di import.** I profili esterni producono voci e gruppi temporanei, con campi non mappati protetti e commit tramite la transazione esistente. KDB 1.x conserva UUID, date, icone e allegati. Le impostazioni globali non sostituiscono quelle del vault esistente e sono segnalate. Il recupero KDBX è limitato ai blocchi verificati. L’import Windows assistito legge solo campi UIA selezionati e confermati. [Inventario e limiti](../KEEPASS_IMPORT_INVENTORY.md).
 

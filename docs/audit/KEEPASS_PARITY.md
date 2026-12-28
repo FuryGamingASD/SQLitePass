@@ -1,6 +1,6 @@
 # Parità KeePass e scaletta di SQLitePass
 
-**Fase 3 · Auto-Type e TCATO, lotto 9.** Il verificatore desktop controlla trasferimenti effettivi, pulizia, fallback e sostituzione esterna prima e durante l’incolla. Su Windows controlla il ripristino del testo. X11/XWayland conserva i limiti di proprietà della selezione. Wayland nativo e invocazione fra vault restano fuori dal backend supportato. [Guida e procedure](../AUTOTYPE_ASSOCIATIONS.md).
+**Fase 3 · Auto-Type e TCATO, lotto 9 (#252).** Il verificatore desktop controlla trasferimenti effettivi, pulizia, fallback e sostituzione esterna prima e durante l’incolla. Su Windows controlla il ripristino del testo. X11/XWayland conserva i limiti di proprietà della selezione. Wayland nativo e invocazione fra vault restano fuori dal backend supportato. [Guida e procedure](../AUTOTYPE_ASSOCIATIONS.md).
 
 **Fase 2 · Adapter, lotto #251.** Inventariati 61 provider di import KeePass 2.62. Quarantacinque profili file sono verificati con KeePass 2.61.1, inclusa una seconda fixture KDB con metadati. I due percorsi Windows assistiti sono verificati con UI Automation sintetica. PassKeeper 1.2 e Steganos 2007 originali restano da verificare. KDBX Repair conserva solo il prefisso verificato. [Inventario e procedure](../KEEPASS_IMPORT_INVENTORY.md). La prossima voce implementabile è Auto-Type/TCATO della Fase 3.
 
