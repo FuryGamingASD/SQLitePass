@@ -1,5 +1,7 @@
 # SQLitePass
 
+Native two-channel Auto-Type verification checks clipboard use, restoration, external replacement and keyboard fallback on Windows and X11/XWayland. Native Wayland input remains unsupported. [Auto-Type guide](docs/AUTOTYPE_ASSOCIATIONS.md).
+
 KeePass import coverage now includes file-based profiles, verified KDB recovery and Windows-assisted PassKeeper and Steganos imports. The assisted workflow reads only fields you select and requires review before saving. Real-product checks remain pending. [Import inventory](docs/KEEPASS_IMPORT_INVENTORY.md).
 
 Print previews and HTML/TXT reports share bounded fields and scope. Plaintext passwords require confirmation. Report export protects SQLite destinations and temporary files are cleaned up. [Print guide](docs/PRINT_REPORTS.md).

@@ -83,12 +83,11 @@ Ordine vincolante: Fase 1, Fase 2, Fase 3. Multi-vault simultaneo, sincronizzazi
 
 ### 9. Auto-Type e TCATO
 
-- **Requisiti** — Associazioni, precedenza, scelta dei match ambigui, placeholder e input sicuro, conferme e fallback TCATO.
-- **Prove presenti** — `AutoTypeTests`, `AutoTypeAssociationStorageTests`, `AutoTypeCandidateChoiceTests`, `AUTOTYPE_ASSOCIATIONS.md`, verifiche Windows/X11 e contratti clipboard.
-- **Residuo** — Verificare TCATO nativo su Windows e X11/XWayland, target e clipboard sostituiti durante l’operazione, fallback e ripristino. Le opzioni CMD shell/elevated/document restano rifiutate per policy. Wayland nativo richiede un backend separato verificabile.
-- **Verifiche** — Test automatici di ambiguità, perdita focus, input non valido e lease; prove native con applicazione bersaglio sintetica, testo ricevuto e clipboard finale verificati.
-- **Definition of Done** — Contratti supportati verificati su entrambe le piattaforme, limiti nativi e di policy specificati, eventuale backend Wayland mantenuto aperto finché verificato.
-- **Dipendenze** — Sessione grafica Windows/X11 e compositor Wayland per il relativo backend.
+- **Requisiti** — Associazioni, precedenza, scelta dei match ambigui, placeholder, input sicuro, conferme e fallback TCATO.
+- **Prove** — `AutoTypeTests`, `AutoTypeAssociationStorageTests`, `AutoTypeCandidateChoiceTests`, `WindowsAutoTypeClipboardFormatTests` e verifica desktop nativa in `NativeAutoTypeVerification`.
+- **Esito** — Contratti Windows e X11/XWayland coperti dal gate nativo. Il verificatore conta i trasferimenti reali, verifica il testo ricevuto e la pulizia, sostituisce la clipboard prima e durante l’incolla e controlla fallback, interruzione e conservazione della sostituzione. Windows verifica il ripristino del testo precedente.
+- **Definition of Done** — Test unitari e gate desktop Windows, X11 e XWayland superati, inclusi focus, associazioni e ambiguità. I formati non testuali restano rifiutati. Le limitazioni di policy CMD restano attive.
+- **Dipendenze** — Sessioni grafiche isolate. Wayland nativo richiede un backend separato verificabile e resta tracciato nel catalogo. L’invocazione tra vault resta sospesa con la Fase 4.
 
 ### 10. OTP e scostamento temporale
 

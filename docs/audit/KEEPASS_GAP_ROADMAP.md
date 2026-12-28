@@ -1,5 +1,7 @@
 # SQLitePass hardening and KeePass migration history
 
+**Fase 3 · Auto-Type e TCATO, lotto 9.** Il verificatore desktop controlla trasferimenti effettivi, pulizia, fallback e sostituzione esterna prima e durante l’incolla. Su Windows controlla il ripristino del testo. X11/XWayland conserva i limiti di proprietà della selezione. Wayland nativo e invocazione fra vault restano fuori dal backend supportato. [Guida e procedure](../AUTOTYPE_ASSOCIATIONS.md).
+
 **Lotto 8, adapter (#251).** Inventario nominativo e fixture dei provider KeePass. Il Core copre i file e il recupero KDBX, le UI Windows offrono import assistito per PassKeeper e Steganos. Restano le prove con i due prodotti originali. [Inventario](../KEEPASS_IMPORT_INVENTORY.md). La prossima voce implementabile è il lotto 9 Auto-Type/TCATO.
 
 **Fase 2 · Report e stampa.** Anteprima e output condividono campi e limiti. L’esportazione protegge i vault SQLite, sostituisce atomicamente i file e pulisce i temporanei. Errori e annullamento dello spooler sono verificati con un esecutore controllato. Suite Debug e Release 849/849. Le prove con stampanti reali restano pendenti. [Guida](../PRINT_REPORTS.md).

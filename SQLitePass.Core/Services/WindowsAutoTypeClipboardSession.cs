@@ -10,6 +10,8 @@ internal sealed class WindowsAutoTypeClipboardSession : IAutoTypeClipboardSessio
     private const uint MoveableMemory = 0x0002;
     private const uint UnicodeText = 13;
     private const uint AnsiText = 1;
+    private const uint OemText = 7;
+    private const uint Locale = 16;
     private const int MaximumClipboardBytes = 16 * 1024 * 1024;
     private const int MaximumTransferCharacters = 1024 * 1024;
     private const int ClipboardOpenAttempts = 8;
@@ -115,7 +117,8 @@ internal sealed class WindowsAutoTypeClipboardSession : IAutoTypeClipboardSessio
         format = EnumClipboardFormats(format);
         while (format != 0)
         {
-            if (format is not (AnsiText or UnicodeText)) return false;
+            // Windows can synthesize OEM text and its locale when enumerating plain text.
+            if (!IsSupportedTextFormat(format)) return false;
             IntPtr handle = GetClipboardData(format);
             if (handle == IntPtr.Zero) return false;
             nuint size = GlobalSize(handle);
@@ -131,6 +134,8 @@ internal sealed class WindowsAutoTypeClipboardSession : IAutoTypeClipboardSessio
         }
         return Marshal.GetLastWin32Error() == 0;
     }
+
+    internal static bool IsSupportedTextFormat(uint format) => format is AnsiText or UnicodeText or OemText or Locale;
 
     private bool CanReplaceCurrentClipboard()
     {

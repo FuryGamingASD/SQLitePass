@@ -6,32 +6,31 @@ Completare in ordine le Fasi 1, 2 e 3 del [piano verificabile](docs/audit/KEEPAS
 
 ## Current Git & Environment State
 
-Branch `codex/phase2-import-adapters` basato su main `bdce24b`, dopo #250. Il lotto #251 è pronto per CI e merge. SDK .NET 10.0.404, Git, gh e PowerShell. Le modifiche locali di questo lotto vanno conservate. Per il verificatore UIA serve una sessione Windows interattiva.
+Branch `codex/phase3-autotype-tcato` basato su main `7888e82`, dopo #251. SDK .NET 10.0.404, Git, gh e PowerShell. Conservare il worktree fino al merge del lotto 9.
 
 ## Completed Work & Key Files
 
-- `SQLitePass.Core/Services/KeePassImportProfiles*.cs` e `VaultFileImport.cs` coprono i profili file, gruppi, campi protetti e credenziali sorgente.
-- `SQLitePass.Kdbx/Kdbx/KdbxReader.Recovery.cs` e `KdbxImportService.ReadRecoveryAsync` recuperano solo il prefisso verificato.
-- `SQLitePass.WindowsImport/WindowsSourceReader.cs` e `AssistedImportWindow.cs` offrono import Windows assistito con selezione e conferma esplicita. Le due UI usano la stessa transazione esistente.
-- `docs/KEEPASS_IMPORT_INVENTORY.md` elenca provider, prove e controlli esterni. `SQLitePass.Tests/Fixtures/keepass-profiles` e `scripts/Verify-KeePassImportProfiles.ps1` forniscono fixture e confronto KeePass.
+- `SQLitePass.Core/Services/WindowsAutoTypeClipboardSession.cs` conserva testo e locale Windows. `WindowsAutoTypeInput.PasteFromClipboard` rilascia i tasti dopo un invio parziale.
+- `SQLitePass.Desktop/Services/NativeAutoTypeVerification.cs` e `NativeAutoTypeProbeInput.cs` verificano uso della clipboard, destinazione, fallback e sostituzione con processi sintetici.
+- `SQLitePass.Tests/WindowsAutoTypeClipboardFormatTests.cs` verifica i formati ammessi e rifiutati. Guida in `docs/AUTOTYPE_ASSOCIATIONS.md`.
 
 ## Architectural Decisions & Trade-offs
 
-I file vengono letti in staging bounded prima della scrittura. Le impostazioni globali KDB non sovrascrivono un vault esistente e sono segnalate. Il percorso UIA non invia tasti globali e non legge campi protetti. La navigazione sorgente è manuale. Il recupero KDBX rifiuta blocchi non verificabili e può perdere le voci successive al danno. Nessuna migrazione SQLite.
+Il verificatore decora l’input nativo senza modificare il percorso di produzione. Le sostituzioni usano processi esterni con dati sintetici. Windows conserva i formati testo e locale e rifiuta i formati estranei. X11 mantiene il controllo di proprietà e identità del trasferimento.
 
 ## Verification & Test Results
 
-Suite Debug e Release 926 test, build Release shared e WPF con warning trattati come errori, 1.620 casi UI in memoria. Oracle KeePass 2.61.1 su 45 profili e una fixture KDB aggiuntiva. Verifica UIA nativa sintetica superata. Publish Windows self-contained e inventario delle licenze verificati. Comandi e limiti in [inventario](docs/KEEPASS_IMPORT_INVENTORY.md) e AGENTS.md.
+Suite Debug e Release 935 test, build Release shared e WPF con warning come errori, 1.620 casi UI in memoria. I gate CI Windows, Linux X11 e XWayland eseguono il verificatore desktop nativo. Comandi in AGENTS.md.
 
 ## Known Issues, Risks & Open Questions
 
-Restano le prove esterne di accessibilità, stampa e Auto-Type. PassKeeper 1.2 e Steganos 2007 originali non sono disponibili su questa macchina. Seguire le procedure dell’inventario con soli dati sintetici. Il recupero non può superare un header o un primo blocco non verificabile.
+Restano le prove fisiche di accessibilità e stampa, e i test con PassKeeper 1.2 e Steganos 2007 originali. Wayland nativo non dispone di un backend Auto-Type verificato. L’invocazione fra vault è sospesa con la Fase 4.
 
 ## Immediate Next Steps (Ordered)
 
-1. Verificare CI di #251, marcarla pronta e fare squash merge dopo esito positivo.
-2. Partire da `docs/audit/KEEPASS_PHASES_1_3_PLAN.md` voce 9 e `AUTOTYPE_ASSOCIATIONS.md`. Definire il perimetro finito per TCATO nativo Windows/X11, associazioni e fallback prima del branch.
-3. Proseguire con OTP e contratto browser nell’ordine della tabella.
+1. Verificare i check del lotto 9, marcarlo pronto e fare squash merge dopo esito positivo.
+2. Partire dalla voce 10 del piano e da `docs/OTP.md`. Verificare lo scostamento UTC locale con clock iniettato.
+3. Proseguire con il contratto Core browser della voce 11.
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
 
@@ -47,13 +46,15 @@ Ordine vincolante Fase 1 → Fase 2 → Fase 3. Fasi 4–5 sospese. Le prove est
 | 6 XML | Completa — transazione unica, perdite e scambio | #249, KeePass 2.61.1 |
 | 7 HTML/TXT e stampa | Automatismi completi, stampa fisica pendente | #250, stampanti Windows/Linux |
 | 8 Adapter | Automatismi completi, PassKeeper e Steganos originali pendenti | #251, [procedure](docs/KEEPASS_IMPORT_INVENTORY.md) |
-| 9 Auto-Type | Aperta — TCATO nativo e fallback | Windows/X11/Wayland |
+| 9 Auto-Type | Contratti Windows/X11/XWayland coperti dal gate nativo | Lotto 9, Wayland nativo non supportato |
 | 10 OTP | Aperta — scostamento UTC locale verificabile | Test RFC e clock iniettato |
 | 11 Browser Core | Aperta — autorizzazione, replay e confini del trasporto | Test browser; integrazione reale esterna |
 
 Aggiornare questa tabella dopo ogni intervento. Le verifiche fisiche restano pendenti fino a esecuzione documentata.
 
 ### Registro storico
+
+Il lotto 9 aggiunge la verifica nativa TCATO con sostituzione esterna, fallback e ripristino Windows. La voce successiva è OTP.
 
 La PR #241 (`c2d8580`) ha aggiunto la catena dei gruppi antenati alla ricerca XPath e corretto la selezione dei nodi. Sei casi sono stati verificati con KeePass 2.61.1.0. Le suite Debug e Release hanno superato 713 test.
 

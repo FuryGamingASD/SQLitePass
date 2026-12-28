@@ -79,3 +79,9 @@ Le sequenze supportano anche `{DT_SIMPLE}`, `{DT_YEAR}`, `{DT_MONTH}`, `{DT_DAY}
 Il testo Auto-Type espanso resta limitato a 4.096 unità UTF-16.
 
 Restano da implementare altri placeholder e verifiche native con clipboard Windows in più versioni di KeePass e condizioni della clipboard. Su Linux restano l’interoperabilità nativa con KeePass, la verifica su più desktop X11 e il supporto Wayland nativo. [Guida Auto-Type KeePass](https://keepass.info/help/base/autotype.html).
+
+## Verifica nativa TCATO
+
+Il gate desktop usa due processi con dati sintetici. Verifica che clipboard e tasti siano effettivamente usati, che il destinatario riceva il testo completo e che il lease venga pulito. Su Windows verifica anche il ripristino del testo precedente. Una sostituzione esterna prima dell’incolla attiva il fallback da tastiera; durante l’incolla interrompe la sequenza e lascia intatto il nuovo contenuto. I test unitari coprono anche perdita del focus, lease non disponibile e sostituzione del target.
+
+Il verificatore è abilitato sui runner GitHub ospitati con `--verify-desktop` e, per XWayland, con `scripts/Verify-AvaloniaXWayland.ps1`. I test usano esclusivamente clipboard e vault sintetici. Windows conserva i formati testo ANSI, OEM, Unicode e locale, rifiutando gli altri. Una sequenza di incolla inviata parzialmente rilascia i tasti del comando. Il backend Wayland nativo resta non supportato e l’invocazione fra vault appartiene alla Fase 4 sospesa.
