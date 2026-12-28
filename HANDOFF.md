@@ -8,7 +8,7 @@ Vincoli invariati: preservare vault Format 2, mantenere separate le responsabili
 
 ## Current Git & Environment State
 
-Branch `codex/phase3-direct-browser-fill`, con `HEAD` al commit `f1837b582a9813f9795689dae3de763f83152562` (`Reconcile Phase 1 parity evidence and priority handoff`, PR #257). `main` e `origin/main` puntano allo stesso commit. La working tree contiene modifiche staged, unstaged e file nuovi del browser-fill MVP. Non è stato creato un commit o una PR per questo batch. `stash@{0}` conserva una copia del precedente lavoro browser applicato alla branch e `stash@{1}` conserva modifiche locali precedenti di workflow. Entrambi devono restare intatti. La PR #257 è merged e non risultano PR aperte. Ambiente: .NET SDK 10.0.404 (`global.json`), Node.js 24.22.1, Git e GitHub CLI. Nessuna variabile d’ambiente è necessaria per build/test. `UPDATE_SIGNING_PUBLIC_KEY` è opzionale per flussi di firma aggiornamenti, non usato dalle verifiche correnti. Chrome ed Edge sono installati in percorsi standard, ma non è stata eseguita una sessione E2E. Non includere credenziali reali in fixture, log o documenti.
+Branch `codex/phase3-direct-browser-fill`, con `HEAD` al commit `8879e7459a5c6a309955cd0afd4a4226fcc86a2f` (`feat: add partial direct browser fill`), basato su `main`/`origin/main` al commit `f1837b582a9813f9795689dae3de763f83152562` (`Reconcile Phase 1 parity evidence and priority handoff`, PR #257). La PR [#258](https://github.com/FuryGamingASD/SQLitePass/pull/258) è aperta in draft e i check sono in corso. `stash@{0}` conserva una copia del precedente lavoro browser applicato alla branch e `stash@{1}` conserva modifiche locali precedenti di workflow. Entrambi devono restare intatti. La PR #257 è merged. Ambiente: .NET SDK 10.0.404 (`global.json`), Node.js 24.22.1, Git e GitHub CLI. Nessuna variabile d’ambiente è necessaria per build/test. `UPDATE_SIGNING_PUBLIC_KEY` è opzionale per flussi di firma aggiornamenti, non usato dalle verifiche correnti. Chrome ed Edge sono installati in percorsi standard, ma non è stata completata una sessione E2E. Non includere credenziali reali in fixture, log o documenti.
 
 ## Completed Work & Key Files
 
@@ -54,9 +54,9 @@ Il catalogo corrente è **22 complete, 21 parziali, 4 mancanti e 1 fuori ambito*
 
 ## Immediate Next Steps (Ordered)
 
-1. Rivedere il diff browser e documenti, controllare `ExpectedTests=1020`, eseguire `git diff --check` e confermare che `HANDOFF.md` conserva le undici righe permanenti.
-2. Eseguire i comandi targeted e Node elencati sopra se il diff finale modifica codice/test. Committare il batch coeso su questa branch e aprire una draft PR verso `main`.
-3. Attendere tutti i check richiesti, correggere eventuali regressioni, poi rendere la PR ready e squash-mergiare solo dopo esito positivo. Conservare entrambi gli stash e non pubblicare l’estensione.
+1. Rivedere i check e i commenti della draft PR #258, correggere eventuali regressioni e mantenere `ExpectedTests=1020` e le undici righe permanenti di handoff.
+2. Aggiornare questo handoff con ogni cambiamento del batch e attendere tutti i check richiesti.
+3. Quando tutti i check sono verdi, rendere la PR ready e squash-mergiare. Conservare entrambi gli stash e non pubblicare l’estensione.
 4. Dopo il merge, sincronizzare `main` e aggiornare questo handoff con PR e commit effettivi. Riprendere la prova Chrome/Edge tramite un percorso supportato per il selettore nativo delle cartelle, poi coprire installazione, upgrade, lock e reconnect prima di promuovere la voce catalogo a completa. Non dichiarare la parità completa in presenza di gate manuali pendenti.
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
@@ -83,7 +83,7 @@ Aggiornare questa tabella dopo ogni intervento senza rimuovere le undici righe. 
 
 ### Batch corrente — Riempimento browser diretto
 
-- La branch `codex/phase3-direct-browser-fill` contiene l’integrazione parziale per client Avalonia e Chrome/Edge. La PR non è ancora aperta.
+- La branch `codex/phase3-direct-browser-fill` contiene l’integrazione parziale per client Avalonia e Chrome/Edge. La draft PR #258 è aperta, in attesa dei check.
 - Il flusso usa estensione MV3, host nativo, pipe locale, dialogo con selezione/consenso, lettura autenticata e ricontrollo origin/tab/entry revision. La DOM injection rifiuta input ambigui e `new-password`; non esegue submit.
 - Test locali **77/77** .NET browser, **8/8** Node, **1.020/1.020** Debug e Release. Build Release shared e `LegacyWpf.slnx` senza warning/errore, UI verifier 1.620 casi e publish self-contained win-x64/linux-x64 passati.
 - Nessuna sessione Chrome/Edge installata è stata eseguita. La voce catalogo rimane parziale. Conservare `stash@{0}` e `stash@{1}` e lasciare Phase 4 sospesa.
