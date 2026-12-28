@@ -702,6 +702,7 @@
   "LoadFailed": "Carga no completada",
   "ErrorAccess": "Acceso denegado. Comprueba los permisos del archivo o carpeta.",
   "ErrorStorage": "Falló la operación del archivo. Comprueba el espacio libre, el dispositivo y el acceso de otras aplicaciones.",
+  "VaultAlreadyOpen": "Esta bóveda ya está abierta en otra ventana o proceso de SQLitePass.",
   "ErrorIntegrity": "El archivo o los parámetros no son válidos, o falló la integridad. Usa una copia verificada; los datos ilegibles no se convierten en credenciales.",
   "ErrorUnsupportedFormat": "El formato del archivo o el algoritmo requerido no son compatibles. La importación de KeePass requiere una base de datos KDBX 3.x o 4.x.",
   "ErrorCredential": "La credencial es incorrecta o los datos cifrados no superaron la verificación. Comprueba contraseña y archivo de clave.",

@@ -839,6 +839,7 @@ public sealed partial class VaultWindow : Window
                 FileNotFoundException or DirectoryNotFoundException => "ErrorMissingFile",
                 InvalidDataException or FormatException => "ErrorIntegrity",
                 VaultConflictException => "ErrorConflict",
+                VaultAlreadyOpenException => "VaultAlreadyOpen",
                 SqliteException or IOException => "ErrorStorage",
                 ArgumentException => "ErrorInvalidInput",
                 _ => "ErrorUnexpected"

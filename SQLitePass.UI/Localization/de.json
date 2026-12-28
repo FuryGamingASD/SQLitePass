@@ -702,6 +702,7 @@
   "LoadFailed": "Laden nicht abgeschlossen",
   "ErrorAccess": "Zugriff verweigert. Prüfen Sie Datei- oder Ordnerberechtigungen.",
   "ErrorStorage": "Der Dateivorgang ist fehlgeschlagen. Prüfen Sie freien Speicher, das Gerät und Zugriffe anderer Anwendungen.",
+  "VaultAlreadyOpen": "Dieser Tresor ist bereits in einem anderen SQLitePass-Fenster oder -Prozess geöffnet.",
   "ErrorIntegrity": "Datei oder Parameter sind ungültig oder die Integritätsprüfung ist fehlgeschlagen. Verwenden Sie eine geprüfte Kopie; unlesbare Daten werden nicht in Zugangsdaten umgewandelt.",
   "ErrorUnsupportedFormat": "Das Dateiformat oder der erforderliche Algorithmus wird nicht unterstützt. KeePass-Importe benötigen eine KDBX-3.x- oder 4.x-Datenbank.",
   "ErrorCredential": "Die Zugangsdaten sind falsch oder die verschlüsselten Daten konnten nicht geprüft werden. Prüfen Sie Passwort und Schlüsseldatei.",

@@ -49,6 +49,7 @@ public sealed partial class AvaloniaVaultTests
                     second.FindControl<TextBox>("MasterPassword")!.Text = firstPassword;
                     await second.OpenVaultAsync();
                     Assert.False(second.FindControl<Grid>("VaultPanel")!.IsVisible);
+                    Assert.Contains("already open", second.FindControl<TextBlock>("StatusText")!.Text!, StringComparison.OrdinalIgnoreCase);
 
                     second.FindControl<TextBox>("VaultPath")!.Text = secondPath;
                     second.FindControl<TextBox>("MasterPassword")!.Text = secondPassword;
