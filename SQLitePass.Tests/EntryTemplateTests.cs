@@ -8,6 +8,89 @@ namespace SQLitePass.Tests;
 
 public sealed class EntryTemplateTests
 {
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task NewDraftUsesOnlyTheSelectedGeneratorProfile(bool hasProfile, bool automatic)
+    {
+        Guid group = Guid.NewGuid();
+        var profiles = hasProfile ? new[] { new PasswordGeneratorProfile
+        {
+            Name = "Synthetic", UseForNewEntries = automatic,
+            Options = new PasswordGeneratorOptions { UsePattern = true, Pattern = "H{12}" }
+        } } : [];
+        using var draft = EntryDraftFactory.CreateNew(group, "Synthetic title", "synthetic-user", profiles);
+        Assert.Equal(group, draft.Current.GroupId);
+        Assert.Equal("Synthetic title", draft.Current.Title);
+        Assert.Equal("synthetic-user", draft.Current.UserName);
+        Assert.Equal(0, draft.Current.Revision);
+        Assert.Empty(draft.Current.History);
+        if (automatic)
+        {
+            Assert.Equal(12, draft.Current.Password.Length);
+            Assert.All(draft.Current.Password, c => Assert.Contains(c, "0123456789ABCDEF"));
+        }
+        else Assert.Empty(draft.Current.Password);
+        Assert.True(await draft.PrepareForSaveAsync());
+    }
+
+    [Fact]
+    public void NewDraftRejectsMissingDestinationAndInvalidAutomaticProfile()
+    {
+        Assert.Throws<ArgumentException>(() => EntryDraftFactory.CreateNew(Guid.Empty, "", "", []));
+        var invalid = new PasswordGeneratorProfile { Name = "Synthetic", UseForNewEntries = true,
+            Options = new PasswordGeneratorOptions { Length = 0 } };
+        Assert.Throws<ArgumentOutOfRangeException>(() => EntryDraftFactory.CreateNew(Guid.NewGuid(), "", "", [invalid]));
+    }
+
+    [Fact]
+    public async Task TemplateAndDuplicateDoNotReuseTheSourceKeePassUuid()
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("synthetic template identity");
+        await using var vault = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        var general = (await vault.Storage.LoadAllGroupsAsync(vault.Crypto)).Single(g => g.Name == "General");
+        var templates = new PwGroup { Name = "Templates", ParentId = general.Id };
+        await vault.Storage.SaveGroupAsync(templates, vault.Crypto);
+        await vault.Storage.SetEntryTemplatesGroupAsync(templates.Id, templates.Revision, null, vault.Crypto);
+        Guid sourceUuid = Guid.NewGuid();
+        var source = new PwEntry { GroupId = templates.Id, KeePassUuid = sourceUuid, Title = "Source", Password = "synthetic",
+            UsageCount = 7, LastAccessAt = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc), LocationChangedAt = DateTime.UtcNow };
+        try
+        {
+            await vault.Storage.SaveEntryAsync(source, vault.Crypto);
+            var choices = await vault.Storage.ListEntryTemplatesAsync(vault.Crypto);
+            var choice = Assert.Single(choices);
+            using var draft = await vault.Storage.OpenTemplateDraftAsync(choice.Id, choice.Revision, general.Id, vault.Crypto);
+            Assert.Null(draft.Current.KeePassUuid);
+            Assert.Equal(0, draft.Current.UsageCount);
+            Assert.Null(draft.Current.LocationChangedAt);
+            Assert.Equal(draft.Current.CreatedAt, draft.Current.LastAccessAt);
+            await vault.Storage.SaveEntryAsync(draft.Current, vault.Crypto);
+            var duplicate = source.DeepClone(newIdentity: true);
+            try
+            {
+                Assert.Null(duplicate.KeePassUuid);
+                Assert.NotEqual(source.Id, duplicate.Id);
+                await vault.Storage.SaveEntryAsync(duplicate, vault.Crypto);
+                string path = System.IO.Path.Combine(scratch.Path, "export.kdbx");
+                await vault.Storage.ExportKdbxAsync(path, vault.Crypto, "synthetic exchange");
+                using var exported = new DgNet.Keepass.Database(path, "synthetic exchange");
+                exported.Open();
+                var ids = exported.RootGroup.Entries.Concat(exported.RootGroup.Groups.SelectMany(g => g.Entries))
+                    .Concat(exported.FindGroup("Templates")!.Entries).Select(e => e.Uuid).ToArray();
+                Assert.Contains(sourceUuid, ids);
+                Assert.Contains(draft.Current.Id, ids);
+                Assert.Contains(duplicate.Id, ids);
+                Assert.Equal(ids.Length, ids.Distinct().Count());
+            }
+            finally { duplicate.ClearSecrets(); }
+        }
+        finally { source.ClearSecrets(); }
+    }
+
     private sealed class Scratch : IDisposable
     {
         public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "SQLitePass-templates-" + Guid.NewGuid().ToString("N"));

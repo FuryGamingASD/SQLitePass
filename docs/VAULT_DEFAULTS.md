@@ -1,5 +1,7 @@
 # Impostazioni predefinite del vault
 
+Le nuove voci standard usano il nome utente del vault e l’eventuale profilo locale del [generatore](PASSWORD_GENERATOR.md). I draft da modello mantengono i valori del modello, anche vuoti, e non applicano la generazione automatica.
+
 La finestra **Impostazioni predefinite del vault** raccoglie nome e descrizione del database, il nome utente per le nuove voci, i default del gruppo radice per Auto-Type e ricerca e i limiti di conservazione della cronologia. KeePass espone queste opzioni nei [parametri del database](https://keepass.info/help/v2/dbsettings.html), la cronologia nella [scheda dell’editor voce](https://keepass.info/help/v2/entry.html) e le regole del gruppo nell’[help della ricerca](https://keepass.info/help/base/search.html) e dell’[Auto-Type](https://keepass.info/help/base/autotype.html).
 
 ## Impostare i default

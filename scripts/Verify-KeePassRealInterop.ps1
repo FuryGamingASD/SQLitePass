@@ -12,7 +12,8 @@ param(
     [switch]$RequireRecycleBin,
     [long]$ExpectedSourceHistoryBytes = -1,
     [switch]$RequireDisabledRecycleBin,
-    [switch]$RequireSystemNavigation
+    [switch]$RequireSystemNavigation,
+    [switch]$RequireTemplates
 )
 
 Set-StrictMode -Version Latest
@@ -106,6 +107,13 @@ function Assert-SystemNavigation($database, [string]$label) {
     }
 }
 
+function Assert-Templates($database, [string]$label) {
+    $groups = @($database.RootGroup.GetGroups($true) | Where-Object { $_.Uuid.Equals($database.EntryTemplatesGroup) })
+    Assert-Interop ($groups.Count -eq 1 -and $groups[0].Name -eq 'Templates fixture') "${label}: templates group is missing"
+    $entries = @($groups[0].Entries | Where-Object { (Read-KeePassString $_ 'Title') -eq 'Synthetic template fixture' })
+    Assert-Interop ($entries.Count -eq 1 -and (Read-KeePassString $entries[0] 'UserName') -eq 'synthetic-user') "${label}: template data changed"
+}
+
 $keepassPath = (Resolve-Path -LiteralPath $KeePassExePath).ProviderPath
 $sourcePath = (Resolve-Path -LiteralPath $KeePassKdbxPath).ProviderPath
 $script:KeePassVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($keepassPath).ProductVersion
@@ -116,6 +124,7 @@ $sourceDatabase = $null
 try {
     $sourceDatabase = Open-KeePassDatabase $sourcePath $KeePassPassword
     if ($RequireSystemNavigation) { Assert-SystemNavigation $sourceDatabase 'KeePass source' }
+    if ($RequireTemplates) { Assert-Templates $sourceDatabase 'KeePass source' }
     if ($RequireDisabledRecycleBin) {
         Assert-Interop (-not $sourceDatabase.RecycleBinEnabled) 'source recycling must be disabled'
         $bin = @($sourceDatabase.RootGroup.GetGroups($true) |
@@ -139,6 +148,7 @@ if (-not [string]::IsNullOrWhiteSpace($SQLitePassKdbxPath)) {
     try {
         $exportDatabase = Open-KeePassDatabase $SQLitePassKdbxPath $SQLitePassPassword
         if ($RequireSystemNavigation) { Assert-SystemNavigation $exportDatabase 'SQLitePass export' }
+        if ($RequireTemplates) { Assert-Templates $exportDatabase 'SQLitePass export' }
         $results.Add((Assert-KeePassPayload $exportDatabase 'SQLitePass KDBX -> KeePassLib' $ExpectedTitle $ExpectedTag $RequireAttachment.IsPresent $RequireHistory.IsPresent $RequireRecycleBin.IsPresent))
     }
     finally {

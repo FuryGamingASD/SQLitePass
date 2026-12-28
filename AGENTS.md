@@ -4,6 +4,7 @@
 - Derive recycled status from authenticated group ancestry. Preserve deleted subtrees and exclude every descendant from normal search, Auto-Type, reference lookup and OTP. Check depth before moving a tree, and clear stale navigation references on deletion or entry moves. Older clients may reject nested recycle bins, so document backup-based downgrade recovery.
 - Keep `SQLitePass.Core` as the domain and storage core, SQLite as the native vault format, and KDBX/XML handling at import/export boundaries.
 - Preserve existing Format 2 vaults. Prefer additive, backward-compatible payload changes. If a format or schema change is necessary, include a tested migration and rollback strategy.
+- Apply vault username and local automatic generator defaults only to new standard entries. Template drafts preserve template values, including blanks. New identities must clear the source KeePass UUID.
 - Keep authenticated reads and writes inside the storage transaction APIs. Use revision checks for edits and batch operations.
 - Preserve legacy Auto-Type literal behavior with additive, default-false per-entry KeePass syntax options. Enable the options on KeePass import and escape legacy literals on export. Test inherited group sequences when changing interchange behavior.
 - Resolve URL override references and group context in the same authenticated read transaction as the entry. Treat invalid template expansion as input validation and preserve the integrity-failure path for storage reads. Confirm the destination before opening an override.

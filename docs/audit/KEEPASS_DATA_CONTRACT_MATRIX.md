@@ -1,5 +1,7 @@
 # Matrice dei contratti dati KeePass
 
+**28 dicembre 2026 · Identità dei cloni.** Una copia o un draft da modello azzera l’UUID KeePass sorgente, il contatore d’uso e la cronologia, e assegna nuovi ID a campi e allegati. L’export usa l’identità nuova. Il gruppo modelli resta un metadato di navigazione KDBX/XML. Evidenza in `EntryTemplateTests` e `Verify-KeePassRealInterop.ps1 -RequireTemplates`.
+
 **27 dicembre 2026 · Misura della cronologia.** Controllati i due criteri e le soglie esatte con 676 test in Debug e Release. [Contratto di conservazione](../ENTRY_HISTORY_RETENTION.md).
 
 **27 dicembre 2026.** Il round-trip dei gruppi di sistema KDBX è verificato da `PreservesSystemGroupMetadataWithoutActiveEntriesAndClearsImportPlan`. La prova `ExportsEncryptedKdbx41WithGroupsAttachmentsHistoryAndRecycleBin` controlla la separazione fra voci attive e cancellate anche con il Cestino disabilitato. La verifica indipendente usa `Verify-KeePassRealInterop.ps1 -RequireDisabledRecycleBin`.

@@ -1,5 +1,7 @@
 # Changelog
 
+- Unify new-entry defaults across both desktop clients and enable WPF to manage named generator profiles. Give duplicates and template drafts fresh KeePass identities. Verify 688 tests, 1,560 headless layouts and the template reference with KeePass 2.61.1. [Templates](docs/ENTRY_TEMPLATES.md).
+
 - Preserve deleted folder trees, including empty groups and metadata, and restore them from either desktop client. Keep KDBX system-group navigation and XML 2.x recycled hierarchy, exclude recycled subtrees from search and Auto-Type, and reject overdeep moves. Verify with 683 tests, 1,560 headless layouts and KeePass 2.61.1. Older clients may require a pre-upgrade backup. [Compatibility guide](docs/RECYCLE_HIERARCHY.md).
 
 - Use the KeePass per-entry size estimate in new KDBX vaults. Preserve the size of sparse revisions and keep existing Format 2 vaults on their original policy. Both desktop clients identify the estimate. Verified with KeePass 2.61.1 on three producer files, 676 tests in each configuration and 1,560 headless layouts.

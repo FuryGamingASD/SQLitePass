@@ -1,5 +1,6 @@
 using System.Windows;
 using SQLitePass.Core.Models;
+using SQLitePass.Core.Services;
 using SQLitePass.UI.Dialogs;
 using SQLitePass.UI.Services;
 
@@ -38,12 +39,9 @@ public partial class MainWindow
         EntryEditDraft? draft = null;
         try
         {
-            draft = EntryEditDraft.Create(new PwEntry
-            {
-                GroupId = _selectedGroup?.Id ?? _metadata.RootGroupId ?? Guid.Empty,
-                Title = LocalizationManager.GetString("NewEntryDefault"),
-                UserName = _metadata.DefaultUserName
-            });
+            draft = EntryDraftFactory.CreateNew(_selectedGroup?.Id ?? _metadata.RootGroupId ?? Guid.Empty,
+                LocalizationManager.GetString("NewEntryDefault"), _metadata.DefaultUserName,
+                AppSettingsManager.GetPasswordGeneratorProfiles());
             var dialog = new EntryEditDialog(draft, _metadata.CustomIcons) { Owner = this };
             if (dialog.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
             if (draft.IsSaveRequired != true) return;
