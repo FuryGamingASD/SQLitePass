@@ -1,0 +1,16 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SQLitePass.Desktop.BrowserFillDialog"
+        Width="540" SizeToContent="Height" CanResize="False" WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="20" Spacing="12">
+        <TextBlock x:Name="Instructions" TextWrapping="Wrap" />
+        <TextBlock x:Name="Origin" FontWeight="Bold" TextWrapping="Wrap" />
+        <TextBlock x:Name="EntryLabel" />
+        <ComboBox x:Name="Entries" MinHeight="36"
+                  AutomationProperties.LabeledBy="{Binding #EntryLabel}" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button x:Name="CancelButton" IsCancel="True" Click="Cancel_Click" />
+            <Button x:Name="ContinueButton" IsDefault="True" Click="Continue_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>

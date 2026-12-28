@@ -764,7 +764,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
     private void CheckCrypto(CryptoEngine crypto)
     { if (!ReferenceEquals(_crypto, crypto) || crypto.IsDisposed || _locked) throw new InvalidOperationException("Sessione del vault non valida."); }
 
-    private static List<PwGroup> ReadGroups(SqliteConnection c, SqliteTransaction tx, CryptoEngine crypto, VaultMetadata m)
+    private static List<PwGroup> ReadGroups(SqliteConnection c, SqliteTransaction tx, CryptoEngine crypto, VaultMetadata m,
+        JsonSerializerOptions? projection = null)
     {
         using var cmd = c.CreateCommand(); cmd.Transaction = tx; cmd.CommandText = "SELECT id,parent_id,revision,payload FROM sp_groups";
         using var r = cmd.ExecuteReader(); var result = new List<PwGroup>();
@@ -774,7 +775,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
             byte[] plain = crypto.DecryptBytes((byte[])r[3], Context(m, "groups", id, parent, revision));
             try
             {
-                var g = JsonSerializer.Deserialize<PwGroup>(plain, EntrySerialization.Options) ?? throw new InvalidDataException("Gruppo vuoto.");
+                var g = JsonSerializer.Deserialize<PwGroup>(plain, projection ?? EntrySerialization.Options) ?? throw new InvalidDataException("Gruppo vuoto.");
                 if (g.Id != id || g.ParentId != parent || g.Revision != revision) throw new InvalidDataException("Identità del gruppo non valida.");
                 if ((g.Notes ?? string.Empty).Length > PwGroup.MaximumNotesLength)
                 {

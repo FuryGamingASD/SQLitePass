@@ -1,8 +1,10 @@
 # SQLitePass
 
+**28 December 2026 · Direct browser-fill MVP.** The Avalonia client now supports user-started filling from a Chromium Manifest V3 extension on Chrome/Edge for Windows and Linux. Exact-origin entry selection and local confirmation precede authenticated credential loading; the extension rechecks the same tab, fills at most one matching username and password field, and never submits. The native host and local pipe use bounded frames and stop when the vault locks. Browser-focused .NET tests pass **77/77**, extension tests **8/8**, and the full Debug and Release suites **1,020/1,020**. Installed-browser end-to-end checks remain pending, so catalog status is partial. [Browser form filling](docs/BROWSER_FORM_FILL.md).
+
 **28 December 2026 · Phase 1 evidence reconciled.** PRs #237 and #238 remain closed on their merged evidence. A history-only custom icon survives maintenance and KDBX/XML interchange and is restored in the editor. Template values, intentional blanks, UUID renewal and generator/default precedence are covered. Focused tests passed **17/17** for icons/history/templates/defaults, **13/13** for search/selection, and **19/19** for workspace/accessibility/localization/column settings. The full Debug suite passed **1,003/1,003**. The UI verifier rendered **1,620** layouts without showing windows or sending desktop input. Native Narrator/NVDA, Orca/AT-SPI, high-contrast and DPI checks remain pending. [Phase plan](docs/audit/KEEPASS_PHASES_1_3_PLAN.md).
 
-The Core browser authorization contract validates the selected entry, origin, tab, confirmation and one-use request lifetime. Browser extensions and direct credential filling remain unimplemented. [Browser contract](docs/BROWSER_ORIGIN_CONTRACT.md).
+The non-secret Core browser broker from #254 remains separate from the direct-fill transport. The extension requires an explicit user action and a second local confirmation. It does not submit forms or store credentials. [Browser contract](docs/BROWSER_ORIGIN_CONTRACT.md).
 
 The Tools menu includes an offline OTP clock comparison. Capture local UTC and enter an independently recorded reference with its uncertainty. The comparison never adjusts the clock or changes OTP generation. [OTP guide](docs/OTP.md).
 

@@ -100,14 +100,14 @@ Ordine vincolante: Fase 1, Fase 2, Fase 3. Multi-vault simultaneo, sincronizzazi
 - **Definition of Done** — Test deterministici superati, dialogo raggiungibile da entrambe le UI, nessun accesso a rete o segreti, nessuna modifica al clock o alla generazione predefinita.
 - **Dipendenze** — Per una misura reale l’utente deve disporre di un riferimento UTC affidabile e stimarne l’incertezza. [Procedura](../OTP.md).
 
-### 11. Contratto Core browser
+### 11. Contratto Core e riempimento diretto browser
 
-- **Requisiti** — Origine canonica, identità estensione, tab, TTL, conferma locale, binding a voce e revisione, protezione replay e ricontrollo della tab.
-- **Prove presenti** — `BrowserFillAuthorizationBroker`, `BrowserFillAuthorization`, `BrowserOrigin`, `BrowserNativeMessageProtocol`, test del broker e del protocollo, [contratto](../BROWSER_ORIGIN_CONTRACT.md) e modello di minaccia.
-- **Esito** — Completa per il contratto Core. Il broker usa una proiezione autenticata minima, invalida i ticket su lock e richiede il contesto corrente al chiamante fidato.
-- **Verifiche** — 60 test browser superati. Coperti payload malformati, tab e origine diverse, scadenza, replay concorrente, conferma negata, revisione obsoleta e Cestino.
-- **Definition of Done** — Contratto Core non segreto verificato. Il catalogo del riempimento diretto resta mancante fino a integrazione reale e verifica browser.
-- **Dipendenze** — Estensione e host nativi, permessi, packaging e revisione del protocollo per il riempimento effettivo.
+- **Requisiti** — Conservare il broker non-segreto #254. Per il percorso diretto richiedere gesto esplicito dall’estensione, origine HTTP(S) canonica e allowlistata, tab positiva, conferma locale, binding alla voce e alla revisione, rifiuto di replay e ricontrollo tab/origine dopo la conferma. La discovery deve usare proiezioni minime senza password. La lettura delle credenziali deve avvenire nella transazione autenticata con revision/origin/group recheck; buffer temporanei puliti. Il DOM può riempire solo campi visibili, abilitati e non ambigui nel frame principale, con abbinamento username/password dello stesso form. Nessun submit, host permission persistente o logging dei segreti. Il lock deve chiudere il pipe.
+- **Prove presenti** — `BrowserFillAuthorizationBroker`, `BrowserFillAuthorization`, `BrowserOrigin`, `BrowserNativeMessageProtocol`, `BrowserDirectFillProtocol`, host nativo, pipe locale, dialogo Avalonia, manifest MV3 e test unit/integration/DOM. Il checkout corrente distribuisce un solo client Avalonia e non contiene un client WPF autonomo. Vedi [guida](../BROWSER_FORM_FILL.md), [contratto](../BROWSER_ORIGIN_CONTRACT.md) e modello di minaccia.
+- **Esito** — Broker Core #254 completo. Il percorso diretto è implementato in modo parziale per Chrome/Edge e client Avalonia su Windows/Linux. Non sono stati pubblicati host o estensioni.
+- **Verifiche** — 77 test .NET browser e 8 test Node superati; suite Debug e Release 1.020/1.020. Coperti payload e argomenti host malformati, origine/tab discordanti, frame e campi DOM ambigui, `new-password`, rimozione dell’accesso temporaneo, local confirmation, trasporto nel pipe e cleanup.
+- **Definition of Done del batch** — I requisiti automatizzabili sopra sono coperti, i due installer e il packaging dell’app includono host/estensione, i target win-x64/linux-x64 pubblicano self-contained e la documentazione definisce fiducia, limiti e installazione. La voce rimane parziale fino a sessioni end-to-end con Chrome ed Edge installati su Windows e Linux supportato e verifica di install/upgrade. Firefox/Safari e distribuzione store restano fuori da questo batch.
+- **Dipendenze** — Sessioni isolate Chrome/Edge reali su Windows/Linux supportato per avvio da popup, installazione host, installazione/reload extension, handshake, conferma, riempimento, rifiuto origin/tab cambiati, lock del vault e upgrade senza perdita di registrazione. Il risultato va registrato nella guida. Il machine environment usato in questo batch non ha browser Chrome/Edge rilevati.
 
 ## Riepilogo delle dipendenze esterne residue
 
@@ -117,7 +117,7 @@ Ordine vincolante: Fase 1, Fase 2, Fase 3. Multi-vault simultaneo, sincronizzazi
 | 7 Report e stampa | Sì | Prova di stampa con dati sintetici su stampante/spooler Windows e Linux, registrando sistema, driver, destinazione e risultato in `PRINT_REPORTS.md`. |
 | 8 Adapter | Sì | Import di archivi sintetici prodotti da PassKeeper 1.2 e Steganos Password Manager 2007 originali, verificando campi, gruppi, password, annullamento e immutabilità della sorgente. Procedura in `KEEPASS_IMPORT_INVENTORY.md`. |
 | 9 Auto-Type/TCATO | Sì per Windows e X11/XWayland supportati | Interoperabilità con altre versioni KeePass e ulteriori desktop X11; Wayland nativo richiede un backend separato e non è dichiarato supportato. |
-| 11 Browser diretto | No, voce separata dal broker #254 | Client Legacy WPF o decisione esplicita sul suo ciclo di vita, install/upgrade dell’host e dell’estensione e sessioni reali Chrome/Edge su Windows/Linux supportato. |
+| 11 Browser diretto | Sì per l’MVP automatizzabile Avalonia; no per interoperabilità reale | Il checkout non contiene un client WPF separato. Chrome/Edge sono installati nell’ambiente corrente, ma restano sessioni reali su Windows/Linux supportato, install/upgrade di host ed estensione, inclusa verifica lock/reconnect. Firefox/Safari e pubblicazione store non fanno parte del target corrente. |
 
 ## Inventario iniziale degli adapter
 

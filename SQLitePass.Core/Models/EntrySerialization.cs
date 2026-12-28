@@ -35,6 +35,15 @@ public static class EntrySerialization
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.Password));
     internal static readonly JsonSerializerOptions BrowserBindingOptions = Only(
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.Url));
+    internal static readonly JsonSerializerOptions BrowserCandidateOptions = Only(
+        nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.Title),
+        nameof(PwEntry.UserName), nameof(PwEntry.Url));
+    internal static readonly JsonSerializerOptions BrowserCredentialOptions = Only(
+        nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.UserName),
+        nameof(PwEntry.Password), nameof(PwEntry.Url));
+    internal static readonly JsonSerializerOptions BrowserGroupOptions = GroupProjection(
+        nameof(PwGroup.Id), nameof(PwGroup.ParentId), nameof(PwGroup.Revision), nameof(PwGroup.Name),
+        nameof(PwGroup.IsEntryTemplatesGroup));
     internal static readonly JsonSerializerOptions UrlOptions = Only(
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.Title),
         nameof(PwEntry.UserName), nameof(PwEntry.Url), nameof(PwEntry.OverrideUrl));
@@ -88,6 +97,19 @@ public static class EntrySerialization
             configure?.Invoke(info);
         });
         return new(Options) { TypeInfoResolver = resolver };
+    }
+
+    private static JsonSerializerOptions GroupProjection(params string[] properties)
+    {
+        var allowed = properties.ToHashSet(StringComparer.Ordinal);
+        var resolver = new DefaultJsonTypeInfoResolver();
+        resolver.Modifiers.Add(info =>
+        {
+            if (info.Type != typeof(PwGroup)) return;
+            foreach (var property in info.Properties.Where(property => !allowed.Contains(property.Name)).ToArray())
+                info.Properties.Remove(property);
+        });
+        return new JsonSerializerOptions(Options) { TypeInfoResolver = resolver };
     }
 
     internal static JsonSerializerOptions CreateSearchProjection(EntrySearchFields fields, bool forGrid, bool sortByPassword,

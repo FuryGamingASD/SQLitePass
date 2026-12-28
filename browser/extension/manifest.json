@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "SQLitePass direct fill",
+  "version": "1.0.0",
+  "description": "User-started credential fill through SQLitePass native messaging.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnRbq1CaW4gCMap1PqW+RVE/XEUqmsx+AF9tNbhWqHriXC1U81T09MDVzKpoWG0S3gS4GwR/1KkZ6SZRAUEUbmklaW+snyTCH4HXz4D5r7KfvUEng3B9gRWxxyEpAS0NHutGDKg1FTrCmTAEKHNK4HdDOkkWD+KlojrkKsaegMJVKutCTGBH51egFVSqA0oqnLFcWCsA8TkESHWTZsdGFvS3QPiNyU2XrjK5JojYioC2LsaBQyTKAirSYrQckU+RD3YqBD1mB7AAHPH/kqKoYSSiRL4yjV9MdMXmpxg2kW2GvBdEbqe/nvJkkmGL5LkulI6HQ8h3OfBnteqpOpMnx5wIDAQAB",
+  "permissions": ["activeTab", "scripting", "nativeMessaging"],
+  "background": { "service_worker": "service-worker.js" },
+  "action": { "default_popup": "popup.html", "default_title": "SQLitePass direct fill" }
+}
