@@ -1,5 +1,7 @@
 # Changelog
 
+- Preserve deleted folder trees, including empty groups and metadata, and restore them from either desktop client. Keep KDBX system-group navigation and XML 2.x recycled hierarchy, exclude recycled subtrees from search and Auto-Type, and reject overdeep moves. Verify with 683 tests, 1,560 headless layouts and KeePass 2.61.1. Older clients may require a pre-upgrade backup. [Compatibility guide](docs/RECYCLE_HIERARCHY.md).
+
 - Use the KeePass per-entry size estimate in new KDBX vaults. Preserve the size of sparse revisions and keep existing Format 2 vaults on their original policy. Both desktop clients identify the estimate. Verified with KeePass 2.61.1 on three producer files, 676 tests in each configuration and 1,560 headless layouts.
 
 - Fix a KDBX round-trip that could reactivate deleted entries when recycling was disabled. Preserve root and recycle-bin metadata with revision checks. Tests cover invalid group references, protected import, empty and populated bins, and verification with KeePass 2.61.1. Debug and Release pass 671/671.

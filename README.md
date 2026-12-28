@@ -1,5 +1,7 @@
 # SQLitePass
 
+**27 December 2026 · Recycle bin hierarchy.** Deleted folders retain their children, empty groups and metadata. Both desktop clients can restore a folder to an active destination. KDBX and KeePass XML 2.x preserve the hierarchy and group navigation. Older SQLitePass versions may reject vaults with recycled subgroups, so keep a verified backup before downgrading. [Behavior and compatibility](docs/RECYCLE_HIERARCHY.md).
+
 **27 December 2026 · History limits in KDBX imports.** Newly imported vaults use the KeePass size estimate for the import preview and later edits. Both desktop clients label the limit. Existing vaults and new native vaults keep their JSON measure. Keep the original file until the new vault has been verified with a compatible reader. [Retention rules](docs/ENTRY_HISTORY_RETENTION.md) · [Current parity status](docs/audit/KEEPASS_PARITY.md) · [Development handoff](HANDOFF.md).
 
 **27 December 2026 — KDBX system groups.** Imports into new vaults now keep root and recycle-bin icons, tags, dates and group settings. When recycling is disabled, an export with deleted entries retains the bin UUID and disables search and Auto-Type on that group. Earlier exports with a missing bin UUID may expose deleted entries as active on reimport. Review those files before using them. [Details](docs/GROUP_NOTES.md).
