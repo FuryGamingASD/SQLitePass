@@ -195,6 +195,10 @@ public sealed partial class AvaloniaVaultTests
                     Assert.True(searchBox.IsFocused);
                     Assert.Equal("synthetic query", searchBox.SelectedText);
                     searchBox.Text = string.Empty;
+                    // Drain the debounced search before exercising selection and secret gestures.
+                    await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { }, Avalonia.Threading.DispatcherPriority.Background);
+                    await WaitAsync(() => window.FindControl<ListBox>("Entries")!.IsEnabled, timeout.Token);
+                    await window.SearchAsync();
                     foreach (string name in new[] { "WindowMinimize", "WindowMaximize", "WindowClose" })
                         Assert.True(window.FindControl<Button>(name)!.IsEffectivelyVisible);
 
