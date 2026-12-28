@@ -8,7 +8,7 @@ param(
       # Keep aligned with the regression suite; the exact count also detects test discovery drift.
       # The master-key policy batch adds KeePass boolean serialization coverage.
       # The external KeePass interop verifier is a manual boundary harness and is intentionally not part of this test count.
-    [ValidateRange(1, 100000)][int]$ExpectedTests = 997,
+    [ValidateRange(1, 100000)][int]$ExpectedTests = 1003,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1620,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )

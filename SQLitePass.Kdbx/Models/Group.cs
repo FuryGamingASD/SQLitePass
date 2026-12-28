@@ -13,6 +13,7 @@ public class Group {
 	public Group?    ParentGroup => _pg;
 
 	public Guid   Uuid            { get; set; } = Guid.NewGuid();
+	public Guid? PreviousParentGroupUuid { get; set; }
 	/// <summary>UUID of the last visible direct child entry, when supplied by KeePass.</summary>
 	public Guid   LastTopVisibleEntryUuid { get; set; }
 	public string Name            { get; set; } = "";
@@ -116,6 +117,7 @@ public class Group {
 			EnableAutoType  = this.EnableAutoType,
 			EnableSearching = this.EnableSearching,
 			CustomData      = new Dictionary<string, string>(this.CustomData),
+			PreviousParentGroupUuid = this.PreviousParentGroupUuid,
 			Times           = this.Times.Clone(),
 		};
 		foreach (var entry in this.Entries)

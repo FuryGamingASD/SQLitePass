@@ -9,7 +9,8 @@ public sealed record VaultImportGroup
         int IconIndex = 0, bool IsExpanded = true, string Tags = "", DateTime? LastAccessAt = null,
         DateTime? ExpiryDate = null, int UsageCount = 0, DateTime? LocationChangedAt = null,
         int? SortOrder = null, IReadOnlyDictionary<string, string>? CustomData = null,
-        Guid? SourceKeePassUuid = null, Guid? LastTopVisibleEntrySourceKeePassUuid = null)
+        Guid? SourceKeePassUuid = null, Guid? LastTopVisibleEntrySourceKeePassUuid = null,
+        Guid? PreviousParentGroupSourceKeePassUuid = null)
     {
         this.Path = Path;
         this.DefaultAutoTypeSequence = DefaultAutoTypeSequence;
@@ -31,6 +32,7 @@ public sealed record VaultImportGroup
             new Dictionary<string, string>(CustomData, StringComparer.Ordinal);
         this.SourceKeePassUuid = SourceKeePassUuid;
         this.LastTopVisibleEntrySourceKeePassUuid = LastTopVisibleEntrySourceKeePassUuid;
+        this.PreviousParentGroupSourceKeePassUuid = PreviousParentGroupSourceKeePassUuid;
     }
 
     public IReadOnlyList<string> Path { get; init; }
@@ -53,6 +55,7 @@ public sealed record VaultImportGroup
     public Dictionary<string, string> CustomData { get; init; }
     public Guid? SourceKeePassUuid { get; init; }
     public Guid? LastTopVisibleEntrySourceKeePassUuid { get; init; }
+    public Guid? PreviousParentGroupSourceKeePassUuid { get; init; }
 
     public void Deconstruct(out IReadOnlyList<string> Path, out string? DefaultAutoTypeSequence,
         out bool? EnableAutoType, out bool? EnableSearching)
@@ -66,7 +69,8 @@ public sealed record VaultImportGroup
     public void ClearNotes() => Notes = string.Empty;
     public VaultImportGroup DeepClone() => this with
     {
-        Path = Path.ToArray(), CustomData = new Dictionary<string, string>(CustomData, StringComparer.Ordinal)
+        Path = Path.ToArray(),
+        CustomData = new Dictionary<string, string>(CustomData, StringComparer.Ordinal)
     };
     public void ClearTags() => Tags = string.Empty;
     public void ClearCustomData() => CustomData.Clear();

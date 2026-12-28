@@ -38,5 +38,6 @@ public class Metadata {
 	public bool               ProtectNotes      { get; set; }
 	public List<CustomIcon>   CustomIcons       { get; set; } = [];
 	public Dictionary<string, string> CustomData { get; set; } = new(StringComparer.Ordinal);
+	public Dictionary<string, DateTime> CustomDataModificationTimes { get; set; } = new(StringComparer.Ordinal);
 	public List<DeletedObject> DeletedObjects { get; set; } = [];
 }

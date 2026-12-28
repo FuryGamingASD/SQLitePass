@@ -114,6 +114,8 @@ public static class KdbxExportService
             snapshot.Metadata.KeePassDatabaseColor); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I metadata di provenienza KeePass non sono validi.", error); }
         KeePassCustomData.Validate(snapshot.Metadata.KeePassCustomData, "KeePass metadata CustomData");
+        KeePassCustomData.ValidateModificationTimes(snapshot.Metadata.KeePassCustomData,
+            snapshot.Metadata.KeePassCustomDataModificationTimes, "KeePass metadata CustomData timestamps");
         try { VaultMetadata.ValidateKeePassPublicCustomData(snapshot.Metadata.KeePassPublicCustomData); }
         catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I metadata PublicCustomData KeePass non sono validi per l’esportazione KDBX.", error); }
         try { VaultMetadata.ValidateKeePassHeaderComment(snapshot.Metadata.KeePassHeaderComment); }
@@ -169,6 +171,8 @@ public static class KdbxExportService
             if ((group.Tags ?? string.Empty).Length > PwGroup.MaximumTagsLength || (group.Tags ?? string.Empty).Any(char.IsControl))
                 throw new InvalidDataException("I tag del gruppo superano il limite o contengono caratteri di controllo.");
             KeePassCustomData.Validate(group.CustomData, nameof(group.CustomData));
+            if (group.KeePassPreviousParentGroupUuid == Guid.Empty)
+                throw new InvalidDataException("Il riferimento KeePass al gruppo precedente non può essere vuoto.");
             if (group.UsageCount < 0)
                 throw new InvalidDataException("Il contatore di utilizzo KeePass del gruppo non può essere negativo.");
             AddEstimate(ref estimatedBytes, TextBytes(group.Name) * 4L + 256);
@@ -179,11 +183,15 @@ public static class KdbxExportService
             AddEstimate(ref estimatedBytes, 256L + icon.Data.Length * 4L);
         foreach (var (key, value) in snapshot.Metadata.KeePassCustomData)
             AddEstimate(ref estimatedBytes, 128L + ((long)TextBytes(key) + TextBytes(value)) * 4L);
+        if (snapshot.Metadata.KeePassCustomDataModificationTimes is not null)
+            AddEstimate(ref estimatedBytes, snapshot.Metadata.KeePassCustomDataModificationTimes.Count * 64L);
         foreach (var entry in snapshot.Entries)
         {
             PwEntry.ValidateColor(entry.ForegroundColor, nameof(entry.ForegroundColor));
             PwEntry.ValidateColor(entry.BackgroundColor, nameof(entry.BackgroundColor));
             KeePassCustomData.Validate(entry.CustomData, nameof(entry.CustomData));
+            if (entry.KeePassPreviousParentGroupUuid == Guid.Empty)
+                throw new InvalidDataException("Il riferimento KeePass al gruppo precedente non può essere vuoto.");
             AddEntryEstimate(ref estimatedBytes, entry, includeHistory: true);
             CheckEstimate(estimatedBytes);
         }
@@ -210,6 +218,26 @@ public static class KdbxExportService
         }
     }
 
+    private static bool EntryHistoryRequiresKdbx41(PwEntry entry)
+    {
+        foreach (PwEntryHistory history in entry.History)
+        {
+            if (string.IsNullOrWhiteSpace(history.SnapshotJson))
+                throw new InvalidDataException("Una revisione dello storico non contiene una copia dati valida.");
+            PwEntry previous = EntrySerialization.Deserialize(history.SnapshotJson);
+            try
+            {
+                KeePassCustomData.Validate(previous.CustomData, "Cronologia CustomData");
+                if (previous.KeePassPreviousParentGroupUuid == Guid.Empty)
+                    throw new InvalidDataException("Il riferimento KeePass al gruppo precedente non può essere vuoto.");
+                if (previous.KeePassQualityCheck == false)
+                    return true;
+            }
+            finally { previous.ClearSecrets(); }
+        }
+        return false;
+    }
+
     private static int TextBytes(string value) => Encoding.UTF8.GetByteCount(value ?? string.Empty);
 
     private static void AddEstimate(ref long total, long amount)
@@ -226,6 +254,11 @@ public static class KdbxExportService
 
     private static void PopulateDatabase(KdbxDatabase database, VaultSnapshot snapshot, CancellationToken token)
     {
+        bool needsKdbx41 = snapshot.Entries.Any(entry => entry.KeePassQualityCheck == false ||
+                EntryHistoryRequiresKdbx41(entry)) ||
+            snapshot.Metadata.KeePassCustomDataModificationTimes is { Count: > 0 };
+        if (database.Version < new DgNet.Keepass.Version(4, 1) && needsKdbx41)
+            throw new InvalidDataException("QualityCheck=False e i timestamp CustomData richiedono un profilo KDBX 4.1.");
         if (database.Version < new DgNet.Keepass.Version(4, 1) &&
             snapshot.Metadata.CustomIcons.Any(icon => !string.IsNullOrEmpty(icon.Name) || icon.LastModificationTime.HasValue))
             throw new InvalidDataException("I nomi e le date delle icone personalizzate richiedono KDBX 4.1.");
@@ -267,6 +300,9 @@ public static class KdbxExportService
         database.Metadata.HistoryMaxItems = snapshot.Metadata.EffectiveHistoryMaxItems;
         database.Metadata.HistoryMaxSize = snapshot.Metadata.EffectiveHistoryMaxSize;
         database.Metadata.Generator = snapshot.Metadata.KeePassGenerator ?? string.Empty;
+        if (snapshot.Metadata.KeePassCustomDataModificationTimes is not null)
+            foreach (var (key, value) in snapshot.Metadata.KeePassCustomDataModificationTimes)
+                database.Metadata.CustomDataModificationTimes.Add(key, value);
         database.Metadata.MasterKeyChanged = snapshot.Metadata.KeePassMasterKeyChanged;
         database.Metadata.MasterKeyChangeRec = snapshot.Metadata.KeePassMasterKeyChangeRec ?? -1;
         database.Metadata.MasterKeyChangeForce = snapshot.Metadata.KeePassMasterKeyChangeForce ?? -1;
@@ -353,6 +389,7 @@ public static class KdbxExportService
         IReadOnlyDictionary<Guid, Guid> entryUuids)
     {
         destination.Uuid = kdbxUuid;
+        destination.PreviousParentGroupUuid = source.KeePassPreviousParentGroupUuid;
         destination.CustomIconUuid = source.CustomIconUuid;
         destination.Name = source.Name;
         destination.Notes = source.Notes ?? string.Empty;
@@ -385,6 +422,8 @@ public static class KdbxExportService
         var destination = new KdbxEntry
         {
             Uuid = kdbxUuid,
+            PreviousParentGroupUuid = source.KeePassPreviousParentGroupUuid,
+            QualityCheck = source.KeePassQualityCheck,
             CustomIconUuid = source.CustomIconUuid,
             IconId = Math.Max(0, source.IconIndex),
             Tags = source.Tags,

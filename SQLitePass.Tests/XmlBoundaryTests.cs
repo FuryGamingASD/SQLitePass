@@ -79,14 +79,14 @@ public sealed class XmlBoundaryTests
     public void Xml2ReportsUnsupportedPropertiesWithoutDisclosingValues()
     {
         const string xml = """
-            <KeePassFile><Meta/><Root><Group><Name>Root</Name><Entry>
+            <KeePassFile><Meta/><Root><Group><Name>Root</Name><PreviousParentGroup>synthetic</PreviousParentGroup><Entry>
               <String><Key>Title</Key><Value ProtectInMemory="True">Synthetic</Value></String>
               <QualityCheck>False</QualityCheck><PreviousParentGroup>synthetic</PreviousParentGroup>
               <CustomData><Item><Key>key</Key><Value>synthetic</Value><LastModificationTime>2024-01-02T03:04:05Z</LastModificationTime></Item></CustomData>
             </Entry></Group></Root></KeePassFile>
             """;
         using var plan = ImportExportService.ImportKeePassXmlWithMetadata(xml, Guid.NewGuid());
-        Assert.Equal(3, plan.UnsupportedXml2Fields);
+        Assert.Equal(4, plan.UnsupportedXml2Fields);
         Assert.Equal("Synthetic", Assert.Single(plan.Entries).Title);
     }
 

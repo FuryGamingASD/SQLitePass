@@ -38,9 +38,21 @@ public sealed class KdbxBoundaryContractTests
         {
             Format = format, Kdbx4MinorVersion = (ushort)minor, Cipher = cipher, Kdf = lifetime.Kdf
         });
-        var entry = new Entry { Title = "Synthetic", Password = "synthetic-secret" };
+        Guid previousParentUuid = Guid.NewGuid();
+        var group = new DgNet.Keepass.Group
+        {
+            Name = "Synthetic previous parent",
+            PreviousParentGroupUuid = previousParentUuid
+        };
+        var entry = new Entry
+        {
+            Title = "Synthetic",
+            Password = "synthetic-secret",
+            PreviousParentGroupUuid = previousParentUuid
+        };
         entry.Binaries.Add(new EntryBinary { Name = "synthetic.bin", Data = [1, 2, 3], IsProtected = true });
-        source.RootGroup.AddEntry(entry);
+        group.AddEntry(entry);
+        source.RootGroup.AddGroup(group);
         var tombstone = new DeletedObject { Uuid = Guid.NewGuid(), DeletionTime = DateTime.UtcNow };
         source.Metadata.DeletedObjects.Add(tombstone);
         using var stream = new MemoryStream();
@@ -49,7 +61,10 @@ public sealed class KdbxBoundaryContractTests
         using var target = new KdbxDatabase(SyntheticKey(keyMode));
         new KdbxReader(target).ReadFrom(stream);
         Assert.Equal(format == KdbxFormat.Kdbx3 ? "3.1" : "4." + minor, target.Version.ToString());
-        var result = Assert.Single(target.RootGroup.Entries);
+        var resultGroup = Assert.Single(target.RootGroup.Groups);
+        Assert.Equal(previousParentUuid, resultGroup.PreviousParentGroupUuid);
+        var result = Assert.Single(resultGroup.Entries);
+        Assert.Equal(previousParentUuid, result.PreviousParentGroupUuid);
         Assert.Equal(entry.Password, result.Password);
         Assert.Equal(new byte[] { 1, 2, 3 }, Assert.Single(result.Binaries).Data);
         Assert.Equal(tombstone.Uuid, Assert.Single(target.Metadata.DeletedObjects).Uuid);
@@ -232,12 +247,57 @@ public sealed class KdbxBoundaryContractTests
     [Fact]
     public void CountsUnknownPropertiesWithoutExposingTheirValues()
     {
-        using var db = new KdbxDatabase();
+        using var lifetime = new IKdfLifetime(KdbxExportKeyDerivation.Aes);
+        using var db = KdbxDatabase.CreateWithKey(SyntheticKey(0), new Settings
+        {
+            Format = KdbxFormat.Kdbx4,
+            Kdbx4MinorVersion = 1,
+            Kdf = lifetime.Kdf
+        });
         using var ps = new ProtectedStream(ProtectedStreamAlgorithm.ChaCha20, new byte[64]);
         using var xml = Xml(new XElement("Group", new XElement("Entry", new XElement("QualityCheck", "False"),
+            new XElement("CustomData", new XElement("Item", new XElement("Key", "synthetic"),
+                new XElement("Value", "synthetic"), new XElement("LastModificationTime", "synthetic"))),
             new XElement("UnknownPluginProperty", new XElement("Value", "synthetic")), new XAttribute("unknown", "synthetic"))));
         new KdbxXmlReader(db, ps, true).ReadFrom(xml);
+        Assert.False(Assert.Single(db.RootGroup!.Entries).QualityCheck);
         Assert.Equal(3, db.Metadata.UnrepresentedPropertyCount);
+    }
+
+    [Fact]
+    public void RejectsKdbx41QualityCheckInEarlierProfiles()
+    {
+        using var lifetime = new IKdfLifetime(KdbxExportKeyDerivation.Aes);
+        using var db = KdbxDatabase.CreateWithKey(SyntheticKey(0), new Settings
+        {
+            Format = KdbxFormat.Kdbx4,
+            Kdbx4MinorVersion = 0,
+            Kdf = lifetime.Kdf
+        });
+        using var ps = new ProtectedStream(ProtectedStreamAlgorithm.ChaCha20, new byte[64]);
+        XElement entry = new("Entry", new XElement("QualityCheck", "False"));
+        using var xml = Xml(new XElement("Group", entry));
+
+        var error = Assert.Throws<InvalidDataException>(() => new KdbxXmlReader(db, ps, true).ReadFrom(xml));
+        Assert.Contains("4.1", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RejectsMetadataCustomDataTimestampInKdbx40()
+    {
+        using var lifetime = new IKdfLifetime(KdbxExportKeyDerivation.Aes);
+        using var db = KdbxDatabase.CreateWithKey(SyntheticKey(0), new Settings
+        {
+            Format = KdbxFormat.Kdbx4,
+            Kdbx4MinorVersion = 0,
+            Kdf = lifetime.Kdf
+        });
+        using var ps = new ProtectedStream(ProtectedStreamAlgorithm.ChaCha20, new byte[64]);
+        using var xml = Xml(new XElement("Group"), new XElement("Meta", new XElement("CustomData",
+            new XElement("Item", new XElement("Key", "synthetic"), new XElement("Value", "value"),
+                new XElement("LastModificationTime", "2026-12-23T10:11:12Z")))));
+        var error = Assert.Throws<InvalidDataException>(() => new KdbxXmlReader(db, ps, true).ReadFrom(xml));
+        Assert.Contains("4.1", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -272,9 +332,9 @@ public sealed class KdbxBoundaryContractTests
     private static XElement Field(string key, string value, bool protect = true) =>
         new("String", new XElement("Key", key), new XElement("Value", protect ? new XAttribute("Protected", "True") : null, value));
 
-    private static MemoryStream Xml(XElement group)
+    private static MemoryStream Xml(XElement group, XElement? meta = null)
     {
-        var document = new XDocument(new XElement("KeePassFile", new XElement("Meta"), new XElement("Root", group)));
+        var document = new XDocument(new XElement("KeePassFile", meta ?? new XElement("Meta"), new XElement("Root", group)));
         return new MemoryStream(Encoding.UTF8.GetBytes(document.ToString()));
     }
 

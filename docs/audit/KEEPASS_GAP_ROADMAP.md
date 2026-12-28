@@ -6,7 +6,7 @@
 
 **Fase 3 · Auto-Type e TCATO, lotto 9 (#252).** Il verificatore desktop controlla trasferimenti effettivi, pulizia, fallback e sostituzione esterna prima e durante l’incolla. Su Windows controlla il ripristino del testo. X11/XWayland conserva i limiti di proprietà della selezione. Wayland nativo e invocazione fra vault restano fuori dal backend supportato. [Guida e procedure](../AUTOTYPE_ASSOCIATIONS.md).
 
-**Lotto 8, adapter (#251).** Inventario nominativo e fixture dei provider KeePass. Il Core copre i file e il recupero KDBX, le UI Windows offrono import assistito per PassKeeper e Steganos. Restano le prove con i due prodotti originali. [Inventario](../KEEPASS_IMPORT_INVENTORY.md). La prossima voce implementabile è il lotto 9 Auto-Type/TCATO.
+**Lotto 8, adapter (#251).** Inventario nominativo e fixture dei provider KeePass. Il Core copre i file e il recupero KDBX, le UI Windows offrono import assistito per PassKeeper e Steganos. Restano le prove con i due prodotti originali. [Inventario](../KEEPASS_IMPORT_INVENTORY.md). Auto-Type/TCATO #252, OTP #253 e broker Core #254 sono già implementati; il riempimento diretto browser rimane una voce distinta mancante.
 
 **Fase 2 · Report e stampa.** Anteprima e output condividono campi e limiti. L’esportazione protegge i vault SQLite, sostituisce atomicamente i file e pulisce i temporanei. Errori e annullamento dello spooler sono verificati con un esecutore controllato. Suite Debug e Release 849/849. Le prove con stampanti reali restano pendenti. [Guida](../PRINT_REPORTS.md).
 
@@ -36,11 +36,11 @@
 
 ## Current work order · 28 December 2026
 
-Phase 0 is complete. The original 11-item Phase 1–3 matrix is reconciled with #245–#254. Implemented automated contracts are complete, with physical screen-reader, DPI, printer, original-product and multi-version Auto-Type checks still pending. The Phase 2 master-key policy increment implements per-vault recommendation/force settings and KDBX/XML boundaries. Debug and Release pass 997/997, both Release builds pass without warnings, the in-memory UI verifier completed 1,620 cases, and KeePass 2.61.1.0 reopened the synthetic export with `MasterKeyChangeForceOnce=True`. Format 2 is unchanged. Multi-vault, sync, plugins, triggers and CLI remain suspended. The [live catalog](KEEPASS_FEATURE_CATALOG.md) remains 22 complete, 20 partial, 5 missing and 1 out of scope. Exact KDBX loss decisions and the separate database-setting gaps are recorded in the catalog and phase plan.
+Phase 0 and the original 11-item Phase 1–3 matrix are reconciled through #255. The four Phase 1 boxes are closed for their automated contracts, with physical screen-reader and DPI checks pending. The KDBX batch preserves `PreviousParentGroup`, KDBX 4.1 `QualityCheck=False` and metadata CustomData timestamps, and rejects incompatible downgrades. The exact distinction between metadata timestamps and unsupported group/entry timestamps is recorded in the loss matrix. Format 2 remains additive and backward compatible. Multi-vault, sync, plugins, triggers and CLI remain suspended. The catalog remains 22 complete, 20 partial, 5 missing and 1 out of scope.
 
-1. Commit and open the completed master-key change policy batch as a draft PR. Wait for required checks before marking it ready and merging.
-2. Audit and close the exact implementable KDBX 3.x/4.x property and algorithm gaps in Phase 2, using the loss/report matrix and preserving the explicit SQLite-native boundary. Keep any unsupported property listed by KeePass with an exact reason and verification disposition.
-3. Keep the documented external audits pending until the required KeePass products, printers or native assistive environments are available. Do not start Phase 4 while it is suspended.
+1. Finish KDBX review, retain the exact unsupported-field boundaries in the guide and loss matrix, then open a cohesive draft PR. Wait for required checks before marking it ready and merging.
+2. After KDBX merges, audit and plan the Phase 3 direct browser-fill gap as a separate catalog item. The Core authorization broker #254 is only a non-secret authorization contract. Specify host, extension, origin/tab binding, permissions and end-to-end security evidence before implementation.
+3. Keep documented external audits pending until the required products, printers or native assistive environments are available. Do not start Phase 4 while it is suspended.
 
 **27 December 2026 · KDBX system groups.** Imported root and recycle-bin properties now use the same validated projection as ordinary groups. The disabled, populated bin keeps its identity on export with search and Auto-Type disabled. Verified with KeePass 2.61.1.0 and 671/671 Debug and Release tests. The 24 December empty-UUID rule now applies only to an empty disabled bin.
 
@@ -52,7 +52,7 @@ This document preserves the work log for security hardening and the initial KeeP
 
 ## Progress log
 
-**KDBX.** I profili 3.1/4.0/4.1 e i limiti di conversione sono verificati. Le voci atomiche import/export restano parziali per proprietà XML non rappresentate, incluse qualità password, gruppo precedente e timestamp CustomData. [Guida e prove](../KDBX_INTEROPERABILITY.md).
+**KDBX.** Il confine preserva `PreviousParentGroup` in 3.1/4.0/4.1, `QualityCheck=False` in KDBX 4.1 anche nello storico e i timestamp dei soli item `Meta/CustomData` in KDBX 4.1. I downgrade incompatibili rifiutano la perdita; gli altri campi sconosciuti o non modellati restano conteggiati senza valori. La voce atomica import/export resta parziale per le ulteriori proprietà e versioni non verificate. [Guida e prove](../KDBX_INTEROPERABILITY.md).
 
 
 | 2026-12-25 | Password Safe XML import | Core, WPF e Avalonia importano Password Safe XML con limiti bounded, campi standard, percorsi gruppo puntati, date e campi sorgente protetti; DTD/entity, duplicati, controlli invalidi e valori sovradimensionati sono rifiutati prima della materializzazione. Test mirati **3/3**, suite Debug prevista **656/656**. | Restano altri formati documentati e verifiche con prodotti/versioni reali; i comandi sorgente non sono eseguiti. Il conteggio atomico resta 48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito. |

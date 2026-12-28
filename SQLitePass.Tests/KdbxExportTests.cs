@@ -131,6 +131,249 @@ public sealed class KdbxExportTests
         Assert.Equal(publicCustomData, importedSession.Metadata.KeePassPublicCustomData);
     }
 
+    [Fact]
+    public async Task Kdbx41QualityAndPreviousParentRoundTripPreserveMetadataCustomDataTimestamp()
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic KDBX 4.1 residual property test");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        const string metadataKey = "com.example.metadata.modified";
+        const string unchangedMetadataKey = "com.example.metadata.unchanged";
+        const string removedMetadataKey = "com.example.metadata.removed";
+        const string groupKey = "com.example.group.data";
+        const string entryKey = "com.example.entry.data";
+        var oldTime = new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        var metadataTimes = new Dictionary<string, DateTime>(StringComparer.Ordinal)
+        {
+            [metadataKey] = oldTime,
+            [unchangedMetadataKey] = oldTime,
+            [removedMetadataKey] = oldTime
+        };
+        await session.Storage.SaveKeePassDatabaseProvenanceAsync(null, null, null,
+            customData: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                [metadataKey] = "metadata before",
+                [unchangedMetadataKey] = "stable value",
+                [removedMetadataKey] = "removed value"
+            },
+            customDataModificationTimes: metadataTimes);
+        await session.Storage.SaveKeePassDatabaseProvenanceAsync(null, null, null,
+            customData: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                [metadataKey] = "metadata after",
+                [unchangedMetadataKey] = "stable value"
+            });
+
+        var general = (await session.Storage.LoadAllGroupsAsync(session.Crypto)).Single(group => group.Name == "General");
+        Guid previousParentUuid = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        var group = new PwGroup
+        {
+            ParentId = general.Id,
+            Name = "KDBX 4.1 residual group",
+            KeePassUuid = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
+            KeePassPreviousParentGroupUuid = previousParentUuid
+        };
+        group.CustomData[groupKey] = "group value";
+        await session.Storage.SaveGroupAsync(group, session.Crypto);
+
+        var entry = new PwEntry
+        {
+            GroupId = group.Id,
+            Title = "KDBX 4.1 residual entry",
+            Password = "synthetic-residual-password",
+            KeePassUuid = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"),
+            KeePassPreviousParentGroupUuid = previousParentUuid,
+            KeePassQualityCheck = false
+        };
+        entry.CustomData[entryKey] = "entry value";
+        entry.History.Add(entry.CreateHistorySnapshot());
+        await session.Storage.SaveEntryAsync(entry, session.Crypto);
+        entry.ClearSecrets();
+
+        var loadedEntries = await session.Storage.LoadEntriesAsync(group.Id, session.Crypto);
+        try
+        {
+            PwEntry loaded = Assert.Single(loadedEntries);
+            Assert.Equal("entry value", loaded.CustomData[entryKey]);
+        }
+        finally { foreach (PwEntry loaded in loadedEntries) loaded.ClearSecrets(); }
+
+        var snapshot = await session.Storage.LoadSnapshotAsync(session.Crypto);
+        DateTime changedMetadataTime;
+        try
+        {
+            changedMetadataTime = snapshot.Metadata.KeePassCustomDataModificationTimes![metadataKey];
+            Assert.True(changedMetadataTime > oldTime);
+            Assert.Equal(oldTime, snapshot.Metadata.KeePassCustomDataModificationTimes[unchangedMetadataKey]);
+            Assert.False(snapshot.Metadata.KeePassCustomData.ContainsKey(removedMetadataKey));
+            Assert.False(snapshot.Metadata.KeePassCustomDataModificationTimes.ContainsKey(removedMetadataKey));
+            PwEntry storedEntry = Assert.Single(snapshot.Entries);
+            Assert.Equal("group value", snapshot.Groups.Single(item => item.Id == group.Id).CustomData[groupKey]);
+            Assert.Equal("entry value", storedEntry.CustomData[entryKey]);
+            PwEntry historySnapshot = EntrySerialization.Deserialize(storedEntry.History[0].SnapshotJson);
+            try
+            {
+                Assert.Equal(false, historySnapshot.KeePassQualityCheck);
+                Assert.Equal("entry value", historySnapshot.CustomData[entryKey]);
+            }
+            finally { historySnapshot.ClearSecrets(); }
+        }
+        finally { foreach (PwEntry stored in snapshot.Entries) stored.ClearSecrets(); }
+
+        string destination = System.IO.Path.Combine(scratch.Path, "residual-properties.kdbx");
+        await session.Storage.ExportKdbxAsync(destination, session.Crypto, "Synthetic export password");
+        using (var exported = new KdbxDatabase(destination, "Synthetic export password"))
+        {
+            exported.Open();
+            Assert.Equal("4.1", exported.Version.ToString());
+            Assert.True(exported.Metadata.CustomDataModificationTimes[metadataKey] > oldTime);
+            DgNet.Keepass.Group exportedGroup = exported.FindGroup("KDBX 4.1 residual group")!;
+            Assert.Equal(previousParentUuid, exportedGroup.PreviousParentGroupUuid);
+            Assert.Equal("group value", exportedGroup.CustomData[groupKey]);
+            DgNet.Keepass.Entry exportedEntry = exported.FindEntry("KDBX 4.1 residual entry")!;
+            Assert.Equal(previousParentUuid, exportedEntry.PreviousParentGroupUuid);
+            Assert.False(exportedEntry.QualityCheck);
+            Assert.Equal("entry value", exportedEntry.CustomData[entryKey]);
+            DgNet.Keepass.Entry previous = Assert.Single(exportedEntry.History);
+            Assert.Equal(previousParentUuid, previous.PreviousParentGroupUuid);
+            Assert.False(previous.QualityCheck);
+            Assert.Equal("entry value", previous.CustomData[entryKey]);
+        }
+
+        using var plan = await KdbxImportService.ReadAsync(destination, "Synthetic export password");
+        Assert.Contains("KdbxPreservedPreviousParentGroup", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedQualityCheck", plan.Report.PreservedData);
+        Assert.Contains("KdbxPreservedCustomDataModificationTimes", plan.Report.PreservedData);
+        Assert.Equal(previousParentUuid, Assert.Single(plan.Entries).KeePassPreviousParentGroupUuid);
+        Assert.False(Assert.Single(plan.Entries).KeePassQualityCheck);
+        Assert.Equal(previousParentUuid, Assert.Single(plan.Groups, item => item.Path[^1] == group.Name)
+            .PreviousParentGroupSourceKeePassUuid);
+        Assert.InRange(plan.MetadataCustomDataModificationTimes[metadataKey],
+            changedMetadataTime.AddTicks(-TimeSpan.TicksPerSecond), changedMetadataTime);
+
+        string importedVaultPath = System.IO.Path.Combine(scratch.Path, "reimported.kpd");
+        using var destinationMaster = new MasterKey("Synthetic imported KDBX 4.1 residual test");
+        await using var importedSession = (await KdbxImportService.CreateNewVaultAsync(plan, importedVaultPath,
+            destinationMaster, new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin")).Session;
+        var importedSnapshot = await importedSession.Storage.LoadSnapshotAsync(importedSession.Crypto);
+        try
+        {
+            Assert.Equal(plan.MetadataCustomDataModificationTimes[metadataKey],
+                importedSnapshot.Metadata.KeePassCustomDataModificationTimes![metadataKey]);
+            PwGroup importedGroup = Assert.Single(importedSnapshot.Groups, item => item.Name == group.Name);
+            Assert.Equal(previousParentUuid, importedGroup.KeePassPreviousParentGroupUuid);
+            Assert.Equal("group value", importedGroup.CustomData[groupKey]);
+            PwEntry importedEntry = Assert.Single(importedSnapshot.Entries);
+            Assert.Equal(previousParentUuid, importedEntry.KeePassPreviousParentGroupUuid);
+            Assert.Equal(false, importedEntry.KeePassQualityCheck);
+            Assert.Equal("entry value", importedEntry.CustomData[entryKey]);
+            PwEntry importedHistory = EntrySerialization.Deserialize(importedEntry.History[0].SnapshotJson);
+            try
+            {
+                Assert.Equal(false, importedHistory.KeePassQualityCheck);
+                Assert.Equal("entry value", importedHistory.CustomData[entryKey]);
+            }
+            finally { importedHistory.ClearSecrets(); }
+        }
+        finally { foreach (PwEntry importedEntry in importedSnapshot.Entries) importedEntry.ClearSecrets(); }
+
+        string kdbx3Destination = System.IO.Path.Combine(scratch.Path, "residual-properties-v3.kdbx");
+        await Assert.ThrowsAsync<InvalidDataException>(() => session.Storage.ExportKdbxAsync(kdbx3Destination,
+            session.Crypto, "Synthetic export password", options: new KdbxExportOptions
+            {
+                Format = KdbxFormat.Kdbx3,
+                Cipher = CipherAlgorithm.Aes256Cbc,
+                InnerStreamAlgorithm = ProtectedStreamAlgorithm.Salsa20,
+                KeyDerivation = KdbxExportKeyDerivation.Aes,
+                AesKdfRounds = 1
+            }));
+        Assert.False(File.Exists(kdbx3Destination));
+
+        string kdbx40Destination = System.IO.Path.Combine(scratch.Path, "residual-properties-v40.kdbx");
+        await Assert.ThrowsAsync<InvalidDataException>(() => session.Storage.ExportKdbxAsync(kdbx40Destination,
+            session.Crypto, "Synthetic export password", options: new KdbxExportOptions { Kdbx4MinorVersion = 0 }));
+        Assert.False(File.Exists(kdbx40Destination));
+    }
+
+    [Fact]
+    public async Task PreviousParentGroupAloneDoesNotForceKdbx41()
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic previous parent compatibility test");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        Guid previousParentUuid = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd");
+        var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
+        PwGroup general = groups.Single(group => group.Name == "General");
+        general.KeePassPreviousParentGroupUuid = previousParentUuid;
+        await session.Storage.SaveGroupAsync(general, session.Crypto);
+        var entry = new PwEntry
+        {
+            GroupId = general.Id,
+            Title = "Previous parent only",
+            KeePassPreviousParentGroupUuid = previousParentUuid
+        };
+        await session.Storage.SaveEntryAsync(entry, session.Crypto);
+        entry.ClearSecrets();
+
+        string destination = System.IO.Path.Combine(scratch.Path, "previous-parent-v40.kdbx");
+        await session.Storage.ExportKdbxAsync(destination, session.Crypto, "Synthetic export password",
+            options: new KdbxExportOptions { Kdbx4MinorVersion = 0 });
+        using var exported = new KdbxDatabase(destination, "Synthetic export password");
+        exported.Open();
+        Assert.Equal("4.0", exported.Version.ToString());
+        Assert.Equal(previousParentUuid, exported.FindGroup("General")!.PreviousParentGroupUuid);
+        Assert.Equal(previousParentUuid, exported.FindEntry("Previous parent only")!.PreviousParentGroupUuid);
+    }
+
+    [Fact]
+    public async Task Kdbx40ExportRejectsMetadataCustomDataTimestampWithoutQualityCheck()
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic metadata timestamp downgrade test");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        const string key = "com.example.metadata.timestamp";
+        await session.Storage.SaveKeePassDatabaseProvenanceAsync(null, null, null,
+            customData: new Dictionary<string, string>(StringComparer.Ordinal) { [key] = "synthetic value" },
+            customDataModificationTimes: new Dictionary<string, DateTime>(StringComparer.Ordinal)
+            {
+                [key] = new DateTime(2026, 12, 23, 10, 11, 12, DateTimeKind.Utc)
+            });
+
+        string destination = System.IO.Path.Combine(scratch.Path, "metadata-timestamp-v40.kdbx");
+        await Assert.ThrowsAsync<InvalidDataException>(() => session.Storage.ExportKdbxAsync(destination,
+            session.Crypto, "Synthetic export password", options: new KdbxExportOptions { Kdbx4MinorVersion = 0 }));
+        Assert.False(File.Exists(destination));
+    }
+
+    [Fact]
+    public async Task Kdbx40ExportRejects41PropertiesPresentOnlyInEntryHistory()
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic historical KDBX 4.1 property test");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        var general = (await session.Storage.LoadAllGroupsAsync(session.Crypto)).Single(group => group.Name == "General");
+        var entry = new PwEntry { GroupId = general.Id, Title = "Historical residual properties" };
+        var previousQualityCheck = new PwEntry { GroupId = general.Id, Title = entry.Title, KeePassQualityCheck = false };
+        entry.History.Add(previousQualityCheck.CreateHistorySnapshot());
+        var previousCustomData = new PwEntry { GroupId = general.Id, Title = entry.Title };
+        previousCustomData.CustomData["com.example.historical"] = "synthetic historical value";
+        previousCustomData.CustomData["com.example.historical"] = "synthetic historical value";
+        entry.History.Add(previousCustomData.CreateHistorySnapshot());
+        await session.Storage.SaveEntryAsync(entry, session.Crypto);
+        entry.ClearSecrets();
+        previousQualityCheck.ClearSecrets();
+        previousCustomData.ClearSecrets();
+
+        string destination = System.IO.Path.Combine(scratch.Path, "historical-residual-v40.kdbx");
+        await Assert.ThrowsAsync<InvalidDataException>(() => session.Storage.ExportKdbxAsync(destination,
+            session.Crypto, "Synthetic export password", options: new KdbxExportOptions { Kdbx4MinorVersion = 0 }));
+        Assert.False(File.Exists(destination));
+    }
+
     private static byte[] CreatePublicCustomDataFixture()
     {
         using var stream = new System.IO.MemoryStream();

@@ -96,7 +96,8 @@ public static class KdbxImportService
                 plan.DefaultUserNameChanged, plan.RecycleBinChanged, plan.EntryTemplatesGroupChanged,
                 plan.MaintenanceHistoryDays, plan.DatabaseColor, plan.DatabaseNameChanged,
                 plan.DatabaseDescriptionChanged, plan.SettingsChanged, plan.MetadataCustomData,
-                plan.DeletedObjects, plan.PublicCustomData, plan.HeaderComment, plan.MasterKeyChangeForceOnce).ConfigureAwait(false);
+                plan.DeletedObjects, plan.PublicCustomData, plan.HeaderComment, plan.MasterKeyChangeForceOnce,
+                plan.MetadataCustomDataModificationTimes).ConfigureAwait(false);
             staging.Metadata.KeePassGenerator = plan.Generator;
             staging.Metadata.KeePassMaintenanceHistoryDays = plan.MaintenanceHistoryDays;
             staging.Metadata.KeePassDatabaseColor = plan.DatabaseColor;
@@ -110,6 +111,8 @@ public static class KdbxImportService
             staging.Metadata.KeePassDefaultUserNameChanged = plan.DefaultUserNameChanged;
             staging.Metadata.KeePassRecycleBinChanged = plan.RecycleBinChanged;
             staging.Metadata.KeePassEntryTemplatesGroupChanged = plan.EntryTemplatesGroupChanged;
+            staging.Metadata.KeePassCustomDataModificationTimes = plan.MetadataCustomDataModificationTimes.Count > 0
+                ? new Dictionary<string, DateTime>(plan.MetadataCustomDataModificationTimes, StringComparer.Ordinal) : null;
             staging.Metadata.KeePassDeletedObjects = plan.DeletedObjects
                 .Select(item => new KeePassDeletedObject { Uuid = item.Uuid, DeletedAt = item.DeletedAt }).ToList();
             await staging.Storage.SaveKeePassRecycleBinEnabledAsync(plan.RecycleBinEnabled, cancellationToken).ConfigureAwait(false);
@@ -371,7 +374,12 @@ public static class KdbxImportService
             bool preservedGroupNavigation = false;
             bool preservedGroupCustomData = false;
             bool preservedEntryCustomData = false;
+            bool preservedPreviousParentGroup = false;
+            bool preservedQualityCheck = false;
+            bool preservedCustomDataModificationTimes = database.Metadata.CustomDataModificationTimes.Count > 0;
             KeePassCustomData.Validate(database.Metadata.CustomData, "KDBX metadata CustomData");
+            KeePassCustomData.ValidateModificationTimes(database.Metadata.CustomData,
+                database.Metadata.CustomDataModificationTimes, "KDBX metadata CustomData timestamps");
             bool preservedMetadataCustomData = database.Metadata.CustomData.Count > 0;
             customIcons = database.Metadata.CustomIcons.Select(ConvertCustomIcon).ToArray();
             PwCustomIcon.ValidateCollection(customIcons);
@@ -394,6 +402,8 @@ public static class KdbxImportService
                 AddUnsupported("KdbxUnsupportedHistoryBeyondLimit", Math.Max(0, entry.History.Count - 50));
                 foreach (var revision in entry.History.TakeLast(50).Prepend(entry))
                 {
+                    preservedPreviousParentGroup |= revision.PreviousParentGroupUuid != Guid.Empty;
+                    preservedQualityCheck |= revision.QualityCheck == false;
                     AddUnsupported("KdbxUnsupportedAttachmentDates", revision.Binaries.Count);
                     AddUnsupported("KdbxUnsupportedAutoTypeAssociations",
                         Math.Max(0, revision.AutoType.Associations.Count - AutoTypeWindowMatcher.MaximumAssociations));
@@ -426,6 +436,7 @@ public static class KdbxImportService
                     group.Entries.Count(entry => entry.Uuid == group.LastTopVisibleEntryUuid) != 1)
                     throw new InvalidDataException("La voce visibile del gruppo KeePass non è una voce figlia diretta univoca.");
                 KeePassCustomData.Validate(group.CustomData, "KDBX group CustomData");
+                preservedPreviousParentGroup |= group.PreviousParentGroupUuid != Guid.Empty;
                 if (!groupTagsSupported && !string.IsNullOrEmpty(group.Tags))
                     AddUnsupported("KdbxUnsupportedFolderTags", 1);
                 if (groupNotes.Length > PwGroup.MaximumNotesLength)
@@ -451,7 +462,7 @@ public static class KdbxImportService
                         UtcOrNull(group.Times.LastModificationTime), group.IconId, group.IsExpanded, groupTags,
                         UtcOrNull(group.Times.LastAccessTime), group.Times.Expires ? UtcOrNull(group.Times.ExpiryTime) : null,
                         group.Times.UsageCount, UtcOrNull(group.Times.LocationChanged), order, group.CustomData,
-                        group.Uuid, visibleEntry);
+                        group.Uuid, visibleEntry, group.PreviousParentGroupUuid);
 
                 if (group.Groups.Where(child => recycleBinId == Guid.Empty || child.Uuid != recycleBinId)
                     .GroupBy(child => child.Name, StringComparer.OrdinalIgnoreCase).Any(siblings => siblings.Count() > 1))
@@ -579,6 +590,9 @@ public static class KdbxImportService
                     .Concat(preservedGroupNavigation ? ["KdbxPreservedGroupNavigation"] : Array.Empty<string>())
                     .Concat(preservedGroupCustomData ? ["KdbxPreservedGroupCustomData"] : Array.Empty<string>())
                     .Concat(preservedMetadataCustomData ? ["KdbxPreservedMetadataCustomData"] : Array.Empty<string>())
+                    .Concat(preservedPreviousParentGroup ? ["KdbxPreservedPreviousParentGroup"] : Array.Empty<string>())
+                    .Concat(preservedQualityCheck ? ["KdbxPreservedQualityCheck"] : Array.Empty<string>())
+                    .Concat(preservedCustomDataModificationTimes ? ["KdbxPreservedCustomDataModificationTimes"] : Array.Empty<string>())
                     .Concat(deletedObjects.Count == 0 ? Array.Empty<string>() : ["KdbxPreservedDeletedObjects"])
                     .Concat(string.IsNullOrEmpty(database.Metadata.Name) ? Array.Empty<string>() : ["KdbxPreservedDatabaseName"])
                     .Concat(string.IsNullOrEmpty(database.Metadata.DefaultUserName) ? Array.Empty<string>() : ["KdbxPreservedDefaultUserName"])
@@ -621,7 +635,7 @@ public static class KdbxImportService
                 lastSelectedEntryUuid, lastTopVisibleEntryUuid,
                 database.Metadata.RecycleBinEnabled, recycleBinEntries, metadataCustomData, deletedObjects,
                 recycleBinId == Guid.Empty ? null : recycleBinId, publicCustomData, headerComment,
-                database.Metadata.MasterKeyChangeForceOnce)
+                database.Metadata.MasterKeyChangeForceOnce, database.Metadata.CustomDataModificationTimes)
             {
                 RecycleBinGroups = recycleBinGroups,
                 LastSelectedGroupUuid = sourceGroupUuids.Contains(database.Metadata.LastSelectedGroupUuid) ? database.Metadata.LastSelectedGroupUuid : null,
@@ -655,6 +669,7 @@ public static class KdbxImportService
 
     private static bool HasGroupData(VaultImportGroup? group) => group != null &&
         (group.Notes.Length > 0 || group.Tags.Length > 0 || group.CustomData.Count > 0 ||
+         group.PreviousParentGroupSourceKeePassUuid.HasValue ||
          group.CustomIconUuid != Guid.Empty || group.IconIndex != 0 || !group.IsExpanded ||
          group.ExpiryDate.HasValue || group.UsageCount > 0 || group.EnableAutoType.HasValue ||
          group.EnableSearching.HasValue || !string.IsNullOrWhiteSpace(group.DefaultAutoTypeSequence));
@@ -662,6 +677,7 @@ public static class KdbxImportService
     private static void ApplySystemGroup(VaultImportGroup source, PwGroup target)
     {
         target.KeePassUuid = source.SourceKeePassUuid;
+        target.KeePassPreviousParentGroupUuid = source.PreviousParentGroupSourceKeePassUuid;
         target.IconIndex = source.IconIndex;
         target.CustomIconUuid = source.CustomIconUuid;
         target.IsExpanded = source.IsExpanded;
@@ -696,6 +712,8 @@ public static class KdbxImportService
             Id = Guid.NewGuid(),
             SourceKeePassUuid = source.Uuid,
             KeePassUuid = source.Uuid,
+            KeePassPreviousParentGroupUuid = source.PreviousParentGroupUuid,
+            KeePassQualityCheck = source.QualityCheck,
             GroupId = Guid.Empty,
             SourceGroupSegments = groupSegments.ToArray(),
             SourceGroupDefaultAutoTypeSequences = groupDefaultAutoTypeSequences.ToArray(),

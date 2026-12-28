@@ -85,6 +85,9 @@ namespace SQLitePass.Core.Models
         public bool? KeePassRecycleBinEnabled { get; set; }
         /// <summary>Optional KeePass global Meta/CustomData preserved at the KDBX/XML boundary.</summary>
         public Dictionary<string, string> KeePassCustomData { get; set; } = new(StringComparer.Ordinal);
+        /// <summary>Optional KeePass modification times for global Meta/CustomData items.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string, DateTime>? KeePassCustomDataModificationTimes { get; set; }
         /// <summary>Optional KeePass deletion tombstones preserved at the KDBX/XML boundary.</summary>
         public List<KeePassDeletedObject> KeePassDeletedObjects { get; set; } = [];
         /// <summary>Opaque KDBX 4 PublicCustomData VariantMap bytes preserved by the boundary.</summary>
