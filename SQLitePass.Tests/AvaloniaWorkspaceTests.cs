@@ -290,9 +290,15 @@ public sealed partial class AvaloniaVaultTests
                     Assert.False(quality.IsVisible);
                     Assert.False(estimate.IsEnabled);
 
+                    // The HOTP write refreshes the page. Bind the column assertion to the current
+                    // page after that authenticated refresh has completed.
+                    await window.SearchAsync();
+                    row = Assert.IsType<EntryRow>(Assert.Single(entries.Items));
                     var columnCommand = window.FindControl<MenuItem>("PasswordColumnCommand")!;
                     columnCommand.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-                    await WaitAsync(() => row.DisplayPassword == entrySecret && entries.IsEnabled, timeout.Token);
+                    await WaitAsync(() => entries.IsEnabled && entries.Items.OfType<EntryRow>()
+                        .Any(current => current.Id == row.Id && current.DisplayPassword == entrySecret), timeout.Token);
+                    row = Assert.IsType<EntryRow>(Assert.Single(entries.Items));
                     columnCommand.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                     Assert.Equal(row.PasswordMask, row.DisplayPassword);
 
