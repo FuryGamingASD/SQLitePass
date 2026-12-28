@@ -81,7 +81,7 @@ public class CompositeKey : IDisposable {
 		if (_disposed) throw new ObjectDisposedException(nameof(CompositeKey));
 	}
 
-	private static byte[] ReadKeyFile(ReadOnlySpan<byte> data) {
+	public static byte[] ReadKeyFile(ReadOnlySpan<byte> data) {
 		if (TryParseXmlKeyFile(data, out var xmlKey))
 			return xmlKey!;
 		if (xmlKey != null) CryptographicOperations.ZeroMemory(xmlKey);

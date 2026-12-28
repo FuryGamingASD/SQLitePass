@@ -1,5 +1,7 @@
 # SQLitePass hardening and KeePass migration history
 
+**Lotto 8, adapter (#251).** Inventario nominativo e fixture dei provider KeePass. Il Core copre i file e il recupero KDBX, le UI Windows offrono import assistito per PassKeeper e Steganos. Restano le prove con i due prodotti originali. [Inventario](../KEEPASS_IMPORT_INVENTORY.md). La prossima voce implementabile è il lotto 9 Auto-Type/TCATO.
+
 **Fase 2 · Report e stampa.** Anteprima e output condividono campi e limiti. L’esportazione protegge i vault SQLite, sostituisce atomicamente i file e pulisce i temporanei. Errori e annullamento dello spooler sono verificati con un esecutore controllato. Suite Debug e Release 849/849. Le prove con stampanti reali restano pendenti. [Guida](../PRINT_REPORTS.md).
 
 **Fase 2 · XML.** Import attivo e Cestino in una transazione autenticata, con rollback e segnalazione delle proprietà non rappresentate. Colori, contatori e posizione di DeletedObjects sono verificati con KeePass 2.61.1. Suite Debug e Release 839/839. [Contratto XML](../KEEPASS_XML_INTEROPERABILITY.md).

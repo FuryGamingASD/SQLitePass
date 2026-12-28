@@ -1,0 +1,6 @@
+************Outer************
+Account:      Portal
+User Name:    synthetic-user
+Password:     synthetic-pass
+Hyperlink:    https://example.invalid
+Comments:     Synthetic note

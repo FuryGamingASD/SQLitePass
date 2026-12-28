@@ -27,7 +27,14 @@ public static class KdbxImportService
         CancellationToken cancellationToken = default)
     {
         if (sourcePassword == null) throw new ArgumentNullException(nameof(sourcePassword));
-        return Task.Run(() => Read(sourcePath, sourcePassword, sourceKeyFilePath, cancellationToken), cancellationToken);
+        return Task.Run(() => Read(sourcePath, sourcePassword, sourceKeyFilePath, cancellationToken, false), cancellationToken);
+    }
+
+    public static Task<KdbxImportPlan> ReadRecoveryAsync(string sourcePath, string sourcePassword, string? sourceKeyFilePath = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(sourcePassword);
+        return Task.Run(() => Read(sourcePath, sourcePassword, sourceKeyFilePath, cancellationToken, true), cancellationToken);
     }
 
     public static async Task<(VaultSession Session, KdbxImportReport Report)> CreateNewVaultAsync(KdbxImportPlan plan,
@@ -271,7 +278,7 @@ public static class KdbxImportService
         }
     }
 
-    private static KdbxImportPlan Read(string sourcePath, string sourcePassword, string? sourceKeyFilePath, CancellationToken token)
+    private static KdbxImportPlan Read(string sourcePath, string sourcePassword, string? sourceKeyFilePath, CancellationToken token, bool recovery)
     {
         token.ThrowIfCancellationRequested();
         byte[]? keyFileBytes = ReadKeyFileSnapshot(sourceKeyFilePath);
@@ -311,7 +318,10 @@ public static class KdbxImportService
         sourceStream.Position = 0;
         try
         {
-            new KdbxReader(database).ReadFrom(sourceStream);
+            var reader = new KdbxReader(database);
+            bool recovered = false;
+            if (recovery) recovered = reader.ReadForRecovery(sourceStream);
+            else reader.ReadFrom(sourceStream);
             token.ThrowIfCancellationRequested();
             try { VaultMetadata.ValidateKeePassPublicCustomData(database.PublicCustomData); }
             catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("I metadata PublicCustomData KDBX superano il limite supportato.", error); }
@@ -338,6 +348,7 @@ public static class KdbxImportService
                 throw new InvalidDataException("I metadata colore/manutenzione KDBX non sono validi.", error);
             }
             var unsupported = new Dictionary<string, int?>(StringComparer.Ordinal);
+            if (recovered) unsupported["KdbxRecoveryPartial"] = null;
             if (database.Metadata.UnrepresentedPropertyCount > 0)
                 unsupported["KdbxUnsupportedProperties"] = database.Metadata.UnrepresentedPropertyCount;
             var groupSegments = new List<string>();

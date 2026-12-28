@@ -25,7 +25,11 @@ public sealed partial class VaultWindow
         ImportKeePass.Header = Text("MenuImportCsv");
         ImportOtherKeePassFormats.Header = Text("MenuImportOtherKeePassFormats");
         ImportOtherKeePassFormats.Items.Clear();
-        foreach (VaultImportFormat format in KeePassImportProfiles.Formats)
+        foreach (VaultImportFormat format in KeePassImportProfiles.Formats
+#if WINDOWS
+            .Concat(KeePassImportProfiles.FilelessFormats)
+#endif
+        )
         {
             var item = new MenuItem { Header = KeePassImportProfiles.DisplayName(format) };
             item.Click += async (_, _) => await ImportVaultFileAsync(format, PickImportPathAsync);

@@ -108,5 +108,120 @@
     "format": "Whisper32Csv",
     "provider": "Whisper32Csv116",
     "file": "Whisper32Csv116.csv"
+  },
+  {
+    "format": "KeeperJson",
+    "provider": "KeeperJson16",
+    "file": "KeeperJson16.json"
+  },
+  {
+    "format": "DashlaneJson",
+    "provider": "DashlaneJson6",
+    "file": "DashlaneJson6.json"
+  },
+  {
+    "format": "HandySafeProXml",
+    "provider": "HandySafeProXml12",
+    "file": "HandySafeProXml12.xml"
+  },
+  {
+    "format": "KasperskyPasswordXml",
+    "provider": "KasperskyPwMgrXml50",
+    "file": "KasperskyPwMgrXml50.xml"
+  },
+  {
+    "format": "EnpassTxt",
+    "provider": "EnpassTxt5",
+    "file": "EnpassTxt5.txt"
+  },
+  {
+    "format": "HandySafeTxt",
+    "provider": "HandySafeTxt512",
+    "file": "HandySafeTxt512.txt"
+  },
+  {
+    "format": "KasperskyPasswordTxt",
+    "provider": "KasperskyPwMgrTxt90",
+    "file": "KasperskyPwMgrTxt90.txt"
+  },
+  {
+    "format": "PinsTxt",
+    "provider": "PinsTxt450",
+    "file": "PinsTxt450.txt"
+  },
+  {
+    "format": "PersonalVaultTxt",
+    "provider": "PVaultTxt14",
+    "file": "PVaultTxt14.txt"
+  },
+  {
+    "format": "SecurityTxt",
+    "provider": "SecurityTxt12",
+    "file": "SecurityTxt12.txt"
+  },
+  {
+    "format": "VisKeeperTxt",
+    "provider": "VisKeeperTxt3",
+    "file": "VisKeeperTxt3.txt"
+  },
+  {
+    "format": "ZdnetPasswordProTxt",
+    "provider": "ZdnPwProTxt314",
+    "file": "ZdnPwProTxt314.txt"
+  },
+  {
+    "format": "MozillaBookmarksHtml",
+    "provider": "MozillaBookmarksHtml100",
+    "file": "MozillaBookmarksHtml100.html"
+  },
+  {
+    "format": "PassphraseKeeperHtml",
+    "provider": "PpKeeperHtml270",
+    "file": "PpKeeperHtml270.html"
+  },
+  {
+    "format": "RoboFormHtml",
+    "provider": "RoboFormHtml69",
+    "file": "RoboFormHtml69.html"
+  },
+  {
+    "format": "MSecureCsv",
+    "provider": "MSecureCsv355",
+    "file": "MSecureCsv355.csv"
+  },
+  {
+    "format": "NetworkPasswordCsv",
+    "provider": "NetworkPwMgrCsv4",
+    "file": "NetworkPwMgrCsv4.csv"
+  },
+  {
+    "format": "OnePasswordProCsv",
+    "provider": "OnePwProCsv599",
+    "file": "OnePwProCsv599.csv"
+  },
+  {
+    "format": "SplashIdCsv",
+    "provider": "SplashIdCsv402",
+    "file": "SplashIdCsv402.csv"
+  },
+  {
+    "format": "OnePasswordPux",
+    "provider": "OnePw1Pux8",
+    "file": "OnePw1Pux8.1pux"
+  },
+  {
+    "format": "NPasswordNpw",
+    "provider": "NPasswordNpw102",
+    "file": "NPasswordNpw102.npw"
+  },
+  {
+    "format": "PasswordPrompterDat",
+    "provider": "PwPrompterDat12",
+    "file": "PwPrompterDat12.dat"
+  },
+  {
+    "format": "KeePassKdb",
+    "provider": "KeePassKdb1",
+    "file": "KeePassKdb1.kdb"
   }
 ]

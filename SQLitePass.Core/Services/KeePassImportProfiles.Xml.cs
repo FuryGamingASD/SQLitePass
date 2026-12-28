@@ -11,7 +11,7 @@ public static partial class KeePassImportProfiles
         VaultImportFormat.AlleMeinePassworteXml, VaultImportFormat.PasswordSaverXml,
         VaultImportFormat.PasswordDepotXml, VaultImportFormat.PasswordExporterXml,
         VaultImportFormat.PasswordMemoryXml, VaultImportFormat.RevelationXml,
-        VaultImportFormat.SafeWalletXml, VaultImportFormat.StickyPasswordXml
+        VaultImportFormat.SafeWalletXml, VaultImportFormat.StickyPasswordXml, VaultImportFormat.KasperskyPasswordXml, VaultImportFormat.HandySafeProXml, VaultImportFormat.NPasswordNpw
     };
 
     private static void AddAttachment(PwEntry entry, string? name, string? encoded)
@@ -44,6 +44,9 @@ public static partial class KeePassImportProfiles
             VaultImportFormat.StickyPasswordXml => "root",
             _ => null
         };
+        if (format == VaultImportFormat.KasperskyPasswordXml) expected = "root";
+        if (format == VaultImportFormat.NPasswordNpw) { ReadNPassword(root, destination, entries, token); return; }
+        if (format == VaultImportFormat.HandySafeProXml) { ReadHandySafe(root, destination, entries, token); return; }
         if (root.Name.Namespace != XNamespace.None || expected != null && root.Name.LocalName != expected)
             throw new InvalidDataException("Radice XML incompatibile con il formato selezionato.");
         PwEntry Add(IReadOnlyList<string> path)
@@ -244,6 +247,7 @@ public static partial class KeePassImportProfiles
                 }
                 Wallet(root, []);
                 break;
+            case VaultImportFormat.KasperskyPasswordXml:
             case VaultImportFormat.StickyPasswordXml:
                 XElement db = root.Element("Database") ?? throw new InvalidDataException("Database Sticky Password mancante.");
                 var groups = new Dictionary<string, (string Name, string Parent)>(StringComparer.Ordinal);

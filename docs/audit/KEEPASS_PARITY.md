@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+**Fase 2 · Adapter, lotto #251.** Inventariati 61 provider di import KeePass 2.62. Quarantacinque profili file sono verificati con KeePass 2.61.1, inclusa una seconda fixture KDB con metadati. I due percorsi Windows assistiti sono verificati con UI Automation sintetica. PassKeeper 1.2 e Steganos 2007 originali restano da verificare. KDBX Repair conserva solo il prefisso verificato. [Inventario e procedure](../KEEPASS_IMPORT_INVENTORY.md). La prossima voce implementabile è Auto-Type/TCATO della Fase 3.
+
 **Fase 2 · Report e stampa.** Anteprima e output condividono campi e limiti. L’esportazione protegge i vault SQLite, sostituisce atomicamente i file e pulisce i temporanei. Errori e annullamento dello spooler sono verificati con un esecutore controllato. Suite Debug e Release 849/849. Le prove con stampanti reali restano pendenti. [Guida](../PRINT_REPORTS.md).
 
 **Fase 2 · XML.** Import attivo e Cestino in una transazione autenticata, con rollback e segnalazione delle proprietà non rappresentate. Colori, contatori e posizione di DeletedObjects sono verificati con KeePass 2.61.1. Suite Debug e Release 839/839. [Contratto XML](../KEEPASS_XML_INTEROPERABILITY.md).

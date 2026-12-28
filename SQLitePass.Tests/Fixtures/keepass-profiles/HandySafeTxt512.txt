@@ -1,0 +1,7 @@
+[Category: Outer]
+[Card, Login]
+Title: Portal
+User Name: synthetic-user
+Password: synthetic-pass
+Note:
+Synthetic note

@@ -1,5 +1,7 @@
 # SQLitePass
 
+KeePass import coverage now includes file-based profiles, verified KDB recovery and Windows-assisted PassKeeper and Steganos imports. The assisted workflow reads only fields you select and requires review before saving. Real-product checks remain pending. [Import inventory](docs/KEEPASS_IMPORT_INVENTORY.md).
+
 Print previews and HTML/TXT reports share bounded fields and scope. Plaintext passwords require confirmation. Report export protects SQLite destinations and temporary files are cleaned up. [Print guide](docs/PRINT_REPORTS.md).
 
 KeePass XML 1.x/2.x import and export use bounded plaintext exchange. Active and recycled data are imported in one transaction, and unsupported properties are reported. [XML interoperability](docs/KEEPASS_XML_INTEROPERABILITY.md).

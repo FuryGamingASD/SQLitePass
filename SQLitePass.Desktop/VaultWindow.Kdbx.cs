@@ -112,7 +112,13 @@ public sealed partial class VaultWindow
         try
         {
             StatusText.Text = Text("KdbxImportReading");
-            plan = await KdbxImportService.ReadAsync(sourcePath, sourcePassword, sourceKeyFilePath, token);
+            try { plan = await KdbxImportService.ReadAsync(sourcePath, sourcePassword, sourceKeyFilePath, token); }
+            catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException or System.Security.Cryptography.CryptographicException)
+            {
+                if (!await ConfirmAsync(Text("KdbxImportReviewTitle"), Text("KdbxRecoveryWarning"))) return;
+                token.ThrowIfCancellationRequested();
+                plan = await KdbxImportService.ReadRecoveryAsync(sourcePath, sourcePassword, sourceKeyFilePath, token);
+            }
             token.ThrowIfCancellationRequested();
 
             var report = plan.Report;

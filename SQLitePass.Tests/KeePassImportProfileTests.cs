@@ -34,14 +34,19 @@ public sealed class KeePassImportProfileTests
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + Path.GetExtension(file));
         try
         {
-            await File.WriteAllTextAsync(path, Read(file));
-            using var plan = await ImportExportService.ImportFromFilePlanAsync(path, format, Guid.NewGuid());
+            if (format is VaultImportFormat.OnePasswordPux or VaultImportFormat.PasswordPrompterDat or VaultImportFormat.KeePassKdb)
+            {
+                using Stream source = typeof(KeePassImportProfileTests).Assembly.GetManifestResourceStream(Prefix + file)!;
+                using var output = File.Create(path); await source.CopyToAsync(output);
+            }
+            else await File.WriteAllTextAsync(path, Read(file));
+            using var plan = await ImportExportService.ImportFromFilePlanAsync(path, format, Guid.NewGuid(), sourcePassword: format is VaultImportFormat.PasswordPrompterDat or VaultImportFormat.KeePassKdb ? "synthetic-fixture" : null);
             List<PwEntry> entries = plan.TakeEntries();
             try
             {
                 PwEntry entry = Assert.Single(entries);
                 if (format != VaultImportFormat.PasswordExporterXml) Assert.Equal("Portal", entry.Title);
-                if (format != VaultImportFormat.DesktopKnoxXml)
+                if (format is not (VaultImportFormat.DesktopKnoxXml or VaultImportFormat.SecurityTxt or VaultImportFormat.MozillaBookmarksHtml))
                 {
                     Assert.Equal("synthetic-user", entry.UserName);
                     Assert.Equal("synthetic-pass", entry.Password);

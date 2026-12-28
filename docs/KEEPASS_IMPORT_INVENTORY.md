@@ -1,73 +1,86 @@
 # Inventario degli importatori KeePass
 
-Perimetro del lotto 8 della [scaletta](audit/KEEPASS_PHASES_1_3_PLAN.md). Riferimento indipendente [KeePass 2.62](https://keepass.info/download.html), sorgenti ufficiali `KeePass/DataExchange/Formats`, archivio SHA-256 `9C07B0539A013EE5E22B26FD806E472C1858BC2F3F7B3B4406F4404774263AC0`. Le classi interne di supporto non sono formati selezionabili. Il [catalogo ufficiale](https://keepass.info/help/base/importexport.html) documenta anche le limitazioni dei prodotti. Le fixture sono sintetiche e non contengono credenziali reali.
+Riferimento [KeePass 2.62](https://keepass.info/download.html), sorgenti ufficiali `KeePass/DataExchange/Formats`, archivio SHA-256 `9C07B0539A013EE5E22B26FD806E472C1858BC2F3F7B3B4406F4404774263AC0`. La lista comprende i 61 provider con import abilitato, incluso Kaspersky che eredita il contratto Sticky Password. Il [catalogo ufficiale](https://keepass.info/help/base/importexport.html) documenta anche le procedure specifiche. CSV KeePass 1.x è esportazione nel provider ufficiale e dispone comunque di un import SQLitePass. KeePass HTML, Windows Favorites e XSL Transform sono provider di solo export.
 
-Per ogni formato occorrono mapping di campi e gruppi, conservazione protetta dei dati non rappresentati, limiti, rifiuto dei file ambigui e corrotti, annullamento prima della scrittura e confronto indipendente quando eseguibile. I percorsi esistenti sono verificati nella loro variante indicata. Una somiglianza di estensione non prova compatibilità.
-
-| Provider KeePass 2.62 | Formato | Stato iniziale / percorso |
+| Provider KeePass | Percorso SQLitePass | Prova o fixture |
 | --- | --- | --- |
-| `AmpXml250` | Alle meine Passworte XML | Da verificare e implementare |
-| `AnyPwCsv144` | Any Password CSV | Da verificare e implementare |
-| `BitwardenJson112` | Bitwarden JSON | BitwardenJson |
-| `ChromeCsv66` | Google Chrome Passwords CSV | BrowserCsv |
-| `CodeWalletTxt605` | CodeWallet TXT | CodeWalletTxt |
-| `DashlaneCsv2` | Dashlane CSV (< 6) | DashlaneCsv, variante moderna con intestazione |
-| `DashlaneJson6` | Dashlane JSON (≥ 6) | Da verificare e implementare |
-| `DataVaultCsv47` | DataVault CSV | Da verificare e implementare |
-| `DesktopKnoxXml32` | DesktopKnox XML | Da verificare e implementare |
-| `EnpassTxt5` | Enpass TXT | Da verificare e implementare |
-| `FirefoxCsv143` | Mozilla Firefox Passwords CSV | BrowserCsv |
-| `FlexWalletXml17` | FlexWallet XML | Da verificare e implementare |
-| `GenericCsv` | CSV generico | GenericCsv |
-| `HandySafeProXml12` | Handy Safe Pro XML | Da verificare e implementare |
-| `HandySafeTxt512` | Handy Safe TXT | Da verificare e implementare |
-| `KasperskyPwMgrTxt90` | Kaspersky Password Manager TXT | Da verificare e implementare |
-| `KasperskyPwMgrXml50` | Kaspersky Password Manager XML | Da verificare e implementare |
-| `KeePassCsv1` | KeePass CSV (1.x) | KeePassCsv |
-| `KeePassHtml2` | KeePass HTML | Da verificare e implementare |
-| `KeePassKdb1` | KeePass KDB (1.x) | KDB 1.x da implementare |
-| `KeePassKdbx2` | KeePass KDBX (2.x) | KDBX 3.x/4.x |
-| `KeePassKdbx2Repair` | KeePass KDBX (2.x) ( | riparazione KDBX non esposta |
-| `KeePassXml1` | KeePass XML (1.x) | KeePassXml1 |
-| `KeePassXml2` | KeePass XML (2.x) | KeePassXml |
-| `KeePassXXml041` | KeePassX XML | Da verificare e implementare |
-| `KeeperJson16` | Keeper JSON | Bitwarden/JSON non equivalente, da verificare |
-| `KeyFolderXml1` | Key Folder XML | Da verificare e implementare |
-| `LastPassCsv2` | LastPass CSV | LastPassCsv |
-| `MozillaBookmarksHtml100` | Mozilla Bookmarks HTML | Da verificare e implementare |
-| `MozillaBookmarksJson100` | Mozilla Bookmarks JSON | MozillaBookmarksJson |
-| `MSecureCsv355` | mSecure CSV | Da verificare e implementare |
-| `NetworkPwMgrCsv4` | Network Password Manager CSV | Da verificare e implementare |
-| `NortonIdSafeCsv2013` | Norton Identity Safe CSV | NortonIdentitySafeCsv |
-| `NPasswordNpw102` | nPassword NPW | Da verificare e implementare |
-| `OnePw1Pux8` | 1Password 1PUX | Da verificare e implementare |
-| `OnePwProCsv599` | 1PW & 1Password Pro CSV | OnePasswordProTsv solo variante TSV manuale |
-| `PassKeeper12` | PassKeeper | Da verificare e implementare |
-| `PinsTxt450` | PINs TXT | Da verificare e implementare |
-| `PpKeeperHtml270` | Passphrase Keeper HTML | Da verificare e implementare |
-| `PVaultTxt14` | Personal Vault TXT | Da verificare e implementare |
-| `PwAgentXml3` | Password Agent XML | Da verificare e implementare |
-| `PwDepotXml26` | Password Depot XML | Da verificare e implementare |
-| `PwExporterXml105` | Password Exporter XML | Da verificare e implementare |
-| `PwKeeperCsv70` | Password Keeper CSV | Da verificare e implementare |
-| `PwMemory2008Xml104` | Password Memory 2008 XML | Da verificare e implementare |
-| `PwPrompterDat12` | Password Prompter DAT | Da verificare e implementare |
-| `PwSafeXml302` | Password Safe XML | PasswordSafeXml, variante Password Safe |
-| `PwSaverXml412` | Password Saver XML | Da verificare e implementare |
-| `PwsPlusCsv1007` | Passwords Plus CSV | Da verificare e implementare |
-| `PwTresorXml100` | Passwort.Tresor XML | Da verificare e implementare |
-| `RevelationXml04` | Revelation XML | Da verificare e implementare |
-| `RoboFormHtml69` | RoboForm HTML (Logins/PassCards) | Da verificare e implementare |
-| `SafeWalletXml3` | SafeWallet XML | Da verificare e implementare |
-| `SecurityTxt12` | Security TXT | Da verificare e implementare |
-| `SplashIdCsv402` | SplashID CSV | Da verificare e implementare |
-| `SteganosCsv20` | Steganos Password Manager CSV | Da verificare e implementare |
-| `SteganosUI2007` | Steganos Password Manager 2007 | Da verificare e implementare |
-| `StickyPwXml50` | Sticky Password XML | Da verificare e implementare |
-| `TrueKeyCsv4` | True Key CSV | Da verificare e implementare |
-| `TurboPwsCsv5` | TurboPasswords CSV | Da verificare e implementare |
-| `VisKeeperTxt3` | VisKeeper TXT | Da verificare e implementare |
-| `Whisper32Csv116` | Whisper 32 CSV | Da verificare e implementare |
-| `WinFavorites10` | Windows Favorites | Da verificare e implementare |
-| `XslTransform2` | Trasformazione XSLT | Da verificare e implementare |
-| `ZdnPwProTxt314` | ZDNet's Password Pro TXT | Da verificare e implementare |
+| `AmpXml250` | `AlleMeinePassworteXml` | `AmpXml250.xml` |
+| `AnyPwCsv144` | `AnyPasswordCsv` | `AnyPwCsv144.csv` |
+| `BitwardenJson112` | `BitwardenJson` | `bitwarden-synthetic-export.json` |
+| `ChromeCsv66` | `BrowserCsv` | `browser-synthetic.csv` |
+| `CodeWalletTxt605` | `CodeWalletTxt` | `ImportAndSettingsTests` |
+| `DashlaneCsv2` | `DashlaneCsv` | `dashlane-synthetic.csv` |
+| `DashlaneJson6` | `DashlaneJson` | `DashlaneJson6.json` |
+| `DataVaultCsv47` | `DataVaultCsv` | `DataVaultCsv47.csv` |
+| `DesktopKnoxXml32` | `DesktopKnoxXml` | `DesktopKnoxXml32.xml` |
+| `EnpassTxt5` | `EnpassTxt` | `EnpassTxt5.txt` |
+| `FirefoxCsv143` | `BrowserCsv` | `browser-synthetic.csv` |
+| `FlexWalletXml17` | `FlexWalletXml` | `FlexWalletXml17.xml` |
+| `GenericCsv` | `GenericCsv` | `GenericCsvImportTests` |
+| `HandySafeProXml12` | `HandySafeProXml` | `HandySafeProXml12.xml` |
+| `HandySafeTxt512` | `HandySafeTxt` | `HandySafeTxt512.txt` |
+| `KasperskyPwMgrTxt90` | `KasperskyPasswordTxt` | `KasperskyPwMgrTxt90.txt` |
+| `KasperskyPwMgrXml50` | `KasperskyPasswordXml` | `KasperskyPwMgrXml50.xml` |
+| `KeePassKdb1` | `KeePassKdb` | `KeePassKdb1.kdb` |
+| `KeePassKdbx2` | `KdbxImportService` | `KdbxImportTests` |
+| `KeePassKdbx2Repair` | `KdbxImportService.ReadRecoveryAsync` | `KdbxRecoveryTests` |
+| `KeePassXXml041` | `KeePassXXml` | `KeePassXXml041.xml` |
+| `KeePassXml1` | `KeePassXml1Import` | `keepass-1.x-synthetic-export.xml` |
+| `KeePassXml2` | `KeePassXmlImport` | `KeePassXmlImportTests` |
+| `KeeperJson16` | `KeeperJson` | `KeeperJson16.json` |
+| `KeyFolderXml1` | `KeyFolderXml` | `KeyFolderXml1.xml` |
+| `LastPassCsv2` | `LastPassCsv` | `lastpass-synthetic.csv` |
+| `MSecureCsv355` | `MSecureCsv` | `MSecureCsv355.csv` |
+| `MozillaBookmarksHtml100` | `MozillaBookmarksHtml` | `MozillaBookmarksHtml100.html` |
+| `MozillaBookmarksJson100` | `MozillaBookmarksJson` | `mozilla-bookmarks-synthetic.json` |
+| `NPasswordNpw102` | `NPasswordNpw` | `NPasswordNpw102.npw` |
+| `NetworkPwMgrCsv4` | `NetworkPasswordCsv` | `NetworkPwMgrCsv4.csv` |
+| `NortonIdSafeCsv2013` | `NortonIdentitySafeCsv` | `norton-identity-safe-synthetic.csv` |
+| `OnePw1Pux8` | `OnePasswordPux` | `OnePw1Pux8.1pux` |
+| `OnePwProCsv599` | `OnePasswordProCsv` | `OnePwProCsv599.csv` |
+| `PVaultTxt14` | `PersonalVaultTxt` | `PVaultTxt14.txt` |
+| `PassKeeper12` | `PassKeeperUi` | `WindowsSourceReader, AssistedImportTests` |
+| `PinsTxt450` | `PinsTxt` | `PinsTxt450.txt` |
+| `PpKeeperHtml270` | `PassphraseKeeperHtml` | `PpKeeperHtml270.html` |
+| `PwAgentXml3` | `PasswordAgentXml` | `PwAgentXml3.xml` |
+| `PwDepotXml26` | `PasswordDepotXml` | `PwDepotXml26.xml` |
+| `PwExporterXml105` | `PasswordExporterXml` | `PwExporterXml105.xml` |
+| `PwKeeperCsv70` | `PasswordKeeperCsv` | `PwKeeperCsv70.csv` |
+| `PwMemory2008Xml104` | `PasswordMemoryXml` | `PwMemory2008Xml104.xml` |
+| `PwPrompterDat12` | `PasswordPrompterDat` | `PwPrompterDat12.dat` |
+| `PwSafeXml302` | `PasswordSafeXml` | `passwordsafe-synthetic.xml` |
+| `PwSaverXml412` | `PasswordSaverXml` | `PwSaverXml412.xml` |
+| `PwTresorXml100` | `PasswordTresorXml` | `PwTresorXml100.xml` |
+| `PwsPlusCsv1007` | `PasswordsPlusCsv` | `PwsPlusCsv1007.csv` |
+| `RevelationXml04` | `RevelationXml` | `RevelationXml04.xml` |
+| `RoboFormHtml69` | `RoboFormHtml` | `RoboFormHtml69.html` |
+| `SafeWalletXml3` | `SafeWalletXml` | `SafeWalletXml3.xml` |
+| `SecurityTxt12` | `SecurityTxt` | `SecurityTxt12.txt` |
+| `SplashIdCsv402` | `SplashIdCsv` | `SplashIdCsv402.csv` |
+| `SteganosCsv20` | `SteganosCsv` | `SteganosCsv20.csv` |
+| `SteganosUI2007` | `SteganosUi` | `WindowsSourceReader, AssistedImportTests` |
+| `StickyPwXml50` | `StickyPasswordXml` | `StickyPwXml50.xml` |
+| `TrueKeyCsv4` | `TrueKeyCsv` | `TrueKeyCsv4.csv` |
+| `TurboPwsCsv5` | `TurboPasswordsCsv` | `TurboPwsCsv5.csv` |
+| `VisKeeperTxt3` | `VisKeeperTxt` | `VisKeeperTxt3.txt` |
+| `Whisper32Csv116` | `Whisper32Csv` | `Whisper32Csv116.csv` |
+| `ZdnPwProTxt314` | `ZdnetPasswordProTxt` | `ZdnPwProTxt314.txt` |
+
+## Verifiche e limiti
+
+- Le 45 fixture di `SQLitePass.Tests/Fixtures/keepass-profiles/manifest.json` sono sintetiche. `KeePassImportProfileTests` verifica il routing e i campi; `scripts/Verify-KeePassImportProfiles.ps1` confronta l’import con KeePass 2.61.1. Una seconda fixture KDB con metadati e allegato viene prodotta da KeePass e verificata separatamente.
+- I profili file usano limiti di 32 MiB, parser XML senza DTD, limiti di profondità e conteggio, JSON senza proprietà duplicate e ZIP senza percorsi pericolosi o duplicati. I campi personalizzati non mappati sono protetti. La scrittura avviene solo dopo conferma nella transazione di import esistente.
+- KDB 1.x supporta AES e Twofish, password e file chiave, gruppi, date, icone, allegato e direttive Auto-Type validate. Impostazioni globali di nome utente e colore non sovrascrivono il vault di destinazione e vengono segnalate. Il test indipendente KDB generato da KeePass usa AES. Una conversione sintetica verificata con primitive AES e Twofish distinte copre anche Twofish con password e file chiave.
+- KDBX Repair usa solo il prefisso verificato e le voci XML complete. In KDBX 4 verifica HMAC di header e blocchi; in KDBX 3 verifica stream-start, hash dei blocchi e HeaderHash XML. Un header non valido, un primo blocco non verificabile o credenziali errate impediscono il recupero. Non ripara il file sorgente. Il recupero può omettere dati dopo il danno. Il percorso UI è disponibile in Avalonia dopo un errore di import; Core espone `ReadRecoveryAsync`.
+- PassKeeper 1.2 e Steganos 2007 non forniscono un file di import. Su Windows l’utente seleziona la finestra, associa i campi per posizione, conferma la lettura e verifica ogni voce. La lettura UI Automation rifiuta campi protetti, finestre cambiate e associazioni duplicate. L’utente può mostrare il campo nella sorgente o inserirlo manualmente. Nessun tasto globale o appunto viene inviato alla sorgente. La navigazione tra voci è manuale e l’import finale è atomico. Linux non espone questi due comandi.
+- Il verificatore nativo `dotnet run --project SQLitePass.WindowsImport.Verification -c Release --no-build --no-restore` usa una finestra sintetica separata e verifica lettura, rifiuto di campi protetti, duplicati e cambio finestra. PassKeeper e Steganos originali restano da verificare su Windows.
+
+## Verifiche esterne pendenti
+
+| Ambiente | Procedura | Risultato atteso |
+| --- | --- | --- |
+| Windows 10/11, PassKeeper 1.2 | Creare un archivio sintetico, aprire una voce, selezionare la finestra in SQLitePass, associare titolo/utente/password/note. Ripetere per due voci, annullare una seconda sessione e confrontare il vault. | Campi esatti, password protetta, nessuna scrittura su annullamento e sorgente invariata. Se UIA non espone i campi, documentare i controlli e verificare l’inserimento manuale. |
+| Windows 10/11, Steganos Password Manager 2007 | Eseguire un backup SEF, usare solo un archivio sintetico con due gruppi e URL alternativo. Aprire ciascuna voce, associare i campi, verificare e importare. Confrontare sorgente e vault. | Gruppi, credenziali, note e primo URL disponibile corrispondono. Nessuna modifica alla sorgente. Ripristinare il backup solo se necessario e registrare versione e risultato. |
+| Windows, KDB 1.x Twofish | Facoltativo controllo aggiuntivo con un produttore indipendente che supporti Twofish. | Gruppi, allegati e date corrispondono. Il test sintetico con password e file chiave è automatico. KeePass 2.61.1 non include il cifrario Twofish per l’export KDB. |
+
+Comando oracle su Windows con KeePass installato `powershell -NoProfile -File scripts/Verify-KeePassImportProfiles.ps1 -KeePassExePath <percorso-KeePass.exe>`. Per rigenerare il KDB sintetico usare `scripts/New-SyntheticKeePassKdbFixture.ps1`. Non usare credenziali reali nei test.

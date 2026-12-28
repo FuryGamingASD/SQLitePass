@@ -8,7 +8,7 @@ using System.Security.Cryptography;
 
 namespace DgNet.Keepass;
 
-public class KdbxReader {
+public partial class KdbxReader {
 	private const int MaxCiphertextBytes = 128 * 1024 * 1024;
 	private const int MaxPlaintextBytes = 256 * 1024 * 1024;
 	private const int MaxCipherBlockBytes = 16 * 1024 * 1024;
@@ -21,7 +21,13 @@ public class KdbxReader {
 		_db = db;
 	}
 
-	public void ReadFrom(Stream stream) {
+	public void ReadFrom(Stream stream) => ReadFromCore(stream, false);
+
+	// Explicit recovery mode never accepts a block whose integrity check failed.
+	public bool ReadForRecovery(Stream stream) => ReadFromCore(stream, true);
+
+	private bool ReadFromCore(Stream stream, bool recovery) {
+		bool recovered = false;
 		// RecordingStream captures header bytes needed for KDBX 4.x verification
 		using var recording = new RecordingStream(stream);
 		KdbxHeader? header = null;
@@ -39,20 +45,40 @@ public class KdbxReader {
 			using var derived = DerivedKey.Derive(_db.Key, kdf);
 			using var encKey = new EncryptionKey(header.MasterSeed, derived);
 
-			if (header.IsVersion4) ReadV4(header, encKey, headerBytes, stream);
-			else                   ReadV3(header, encKey, stream, headerBytes);
+			if (header.IsVersion4) recovered = ReadV4(header, encKey, headerBytes, stream, recovery);
+			else recovered = ReadV3(header, encKey, stream, headerBytes, recovery);
 		} finally {
 			if (headerBytes != null) CryptographicOperations.ZeroMemory(headerBytes);
 			header?.ZeroizeSensitiveData();
 		}
+		return recovered;
 	}
 
 	// ── KDBX 3.x ────────────────────────────────────────────────────────────────
 	// File: [Header][SymmetricCipher([StreamStartBytes(32)][HashedBlockStream][XML])]
 
-	private void ReadV3(KdbxHeader header, EncryptionKey encKey, Stream stream, byte[] headerBytes) {
+	private bool ReadV3(KdbxHeader header, EncryptionKey encKey, Stream stream, byte[] headerBytes, bool recovery) {
+		if (recovery && header.CipherId == SymmetricCipher.TwofishUuid) {
+			using var ciphertext = new MemoryStream();
+			byte[]? raw = null, plain = null;
+			try {
+				CopyBounded(stream, ciphertext, MaxCiphertextBytes);
+				raw = ciphertext.ToArray();
+				plain = DecryptTwofishPrefix(raw, encKey.GetKey(), header.EncryptionIV);
+				using var input = new MemoryStream(plain);
+				return ReadV3Decrypted(header, input, headerBytes, recovery);
+			} finally {
+				if (raw != null) CryptographicOperations.ZeroMemory(raw);
+				if (plain != null) CryptographicOperations.ZeroMemory(plain);
+				if (ciphertext.TryGetBuffer(out var cb)) CryptographicOperations.ZeroMemory(cb.AsSpan());
+			}
+		}
 		using var cipher = header.CreateCipher(encKey.GetKey());
 		using var decrypted = cipher.CreateDecryptingStream(stream);
+		return ReadV3Decrypted(header, decrypted, headerBytes, recovery);
+	}
+
+	private bool ReadV3Decrypted(KdbxHeader header, Stream decrypted, byte[] headerBytes, bool recovery) {
 		var reader = new BinaryReader(decrypted);
 
 		// First 32 bytes of the decrypted stream must match StreamStartBytes from header
@@ -62,9 +88,17 @@ public class KdbxReader {
 				throw new InvalidDataException("StreamStartBytes verification failed.");
 		} finally { CryptographicOperations.ZeroMemory(startBytes); }
 
-		byte[] plaintext = ReadHashedBlocks(reader);
+		byte[] plaintext = ReadHashedBlocks(reader, recovery, out bool recovered);
 		try {
-			if (header.IsCompressed) {
+			if (recovered && header.IsCompressed) {
+				using var input = new MemoryStream(plaintext);
+				using var gzip = new GZipStream(input, CompressionMode.Decompress);
+				using var output = new MemoryStream();
+				try { CopyRecovered(gzip, output); }
+				finally { CryptographicOperations.ZeroMemory(plaintext); }
+				plaintext = output.ToArray();
+				if (output.TryGetBuffer(out var ob)) CryptographicOperations.ZeroMemory(ob.AsSpan());
+			} else if (header.IsCompressed) {
 				byte[] expanded = Decompress(plaintext);
 				CryptographicOperations.ZeroMemory(plaintext);
 				plaintext = expanded;
@@ -72,18 +106,24 @@ public class KdbxReader {
 
 			using var ps = new ProtectedStream(header.InnerRandomStreamId, header.ProtectedStreamKey!);
 			_db.Settings = Settings.FromHeader(header, header.InnerRandomStreamId);
-			using var xmlStream = new MemoryStream(plaintext);
+			using var xmlStream = new MemoryStream(plaintext, 0, plaintext.Length, writable: false, publiclyVisible: true);
 			byte[] headerHash = SHA256.HashData(headerBytes);
-			try { new KdbxXmlReader(_db, ps, isV4: false, headerHash: headerHash).ReadFrom(xmlStream); }
-			finally { CryptographicOperations.ZeroMemory(headerHash); }
+			try {
+				if (recovered) {
+					using var xml = RebuildRecoveredXml(xmlStream);
+					try { new KdbxXmlReader(_db, ps, isV4: false, headerHash: headerHash, requireHeaderHash: true).ReadFrom(xml); }
+					finally { if (xml.TryGetBuffer(out var xb)) CryptographicOperations.ZeroMemory(xb.AsSpan()); }
+				} else new KdbxXmlReader(_db, ps, isV4: false, headerHash: headerHash).ReadFrom(xmlStream);
+			} finally { CryptographicOperations.ZeroMemory(headerHash); }
 		}
 		finally { CryptographicOperations.ZeroMemory(plaintext); }
+		return recovered;
 	}
 
 	// ── KDBX 4.x ────────────────────────────────────────────────────────────────
 	// File: [Header][SHA256(32)][HMAC(32)][HmacBlockStream([SymmetricCipher([InnerHeader][XML])])]
 
-	private void ReadV4(KdbxHeader header, EncryptionKey encKey, byte[] headerBytes, Stream stream) {
+	private bool ReadV4(KdbxHeader header, EncryptionKey encKey, byte[] headerBytes, Stream stream, bool recovery) {
 		var fileReader = new BinaryReader(stream);
 
 		// Verify SHA256 of the outer header
@@ -113,19 +153,27 @@ public class KdbxReader {
 		}
 
 		// Read and verify the HmacBlockStream → ciphertext
-		byte[] ciphertext = ReadHmacBlocks(fileReader, encKey.GetHmacKey(), MaxCiphertextBytes);
+		byte[] ciphertext = ReadHmacBlocks(fileReader, encKey.GetHmacKey(), MaxCiphertextBytes, recovery, out bool recovered);
+		byte[]? recoveryPlain = null;
 		try {
-			if (stream.ReadByte() != -1)
-				throw new InvalidDataException("Unexpected data follows the KDBX block stream.");
+			if (!recovered && stream.ReadByte() != -1) {
+				if (!recovery) throw new InvalidDataException("Unexpected data follows the KDBX block stream.");
+				recovered = true;
+			}
 
 			using var cipher = header.CreateCipher(encKey.GetKey());
 			using var cipherInput = new MemoryStream(ciphertext);
-			using var decryptedStream = cipher.CreateDecryptingStream(cipherInput);
+			if (recovered && header.CipherId == SymmetricCipher.TwofishUuid)
+				recoveryPlain = DecryptTwofishPrefix(ciphertext, encKey.GetKey(), header.EncryptionIV);
+			using var decryptedStream = recoveryPlain != null ? new MemoryStream(recoveryPlain) : cipher.CreateDecryptingStream(cipherInput);
 
 			// Copy decrypted (and optionally decompressed) bytes into a seekable MemoryStream
 			using var plainStream = new MemoryStream();
 			try {
-				if (header.IsCompressed) {
+				if (recovered) {
+					using var gzip = header.IsCompressed ? new GZipStream(decryptedStream, CompressionMode.Decompress, leaveOpen: true) : null;
+					CopyRecovered(gzip ?? (Stream)decryptedStream, plainStream);
+				} else if (header.IsCompressed) {
 					using var gzip = new GZipStream(decryptedStream, CompressionMode.Decompress);
 					CopyBounded(gzip, plainStream, MaxPlaintextBytes);
 				} else {
@@ -136,7 +184,11 @@ public class KdbxReader {
 				try {
 					using var ps = new ProtectedStream(algo, innerKey);
 					_db.Settings = Settings.FromHeader(header, algo);
-					new KdbxXmlReader(_db, ps, isV4: true, binaries).ReadFrom(plainStream);
+					if (recovered) {
+						using var xml = RebuildRecoveredXml(plainStream);
+						try { new KdbxXmlReader(_db, ps, isV4: true, binaries).ReadFrom(xml); }
+						finally { if (xml.TryGetBuffer(out var xb)) CryptographicOperations.ZeroMemory(xb.AsSpan()); }
+					} else new KdbxXmlReader(_db, ps, isV4: true, binaries).ReadFrom(plainStream);
 				} catch {
 					foreach (var binary in binaries) CryptographicOperations.ZeroMemory(binary.Data);
 					throw;
@@ -145,19 +197,25 @@ public class KdbxReader {
 				CryptographicOperations.ZeroMemory(plainStream.GetBuffer().AsSpan(0, checked((int)plainStream.Length)));
 			}
 		}
-		finally { CryptographicOperations.ZeroMemory(ciphertext); }
+		finally {
+			CryptographicOperations.ZeroMemory(ciphertext);
+			if (recoveryPlain != null) CryptographicOperations.ZeroMemory(recoveryPlain);
+		}
+		return recovered;
 	}
 
 	// ── HashedBlockStream (KDBX 3.x) ────────────────────────────────────────────
 	// Block: [Index (4 LE)][SHA256 (32)][Size (4 LE)][Data]
 	// Terminates when Size == 0.
 
-	private static byte[] ReadHashedBlocks(BinaryReader reader) {
+	private static byte[] ReadHashedBlocks(BinaryReader reader, bool recovery, out bool recovered) {
+		recovered = false;
 		using var result = new MemoryStream();
 		try {
 			int blockCount = 0;
 			uint expectedIndex = 0;
 			while (true) {
+				try {
 				if (++blockCount > MaxKdbxBlocks) throw new InvalidDataException("KDBX block count exceeds the supported limit.");
 				uint blockIndex = reader.ReadUInt32();
 				if (blockIndex != expectedIndex)
@@ -183,6 +241,11 @@ public class KdbxReader {
 						expectedIndex++;
 					} finally { CryptographicOperations.ZeroMemory(data); }
 				} finally { CryptographicOperations.ZeroMemory(hash); }
+				} catch (Exception ex) when (recovery && expectedIndex > 0 &&
+					(ex is InvalidDataException || ex is EndOfStreamException || ex is CryptographicException)) {
+					recovered = true;
+					break;
+				}
 			}
 			return result.ToArray();
 		} finally {
@@ -194,12 +257,14 @@ public class KdbxReader {
 	// Block: [HMAC-SHA256 (32)][Size (4 LE signed)][Data]
 	// Terminates when Size == 0 (last block is still HMAC-verified).
 
-	private static byte[] ReadHmacBlocks(BinaryReader reader, byte[] hmacKey64, int maximumBytes) {
+	private static byte[] ReadHmacBlocks(BinaryReader reader, byte[] hmacKey64, int maximumBytes, bool recovery, out bool recovered) {
+		recovered = false;
 		using var result = new MemoryStream();
 		try {
 			int blockCount = 0;
 			ulong blockIndex = 0;
 			while (true) {
+				try {
 				if (++blockCount > MaxKdbxBlocks)
 					throw new InvalidDataException("KDBX block count exceeds the supported limit.");
 				byte[] hmac = ReadExactBytes(reader, 32, "KDBX block HMAC");
@@ -222,6 +287,11 @@ public class KdbxReader {
 						blockIndex++;
 					} finally { CryptographicOperations.ZeroMemory(data); }
 				} finally { CryptographicOperations.ZeroMemory(hmac); }
+				} catch (Exception ex) when (recovery && blockIndex > 0 &&
+					(ex is InvalidDataException || ex is EndOfStreamException)) {
+					recovered = true;
+					break;
+				}
 			}
 			return result.ToArray();
 		} finally {

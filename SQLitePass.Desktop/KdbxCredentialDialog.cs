@@ -18,7 +18,7 @@ internal sealed class KdbxCredentialDialog : Window
 
     public KdbxCredentialDialog(string title, string passwordLabel, string keyFileLabel,
         string browseLabel, string continueLabel, string cancelLabel, string keyFileOnlyNote,
-        string? passwordConfirmationLabel = null, string? passwordMismatchMessage = null)
+        string? passwordConfirmationLabel = null, string? passwordMismatchMessage = null, bool allowKeyFile = true)
     {
         Title = title;
         Width = 500;
@@ -79,9 +79,12 @@ internal sealed class KdbxCredentialDialog : Window
             fields.Children.Add(_passwordConfirmation);
         }
         fields.Children.Add(_validation);
-        fields.Children.Add(new TextBlock { Text = keyFileLabel });
-        fields.Children.Add(keyFileGrid);
-        fields.Children.Add(new TextBlock { Text = keyFileOnlyNote, Opacity = 0.8, TextWrapping = TextWrapping.Wrap });
+        if (allowKeyFile)
+        {
+            fields.Children.Add(new TextBlock { Text = keyFileLabel });
+            fields.Children.Add(keyFileGrid);
+            fields.Children.Add(new TextBlock { Text = keyFileOnlyNote, Opacity = 0.8, TextWrapping = TextWrapping.Wrap });
+        }
         fields.Children.Add(buttons);
 
         Content = new Border

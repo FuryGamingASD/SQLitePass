@@ -12,6 +12,12 @@
     <ApplicationIcon>../SQLitePass.UI/Resources/app.ico</ApplicationIcon>
     <UpdateSigningPublicKeyBase64 Condition="'$(UpdateSigningPublicKeyBase64)' == ''">$(UPDATE_SIGNING_PUBLIC_KEY)</UpdateSigningPublicKeyBase64>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.17763.0'">
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <RuntimeIdentifiers>linux-x64;win-x64</RuntimeIdentifiers>
+  </PropertyGroup>
   <PropertyGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <CsWinRTEnabled>false</CsWinRTEnabled>
@@ -42,6 +48,9 @@
     <Compile Include="../SQLitePass.UI/Services/CustomIconPresentation.cs" Link="Services/CustomIconPresentation.cs" />
     <Content Include="../LICENSE" Link="LICENSE" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../SECURITY.md" Link="SECURITY.md" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.17763.0'">
+    <ProjectReference Include="../SQLitePass.WindowsImport/SQLitePass.WindowsImport.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- The public key is compiled into the client as its update-authentication pin. -->

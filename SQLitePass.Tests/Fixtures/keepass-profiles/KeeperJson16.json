@@ -1,0 +1,1 @@
+{"records": [{"title": "Portal", "login": "synthetic-user", "password": "synthetic-pass", "login_url": "https://example.invalid", "notes": "Synthetic note", "custom_fields": {"Recovery": "synthetic-extra"}, "folders": [{"folder": "Outer\\Inner"}]}]}

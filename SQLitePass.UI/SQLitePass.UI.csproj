@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SQLitePass.Core\SQLitePass.Core.csproj" />
+    <ProjectReference Include="../SQLitePass.WindowsImport/SQLitePass.WindowsImport.csproj" />
   </ItemGroup>
 
   <ItemGroup>

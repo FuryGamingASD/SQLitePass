@@ -7,6 +7,12 @@ namespace SQLitePass.Desktop;
 
 public sealed partial class VaultWindow
 {
+    private static readonly FilePickerFileType KdbFormat = new("KeePass KDB") { Patterns = ["*.kdb", "*.pwd"] };
+    private static readonly FilePickerFileType DatFormat = new("Password Prompter") { Patterns = ["*.dat"] };
+    private static readonly FilePickerFileType NpwFormat = new("nPassword") { Patterns = ["*.npw"] };
+    private static readonly FilePickerFileType PuxFormat = new("1PUX") { Patterns = ["*.1pux"] };
+    private static readonly FilePickerFileType HtmlFormat = new("HTML") { Patterns = ["*.html", "*.htm"] };
+    private static readonly FilePickerFileType TextFormat = new("TXT") { Patterns = ["*.txt"] };
     private static readonly FilePickerFileType CsvFormat = new("CSV") { Patterns = ["*.csv"] };
     private static readonly FilePickerFileType CodeWalletTxtFormat = new("CodeWallet TXT") { Patterns = ["*.txt"] };
     private static readonly FilePickerFileType PasswordSafeXmlFormat = new("Password Safe XML") { Patterns = ["*.xml"] };
@@ -71,7 +77,7 @@ public sealed partial class VaultWindow
         var folder = SelectedFolder;
         Guid target = (folder is { IsRecycleBin: false } ? folder.Id : RootFolderId)
             ?? throw new VaultConflictException("Choose an existing vault folder for import.");
-        string? source = await chooseSource(format);
+        string? source = KeePassImportProfiles.IsFileless(format) ? "" : await chooseSource(format);
         token.ThrowIfCancellationRequested();
         if (source == null) return;
         StatusText.Text = Text("ImportReading");
@@ -84,10 +90,23 @@ public sealed partial class VaultWindow
         string rootGroupNotes = string.Empty;
         string rootGroupTags = string.Empty;
         IReadOnlyDictionary<string, string>? rootGroupCustomData = null;
+        bool sourceDatabaseSettingsNotApplied = false;
         int unsupportedXml1Fields = 0;
         int unsupportedXml2Fields = 0;
         bool templatesGroupReferenceUnsupported = false;
         bool rootGroupBehaviorNotApplied = false;
+        #if WINDOWS
+        if (KeePassImportProfiles.IsFileless(format))
+        {
+            using var plan = SQLitePass.WindowsImport.AssistedImportWindow.Show(
+                TryGetPlatformHandle()?.Handle ?? IntPtr.Zero, format, target, key => Text(key));
+            token.ThrowIfCancellationRequested();
+            if (plan == null) return;
+            imported = plan.TakeEntries();
+            sourceGroups = plan.Groups.Select(group => group.DeepClone()).ToArray();
+        }
+        else
+#endif
         if (format is VaultImportFormat.GenericCsv or VaultImportFormat.OnePasswordProTsv)
         {
             GenericCsvProfile profile = format == VaultImportFormat.OnePasswordProTsv ? GenericCsvProfile.OnePasswordProTsv : GenericCsvProfile.None;
@@ -98,7 +117,20 @@ public sealed partial class VaultWindow
             if (selection is null) return;
             imported = await ImportExportService.ImportGenericCsvAsync(source, selection.Options, selection.Columns, target, token, selection.Fingerprint);
         }
-        else if (format is VaultImportFormat.KeePassXml or VaultImportFormat.KeePassXml1)
+        else if (KeePassImportProfiles.RequiresPassword(format))
+        {
+            var dialog = new KdbxCredentialDialog(KeePassImportProfiles.DisplayName(format), Text("KdbxSourcePassword"),
+                Text("KdbxSourceKeyFile"), Text("Browse"), Text("KdbxContinue"), Text("Cancel"), Text("KdbxKeyFileOnlyNote"), allowKeyFile: KeePassImportProfiles.IsKdb(format));
+            ProtectDialog(dialog);
+            var credentials = await dialog.ShowDialog<KdbxCredentialResult?>(this);
+            token.ThrowIfCancellationRequested();
+            if (credentials == null) return;
+            using var plan = await ImportExportService.ImportFromFilePlanAsync(source, format, target, token, credentials.Password, credentials.KeyFilePath);
+            imported = plan.TakeEntries();
+            sourceDatabaseSettingsNotApplied = plan.SourceDatabaseSettingsNotApplied;
+            sourceGroups = plan.Groups.Select(group => group.DeepClone()).ToArray();
+        }
+        else if (format is VaultImportFormat.KeePassXml or VaultImportFormat.KeePassXml1 or VaultImportFormat.OnePasswordPux)
         {
             using var plan = await ImportExportService.ImportFromFilePlanAsync(source, format, target, token);
             unsupportedXml1Fields = plan.UnsupportedXml1Fields;
@@ -144,6 +176,7 @@ public sealed partial class VaultWindow
                 _ when KeePassImportProfiles.Supports(format) => "ImportOtherKeePassFormatsNote",
                 _ => "ImportBrowserCsvNote"
             });
+            if (sourceDatabaseSettingsNotApplied) note += "\n\n" + Text("ImportSourceDatabaseSettingsNotApplied");
             if (unsupportedXml2Fields > 0) note += "\n\n" + Text("ImportXml2UnsupportedFields", unsupportedXml2Fields);
             if (unsupportedXml1Fields > 0) note += "\n\n" + Text("ImportXml1UnsupportedFields", unsupportedXml1Fields);
             if (format == VaultImportFormat.BitwardenJson)
@@ -218,6 +251,13 @@ public sealed partial class VaultWindow
                 VaultImportFormat.CodeWalletTxt => CodeWalletTxtFormat,
                 VaultImportFormat.PasswordSafeXml => PasswordSafeXmlFormat,
                 _ when KeePassImportProfiles.IsXml(format) => XmlFormat,
+                _ when KeePassImportProfiles.IsJson(format) => JsonFormat,
+                _ when KeePassImportProfiles.IsText(format) => TextFormat,
+                _ when KeePassImportProfiles.IsHtml(format) => HtmlFormat,
+                _ when KeePassImportProfiles.IsArchive(format) => PuxFormat,
+                _ when KeePassImportProfiles.IsNPassword(format) => NpwFormat,
+                _ when KeePassImportProfiles.IsKdb(format) => KdbFormat,
+                _ when KeePassImportProfiles.RequiresPassword(format) => DatFormat,
                 _ => CsvFormat
             }]
         });

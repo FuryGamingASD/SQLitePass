@@ -14,7 +14,7 @@ public partial class MainWindow
 
     private void InitializeKeePassImportProfiles()
     {
-        foreach (VaultImportFormat format in KeePassImportProfiles.Formats)
+        foreach (VaultImportFormat format in KeePassImportProfiles.Formats.Concat(KeePassImportProfiles.FilelessFormats))
         {
             var item = new System.Windows.Controls.MenuItem { Header = KeePassImportProfiles.DisplayName(format) };
             item.Click += async (_, _) => await ImportFileAsync(format);
@@ -76,11 +76,25 @@ public partial class MainWindow
                 VaultImportFormat.CodeWalletTxt => "CodeWallet TXT (*.txt)|*.txt",
                 VaultImportFormat.PasswordSafeXml => "Password Safe XML (*.xml)|*.xml",
                 _ when KeePassImportProfiles.IsXml(format) => "XML (*.xml)|*.xml",
+                _ when KeePassImportProfiles.IsJson(format) => "JSON (*.json)|*.json",
+                _ when KeePassImportProfiles.IsText(format) => "TXT (*.txt)|*.txt",
+                _ when KeePassImportProfiles.IsHtml(format) => "HTML (*.html;*.htm)|*.html;*.htm",
+                _ when KeePassImportProfiles.IsArchive(format) => "1PUX (*.1pux)|*.1pux",
+                _ when KeePassImportProfiles.IsNPassword(format) => "nPassword (*.npw)|*.npw",
+                _ when KeePassImportProfiles.IsKdb(format) => "KeePass KDB (*.kdb;*.pwd)|*.kdb;*.pwd",
+                _ when KeePassImportProfiles.RequiresPassword(format) => "Password Prompter (*.dat)|*.dat",
                 _ => "CSV (*.csv)|*.csv"
             }
         };
-        if (dialog.ShowDialog(this) != true || _isLocked) return;
+        if ((!KeePassImportProfiles.IsFileless(format) && dialog.ShowDialog(this) != true) || _isLocked) return;
         GenericCsvSelection? selection = null;
+        string? sourcePassword = null, sourceKeyFile = null;
+        if (KeePassImportProfiles.RequiresPassword(format))
+        {
+            var credentials = new ImportSecretDialog(KeePassImportProfiles.DisplayName(format), KeePassImportProfiles.IsKdb(format)) { Owner = this };
+            if (credentials.ShowDialog() != true || _isLocked || _isLocking) return;
+            sourcePassword = credentials.Password; sourceKeyFile = credentials.KeyFilePath;
+        }
         if (format is VaultImportFormat.GenericCsv or VaultImportFormat.OnePasswordProTsv)
         {
             GenericCsvProfile profile = format == VaultImportFormat.OnePasswordProTsv ? GenericCsvProfile.OnePasswordProTsv : GenericCsvProfile.None;
@@ -103,6 +117,7 @@ public partial class MainWindow
         string rootGroupNotes = string.Empty;
         string rootGroupTags = string.Empty;
         IReadOnlyDictionary<string, string>? rootGroupCustomData = null;
+        bool sourceDatabaseSettingsNotApplied = false;
         int unsupportedXml1Fields = 0;
         int unsupportedXml2Fields = 0;
         bool templatesGroupReferenceUnsupported = false;
@@ -110,11 +125,21 @@ public partial class MainWindow
         try
         {
             progressWindow = new OperationProgressDialog(cancellation) { Owner = this }; progressWindow.Show();
-            if (selection != null)
-                imported = await ImportExportService.ImportGenericCsvAsync(dialog.FileName, selection.Options, selection.Columns, target, cancellation.Token, selection.Fingerprint);
-            else if (format is VaultImportFormat.KeePassXml or VaultImportFormat.KeePassXml1)
+            if (KeePassImportProfiles.IsFileless(format))
             {
-                using var plan = await ImportExportService.ImportFromFilePlanAsync(dialog.FileName, format, target, cancellation.Token);
+                using var plan = SQLitePass.WindowsImport.AssistedImportWindow.Show(
+                    new System.Windows.Interop.WindowInteropHelper(this).Handle, format, target, key => LocalizationManager.GetString(key));
+                cancellation.Token.ThrowIfCancellationRequested();
+                if (plan == null || _isLocked || generation != _sessionGeneration) return;
+                imported = plan.TakeEntries();
+                sourceGroups = plan.Groups.Select(group => group.DeepClone()).ToArray();
+            }
+            else if (selection != null)
+                imported = await ImportExportService.ImportGenericCsvAsync(dialog.FileName, selection.Options, selection.Columns, target, cancellation.Token, selection.Fingerprint);
+            else if (format is VaultImportFormat.KeePassXml or VaultImportFormat.KeePassXml1 or VaultImportFormat.OnePasswordPux || KeePassImportProfiles.RequiresPassword(format))
+            {
+                using var plan = await ImportExportService.ImportFromFilePlanAsync(dialog.FileName, format, target, cancellation.Token, sourcePassword, sourceKeyFile);
+                sourceDatabaseSettingsNotApplied = plan.SourceDatabaseSettingsNotApplied;
                 unsupportedXml1Fields = plan.UnsupportedXml1Fields;
             unsupportedXml2Fields = plan.UnsupportedXml2Fields;
                 imported = plan.TakeEntries();
@@ -156,6 +181,7 @@ public partial class MainWindow
                 _ when KeePassImportProfiles.Supports(format) => "ImportOtherKeePassFormatsNote",
                 _ => "ImportCsvNote"
             });
+            if (sourceDatabaseSettingsNotApplied) note += "\n\n" + LocalizationManager.GetString("ImportSourceDatabaseSettingsNotApplied");
             if (unsupportedXml2Fields > 0) note += "\n\n" + LocalizationManager.GetString("ImportXml2UnsupportedFields", unsupportedXml2Fields);
             if (unsupportedXml1Fields > 0) note += "\n\n" + LocalizationManager.GetString("ImportXml1UnsupportedFields", unsupportedXml1Fields);
             if (format == VaultImportFormat.BitwardenJson)

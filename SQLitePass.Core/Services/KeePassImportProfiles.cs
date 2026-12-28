@@ -35,7 +35,7 @@ public static partial class KeePassImportProfiles
         VaultImportFormat.TurboPasswordsCsv, VaultImportFormat.Whisper32Csv
     };
 
-    public static bool Supports(VaultImportFormat format) => XmlProfiles.ContainsKey(format) || CsvFormats.Contains(format) || SpecialXmlFormats.Contains(format);
+    public static bool Supports(VaultImportFormat format) => XmlProfiles.ContainsKey(format) || CsvFormats.Contains(format) || SpecialXmlFormats.Contains(format) || JsonFormats.Contains(format) || TextFormats.Contains(format) || HtmlFormats.Contains(format) || ExtendedCsvFormats.Contains(format) || format is VaultImportFormat.OnePasswordPux or VaultImportFormat.PasswordPrompterDat or VaultImportFormat.KeePassKdb;
     public static string DisplayName(VaultImportFormat format) => format switch
     {
         VaultImportFormat.PasswordAgentXml => "Password Agent XML",
@@ -60,15 +60,52 @@ public static partial class KeePassImportProfiles
         VaultImportFormat.RevelationXml => "Revelation XML",
         VaultImportFormat.SafeWalletXml => "SafeWallet XML",
         VaultImportFormat.StickyPasswordXml => "Sticky Password XML",
+        VaultImportFormat.KasperskyPasswordXml => "Kaspersky Password Manager XML",
+        VaultImportFormat.HandySafeProXml => "Handy Safe Pro XML",
+        VaultImportFormat.KeeperJson => "Keeper JSON",
+        VaultImportFormat.DashlaneJson => "Dashlane JSON",
+        VaultImportFormat.EnpassTxt => "Enpass TXT",
+        VaultImportFormat.HandySafeTxt => "Handy Safe TXT",
+        VaultImportFormat.KasperskyPasswordTxt => "Kaspersky Password Manager TXT",
+        VaultImportFormat.PinsTxt => "PINs TXT",
+        VaultImportFormat.PersonalVaultTxt => "Personal Vault TXT",
+        VaultImportFormat.SecurityTxt => "Security TXT",
+        VaultImportFormat.VisKeeperTxt => "VisKeeper TXT",
+        VaultImportFormat.ZdnetPasswordProTxt => "ZDNet Password Pro TXT",
+        VaultImportFormat.MozillaBookmarksHtml => "Mozilla Bookmarks HTML",
+        VaultImportFormat.PassphraseKeeperHtml => "Passphrase Keeper HTML",
+        VaultImportFormat.RoboFormHtml => "RoboForm HTML",
+        VaultImportFormat.MSecureCsv => "mSecure CSV",
+        VaultImportFormat.NetworkPasswordCsv => "Network Password Manager CSV",
+        VaultImportFormat.OnePasswordProCsv => "1Password Pro CSV",
+        VaultImportFormat.SplashIdCsv => "SplashID CSV",
+        VaultImportFormat.NPasswordNpw => "nPassword NPW",
+        VaultImportFormat.OnePasswordPux => "1Password 1PUX",
+        VaultImportFormat.PasswordPrompterDat => "Password Prompter DAT",
+        VaultImportFormat.KeePassKdb => "KeePass KDB 1.x",
+        VaultImportFormat.PassKeeperUi => "PassKeeper 1.2",
+        VaultImportFormat.SteganosUi => "Steganos Password Manager 2007",
         _ => throw new ArgumentOutOfRangeException(nameof(format))
     };
 
+    public static IReadOnlyList<VaultImportFormat> FilelessFormats => [VaultImportFormat.PassKeeperUi, VaultImportFormat.SteganosUi];
+    public static bool IsFileless(VaultImportFormat format) => format is VaultImportFormat.PassKeeperUi or VaultImportFormat.SteganosUi;
+
+    public static bool RequiresPassword(VaultImportFormat format) => format is VaultImportFormat.PasswordPrompterDat or VaultImportFormat.KeePassKdb;
+    public static bool IsKdb(VaultImportFormat format) => format == VaultImportFormat.KeePassKdb;
+    public static bool IsNPassword(VaultImportFormat format) => format == VaultImportFormat.NPasswordNpw;
+    public static bool IsArchive(VaultImportFormat format) => format == VaultImportFormat.OnePasswordPux;
+    public static bool IsHtml(VaultImportFormat format) => HtmlFormats.Contains(format);
+    public static bool IsText(VaultImportFormat format) => TextFormats.Contains(format);
+    public static bool IsJson(VaultImportFormat format) => JsonFormats.Contains(format);
     public static bool IsXml(VaultImportFormat format) => XmlProfiles.ContainsKey(format) || SpecialXmlFormats.Contains(format);
-    public static IReadOnlyList<VaultImportFormat> Formats => XmlProfiles.Keys.Concat(CsvFormats).Concat(SpecialXmlFormats).OrderBy(f => f.ToString(), StringComparer.Ordinal).ToArray();
+    public static IReadOnlyList<VaultImportFormat> Formats => XmlProfiles.Keys.Concat(CsvFormats).Concat(SpecialXmlFormats).Concat(JsonFormats).Concat(TextFormats).Concat(HtmlFormats).Concat(ExtendedCsvFormats).Append(VaultImportFormat.OnePasswordPux).Append(VaultImportFormat.PasswordPrompterDat).Append(VaultImportFormat.KeePassKdb).OrderBy(f => f.ToString(), StringComparer.Ordinal).ToArray();
 
     public static List<PwEntry> Import(string content, VaultImportFormat format, Guid destination, CancellationToken token = default)
     {
         ArgumentNullException.ThrowIfNull(content);
+        if (format == VaultImportFormat.NPasswordNpw && !content.StartsWith("<?xml", StringComparison.Ordinal))
+            throw new InvalidDataException("nPassword richiede un file XML non cifrato e non compresso.");
         if (content.Length > 32 * 1024 * 1024) throw new InvalidDataException("Il file supera il limite di 32 MiB.");
         var entries = new List<PwEntry>();
         try
@@ -77,6 +114,14 @@ public static partial class KeePassImportProfiles
                 ReadXml(content, profile, format, destination, entries, token);
             else if (SpecialXmlFormats.Contains(format))
                 ReadXml(content, new XmlProfile("", "", "", "", new Dictionary<string, string>()), format, destination, entries, token);
+            else if (ExtendedCsvFormats.Contains(format))
+                ReadExtendedCsv(content, format, destination, entries, token);
+            else if (HtmlFormats.Contains(format))
+                ReadHtml(content, format, destination, entries, token);
+            else if (TextFormats.Contains(format))
+                ReadText(content, format, destination, entries, token);
+            else if (JsonFormats.Contains(format))
+                ReadJson(content, format, destination, entries, token);
             else if (CsvFormats.Contains(format))
                 ReadCsv(content, format, destination, entries, token);
             else throw new ArgumentOutOfRangeException(nameof(format));
