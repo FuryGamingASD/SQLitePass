@@ -4,13 +4,13 @@ using System.Text.Json;
 
 namespace SQLitePass.Core.Models;
 
-/// <summary>Applies KeePass-style per-entry history item and serialized-size limits.</summary>
+/// <summary>Applies KeePass-style per-entry history item and size limits.</summary>
 internal static class EntryHistoryRetention
 {
-    public static HashSet<Guid> Prune(PwEntry entry, int maxItems, long maxSizeBytes)
+    public static HashSet<Guid> Prune(PwEntry entry, int maxItems, long maxSizeBytes, bool useKeePassSize)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        HashSet<Guid> retained = SelectRetainedHistoryIds(entry, maxItems, maxSizeBytes);
+        HashSet<Guid> retained = SelectRetainedHistoryIds(entry, maxItems, maxSizeBytes, useKeePassSize);
         foreach (PwEntryHistory history in entry.History.Where(history => !retained.Contains(history.Id)).ToArray())
         {
             history.ClearSensitiveValues();
@@ -20,13 +20,13 @@ internal static class EntryHistoryRetention
         return retained;
     }
 
-    internal static int CountPruned(PwEntry entry, int maxItems, long maxSizeBytes)
+    internal static int CountPruned(PwEntry entry, int maxItems, long maxSizeBytes, bool useKeePassSize)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        return entry.History.Count - SelectRetainedHistoryIds(entry, maxItems, maxSizeBytes).Count;
+        return entry.History.Count - SelectRetainedHistoryIds(entry, maxItems, maxSizeBytes, useKeePassSize).Count;
     }
 
-    private static HashSet<Guid> SelectRetainedHistoryIds(PwEntry entry, int maxItems, long maxSizeBytes)
+    private static HashSet<Guid> SelectRetainedHistoryIds(PwEntry entry, int maxItems, long maxSizeBytes, bool useKeePassSize)
     {
         VaultMetadata.ValidateHistoryRetention(maxItems, maxSizeBytes);
         var indexed = entry.History.Select((history, index) => new IndexedHistory(history, index)).ToArray();
@@ -45,7 +45,7 @@ internal static class EntryHistoryRetention
         foreach (IndexedHistory item in indexed)
         {
             if (!retained.Contains(item.History.Id)) continue;
-            long size = GetSerializedSizeBytes(item.History, maxSizeBytes);
+            long size = useKeePassSize ? GetKeePassSize(item.History) : GetSerializedSizeBytes(item.History, maxSizeBytes);
             sizes.Add(item.History.Id, size);
             try { totalSize = checked(totalSize + size); }
             catch (OverflowException error) { throw new InvalidDataException("La cronologia supera l’intervallo di dimensione supportato.", error); }
@@ -59,6 +59,41 @@ internal static class EntryHistoryRetention
         }
         return retained;
     }
+
+    private static long GetKeePassSize(PwEntryHistory history)
+    {
+        if (history.KeePassSourceSize is > 0) return history.KeePassSourceSize.Value;
+        if (string.IsNullOrWhiteSpace(history.SnapshotJson))
+            throw new InvalidDataException("Una revisione dello storico non contiene una copia dati valida.");
+
+        PwEntry snapshot = EntrySerialization.Deserialize(history.SnapshotJson);
+        try { return EstimateKeePassSize(snapshot); }
+        finally { snapshot.ClearSecrets(); }
+    }
+
+    // KeePass 2.x PwEntry.GetSize estimates object overhead and UTF-16 code units.
+    // A native snapshot has all five standard keys and no nested history.
+    internal static long EstimateKeePassSize(PwEntry snapshot, long? sourceStringsSize = null)
+    {
+        long size = 276 + (sourceStringsSize ??
+            (StringSize("Title", snapshot.Title) + StringSize("UserName", snapshot.UserName) +
+             StringSize("Password", snapshot.Password) + StringSize("URL", snapshot.Url) +
+             StringSize("Notes", snapshot.Notes) + snapshot.CustomFields.Sum(f => StringSize(f.Key, f.Value))));
+        foreach (var file in snapshot.Attachments)
+            size += 65 + 2L * file.FileName.Length + file.Data.LongLength;
+
+        size += 2L * snapshot.OverrideUrl.Length + 2L * snapshot.AutoTypeSequence.Length;
+        foreach (var association in snapshot.AutoTypeAssociations)
+            size += 24 + 2L * association.Window.Length + 2L * association.Sequence.Length;
+        foreach (string tag in snapshot.Tags.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries |
+                     StringSplitOptions.TrimEntries).Distinct(StringComparer.Ordinal))
+            size += 8 + 2L * tag.Length;
+        foreach (var pair in snapshot.CustomData)
+            size += 16 + 2L * pair.Key.Length + 2L * pair.Value.Length;
+        return size;
+    }
+
+    internal static long StringSize(string key, string value) => 40 + 2L * key.Length + 2L * value.Length;
 
     internal static long GetSerializedSizeBytes(PwEntryHistory history, long maximumSizeBytes = long.MaxValue)
     {

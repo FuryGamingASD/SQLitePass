@@ -256,6 +256,7 @@
   "VaultDefaultUserNameSaved": "Standardbenutzername gespeichert.",
   "HistoryRetentionTitle": "Verlaufsaufbewahrung",
   "HistoryMaxItemsLabel": "Maximale Verlaufseinträge pro Eintrag",
+  "KeePassHistoryMaxSizeLabel": "Verlaufslimit pro Eintrag (KeePass-Schätzung in MiB)",
   "HistoryMaxSizeLabel": "Maximale Verlaufsgröße pro Eintrag (MiB)",
   "HistoryUnlimited": "Unbegrenzt",
   "HistoryRetentionInvalid": "Geben Sie nichtnegative Werte ein oder wählen Sie Unbegrenzt. Die Verlaufsgröße liegt außerhalb des unterstützten Bereichs.",

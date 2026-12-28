@@ -41,10 +41,10 @@
                 <CheckBox x:Name="ChkUnlimitedHistoryItems" Content="{DynamicResource HistoryUnlimited}"
                           Margin="12,4,0,0" Checked="RetentionLimitChanged" Unchecked="RetentionLimitChanged" />
             </StackPanel>
-            <TextBlock Text="{DynamicResource HistoryMaxSizeLabel}" Foreground="{DynamicResource TextPrimary}" Margin="0,10,0,0" />
+            <TextBlock x:Name="HistorySizeLabel" TextWrapping="Wrap" Text="{DynamicResource HistoryMaxSizeLabel}" Foreground="{DynamicResource TextPrimary}" Margin="0,10,0,0" />
             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                 <TextBox x:Name="TxtHistoryMaxSizeMiB" Width="140" MaxLength="40"
-                         AutomationProperties.Name="{DynamicResource HistoryMaxSizeLabel}" />
+                         AutomationProperties.Name="{Binding Text, ElementName=HistorySizeLabel}" />
                 <CheckBox x:Name="ChkUnlimitedHistorySize" Content="{DynamicResource HistoryUnlimited}"
                           Margin="12,4,0,0" Checked="RetentionLimitChanged" Unchecked="RetentionLimitChanged" />
             </StackPanel>

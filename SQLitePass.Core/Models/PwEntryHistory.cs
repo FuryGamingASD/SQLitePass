@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json.Serialization;
 
 namespace SQLitePass.Core.Models
 {
@@ -12,10 +13,14 @@ namespace SQLitePass.Core.Models
         public string Url { get; set; } = string.Empty;
         public string Notes { get; set; } = string.Empty;
         public string SnapshotJson { get; set; } = string.Empty;
+        // Preserve the original footprint even when an imported revision omitted standard keys.
+        [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        internal long? KeePassSourceSize { get; set; }
         public DateTime SavedAt { get; set; } = DateTime.UtcNow;
 
         public void ClearSensitiveValues()
         {
+            KeePassSourceSize = null;
             Title = UserName = Password = Url = Notes = SnapshotJson = string.Empty;
         }
     }

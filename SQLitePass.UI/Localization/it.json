@@ -256,6 +256,7 @@
   "VaultDefaultUserNameSaved": "Nome utente predefinito salvato.",
   "HistoryRetentionTitle": "Conservazione della cronologia",
   "HistoryMaxItemsLabel": "Numero massimo di revisioni storiche per voce",
+  "KeePassHistoryMaxSizeLabel": "Limite per voce (MiB stimati da KeePass)",
   "HistoryMaxSizeLabel": "Dimensione massima della cronologia per voce (MiB)",
   "HistoryUnlimited": "Senza limiti",
   "HistoryRetentionInvalid": "Inserire valori non negativi oppure scegliere Senza limiti. La dimensione della cronologia supera l’intervallo supportato.",

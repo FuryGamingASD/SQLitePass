@@ -20,7 +20,7 @@ public sealed partial class VaultWindow
             ?? throw new InvalidDataException("Gruppo radice mancante.");
         var dialog = new VaultDefaultsWindow(session.Metadata.DefaultUserName, root, Text,
             session.Metadata.EffectiveHistoryMaxItems, session.Metadata.EffectiveHistoryMaxSize,
-            session.Metadata.Description, session.Metadata.VaultName);
+            session.Metadata.Description, session.Metadata.VaultName, session.Metadata.UseKeePassHistorySize);
         if (!await ShowOwnedAsync(dialog)) return;
         token.ThrowIfCancellationRequested();
         await session.Storage.SaveVaultDefaultsAsync(dialog.Value,
