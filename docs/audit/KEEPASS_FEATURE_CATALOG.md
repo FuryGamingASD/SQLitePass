@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**28 dicembre 2026 · Cambio vault.** Entrambe le UI offrono un comando esplicito che blocca la sessione corrente prima del nuovo accesso. I vault simultanei in schede restano da implementare. [Guida](../RECENT_VAULTS.md).
+
 **28 dicembre 2026 · Vault recenti.** WPF e Avalonia consentono di gestire l’elenco locale con rimozione, svuotamento confermato e annullamento. I file dei vault restano intatti. La voce rimane parziale per il passaggio fra vault e la gestione delle sessioni multiple. [Guida](../RECENT_VAULTS.md).
 
 **28 dicembre 2026 · Campi di ricerca KeePass.** Nomi e percorsi dei gruppi e UUID sono selezionabili nella ricerca avanzata. I tag sono cercati singolarmente e includono quelli dei gruppi antenati. Cinque casi sintetici sono verificati con KeePass 2.61.1. Le opzioni sono locali alla ricerca e non modificano il vault. [Guida e limiti](../ADVANCED_SEARCH.md).
@@ -365,7 +367,7 @@ Le 48 unità tracciate si distribuiscono in **18 complete, 24 parziali, 5 mancan
 - [x] **Completa** — Rilevamento di alterazioni e stato protetto in caso di errori d’integrità.
 - [x] **Completa** — Backup verificati, rotazione, snapshot atomici e recupero verso una nuova destinazione.
 - [~] **Parziale** — Impostazioni specifiche del database. Sono presenti nome modificabile, descrizione, parametri Argon2id configurabili alla creazione e alla rotazione, preferenze per vault, nome utente predefinito, default Auto-Type modificabile sul gruppo radice e manutenzione della cronologia per età. Il nome è nel metadata SQLite leggibile, mentre la descrizione è cifrata. Entrambi persistono attraverso il rekey e sono esportati in KDBX/XML. Restano altre opzioni di manutenzione equivalenti a KeePass.
-- [~] **Parziale** — Gestione dei database recenti con rimozione e svuotamento confermato in entrambe le UI. La selezione cambia il target di accesso; SQLitePass gestisce un vault attivo per volta. Restano da definire il passaggio a sessione aperta e la gestione di più vault.
+- [~] **Parziale** — Gestione dei database recenti e comando di cambio vault in entrambe le UI. Il cambio blocca e chiude la sessione precedente prima di richiedere nuove credenziali. Restano aperte le schede con più vault contemporaneamente e l’Auto-Type tra vault.
 - [~] **Parziale** — Rilevamento autenticato delle modifiche esterne al vault attivo e reload esplicito nelle UI WPF/Avalonia, con osservazione di database/WAL/SHM, debounce e controllo delle revisioni esistenti. Mancano ancora sincronizzazione tra copie, merge UUID/revisione, storico dei conflitti e provider remoti.
 - [ ] **Mancante** — Apertura e salvataggio del vault direttamente tramite URL o protocolli remoti.
 

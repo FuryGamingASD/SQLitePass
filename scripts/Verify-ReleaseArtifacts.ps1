@@ -6,10 +6,10 @@ param(
     [string]$UiResultsDirectory = 'ui-editing',
     [string]$VulnerabilityResults = 'editing-nuget-vulnerabilities.json',
       # Keep aligned with the regression suite; the exact count also detects test discovery drift.
-      # The current batch adds KeePass search field and inherited-tag regressions.
+      # The current batch adds vault switching and recent-path regressions.
       # The external KeePass interop verifier is a manual boundary harness and is intentionally not part of this test count.
-    [ValidateRange(1, 100000)][int]$ExpectedTests = 723,
-    [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1380,
+    [ValidateRange(1, 100000)][int]$ExpectedTests = 725,
+    [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1620,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )
 Set-StrictMode -Version Latest
