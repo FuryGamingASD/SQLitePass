@@ -1,5 +1,7 @@
 # Modelli di voce
 
+Le nuove voci standard applicano il nome utente del vault e, se configurato, il profilo locale di generazione automatica. Le voci da modello conservano esattamente i valori del modello, inclusi i campi vuoti. Copie e modelli ricevono un nuovo UUID KeePass al successivo export e azzerano utilizzo e navigazione.
+
 SQLitePass consente di usare le voci di un gruppo come modelli, inclusi i suoi sottogruppi. Il gruppo scelto è identificato da una stella nell’albero.
 
 ## Utilizzo
@@ -15,6 +17,8 @@ Il draft copia campi, password, allegati e associazioni Auto-Type. Riceve nuovi 
 
 Il contrassegno è memorizzato nel payload cifrato del gruppo. I vault esistenti non richiedono migrazioni. È consentito un solo gruppo modelli, distinto dalla radice e dal cestino. Eliminare il gruppo elimina anche la designazione.
 
-L’import e l’export KDBX conservano il gruppo modelli attivo e i suoi antenati, anche se vuoti. KeePass 2.62.1 ha aperto un export KDBX di prova e ha risolto il riferimento al gruppo previsto. L’export XML KeePass 2.x e l’import XML generico conservano anche la designazione. Durante l’import, il gruppo e i suoi antenati vengono creati sotto la cartella di destinazione e sostituiscono il gruppo modelli esistente. Una radice, un cestino o un riferimento XML duplicato o assente vengono segnalati nella schermata di conferma. L’import ignora la designazione non valida senza rimuovere quella esistente.
+L’import e l’export KDBX conservano il gruppo modelli attivo e i suoi antenati, anche se vuoti. KeePass 2.61.1 ha aperto un export KDBX sintetico e verificato il riferimento al gruppo previsto e i dati del modello. L’export XML KeePass 2.x e l’import XML generico conservano anche la designazione. Durante l’import, il gruppo e i suoi antenati vengono creati sotto la cartella di destinazione e sostituiscono il gruppo modelli esistente. Una radice, un cestino o un riferimento XML duplicato o assente vengono segnalati nella schermata di conferma. L’import ignora la designazione non valida senza rimuovere quella esistente.
 
 La guida KeePass descrive il comportamento di riferimento nella sezione [Templates](https://keepass.info/help/v2/dbsettings.html).
+
+La verifica indipendente usa `SQLitePass.InteropVerifier create-export` con `--templates` e `scripts/Verify-KeePassRealInterop.ps1 -RequireTemplates`. I test `EntryTemplateTests` verificano anche UUID distinti, revisione, cancellazione e valori predefiniti.

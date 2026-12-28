@@ -1,5 +1,7 @@
 # Generatore di password
 
+Entrambe le interfacce consentono di salvare e rimuovere profili nominati e selezionarne uno per le nuove voci standard. WPF mostra un singolo risultato aggiornato in background e invalida subito il risultato precedente quando cambiano le opzioni. Avalonia offre anche l’anteprima multipla e il profilo derivato. Le preferenze restano locali.
+
 Il generatore usa `RandomNumberGenerator` e offre due modalità. La modalità a classi campiona dall'unione deduplicata dei caratteri selezionati. Un'opzione consente di richiedere almeno un carattere da ogni classe selezionata. È attiva per impostazione iniziale per mantenere il comportamento delle versioni precedenti, mentre KeePass usa il set deduplicato come pool e può esprimere regole obbligatorie tramite i pattern. Le opzioni includono maiuscole, minuscole, cifre, il set di caratteri speciali KeePass, parentesi, trattino, trattino basso, spazio, Latin-1, esclusione dei caratteri ambigui e caratteri personalizzati. Il set di simboli comuni di SQLitePass è mantenuto separatamente per preservare i profili esistenti.
 
 ## Profili

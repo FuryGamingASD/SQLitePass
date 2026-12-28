@@ -2,44 +2,46 @@
 
 ## Objective & Scope
 
-Raggiungere la parità funzionale con KeePass seguendo [parità](docs/audit/KEEPASS_PARITY.md) e [catalogo](docs/audit/KEEPASS_FEATURE_CATALOG.md). Completare batch coerenti, aggiornare documentazione e README, verificare, aprire una PR draft, attendere i check, effettuare squash merge in main. Fermare le PR solo al completamento verificato del catalogo, salvo audit fisici esterni. SQLite Format 2 resta nativo e compatibile con vault esistenti. Seguire [AGENTS.md](AGENTS.md).
+Complete the implementable KeePass 2.x parity items in [the catalog](docs/audit/KEEPASS_FEATURE_CATALOG.md) and [the roadmap](docs/audit/KEEPASS_PARITY.md). Work in cohesive batches, update README, CHANGELOG, relevant guides, all four audit documents, release test count and this handoff. Run the required checks, open a draft PR, wait for required CI, mark ready, squash merge and sync main. Stop opening PRs after the final Release gate and verified completion. Physical accessibility audits remain external. Follow [AGENTS.md](AGENTS.md).
+
+SQLite Format 2 remains native. Keep existing vaults readable, authenticated writes atomic and revision-checked, and interchange bounded. Never record real credentials or secrets.
 
 ## Current Git & Environment State
 
-Snapshot di preparazione del batch sul ramo `codex/system-navigation-recycle-hierarchy`, base `859db9a` (#236). Il commit applicativo è `513bdab`; il commit documentale completa il batch. Dopo il merge verificare lo SHA effettivo con `git log -5 --oneline origin/main` e lo stato della PR con `gh pr list --state all --head codex/system-navigation-recycle-hierarchy`. Non sovrascrivere modifiche locali.
+Snapshot before the final documentation commit on 28 December 2026. Branch `codex/template-defaults`, application commit `e93e88d`, based on main `f8e15c4` (PR #237). The documentation files listed by `git status --short` are pending in this snapshot. The final docs commit and PR will follow. On another machine fetch and inspect the actual branch and PR before editing.
 
-Windows x64, PowerShell, SDK .NET 10.0.404 da `global.json`, Git e GitHub CLI autenticata. KeePass 2.61.1.0 e Windows PowerShell 5.1 servono per la verifica locale indipendente. Non sono richieste variabili d’ambiente di progetto con valori segreti. La CI usa le proprie credenziali gestite.
+Windows x64, PowerShell, .NET SDK 10.0.404 pinned in `global.json`, Git and authenticated GitHub CLI. Windows PowerShell 5.1 and KeePass 2.61.1.0 are used for independent local interop. No project environment variables are required. `RUNNER_ENVIRONMENT` is read by the UI verifier on CI. Do not copy credentials into this file.
 
 ## Completed Work & Key Files
 
-- `SQLitePass.Core/Database/VaultGroupOperations.cs` conserva e ripristina sottoalberi, verifica revisioni e profondità e svuota il Cestino in una transazione con backup.
-- `SqliteStorageProvider.cs`, `VaultBrowsing.cs`, `VaultEntryOperations.cs`, `VaultEntryBatchOperations.cs`, `VaultEntryTemplates.cs`, `VaultExport.cs` e `Models/PwGroupRules.cs` applicano l’esclusione del sottoalbero e puliscono riferimenti obsoleti.
-- `Services/KdbxImportService.cs`, `KdbxImportPlan.cs`, `KdbxExportService.cs` e `Database/VaultImport.cs` conservano gerarchia, UUID e navigazione. `Services/KeePassXmlImport.cs` e `KeePassXmlExportService.cs` gestiscono la gerarchia XML 2.x.
-- `SQLitePass.Desktop/VaultWindow.Commands.cs`, `VaultWindow.Transfer.cs`, `SQLitePass.UI/MainWindow.GroupActions.cs`, `MainWindow.Import.cs` e i relativi layout/localizzazioni espongono ripristino e import.
-- `SQLitePass.Tests/RecycleHierarchyTests.cs`, `KdbxImportTests.cs`, `KeePassXmlExportTests.cs`, `AvaloniaVaultTests.cs` e `SQLitePass.InteropVerifier/Program.cs` coprono il comportamento. Guida [Cestino](docs/RECYCLE_HIERARCHY.md).
+- `SQLitePass.Core/Services/EntryDraftFactory.cs` creates unsaved standard drafts with the vault username and optional local automatic generator profile. `SQLitePass.UI/MainWindow.EntryActions.cs` and `SQLitePass.Desktop/VaultWindow.axaml.cs` use the shared path.
+- `SQLitePass.Core/Models/PwEntry.cs` clears the source KeePass UUID, history, usage and navigation for new identities. `SQLitePass.Core/Database/VaultEntryTemplates.cs` preserves explicit template values and checks revisions.
+- `SQLitePass.UI/Dialogs/PasswordGeneratorDialog.xaml(.cs)` manages local named profiles and automatic defaults in WPF. Changes invalidate stale results while generation runs in the background. Avalonia retains its multi-password preview and derived profile.
+- `SQLitePass.Tests/EntryTemplateTests.cs` covers defaults, validation and distinct clone UUIDs. `SQLitePass.UI.Verification/GeneratorVerification.cs` checks isolated WPF profile persistence and invalidation.
+- `SQLitePass.InteropVerifier/Program.cs` and `scripts/Verify-KeePassRealInterop.ps1` support synthetic `--templates` and `-RequireTemplates` checks. KeePass 2.61.1.0 opened the exported group reference and template. See [templates](docs/ENTRY_TEMPLATES.md) and [generator](docs/PASSWORD_GENERATOR.md).
 
 ## Architectural Decisions & Trade-offs
 
-Il flag di Cestino deriva dagli antenati autenticati, senza migrazione dello schema. Questo preserva gruppi vuoti e metadati evitando riattivazioni. Il vecchio appiattimento perdeva la struttura. I client precedenti possono rifiutare i nuovi sottoalberi, quindi prima di un downgrade ripristinare un backup verificato. Il merge XML lascia intatta la navigazione dei gruppi già esistenti. L’import XML attivo e quello del Cestino sono transazioni separate, con possibile commit parziale in caso di errore.
+Standard new entries use vault username and local automatic generation; templates preserve their own values, including blanks. Applying global defaults to a template would overwrite intentional values. New entries remain drafts until explicitly saved. Clones receive new KeePass identities to avoid duplicate UUIDs on export. Generator profiles remain local application settings. No vault schema migration was needed. WPF provides one generated result; the existing Avalonia preview and derived-profile features remain available there.
 
 ## Verification & Test Results
 
-- `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` e `dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal` con 683 test attesi.
-- `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror` e `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror`.
-- `dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/<nome-univoco>` copre 1.560 casi headless. Non versionare gli artefatti.
-- `scripts/Verify-KeePassRealInterop.ps1 -RequireSystemNavigation -RequireDisabledRecycleBin -RequireAttachment -RequireHistory` ha verificato l’export sintetico con KeePass 2.61.1.0 e il piano Core. Per i parametri del file usare [la guida](docs/RECYCLE_HIERARCHY.md).
-- `git diff --check` per il diff. Verificare sempre i risultati dell’ultima esecuzione e della CI prima del merge.
+- `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` and `dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal` passed 688/688 each.
+- `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror` and `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror` passed with zero warnings and errors.
+- `dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/template-defaults-20261227` passed 1,560 headless layouts and the isolated generator check. After a layout-order adjustment, the legacy build and the same command with `artifacts/verification/templates-final-smoke-20261228 --session-only` passed.
+- `SQLitePass.InteropVerifier create-export <new-vault> <new-kdbx> --templates --disabled-recycle-bin`, with synthetic password on stdin, followed by `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Verify-KeePassRealInterop.ps1 -KeePassExePath <installed-KeePass.exe> -KeePassKdbxPath <new-kdbx> -KeePassPassword <synthetic> -SQLitePassKdbxPath <new-kdbx> -SQLitePassPassword <synthetic> -RequireAttachment -RequireHistory -RequireDisabledRecycleBin -RequireSystemNavigation -RequireTemplates` passed with KeePass 2.61.1.0.
+- `git diff --check` passed. An initial localization test found missing accessible names, which were added before the successful suite. A concurrent build encountered a locked verifier DLL; the sequential rebuild passed. No current failing checks are known locally.
 
 ## Known Issues, Risks & Open Questions
 
-Il catalogo resta 17 complete, 25 parziali, 5 mancanti e 1 fuori ambito. Restano default dei modelli, ricerca combinata e selezione, accessibilità nativa, proprietà KDBX/XML residue, adapter, automazioni e fasi successive. La stampa e i lettori di schermo richiedono prove esterne. Gli XML esportati sono in chiaro e richiedono protezione. Non tentare di dedurre il Cestino da un nome in vecchi export privi di UUID.
+Catalog count is 18 complete, 24 partial, 5 missing and 1 out of scope. The broader database settings, combined search and selection, accessibility, interchange, generator and automation work remains tracked in the roadmap. Native screen-reader and physical printer checks need external equipment. WPF still lacks Avalonia's multiple-preview and derived-profile UI. Keep verification artifacts and synthetic vaults untracked. Check PR and CI state after the documentation commit.
 
 ## Immediate Next Steps (Ordered)
 
-1. Verificare stato e merge della PR con `git status --short --branch`, `git fetch origin --prune`, `gh pr list --state open` e `git log -5 --oneline origin/main`. Completare prima eventuali check pendenti.
-2. Sul main aggiornato, aprire un ramo `codex/template-defaults`. Iniziare da `docs/ENTRY_TEMPLATES.md` e confrontare il contratto di `VaultEntryTemplates.cs` con la [documentazione KeePass](https://keepass.info/help/v2/dbsettings.html#templates). Aggiungere regressioni per precedenze, gruppi vuoti, nuovi ingressi e scambio KDBX/XML.
-3. Implementare le lacune accertate mantenendo le revisioni e la pulizia dei segreti. Completare poi il batch ricerca e selezione e le altre voci nell’ordine della [scaletta](docs/audit/KEEPASS_PARITY.md).
-4. Aggiornare README, CHANGELOG, guide, quattro audit, ExpectedTests e handoff nel commit finale del batch. Eseguire i gate di AGENTS, aprire draft, attendere CI sull’ultimo SHA, segnare ready e squash-merge. Ripetere fino al gate finale.
+1. Run `git status --short --branch`, `git log -5 --oneline` and `gh pr list --state open`. Complete the current draft PR and merge only after required checks pass.
+2. On updated main, start the next search batch in `SQLitePass.Tests/AdvancedEntrySearchTests.cs` by adding combined field, exclusion, scope and paging regressions. Use `SQLitePass.Core/Services/EntrySearchMatcher.cs` and `SQLitePass.Core/Models/VaultEntryPage.cs` to identify and fix any demonstrated gaps.
+3. Preserve explicit opt-in for protected fields, authenticated read projections and validation errors outside the integrity-failure path. Extend both desktop clients where a behavior gap is found.
+4. Update the documentation and handoff, run the AGENTS checks, open the next draft PR, wait for CI, squash merge and sync main. Continue through the remaining roadmap and final Release gate.
 
 ### Registro storico
 
