@@ -67,7 +67,12 @@ public enum BrowserFillAuthorizationReason
     OriginChanged,
     NotConfirmed,
     RequestExpired,
-    RequestNotYetValid
+    RequestNotYetValid,
+    InvalidRequest,
+    RequestReplayed,
+    EntryUnavailable,
+    VaultChanged,
+    CapacityExceeded
 }
 
 public readonly record struct BrowserFillAuthorizationDecision(

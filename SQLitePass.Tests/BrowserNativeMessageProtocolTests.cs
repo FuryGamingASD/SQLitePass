@@ -91,6 +91,45 @@ public sealed class BrowserNativeMessageProtocolTests
         Assert.Empty(stream.ToArray());
     }
 
+    [Theory]
+    [InlineData("""{"protocolVersion":1,"type":"authorize","requestId":"r","payload":{"tabId":42,"pageUrl":"https://example.com","confirmed":true}}""")]
+    [InlineData("""{"protocolVersion":1,"type":"authorize","requestId":"r","payload":{"tabId":42,"pageUrl":"https://example.com","requestedAtUtc":"2026-01-01"}}""")]
+    [InlineData("""{"protocolVersion":1,"type":"authorize","requestId":"r","payload":{"tabId":"42","pageUrl":"https://example.com"}}""")]
+    [InlineData("""{"protocolVersion":1,"type":"authorize","requestId":"r","payload":{"tabId":0,"pageUrl":"https://example.com"}}""")]
+    [InlineData("""{"protocolVersion":1,"type":"authorize","requestId":"r","payload":{"tabId":42,"tabId":43,"pageUrl":"https://example.com"}}""")]
+    [InlineData("""{"protocolVersion":1,"type":"authorize","type":"authorize","requestId":"r","payload":{"tabId":42,"pageUrl":"https://example.com"}}""")]
+    [InlineData("""{"protocolVersion":1,"type":"authorize","requestId":"r","payload":{"tabId":42}}""")]
+    [InlineData("""{"protocolVersion":1,"type":"decision","requestId":"r","payload":{"authorized":"true","reason":"Authorized"}}""")]
+    [InlineData("""{"protocolVersion":1,"type":"decision","requestId":"r","payload":{"authorized":true,"reason":"NotConfirmed"}}""")]
+    [InlineData("""{"protocolVersion":1,"type":"decision","requestId":"r","payload":{"authorized":false,"reason":"Unknown"}}""")]
+    public void RejectsUnexpectedDuplicateMissingAndMistypedProperties(string json)
+    {
+        Assert.Throws<InvalidDataException>(() => BrowserNativeMessageProtocol.Parse(json));
+    }
+
+    [Theory]
+    [InlineData(true, BrowserFillAuthorizationReason.Authorized)]
+    [InlineData(false, BrowserFillAuthorizationReason.NotConfirmed)]
+    public async Task DecisionsRoundTripWithoutCredentialData(bool authorized, BrowserFillAuthorizationReason reason)
+    {
+        var message = BrowserNativeMessageProtocol.CreateDecision("request-1", new(authorized, reason));
+        using var stream = new MemoryStream();
+        await BrowserNativeMessageProtocol.WriteAsync(stream, message);
+        stream.Position = 0;
+        var decoded = await BrowserNativeMessageProtocol.ReadAsync(stream);
+        Assert.Equal(BrowserNativeMessageTypes.AuthorizationDecision, decoded.Type);
+        Assert.Equal(authorized, decoded.Payload.GetProperty("authorized").GetBoolean());
+        Assert.Equal(reason.ToString(), decoded.Payload.GetProperty("reason").GetString());
+        Assert.Equal(2, decoded.Payload.EnumerateObject().Count());
+    }
+
+    [Fact]
+    public void RefusesInconsistentLocalDecisions()
+    {
+        Assert.Throws<ArgumentException>(() => BrowserNativeMessageProtocol.CreateDecision(
+            "request-1", new(false, BrowserFillAuthorizationReason.Authorized)));
+    }
+
     private static byte[] Frame(byte[] body)
     {
         byte[] frame = new byte[sizeof(uint) + body.Length];

@@ -6,30 +6,31 @@ Completare in ordine le Fasi 1, 2 e 3 del [piano verificabile](docs/audit/KEEPAS
 
 ## Current Git & Environment State
 
-Branch `codex/phase3-otp-clock` basato su main `48d23f3`, dopo #252. SDK .NET 10.0.404, Git, gh e PowerShell. Conservare il worktree fino al merge del lotto 10.
+Branch `codex/phase3-browser-core` basato su main `629118b` dopo #253. SDK .NET 10.0.404, Git, gh e PowerShell. Conservare gli altri worktree e le modifiche locali.
 
 ## Completed Work & Key Files
 
-- `SQLitePass.Core/Services/OtpClockComparison.cs` confronta un campione locale con il riferimento UTC e calcola l’incertezza.
-- `SQLitePass.Desktop/OtpClockDialog.axaml.cs` e `SQLitePass.UI/Dialogs/OtpClockDialog.cs` espongono il confronto dai menu Tools.
-- `SQLitePass.Tests/OtpClockComparisonTests.cs` e `AvaloniaOtpClockDialogTests.cs` verificano input, precisione, scadenza e interfaccia. [Guida](docs/OTP.md).
+- `SQLitePass.Core/Services/BrowserFillAuthorizationBroker.cs` coordina ticket monouso, conferma locale e ricontrollo del contesto.
+- `SQLitePass.Core/Database/VaultBrowserAuthorization.cs` verifica voce e revisione con proiezione autenticata minima.
+- `SQLitePass.Core/Services/BrowserNativeMessageProtocol.cs` valida richieste e decisioni non segrete. I test sono in `SQLitePass.Tests/BrowserFillAuthorizationBrokerTests.cs` e `BrowserNativeMessageProtocolTests.cs`. [Contratto](docs/BROWSER_ORIGIN_CONTRACT.md).
 
 ## Architectural Decisions & Trade-offs
 
-La misura richiede un riferimento UTC indipendente inserito dall’utente. L’incertezza include precisione del timestamp e acquisizione. Il campione è solo in memoria, scade dopo cinque minuti e non accede a rete o vault.
+Il broker conserva solo dati di controllo e riferimenti temporanei alla sessione. Il futuro host dovrà autenticare l’identità dell’estensione, ottenere la conferma locale e rileggere il contesto attuale. Il riempimento diretto richiede una revisione separata del percorso credenziali.
 
 ## Verification & Test Results
 
-Test mirati 23/23, build Release shared e WPF senza warning. Eseguire i gate CI per il lotto 10. Comandi in AGENTS.md.
+Test browser 60/60, suite Debug e Release 982/982, due build Release senza warning e verifier UI 1.620 casi in memoria. `git diff --check` pulito. La PR #254 contiene il lotto 11. Verificare CI prima del merge. Comandi in AGENTS.md.
 
 ## Known Issues, Risks & Open Questions
 
-Restano le prove fisiche di accessibilità e stampa, e i test con PassKeeper 1.2 e Steganos 2007 originali. Wayland nativo non dispone di un backend Auto-Type verificato. L’invocazione fra vault è sospesa con la Fase 4.
+Restano le prove fisiche di accessibilità e stampa, e i test con PassKeeper 1.2 e Steganos 2007 originali. Wayland nativo non dispone di un backend Auto-Type verificato. Il riempimento browser diretto richiede host, estensione e revisione di sicurezza. L’invocazione fra vault è sospesa con la Fase 4.
 
 ## Immediate Next Steps (Ordered)
 
-1. Verificare i check del lotto 10, marcarlo pronto e fare squash merge dopo esito positivo.
-2. Partire dalla voce 11 del piano e da `docs/BROWSER_ORIGIN_CONTRACT.md`. Verificare autorizzazione, replay e confini del trasporto.
+1. Verificare i check della PR #254, marcarla pronta e fare squash merge dopo esito positivo.
+2. Eseguire il gate Release finale su main secondo AGENTS.md e confrontare il tree con il candidato verificato.
+3. Fermare lo sviluppo. Le verifiche esterne restano documentate e la Fase 4 resta sospesa.
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
 
@@ -47,13 +48,13 @@ Ordine vincolante Fase 1 → Fase 2 → Fase 3. Fasi 4–5 sospese. Le prove est
 | 8 Adapter | Automatismi completi, PassKeeper e Steganos originali pendenti | #251, [procedure](docs/KEEPASS_IMPORT_INVENTORY.md) |
 | 9 Auto-Type | Contratti Windows/X11/XWayland coperti dal gate nativo | #252, Wayland nativo non supportato |
 | 10 OTP | Completa — confronto UTC offline con incertezza e clock iniettato | #253, riferimento indipendente per misure reali |
-| 11 Browser Core | Aperta — autorizzazione, replay e confini del trasporto | Test browser; integrazione reale esterna |
+| 11 Browser Core | Completa — binding autenticato, conferma locale, TTL, replay e contesto | #254, 60 test browser; fill diretto separato |
 
-Aggiornare questa tabella dopo ogni intervento. Le verifiche fisiche restano pendenti fino a esecuzione documentata.
+Aggiornare questa tabella dopo ogni intervento. Le undici voci del piano hanno concluso i requisiti implementabili nel perimetro concordato. Le verifiche fisiche restano pendenti fino a esecuzione documentata. Il catalogo mantiene separati i requisiti del riempimento diretto. Nessuna attività di Fase 4 è autorizzata.
 
 ### Registro storico
 
-La PR #252 ha verificato TCATO nativo con sostituzione esterna, fallback e ripristino Windows. La PR #253 aggiunge il confronto UTC offline. La voce successiva è il contratto Core browser.
+La PR #252 ha verificato TCATO nativo con sostituzione esterna, fallback e ripristino Windows. La PR #253 aggiunge il confronto UTC offline. Il lotto 11 completa il contratto Core browser.
 
 La PR #241 (`c2d8580`) ha aggiunto la catena dei gruppi antenati alla ricerca XPath e corretto la selezione dei nodi. Sei casi sono stati verificati con KeePass 2.61.1.0. Le suite Debug e Release hanno superato 713 test.
 

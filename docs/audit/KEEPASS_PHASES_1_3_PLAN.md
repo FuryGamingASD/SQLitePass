@@ -98,11 +98,11 @@ Ordine vincolante: Fase 1, Fase 2, Fase 3. Multi-vault simultaneo, sincronizzazi
 
 ### 11. Contratto Core browser
 
-- **Requisiti** — Origine canonica, identità estensione, tab, TTL, conferma e ricontrollo prima della consegna. Il riempimento diretto completo resta una voce distinta del catalogo.
-- **Prove presenti** — `BrowserFillAuthorization`, `BrowserOrigin`, `BrowserNativeMessageProtocol`, relativi test e `BROWSER_ORIGIN_CONTRACT.md`.
-- **Residuo** — Verificare il contratto di richiesta/risposta e il collegamento al record autenticato, prevenire riuso e cambio origine/tab. Definire esplicitamente i requisiti esterni per estensione, host, packaging e percorso credenziali.
-- **Verifiche** — Test di origine diversa, tab diversa, scadenza, replay, conferma negata e payload malformato. Nessuna credenziale nei messaggi di controllo o nei log.
-- **Definition of Done** — Contratto Core bounded e testato con threat model aggiornato. Il catalogo del riempimento diretto resta mancante fino a integrazione reale e verifica browser.
+- **Requisiti** — Origine canonica, identità estensione, tab, TTL, conferma locale, binding a voce e revisione, protezione replay e ricontrollo della tab.
+- **Prove presenti** — `BrowserFillAuthorizationBroker`, `BrowserFillAuthorization`, `BrowserOrigin`, `BrowserNativeMessageProtocol`, test del broker e del protocollo, [contratto](../BROWSER_ORIGIN_CONTRACT.md) e modello di minaccia.
+- **Esito** — Completa per il contratto Core. Il broker usa una proiezione autenticata minima, invalida i ticket su lock e richiede il contesto corrente al chiamante fidato.
+- **Verifiche** — 60 test browser superati. Coperti payload malformati, tab e origine diverse, scadenza, replay concorrente, conferma negata, revisione obsoleta e Cestino.
+- **Definition of Done** — Contratto Core non segreto verificato. Il catalogo del riempimento diretto resta mancante fino a integrazione reale e verifica browser.
 - **Dipendenze** — Estensione e host nativi, permessi, packaging e revisione del protocollo per il riempimento effettivo.
 
 ## Inventario iniziale degli adapter

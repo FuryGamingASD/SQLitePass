@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+**Fase 3 · Contratto Core browser, lotto 11.** Il broker lega la conferma locale a voce autenticata, revisione, origine e tab. Ticket monouso, TTL e invalidazione su lock sono verificati. Il riempimento diretto resta una voce separata mancante. [Contratto](../BROWSER_ORIGIN_CONTRACT.md).
+
 **Fase 3 · OTP e orologio, lotto 10 (#253).** Il confronto usa un riferimento UTC inserito dall’utente e un campione locale limitato a cinque minuti. L’incertezza comprende risoluzione e acquisizione. Nessun accesso alla rete o al vault. [Procedura](../OTP.md).
 
 **Fase 3 · Auto-Type e TCATO, lotto 9 (#252).** Il verificatore desktop controlla trasferimenti effettivi, pulizia, fallback e sostituzione esterna prima e durante l’incolla. Su Windows controlla il ripristino del testo. X11/XWayland conserva i limiti di proprietà della selezione. Wayland nativo e invocazione fra vault restano fuori dal backend supportato. [Guida e procedure](../AUTOTYPE_ASSOCIATIONS.md).
@@ -504,7 +506,7 @@ Il percorso XML conserva inoltre lo stato espanso/collassato del gruppo (`IsExpa
 - [x] Implementare e verificare la valutazione qualità KeePass 2.62 in bit, includendo pattern, password popolari e varianti leet, ripetizioni, sequenze numeriche e sequenze a differenza costante per valori fino a 1.024 unità UTF-16.
 - [x] Verificare Auto-Type, associazioni, ambiguità, placeholder e TCATO su Windows e X11/XWayland. Il gate nativo verifica trasferimenti, ripristino Windows, sostituzione esterna, fallback e interruzione. Wayland nativo rimane una limitazione separata. Le opzioni CMD shell/elevated/document restano rifiutate per policy.
 - [x] TOTP e HOTP con campi KeePass, URI/QR, visualizzazione, copia e contatore atomico. Il confronto UTC offline mostra scostamento e incertezza da un campione limitato. I test con clock iniettato coprono precisione, scadenza e cambi di orologio. [Guida](../OTP.md).
-- [~] Prototipare il contratto Core di integrazione browser con origine canonica, allowlist esatta di estensione/origine, TTL, conferma esplicita e re-check della stessa tab/origine, mantenendolo separato dall’Auto-Type desktop. Il prerequisito di framing native-messaging v1 è ora bounded, non-segreto e testato; restano extension/native host, permessi temporanei, packaging, interoperabilità browser e il percorso di consegna credenziali/threat review.
+- [x] Completare il contratto Core browser non segreto con allowlist esatta, TTL, conferma locale, binding autenticato a voce e revisione, protezione replay e ricontrollo della tab/origine. Il riempimento diretto resta separato e mancante. [Contratto](../BROWSER_ORIGIN_CONTRACT.md).
 
 ### Fase 4 — Database multipli e sincronizzazione SQLite
 

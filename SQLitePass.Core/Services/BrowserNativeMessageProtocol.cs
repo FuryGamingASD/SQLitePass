@@ -13,6 +13,7 @@ public static class BrowserNativeMessageTypes
 {
     public const string Hello = "hello";
     public const string AuthorizationRequest = "authorize";
+    public const string AuthorizationDecision = "decision";
     public const string Error = "error";
 }
 
@@ -53,6 +54,7 @@ public static class BrowserNativeMessageProtocol
     {
         BrowserNativeMessageTypes.Hello,
         BrowserNativeMessageTypes.AuthorizationRequest,
+        BrowserNativeMessageTypes.AuthorizationDecision,
         BrowserNativeMessageTypes.Error
     };
 
@@ -144,6 +146,7 @@ public static class BrowserNativeMessageProtocol
                 throw new InvalidDataException("The browser message envelope must be a JSON object.");
 
             JsonElement root = document.RootElement;
+            ValidateProperties(root, ["protocolVersion", "type", "requestId", "payload"]);
             int protocolVersion = ReadInt(root, "protocolVersion");
             string type = ReadString(root, "type", MaximumTypeLength);
             string requestId = ReadString(root, "requestId", MaximumRequestIdLength);
@@ -204,30 +207,60 @@ public static class BrowserNativeMessageProtocol
         string[] allowedProperties = type switch
         {
             BrowserNativeMessageTypes.Hello => ["browser", "extensionId"],
-            BrowserNativeMessageTypes.AuthorizationRequest => ["tabId", "pageUrl", "requestedAtUtc", "confirmed"],
+            BrowserNativeMessageTypes.AuthorizationRequest => ["tabId", "pageUrl"],
+            BrowserNativeMessageTypes.AuthorizationDecision => ["authorized", "reason"],
             BrowserNativeMessageTypes.Error => ["code", "message"],
             _ => throw new InvalidDataException("The browser message type is not allowed by the non-secret protocol.")
         };
 
+        ValidateProperties(payload, allowedProperties);
+
         foreach (JsonProperty property in payload.EnumerateObject())
         {
-            if (!allowedProperties.Contains(property.Name, StringComparer.Ordinal))
-                throw new InvalidDataException("The browser message payload contains an unsupported property.");
-            if (property.Value.ValueKind == JsonValueKind.String)
-                ValidateToken(property.Value.GetString(), MaximumPayloadTextLength, property.Name);
-            else if (type == BrowserNativeMessageTypes.AuthorizationRequest && property.Name == "tabId")
+            if (type == BrowserNativeMessageTypes.AuthorizationRequest && property.Name == "tabId")
             {
-                if (!property.Value.TryGetInt64(out long tabId) || tabId <= 0)
+                if (property.Value.ValueKind != JsonValueKind.Number || !property.Value.TryGetInt64(out long tabId) || tabId <= 0)
                     throw new InvalidDataException("The browser authorization tab id is invalid.");
             }
-            else if (type == BrowserNativeMessageTypes.AuthorizationRequest && property.Name == "confirmed")
+            else if (type == BrowserNativeMessageTypes.AuthorizationDecision && property.Name == "authorized")
             {
                 if (property.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
-                    throw new InvalidDataException("The browser authorization confirmation is invalid.");
+                    throw new InvalidDataException("The browser authorization decision is invalid.");
             }
             else
-                throw new InvalidDataException("The browser message payload contains an invalid property value.");
+            {
+                if (property.Value.ValueKind != JsonValueKind.String)
+                    throw new InvalidDataException("The browser message payload contains an invalid property value.");
+                ValidateToken(property.Value.GetString(), MaximumPayloadTextLength, property.Name);
+            }
         }
+        if (type == BrowserNativeMessageTypes.AuthorizationDecision)
+        {
+            string? reasonText = payload.GetProperty("reason").GetString();
+            if (!Enum.TryParse<BrowserFillAuthorizationReason>(reasonText, false, out var reason) || !Enum.IsDefined(reason) ||
+                reason.ToString() != reasonText || payload.GetProperty("authorized").GetBoolean() != (reason == BrowserFillAuthorizationReason.Authorized))
+                throw new InvalidDataException("The browser authorization decision is inconsistent.");
+        }
+    }
+
+    private static void ValidateProperties(JsonElement element, string[] expected)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (JsonProperty property in element.EnumerateObject())
+            if (!expected.Contains(property.Name, StringComparer.Ordinal) || !seen.Add(property.Name))
+                throw new InvalidDataException("The browser message contains an unsupported or duplicate property.");
+        if (seen.Count != expected.Length)
+            throw new InvalidDataException("The browser message is missing a required property.");
+    }
+
+    public static BrowserNativeMessage CreateDecision(string requestId, BrowserFillAuthorizationDecision decision)
+    {
+        if (!Enum.IsDefined(decision.Reason) || decision.IsAuthorized != (decision.Reason == BrowserFillAuthorizationReason.Authorized))
+            throw new ArgumentException("The browser authorization decision is inconsistent.", nameof(decision));
+        var message = BrowserNativeMessage.Create(BrowserNativeMessageTypes.AuthorizationDecision, requestId,
+            JsonSerializer.SerializeToElement(new { authorized = decision.IsAuthorized, reason = decision.Reason.ToString() }));
+        Validate(message);
+        return message;
     }
 
     private static async ValueTask ReadExactlyAsync(
