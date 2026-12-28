@@ -242,7 +242,7 @@ public class KdbxHeader : IHeader, IDisposable {
 				!KdfParameters.TryGetValue("P", out var p) || p is not uint parallel ||
 				!KdfParameters.TryGetValue("M", out var m) || m is not ulong memory ||
 				!KdfParameters.TryGetValue("I", out var i) || i is not ulong roundsCount ||
-				!KdfParameters.TryGetValue("V", out var v) || v is not uint version || version != 0x13 ||
+				!KdfParameters.TryGetValue("V", out var v) || v is not uint version || version is not (0x10u or 0x13u) ||
 				parallel > int.MaxValue || memory % 1024 != 0 || memory / 1024 > int.MaxValue || roundsCount > int.MaxValue ||
 				KdfParameters.TryGetValue("K", out _) || KdfParameters.TryGetValue("A", out _))
 				throw new NotSupportedException("Unsupported or invalid Argon2 KDF parameters.");
@@ -255,7 +255,7 @@ public class KdbxHeader : IHeader, IDisposable {
 			var memoryKib = (int)(memory / 1024);
 			var iterations = (int)roundsCount;
 			var type        = kdfId == Argon2Kdf.Argon2idUuid ? Argon2Type.Id : Argon2Type.D;
-			return new Argon2Kdf(salt, parallelism, memoryKib, iterations, type);
+			return new Argon2Kdf(salt, parallelism, memoryKib, iterations, type, (Argon2Version)version);
 		}
 
 		if (kdfId == AesKdf.Uuid) {

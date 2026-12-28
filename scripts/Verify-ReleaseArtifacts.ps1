@@ -7,8 +7,9 @@ param(
     [string]$VulnerabilityResults = 'editing-nuget-vulnerabilities.json',
       # Keep aligned with the regression suite; the exact count also detects test discovery drift.
       # The master-key policy batch adds KeePass boolean serialization coverage.
+      # Argon2 compatibility adds v1.0/v1.3 import-export cases for both KDF types.
       # The external KeePass interop verifier is a manual boundary harness and is intentionally not part of this test count.
-    [ValidateRange(1, 100000)][int]$ExpectedTests = 1020,
+    [ValidateRange(1, 100000)][int]$ExpectedTests = 1024,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1620,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )

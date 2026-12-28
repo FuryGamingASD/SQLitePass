@@ -44,6 +44,48 @@ public sealed class KdbxImportTests
     private const string SourcePassword = "synthetic KDBX fixture only";
 
     [Theory]
+    [InlineData(Argon2Version.Version10, Argon2Type.D)]
+    [InlineData(Argon2Version.Version13, Argon2Type.D)]
+    [InlineData(Argon2Version.Version10, Argon2Type.Id)]
+    [InlineData(Argon2Version.Version13, Argon2Type.Id)]
+    public async Task ImportsAndExportsBothKeePassArgon2Versions(Argon2Version version, Argon2Type type)
+    {
+        using var scratch = new Scratch();
+        string source = CreateKdbx4(scratch.Path, entryCount: 1,
+            kdf: new Argon2Kdf(RandomNumberGenerator.GetBytes(16), 1, 8192, 1, type, version));
+
+        using var sourceDatabase = new KdbxDatabase(source, SourcePassword);
+        sourceDatabase.Open();
+        Assert.Equal(version, Assert.IsType<Argon2Kdf>(sourceDatabase.Settings.Kdf).Version);
+
+        using var plan = await KdbxImportService.ReadAsync(source, SourcePassword);
+        Assert.Contains(plan.Entries, entry => entry.Title == "KDBX Ω entry");
+        using var master = new MasterKey("synthetic Argon2 version destination");
+        string vaultPath = System.IO.Path.Combine(scratch.Path, "argon-version.kpd");
+        var created = await KdbxImportService.CreateNewVaultAsync(plan, vaultPath, master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        await using var session = created.Session;
+
+        string exportPath = System.IO.Path.Combine(scratch.Path, "argon-version-export.kdbx");
+        await session.Storage.ExportKdbxAsync(exportPath, session.Crypto, SourcePassword,
+            options: new KdbxExportOptions
+            {
+                Argon2Version = version,
+                KeyDerivation = type == Argon2Type.D ? KdbxExportKeyDerivation.Argon2d : KdbxExportKeyDerivation.Argon2id,
+                Argon2Iterations = 1,
+                Argon2MemoryKib = 8192,
+                Argon2Parallelism = 1
+            });
+
+        using var exportedDatabase = new KdbxDatabase(exportPath, SourcePassword);
+        exportedDatabase.Open();
+        Assert.Equal(version, Assert.IsType<Argon2Kdf>(exportedDatabase.Settings.Kdf).Version);
+        Assert.NotNull(exportedDatabase.FindEntry("KDBX Ω entry"));
+        using var exportedPlan = await KdbxImportService.ReadAsync(exportPath, SourcePassword);
+        Assert.Contains(exportedPlan.Entries, entry => entry.Title == "KDBX Ω entry");
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task RoundTripsSystemNavigationAndNestedRecycleGroups(bool enabled)
@@ -875,6 +917,11 @@ public sealed class KdbxImportTests
         MutateArgon2Version(wrongTypeArgonVersion, remove: false);
         await Assert.ThrowsAsync<NotSupportedException>(() => KdbxImportService.ReadAsync(wrongTypeArgonVersion, SourcePassword));
 
+        string unsupportedArgonVersion = System.IO.Path.Combine(scratch.Path, "unsupported-argon-version.kdbx");
+        File.Copy(kdbx4, unsupportedArgonVersion);
+        MutateArgon2Version(unsupportedArgonVersion, remove: false, replacementVersion: 0x11);
+        await Assert.ThrowsAsync<NotSupportedException>(() => KdbxImportService.ReadAsync(unsupportedArgonVersion, SourcePassword));
+
         string oversizedKeyFile = System.IO.Path.Combine(scratch.Path, "oversized.key");
         File.WriteAllBytes(oversizedKeyFile, new byte[4 * 1024 * 1024 + 1]);
         await Assert.ThrowsAsync<InvalidDataException>(() => KdbxImportService.ReadAsync(kdbx4, SourcePassword, oversizedKeyFile));
@@ -1231,7 +1278,7 @@ public sealed class KdbxImportTests
         File.WriteAllBytes(path, file);
     }
 
-    private static void MutateArgon2Version(string path, bool remove)
+    private static void MutateArgon2Version(string path, bool remove, uint? replacementVersion = null)
     {
         byte[] file = File.ReadAllBytes(path);
         int fieldOffset = 12;
@@ -1257,11 +1304,14 @@ public sealed class KdbxImportTests
                     cursor += checked((int)keyLength);
                     uint valueLength = BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan(cursor, 4));
                     cursor += 4;
+                    int valueOffset = cursor;
                     cursor += checked((int)valueLength);
                     if (key != "V") continue;
                     if (!remove)
                     {
-                        file[itemStart] = 0x18; // String instead of the required UInt32.
+                        if (replacementVersion is uint replacement)
+                            BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(valueOffset, 4), replacement);
+                        else file[itemStart] = 0x18; // String instead of the required UInt32.
                         File.WriteAllBytes(path, file);
                         return;
                     }

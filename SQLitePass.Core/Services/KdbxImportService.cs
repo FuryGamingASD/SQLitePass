@@ -920,11 +920,6 @@ public static class KdbxImportService
             if (header.KdfParameters == null || !header.KdfParameters.TryGetValue("$UUID", out object? kdfUuidValue) ||
                 kdfUuidValue is not byte[] kdfUuidBytes || kdfUuidBytes.Length != 16)
                 throw new InvalidDataException("Il file KDBX non contiene un identificatore KDF valido.");
-            Guid kdfUuid = GuidRfc4122.FromBytes(kdfUuidBytes);
-            if ((kdfUuid == Argon2Kdf.Argon2dUuid || kdfUuid == Argon2Kdf.Argon2idUuid) &&
-                (!header.KdfParameters.TryGetValue("V", out object? version) || version is not uint formatVersion || formatVersion != 0x13))
-                throw new NotSupportedException("Il file KDBX deve specificare Argon2 versione 1.3 nel campo V.");
-
             ValidateKdf(header.CreateKdf());
         }
         finally { header.Dispose(); }
