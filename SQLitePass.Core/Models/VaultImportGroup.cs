@@ -64,6 +64,10 @@ public sealed record VaultImportGroup
     }
 
     public void ClearNotes() => Notes = string.Empty;
+    public VaultImportGroup DeepClone() => this with
+    {
+        Path = Path.ToArray(), CustomData = new Dictionary<string, string>(CustomData, StringComparer.Ordinal)
+    };
     public void ClearTags() => Tags = string.Empty;
     public void ClearCustomData() => CustomData.Clear();
     internal void ClearAutoTypeSequence() => _defaultAutoTypeSequence = null;

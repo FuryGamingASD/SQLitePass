@@ -129,5 +129,21 @@ static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath
     try { await session.Storage.SaveEntryAsync(deleted, session.Crypto); }
     finally { deleted.ClearSecrets(); }
 
+    var folder = new PwGroup { Name = "Deleted folder fixture", ParentId = general.Id };
+    await session.Storage.SaveGroupAsync(folder, session.Crypto);
+    var nested = new PwGroup { Name = "Nested deleted fixture", ParentId = folder.Id };
+    await session.Storage.SaveGroupAsync(nested, session.Crypto);
+    await session.Storage.SaveGroupAsync(new PwGroup { Name = "Empty deleted fixture", ParentId = folder.Id }, session.Crypto);
+    var nestedEntry = new PwEntry { GroupId = nested.Id, Title = "Nested deleted entry fixture", Password = "synthetic" };
+    try { await session.Storage.SaveEntryAsync(nestedEntry, session.Crypto); }
+    finally { nestedEntry.ClearSecrets(); }
+    nested.KeePassLastTopVisibleEntryId = nestedEntry.Id;
+    general.KeePassLastTopVisibleEntryId = entry.Id;
+    recycleBin.KeePassLastTopVisibleEntryId = deleted.Id;
+    await session.Storage.SaveGroupsBatchAsync([nested, general, recycleBin], session.Crypto);
+    await session.Storage.TrashGroupAsync(folder.Id, session.Crypto);
+    await session.Storage.SaveKeePassNavigationAsync(nested.Id, recycleBin.Id);
+    await session.Storage.SaveKeePassEntryNavigationAsync(nestedEntry.Id, entry.Id);
+
     await session.Storage.ExportKdbxAsync(exportPath, session.Crypto, password);
 }

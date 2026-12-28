@@ -101,7 +101,7 @@ public sealed partial class VaultWindow
             ShowHmacOtp, CopyHmacOtp, OpenUrlCommand, BatchEditEntriesCommand,
             AutoTypeEntry, DuplicateEntry, MoveEntryCommand, RestoreEntry, DeleteEntry);
         Groups.ContextMenu = ContextActions(NewEntryCommand, CreateFolder, RenameFolder, TemplatesFolder, MoveFolder, MoveFolderToRoot,
-            MoveFolderUp, MoveFolderDown, DeleteFolder, EmptyRecycleBin);
+            MoveFolderUp, MoveFolderDown, RestoreFolder, DeleteFolder, EmptyRecycleBin);
         QueueBackupBadge();
     }
 

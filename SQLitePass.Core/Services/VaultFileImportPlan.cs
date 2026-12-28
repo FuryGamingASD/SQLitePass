@@ -6,6 +6,7 @@ public sealed class VaultFileImportPlan : IDisposable
 {
     private List<PwEntry>? _entries;
     private List<PwEntry>? _recycleBinEntries;
+    private readonly IReadOnlyList<VaultImportGroup> _recycleBinGroups;
     private List<PwCustomIcon>? _customIcons;
     private KeePassXmlImportMetadata? _sourceMetadata;
     private string _rootGroupNotes;
@@ -18,10 +19,11 @@ public sealed class VaultFileImportPlan : IDisposable
         IReadOnlyList<PwCustomIcon>? customIcons = null, string rootGroupTags = "",
         KeePassXmlImportMetadata? sourceMetadata = null,
         IReadOnlyDictionary<string, string>? rootGroupCustomData = null,
-        IReadOnlyList<PwEntry>? recycleBinEntries = null)
+        IReadOnlyList<PwEntry>? recycleBinEntries = null, IReadOnlyList<VaultImportGroup>? recycleBinGroups = null)
     {
         _entries = entries;
         _recycleBinEntries = recycleBinEntries?.ToList() ?? [];
+        _recycleBinGroups = recycleBinGroups ?? [];
         _customIcons = customIcons?.ToList() ?? [];
         TemplatesGroupPath = templatesGroupPath;
         TemplatesGroupReferenceUnsupported = templatesGroupReferenceUnsupported;
@@ -37,6 +39,7 @@ public sealed class VaultFileImportPlan : IDisposable
 
     public IReadOnlyList<PwEntry> Entries => _entries ?? throw new ObjectDisposedException(nameof(VaultFileImportPlan));
     public IReadOnlyList<PwEntry> RecycleBinEntries => _recycleBinEntries ?? throw new ObjectDisposedException(nameof(VaultFileImportPlan));
+    public IReadOnlyList<VaultImportGroup> RecycleBinGroups => _recycleBinGroups;
     public IReadOnlyList<PwCustomIcon> CustomIcons => _customIcons ?? throw new ObjectDisposedException(nameof(VaultFileImportPlan));
     public IReadOnlyList<string>? TemplatesGroupPath { get; }
     public bool TemplatesGroupReferenceUnsupported { get; }
@@ -80,6 +83,7 @@ public sealed class VaultFileImportPlan : IDisposable
             icons.Clear();
         }
         foreach (VaultImportGroup group in Groups) { group.ClearNotes(); group.ClearTags(); group.ClearCustomData(); }
+        foreach (VaultImportGroup group in _recycleBinGroups) { group.ClearNotes(); group.ClearTags(); group.ClearCustomData(); }
         _rootGroupNotes = string.Empty;
         _rootGroupTags = string.Empty;
         _rootGroupCustomData.Clear();

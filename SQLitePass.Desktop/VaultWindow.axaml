@@ -310,6 +310,7 @@
                                 <MenuItem x:Name="MoveFolderUp" Click="MoveFolderUp_Click" />
                                 <MenuItem x:Name="MoveFolderDown" Click="MoveFolderDown_Click" InputGesture="Ctrl+Down" />
                                 <MenuItem x:Name="MoveFolderToRoot" Click="MoveFolderToRoot_Click" />
+                                <MenuItem x:Name="RestoreFolder" Click="RestoreFolder_Click" />
                                 <Separator />
                                 <MenuItem x:Name="DeleteFolder" Click="DeleteFolder_Click" />
                             </MenuItem>

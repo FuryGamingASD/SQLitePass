@@ -21,7 +21,7 @@ public partial class MainWindow
             owned.Visibility = Visibility.Hidden; owned.Close();
         }
     }
-    private bool IsInTrash(PwEntry entry) => entry.GroupId == _metadata.RecycleBinGroupId;
+    private bool IsInTrash(PwEntry entry) => FlattenGroups(_rootGroups).Any(item => item.Group.Id == entry.GroupId && item.Group.IsRecycleBin);
     private void StorageBackupStatusChanged(object? sender, EventArgs e)
     {
         if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(UpdateBackupStatus);
@@ -68,7 +68,8 @@ public partial class MainWindow
             foreach (var group in groups)
             {
                 string path = string.IsNullOrEmpty(parent) ? group.Name : parent + "/" + group.Name;
-                result.Add(group.Id, path); Visit(group.Children, path);
+                if (!group.IsRecycleBin) result.Add(group.Id, path);
+                Visit(group.Children, path);
             }
         }
         Visit(_rootGroups, ""); return result;

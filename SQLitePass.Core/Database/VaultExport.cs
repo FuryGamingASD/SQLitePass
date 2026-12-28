@@ -124,7 +124,7 @@ public sealed partial class SqliteStorageProvider
                     try
                     {
                         if (!byId.ContainsKey(entry.GroupId)) throw new InvalidDataException("Entry without a group.");
-                        if (entry.GroupId != metadata.RecycleBinGroupId) yield return entry;
+                        if (!byId[entry.GroupId].IsRecycleBin) yield return entry;
                     }
                     finally { entry.ClearSecrets(); }
                 }

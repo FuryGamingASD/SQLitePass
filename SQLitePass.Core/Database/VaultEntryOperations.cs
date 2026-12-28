@@ -25,6 +25,8 @@ public sealed partial class SqliteStorageProvider
         {
             if (entry.Revision != expectedRevision || expectedGroupId.HasValue && entry.GroupId != expectedGroupId.Value)
                 throw new VaultConflictException("La voce è cambiata in un'altra sessione. Aggiornare e riprovare.");
+            if (entry.GroupId != targetGroupId)
+                ClearMovedEntryNavigation(c, tx, crypto, metadata, entry.GroupId, entry.Id);
             entry.GroupId = targetGroupId; WriteEntry(c, tx, entry, crypto, metadata); return checked(entry.Revision + 1);
         }
         finally { entry.ClearSecrets(); }
@@ -33,7 +35,13 @@ public sealed partial class SqliteStorageProvider
     public async Task<long> MoveEntryAsync(Guid entryId, long expectedRevision, Guid targetGroupId, CryptoEngine crypto)
     {
         CheckCrypto(crypto); long revision = 0;
-        await WriteAsync((c, tx, key, metadata) => revision = MoveEntry(c, tx, entryId, expectedRevision, targetGroupId, key, metadata)).ConfigureAwait(false);
+        await WriteAsync((c, tx, key, metadata) =>
+        {
+            var groups = ReadGroups(c, tx, key, metadata);
+            if (!groups.Any(group => group.Id == targetGroupId && (!group.IsRecycleBin || group.Id == metadata.RecycleBinGroupId)))
+                throw new VaultConflictException("The destination folder is unavailable.");
+            revision = MoveEntry(c, tx, entryId, expectedRevision, targetGroupId, key, metadata);
+        }).ConfigureAwait(false);
         return revision;
     }
 
@@ -52,11 +60,19 @@ public sealed partial class SqliteStorageProvider
         CheckCrypto(crypto); long revision = 0;
         await WriteAsync((c, tx, key, metadata) =>
         {
-            if (!metadata.RecycleBinGroupId.HasValue || targetGroupId == metadata.RecycleBinGroupId)
+            var groups = ReadGroups(c, tx, key, metadata);
+            if (!metadata.RecycleBinGroupId.HasValue || IsRecycleBinGroup(groups, targetGroupId))
                 throw new InvalidOperationException("Choose a destination outside the recycle bin.");
-            if (!ReadGroups(c, tx, key, metadata).Any(group => group.Id == targetGroupId))
+            if (!groups.Any(group => group.Id == targetGroupId))
                 throw new VaultConflictException("The destination no longer exists.");
-            revision = MoveEntry(c, tx, entryId, expectedRevision, targetGroupId, key, metadata, metadata.RecycleBinGroupId);
+            var entry = ReadEntries(c, tx, key, metadata, entryId: entryId).SingleOrDefault()
+                ?? throw new VaultConflictException("The entry no longer exists.");
+            try
+            {
+                if (!IsRecycleBinGroup(groups, entry.GroupId)) throw new VaultConflictException("The entry is not recycled.");
+                revision = MoveEntry(c, tx, entryId, expectedRevision, targetGroupId, key, metadata);
+            }
+            finally { entry.ClearSecrets(); }
         }).ConfigureAwait(false);
         return revision;
     }

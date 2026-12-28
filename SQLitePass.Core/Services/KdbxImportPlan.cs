@@ -25,8 +25,7 @@ public sealed class KdbxImportPlan : IDisposable
         DateTime? recycleBinChanged = null, DateTime? entryTemplatesGroupChanged = null,
         int? maintenanceHistoryDays = null, string? databaseColor = null,
         DateTime? databaseNameChanged = null, DateTime? databaseDescriptionChanged = null,
-        DateTime? settingsChanged = null, IReadOnlyList<string>? lastSelectedGroupPath = null,
-        IReadOnlyList<string>? lastTopVisibleGroupPath = null, Guid? lastSelectedEntryUuid = null,
+        DateTime? settingsChanged = null, Guid? lastSelectedEntryUuid = null,
         Guid? lastTopVisibleEntryUuid = null,
         bool? recycleBinEnabled = null, IReadOnlyList<PwEntry>? recycleBinEntries = null,
         IReadOnlyDictionary<string, string>? metadataCustomData = null,
@@ -54,8 +53,6 @@ public sealed class KdbxImportPlan : IDisposable
         DatabaseNameChanged = databaseNameChanged;
         DatabaseDescriptionChanged = databaseDescriptionChanged;
         SettingsChanged = settingsChanged;
-        LastSelectedGroupPath = lastSelectedGroupPath;
-        LastTopVisibleGroupPath = lastTopVisibleGroupPath;
         LastSelectedEntryUuid = lastSelectedEntryUuid;
         LastTopVisibleEntryUuid = lastTopVisibleEntryUuid;
         MasterKeyChangeRec = masterKeyChangeRec;
@@ -78,6 +75,9 @@ public sealed class KdbxImportPlan : IDisposable
     internal VaultImportGroup RootGroup { get; }
     internal VaultImportGroup? RecycleBinGroup { get; }
     internal IReadOnlyList<VaultImportGroup> Groups { get; }
+    internal IReadOnlyList<VaultImportGroup> RecycleBinGroups { get; init; } = [];
+    internal Guid? LastSelectedGroupUuid { get; init; }
+    internal Guid? LastTopVisibleGroupUuid { get; init; }
     internal int HistoryMaxItems { get; }
     internal long HistoryMaxSize { get; }
     internal string Description { get; }
@@ -90,8 +90,6 @@ public sealed class KdbxImportPlan : IDisposable
     internal DateTime? DatabaseNameChanged { get; }
     internal DateTime? DatabaseDescriptionChanged { get; }
     internal DateTime? SettingsChanged { get; }
-    internal IReadOnlyList<string>? LastSelectedGroupPath { get; }
-    internal IReadOnlyList<string>? LastTopVisibleGroupPath { get; }
     internal Guid? LastSelectedEntryUuid { get; }
     internal Guid? LastTopVisibleEntryUuid { get; }
     internal int? MasterKeyChangeRec { get; }
@@ -139,6 +137,7 @@ public sealed class KdbxImportPlan : IDisposable
             icons.Clear();
         }
         foreach (VaultImportGroup group in Groups) ClearGroup(group);
+        foreach (VaultImportGroup group in RecycleBinGroups) ClearGroup(group);
         ClearGroup(RootGroup);
         if (RecycleBinGroup != null) ClearGroup(RecycleBinGroup);
         _metadataCustomData.Clear();

@@ -747,6 +747,22 @@ public sealed partial class SqliteStorageProvider : IDisposable
             }
             finally { CryptographicOperations.ZeroMemory(plain); }
         }
+        // A recycled subtree remains physically in SQLite. Derive this flag from
+        // authenticated parent links, never from the serialized UI flag.
+        var children = result.Where(group => group.ParentId.HasValue)
+            .ToLookup(group => group.ParentId!.Value);
+        if (m.RecycleBinGroupId is Guid binId)
+        {
+            var pending = new Queue<Guid>();
+            var visited = new HashSet<Guid>();
+            pending.Enqueue(binId);
+            while (pending.TryDequeue(out Guid id) && visited.Add(id))
+                foreach (var child in children[id])
+                {
+                    child.IsRecycleBin = true;
+                    pending.Enqueue(child.Id);
+                }
+        }
         return result.OrderBy(g => g.SortOrder).ThenBy(g => g.CreatedAt).ToList();
     }
     private static List<PwEntry> ReadEntries(SqliteConnection c, SqliteTransaction tx, CryptoEngine crypto, VaultMetadata m,
@@ -944,18 +960,21 @@ public sealed partial class SqliteStorageProvider : IDisposable
         }
         if (entries.Any(e => !map.ContainsKey(e.GroupId))) throw new InvalidDataException("Voce senza gruppo.");
     }
+    private static bool IsRecycleBinGroup(IEnumerable<PwGroup> groups, Guid id) =>
+        groups.Any(group => group.Id == id && group.IsRecycleBin);
+
     private static void ValidateSystemGroups(List<PwGroup> groups, VaultMetadata metadata)
     {
         var templates = groups.Where(g => g.IsEntryTemplatesGroup).ToArray();
-        if (templates.Length > 1 || templates.Any(g => g.Id == metadata.RootGroupId || g.Id == metadata.RecycleBinGroupId))
+        if (templates.Length > 1 || templates.Any(g => g.Id == metadata.RootGroupId || g.IsRecycleBin || g.Id == metadata.RecycleBinGroupId))
             throw new InvalidDataException("Il gruppo dei modelli deve essere unico e distinto dai gruppi di sistema.");
         var root = groups.FirstOrDefault(g => g.Id == metadata.RootGroupId);
         if (groups.Count > 0 && (root == null || root.ParentId.HasValue)) throw new InvalidDataException("La radice del vault deve esistere al livello principale.");
         if (metadata.RecycleBinGroupId.HasValue)
         {
             var trash = groups.FirstOrDefault(g => g.Id == metadata.RecycleBinGroupId);
-            if (trash == null || trash.Id == metadata.RootGroupId || trash.ParentId != metadata.RootGroupId || groups.Any(g => g.ParentId == trash.Id))
-                throw new InvalidDataException("Il cestino deve essere una cartella di sistema senza sottocartelle, sotto la radice.");
+            if (trash == null || trash.Id == metadata.RootGroupId || trash.ParentId != metadata.RootGroupId)
+                throw new InvalidDataException("Il cestino deve essere una cartella di sistema sotto la radice.");
         }
     }
     private static void WriteGroup(SqliteConnection c, SqliteTransaction tx, PwGroup group, CryptoEngine crypto, VaultMetadata m,
@@ -1023,6 +1042,15 @@ public sealed partial class SqliteStorageProvider : IDisposable
         CheckCrypto(crypto); var list = groups.ToList();
         await WriteAsync((c, tx, key, m) =>
         {
+            var existing = ReadGroups(c, tx, key, m).ToDictionary(group => group.Id);
+            foreach (var group in list)
+            {
+                if (existing.TryGetValue(group.Id, out var previous) && previous.IsRecycleBin &&
+                    (group.Id != m.RecycleBinGroupId || group.ParentId != previous.ParentId) ||
+                    group.ParentId is Guid parent && existing.GetValueOrDefault(parent)?.IsRecycleBin == true &&
+                    group.Id != m.RecycleBinGroupId)
+                    throw new VaultConflictException("Use the recycle bin operations to change recycled folders.");
+            }
             foreach (var group in list) WriteGroup(c, tx, group, key, m, preserveUpdatedAt);
             var all = ReadGroups(c, tx, key, m); ValidateTree(all, []);
             m.RootGroupId ??= all.FirstOrDefault(g => g.ParentId == null)?.Id;
@@ -1185,20 +1213,27 @@ public sealed partial class SqliteStorageProvider : IDisposable
                 if (command.ExecuteNonQuery() != 1)
                     throw new VaultConflictException("Record modified in another session. Refresh before retrying.");
             }
+            ClearNavigationReferences(c, tx, key, m, [], revisions.Select(pair => pair.Key).ToHashSet());
         }, preservedBackupPurpose: "pre-delete");
     }
     public Task DeleteEntriesBatchAsync(IEnumerable<Guid> entryIds)
     {
         var ids = entryIds.ToList();
-        return WriteAsync((c, tx, key, m) => { foreach (var id in ids) Execute(c, tx, "DELETE FROM sp_entries WHERE id=$id", ("$id", id.ToString())); }, preservedBackupPurpose: "pre-delete");
+        return WriteAsync((c, tx, key, m) =>
+        {
+            foreach (var id in ids) Execute(c, tx, "DELETE FROM sp_entries WHERE id=$id", ("$id", id.ToString()));
+            ClearNavigationReferences(c, tx, key, m, [], ids.ToHashSet());
+        }, preservedBackupPurpose: "pre-delete");
     }
     public Task DeleteGroupAsync(Guid groupId) => WriteAsync((c, tx, key, m) =>
     {
         if (groupId == m.RootGroupId || groupId == m.RecycleBinGroupId) throw new InvalidOperationException("Gruppo di sistema protetto.");
         var all = ReadGroups(c, tx, key, m); var ids = new HashSet<Guid> { groupId }; bool added;
         do { added = false; foreach (var g in all) if (g.ParentId.HasValue && ids.Contains(g.ParentId.Value)) added |= ids.Add(g.Id); } while (added);
+        var entries = EntryIdentities(c, tx, ids).Select(entry => entry.Id).ToHashSet();
         foreach (var id in ids) Execute(c, tx, "DELETE FROM sp_entries WHERE group_id=$id", ("$id", id.ToString()));
         foreach (var id in ids) Execute(c, tx, "DELETE FROM sp_groups WHERE id=$id", ("$id", id.ToString()));
+        ClearNavigationReferences(c, tx, key, m, ids, entries);
     }, preservedBackupPurpose: "pre-delete-group");
     public Task ChangeMasterKeyAsync(CryptoEngine oldCrypto, CryptoEngine newCrypto, string salt, int iterations, int memoryKb, int parallelism, bool encryptUsernameUrl, bool usesKeyFile = false) =>
         RotateMasterKeyAsync(oldCrypto, newCrypto, salt, iterations, memoryKb, parallelism, usesKeyFile);

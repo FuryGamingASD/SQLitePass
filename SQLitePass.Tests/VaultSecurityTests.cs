@@ -447,8 +447,10 @@ public partial class VaultSecurityTests
         var child = new PwGroup { Name = "Child", ParentId = group.Id }; await v.Storage.SaveGroupAsync(child, v.Crypto);
         var entry = new PwEntry { GroupId = child.Id, Password = "preserved" }; await v.Storage.SaveEntryAsync(entry, v.Crypto);
         await v.Storage.TrashGroupAsync(group.Id, v.Crypto);
-        Assert.Equal(v.Trash.Id, Assert.Single(await v.Storage.LoadEntriesAsync(null, v.Crypto)).GroupId);
-        Assert.DoesNotContain(await v.Storage.LoadAllGroupsAsync(v.Crypto), item => item.Id == child.Id || item.Id == group.Id);
+        Assert.Equal(child.Id, Assert.Single(await v.Storage.LoadEntriesAsync(null, v.Crypto)).GroupId);
+        var groups = await v.Storage.LoadAllGroupsAsync(v.Crypto);
+        Assert.Equal(v.Trash.Id, groups.Single(item => item.Id == group.Id).ParentId);
+        Assert.True(groups.Single(item => item.Id == child.Id).IsRecycleBin);
     }
     [Fact]
     public async Task CyclicGroupChangeRollsBackAtomically()

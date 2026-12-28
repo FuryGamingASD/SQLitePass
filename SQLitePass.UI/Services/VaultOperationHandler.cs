@@ -114,10 +114,9 @@ namespace SQLitePass.UI.Services
             IList<PwGroup> rootGroups,
             Window ownerWindow)
         {
-            var trashGroup = await GetOrCreateRecycleBinGroupAsync(storage, crypto, rootGroups);
-            var ids = await storage.LoadEntryRevisionsAsync(trashGroup.Id, crypto);
+            var contents = await storage.LoadRecycleBinContentsAsync(crypto);
 
-            if (ids.Count == 0)
+            if (contents.Count == 0)
             {
                 MessageBox.Show(ownerWindow, LocalizationManager.GetString("TrashEmpty"), LocalizationManager.GetString("RecycleBin"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return 0;
@@ -125,7 +124,7 @@ namespace SQLitePass.UI.Services
 
             var confirm = MessageBox.Show(
                 ownerWindow,
-                LocalizationManager.GetString("TrashEmptyConfirm", ids.Count),
+                LocalizationManager.GetString("TrashEmptyItemsConfirm", contents.Count),
                 LocalizationManager.GetString("MenuEmptyTrash"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning
@@ -133,10 +132,10 @@ namespace SQLitePass.UI.Services
 
             if (confirm != MessageBoxResult.Yes) return 0;
 
-            await storage.DeleteEntriesBatchAsync(ids);
+            await storage.EmptyRecycleBinAsync(contents, crypto);
 
-            AppLogger.LogInfo($"Emptied recycle bin: {ids.Count} entries permanently deleted.");
-            return ids.Count;
+            AppLogger.LogInfo($"Emptied recycle bin: {contents.Count} items permanently deleted.");
+            return contents.Count;
         }
     }
 }

@@ -209,8 +209,11 @@ public static class KeePassXmlExportService
             writer.WriteElementString("ProtectNotes", memoryProtection.HasFlag(PwStandardFieldProtection.Notes) ? "True" : "False");
             writer.WriteEndElement();
             Guid? recycleBinId = snapshot.Metadata.RecycleBinGroupId ?? snapshot.Groups.FirstOrDefault(g => g.IsRecycleBin)?.Id;
-            writer.WriteElementString("RecycleBinEnabled", recycleBinId.HasValue ? "True" : "False");
-            if (recycleBinId.HasValue) writer.WriteElementString("RecycleBinUUID", Uuid(recycleBinId.Value));
+            bool recycleEnabled = snapshot.Metadata.KeePassRecycleBinEnabled ?? recycleBinId.HasValue;
+            bool retainedTrash = recycleBinId.HasValue && (snapshot.Groups.Any(g => g.ParentId == recycleBinId) ||
+                snapshot.Entries.Any(e => e.GroupId == recycleBinId));
+            writer.WriteElementString("RecycleBinEnabled", recycleEnabled ? "True" : "False");
+            if (recycleBinId.HasValue && (recycleEnabled || retainedTrash)) writer.WriteElementString("RecycleBinUUID", Uuid(recycleBinId.Value));
             WriteOptionalDate(writer, "RecycleBinChanged", snapshot.Metadata.KeePassRecycleBinChanged);
             Guid? templatesGroupId = snapshot.Groups.SingleOrDefault(g => g.IsEntryTemplatesGroup)?.Id;
             writer.WriteElementString("EntryTemplatesGroup", Uuid(templatesGroupId ?? Guid.Empty));
@@ -240,11 +243,19 @@ public static class KeePassXmlExportService
             if (group.CustomIconUuid != Guid.Empty)
                 writer.WriteElementString("CustomIconUUID", Uuid(group.CustomIconUuid));
             writer.WriteElementString("IsExpanded", XmlConvert.ToString(group.IsExpanded));
+            if (group.KeePassLastTopVisibleEntryId is Guid visibleEntry)
+            {
+                if (!entriesByGroup.TryGetValue(group.Id, out PwEntry[]? visibleEntries) || !visibleEntries.Any(e => e.Id == visibleEntry))
+                    throw new InvalidDataException("La voce visibile del gruppo KeePass non appartiene al gruppo.");
+                WriteOptionalUuid(writer, "LastTopVisibleEntry", visibleEntry);
+            }
             writer.WriteElementString("DefaultAutoTypeSequence", group.DefaultAutoTypeSequence ?? string.Empty);
             string? effectiveSequence = group.DefaultAutoTypeSequence ?? inheritedGroupSequence;
-            writer.WriteElementString("EnableAutoType", group.EnableAutoType.HasValue
+            bool disabledTrash = !(snapshot.Metadata.KeePassRecycleBinEnabled ?? recycleBinId.HasValue) &&
+                (group.Id == recycleBinId || group.IsRecycleBin);
+            writer.WriteElementString("EnableAutoType", disabledTrash ? "False" : group.EnableAutoType.HasValue
                 ? (group.EnableAutoType.Value ? "True" : "False") : "Null");
-            writer.WriteElementString("EnableSearching", group.EnableSearching.HasValue
+            writer.WriteElementString("EnableSearching", disabledTrash ? "False" : group.EnableSearching.HasValue
                 ? (group.EnableSearching.Value ? "True" : "False") : "Null");
             KeePassCustomData.Validate(group.CustomData, nameof(group.CustomData));
             if (group.CustomData.Count > 0)
