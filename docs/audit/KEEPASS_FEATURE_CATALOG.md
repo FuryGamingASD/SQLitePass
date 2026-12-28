@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Fase 3 · OTP e orologio, lotto 10.** Il confronto usa un riferimento UTC inserito dall’utente e un campione locale limitato a cinque minuti. L’incertezza comprende risoluzione e acquisizione. Nessun accesso alla rete o al vault. [Procedura](../OTP.md).
+
 **Fase 3 · Auto-Type e TCATO, lotto 9 (#252).** Il verificatore desktop controlla trasferimenti effettivi, pulizia, fallback e sostituzione esterna prima e durante l’incolla. Su Windows controlla il ripristino del testo. X11/XWayland conserva i limiti di proprietà della selezione. Wayland nativo e invocazione fra vault restano fuori dal backend supportato. [Guida e procedure](../AUTOTYPE_ASSOCIATIONS.md).
 
 **Fase 2 · Report e stampa.** Anteprima e output condividono campi e limiti. L’esportazione protegge i vault SQLite, sostituisce atomicamente i file e pulisce i temporanei. Errori e annullamento dello spooler sono verificati con un esecutore controllato. Suite Debug e Release 849/849. Le prove con stampanti reali restano pendenti. [Guida](../PRINT_REPORTS.md).
@@ -357,17 +359,17 @@ La verifica è stata fatta su sorgenti, test, documentazione e release notes. I 
 
 ## Riepilogo dell’audit
 
-Le 48 unità tracciate si distribuiscono in **19 complete, 23 parziali, 5 mancanti e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
+Le 48 unità tracciate si distribuiscono in **22 complete, 20 parziali, 5 mancanti e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
 
 | Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Database e protezione | 4 | 4 | 1 | 0 | 9 |
 | Voci, gruppi e organizzazione | 8 | 1 | 0 | 0 | 9 |
-| Navigazione e uso quotidiano | 2 | 5 | 0 | 0 | 7 |
-| Password, codici e Auto-Type | 1 | 6 | 1 | 0 | 8 |
-| Importazione, esportazione e portabilità | 2 | 6 | 0 | 0 | 8 |
+| Navigazione e uso quotidiano | 3 | 4 | 0 | 0 | 7 |
+| Password, codici e Auto-Type | 2 | 5 | 1 | 0 | 8 |
+| Importazione, esportazione e portabilità | 3 | 5 | 0 | 0 | 8 |
 | Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
-| **Totale** | **19** | **23** | **5** | **1** | **48** |
+| **Totale** | **22** | **20** | **5** | **1** | **48** |
 
 ## Database e protezione
 
@@ -410,7 +412,7 @@ Le 48 unità tracciate si distribuiscono in **19 complete, 23 parziali, 5 mancan
 - [~] **Parziale** — Auto-Type con sequenza configurabile, default e abilitazione ereditabili dai gruppi, campi personalizzati, `{GROUP}`, `{GROUP_PATH}`, `{GROUP_NOTES}`, `{GROUP_SEL}`, `{GROUP_SEL_PATH}`, `{GROUP_SEL_NOTES}`, `{EDGE}`, `{FIREFOX}`, `{GOOGLECHROME}`, `{INTERNETEXPLORER}`, `{OPERA}`, `{SAFARI}`, i token locali e UTC `{DT_*}`, `{UUID}`, `{URL:...}`, `{BASE:...}`, `{REF:...}`, `%VAR%`, `{T-CONV}`, `{T-REPLACE-RX}`, `{PASSWORD_ENC}`, `{CLIPBOARD}`, `{CLIPBOARD-SET:/Testo/}`, `{PICKCHARS}`, `{PICKFIELD}` e `{CMD}` nel sottoinsieme diretto `M=C` con allowlist locale, conferma, `O/W/WS` validati, timeout, output bounded e ricontrollo del target. I picker standard/custom usano valori transitori, conteggio bounded, riuso `ID`, `Hide` e conversione combo `Conv=D`; sono presenti codici tasto KeePass, alias, tasti funzione, tastierino, ripetizioni con limiti, ritardi KeePass, `{VKEY X [F]}` con E/N/D/U bilanciati, `{APPACTIVATE WindowTitle}` e `{BEEP X Y}` su Windows. Le escape `{+}`, `{%}`, `{^}`, `{~}`, `{(}`, `{)}`, `{[}`, `{]}`, `{{}` e `{}}` producono testo letterale. Titoli, URL e filtri finestra espandono i placeholder di voce, gruppo, URL, UUID, data/ora, campi personalizzati, riferimenti ad altre voci, variabili d’ambiente e trasformazioni testuali. Sono supportati anche i modificatori Shift/Ctrl/Alt in modalità KeePass per voce. Restano le opzioni CMD shell/elevated/document non implementate; non risultano altri placeholder ufficiali KeePass 2.x fuori dal contratto bounded. [Limiti](../AUTOTYPE_ASSOCIATIONS.md) · [regole di gruppo](../GROUP_AUTOTYPE_DEFAULTS.md) · [Auto-Type KeePass](https://keepass.info/help/base/autotype.html).
 - [~] **Parziale** — Offuscamento Auto-Type a due canali `DataTransferObfuscation` per voce. Su Windows intreccia clipboard e tasti simulati, limita la clipboard a formati testo Windows, aggiunge flag di privacy, pulisce il frammento transitorio e ripristina il testo originale se mantiene la proprietà. Su Linux X11/XWayland richiede selezione inizialmente vuota e assenza di un gestore rilevato, aggiunge il hint sensibile KDE e svuota la selezione solo mentre proprietà e trasferimento locale coincidono. In caso di clipboard indisponibile o selezione già occupata usa la digitazione standard. X11 lascia una finestra di concorrenza tra controllo iniziale e assegnazione. WPF/Avalonia consentono di configurare il valore e KDBX/XML lo conservano. Restano verifiche su ulteriori desktop, Wayland nativo e interoperabilità con KeePass reale. [Dettagli e limiti](../AUTOTYPE_ASSOCIATIONS.md#offuscamento-auto-type-a-due-canali) · [guida KeePass](https://keepass.info/help/v2/autotype_obfuscation.html).
 - [~] **Parziale** — Invocazione globale di Auto-Type. Il collegamento `Ctrl+Alt+A` è disponibile in WPF Windows e nella workspace Avalonia su Windows/Linux X11; il listener X11 rifiuta display remoti, usa un thread dedicato e fallisce chiuso quando non può registrarsi. Wayland nativo e la ricerca fra più vault richiedono parità aggiuntiva.
-- [~] **Parziale** — TOTP RFC 6238 e HOTP RFC 4226 tramite campi KeePass protetti, configurazione guidata con anteprima, URI incollati o letti da immagine QR locale, display, copia e placeholder `{TIMEOTP}`/`{HMACOTP}`. I dialoghi TOTP mostrano un avviso sulla sincronizzazione UTC; il calcolo o la verifica di uno scostamento reale tramite fonte oraria esterna resta fuori ambito.
+- [x] **Completa** — TOTP RFC 6238 e HOTP RFC 4226 tramite campi KeePass protetti, configurazione guidata, anteprima, URI e QR locali, display, copia e placeholder. Il confronto UTC usa un riferimento indipendente fornito dall’utente, con incertezza e scadenza del campione. Non modifica l’orologio e non accede alla rete. [Guida](../OTP.md).
 - [ ] **Mancante** — Integrazione browser con riempimento diretto e associazione verificabile all’origine.
 - [~] **Parziale** — Override URL per voce e per schema nelle impostazioni locali, con regole disattivabili e precedenza della voce. I placeholder `{BASE}` e componenti, i riferimenti tra voci e il contesto di gruppo sono risolti nello snapshot autenticato. Conferma della destinazione HTTP/HTTPS e scambio KDBX/XML con cronologia. Restano comandi e browser. [Guida e limiti](../ENTRY_URL_OVERRIDES.md).
 

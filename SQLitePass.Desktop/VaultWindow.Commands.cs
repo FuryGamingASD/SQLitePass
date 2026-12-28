@@ -78,6 +78,7 @@ public sealed partial class VaultWindow
         EntryMenu.Header = Text("MenuEdit");
         ViewMenu.Header = Text("MenuView");
         ToolsMenu.Header = Text("MenuTools");
+        OtpClockCommand.Header = Text("OtpClockTitle");
         ThemeCommand.Header = Text("MenuToggleTheme");
         PasswordColumnCommand.Header = Text("MenuTogglePasswords");
         RefreshCommand.Header = Text("MenuRefresh");

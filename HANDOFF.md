@@ -6,21 +6,21 @@ Completare in ordine le Fasi 1, 2 e 3 del [piano verificabile](docs/audit/KEEPAS
 
 ## Current Git & Environment State
 
-Branch `codex/phase3-autotype-tcato` basato su main `7888e82`, dopo #251. SDK .NET 10.0.404, Git, gh e PowerShell. Conservare il worktree fino al merge del lotto 9.
+Branch `codex/phase3-otp-clock` basato su main `48d23f3`, dopo #252. SDK .NET 10.0.404, Git, gh e PowerShell. Conservare il worktree fino al merge del lotto 10.
 
 ## Completed Work & Key Files
 
-- `SQLitePass.Core/Services/WindowsAutoTypeClipboardSession.cs` conserva testo e locale Windows. `WindowsAutoTypeInput.PasteFromClipboard` rilascia i tasti dopo un invio parziale.
-- `SQLitePass.Desktop/Services/NativeAutoTypeVerification.cs` e `NativeAutoTypeProbeInput.cs` verificano uso della clipboard, destinazione, fallback e sostituzione con processi sintetici.
-- `SQLitePass.Tests/WindowsAutoTypeClipboardFormatTests.cs` verifica i formati ammessi e rifiutati. Guida in `docs/AUTOTYPE_ASSOCIATIONS.md`.
+- `SQLitePass.Core/Services/OtpClockComparison.cs` confronta un campione locale con il riferimento UTC e calcola l’incertezza.
+- `SQLitePass.Desktop/OtpClockDialog.axaml.cs` e `SQLitePass.UI/Dialogs/OtpClockDialog.cs` espongono il confronto dai menu Tools.
+- `SQLitePass.Tests/OtpClockComparisonTests.cs` e `AvaloniaOtpClockDialogTests.cs` verificano input, precisione, scadenza e interfaccia. [Guida](docs/OTP.md).
 
 ## Architectural Decisions & Trade-offs
 
-Il verificatore decora l’input nativo senza modificare il percorso di produzione. Le sostituzioni usano processi esterni con dati sintetici. Windows conserva i formati testo e locale e rifiuta i formati estranei. X11 mantiene il controllo di proprietà e identità del trasferimento.
+La misura richiede un riferimento UTC indipendente inserito dall’utente. L’incertezza include precisione del timestamp e acquisizione. Il campione è solo in memoria, scade dopo cinque minuti e non accede a rete o vault.
 
 ## Verification & Test Results
 
-Suite Debug e Release 935 test, build Release shared e WPF con warning come errori, 1.620 casi UI in memoria. I gate CI Windows, Linux X11 e XWayland eseguono il verificatore desktop nativo. Comandi in AGENTS.md.
+Test mirati 23/23, build Release shared e WPF senza warning. Eseguire i gate CI per il lotto 10. Comandi in AGENTS.md.
 
 ## Known Issues, Risks & Open Questions
 
@@ -28,9 +28,8 @@ Restano le prove fisiche di accessibilità e stampa, e i test con PassKeeper 1.2
 
 ## Immediate Next Steps (Ordered)
 
-1. Verificare i check del lotto 9, marcarlo pronto e fare squash merge dopo esito positivo.
-2. Partire dalla voce 10 del piano e da `docs/OTP.md`. Verificare lo scostamento UTC locale con clock iniettato.
-3. Proseguire con il contratto Core browser della voce 11.
+1. Verificare i check del lotto 10, marcarlo pronto e fare squash merge dopo esito positivo.
+2. Partire dalla voce 11 del piano e da `docs/BROWSER_ORIGIN_CONTRACT.md`. Verificare autorizzazione, replay e confini del trasporto.
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
 
@@ -47,14 +46,14 @@ Ordine vincolante Fase 1 → Fase 2 → Fase 3. Fasi 4–5 sospese. Le prove est
 | 7 HTML/TXT e stampa | Automatismi completi, stampa fisica pendente | #250, stampanti Windows/Linux |
 | 8 Adapter | Automatismi completi, PassKeeper e Steganos originali pendenti | #251, [procedure](docs/KEEPASS_IMPORT_INVENTORY.md) |
 | 9 Auto-Type | Contratti Windows/X11/XWayland coperti dal gate nativo | #252, Wayland nativo non supportato |
-| 10 OTP | Aperta — scostamento UTC locale verificabile | Test RFC e clock iniettato |
+| 10 OTP | Completa — confronto UTC offline con incertezza e clock iniettato | Lotto 10, riferimento indipendente per misure reali |
 | 11 Browser Core | Aperta — autorizzazione, replay e confini del trasporto | Test browser; integrazione reale esterna |
 
 Aggiornare questa tabella dopo ogni intervento. Le verifiche fisiche restano pendenti fino a esecuzione documentata.
 
 ### Registro storico
 
-La PR #252 aggiunge la verifica nativa TCATO con sostituzione esterna, fallback e ripristino Windows. La voce successiva è OTP.
+La PR #252 ha verificato TCATO nativo con sostituzione esterna, fallback e ripristino Windows. Il lotto 10 aggiunge il confronto UTC offline. La voce successiva è il contratto Core browser.
 
 La PR #241 (`c2d8580`) ha aggiunto la catena dei gruppi antenati alla ricerca XPath e corretto la selezione dei nodi. Sei casi sono stati verificati con KeePass 2.61.1.0. Le suite Debug e Release hanno superato 713 test.
 

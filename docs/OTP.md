@@ -61,3 +61,11 @@ For HOTP, use **Show HMAC-Based OTP** or **Copy HMAC-Based OTP** from the entry 
 - Copying the password and keeping the TOTP seed in the same vault reduces the independence of the two authentication factors.
 
 The implementation is covered by RFC 4226 and RFC 6238 vectors, KeePass secret encoding tests, Auto-Type tests, SQLite projection, revision and atomic-counter tests, synthetic TOTP/HOTP QR decode tests, rejection of zero or multiple QR codes, and Avalonia headless tests for setup, preview, live display, copying and dialog cleanup. The status and remaining parity work are tracked in the [KeePass feature catalog](audit/KEEPASS_FEATURE_CATALOG.md) and [development roadmap](audit/KEEPASS_PARITY.md).
+
+## Check the clock offset
+
+Open **Tools → Check OTP clock offset** in either desktop client. At the instant you press **Capture local time**, record the time on an independent, trusted UTC reference. Enter that timestamp as `YYYY-MM-DDTHH:mm:ss[.fff]Z` and the reference uncertainty in milliseconds, including reading and reaction time. Press **Compare**.
+
+The result is reference minus captured local UTC. A positive value means the reference was ahead. The uncertainty includes the supplied bound, timestamp resolution and local capture duration. A seconds-only timestamp contributes one second of uncertainty. Capture again after five minutes, after a detected wall-clock change of more than one second, or if capture was too slow. The measurement is only as trustworthy as the independent reference and the uncertainty you provide.
+
+The check makes no network requests, reads no vault or OTP secrets, stores no measurements and never changes the device clock or the TOTP/HOTP settings. Normal TOTP generation continues to use the device UTC clock. The test suite uses an injected clock to cover positive and negative offsets, timestamp precision, invalid input, clock changes, expiry and TOTP period boundaries.
