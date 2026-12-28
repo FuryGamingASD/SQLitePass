@@ -20,7 +20,7 @@ Il broker conserva solo dati di controllo e riferimenti temporanei alla sessione
 
 ## Verification & Test Results
 
-Test browser 60/60, suite Debug e Release 982/982, due build Release senza warning e verifier UI 1.620 casi in memoria. `git diff --check` pulito. Verificare CI del lotto 11 prima del merge. Comandi in AGENTS.md.
+Test browser 60/60, suite Debug e Release 982/982, due build Release senza warning e verifier UI 1.620 casi in memoria. `git diff --check` pulito. La PR #254 contiene il lotto 11. Verificare CI prima del merge. Comandi in AGENTS.md.
 
 ## Known Issues, Risks & Open Questions
 
@@ -28,8 +28,8 @@ Restano le prove fisiche di accessibilità e stampa, e i test con PassKeeper 1.2
 
 ## Immediate Next Steps (Ordered)
 
-1. Verificare i check del lotto 11, marcarlo pronto e fare squash merge dopo esito positivo.
-2. Eseguire il gate Release finale su main secondo AGENTS.md e registrare gli esiti.
+1. Verificare i check della PR #254, marcarla pronta e fare squash merge dopo esito positivo.
+2. Eseguire il gate Release finale su main secondo AGENTS.md e confrontare il tree con il candidato verificato.
 3. Fermare lo sviluppo. Le verifiche esterne restano documentate e la Fase 4 resta sospesa.
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
@@ -48,7 +48,7 @@ Ordine vincolante Fase 1 → Fase 2 → Fase 3. Fasi 4–5 sospese. Le prove est
 | 8 Adapter | Automatismi completi, PassKeeper e Steganos originali pendenti | #251, [procedure](docs/KEEPASS_IMPORT_INVENTORY.md) |
 | 9 Auto-Type | Contratti Windows/X11/XWayland coperti dal gate nativo | #252, Wayland nativo non supportato |
 | 10 OTP | Completa — confronto UTC offline con incertezza e clock iniettato | #253, riferimento indipendente per misure reali |
-| 11 Browser Core | Completa — binding autenticato, conferma locale, TTL, replay e contesto | Lotto 11, 60 test browser; fill diretto separato |
+| 11 Browser Core | Completa — binding autenticato, conferma locale, TTL, replay e contesto | #254, 60 test browser; fill diretto separato |
 
 Aggiornare questa tabella dopo ogni intervento. Le undici voci del piano hanno concluso i requisiti implementabili nel perimetro concordato. Le verifiche fisiche restano pendenti fino a esecuzione documentata. Il catalogo mantiene separati i requisiti del riempimento diretto. Nessuna attività di Fase 4 è autorizzata.
 
