@@ -1,5 +1,7 @@
 # Changelog
 
+- Verify localized accessible names in five languages, workspace contrast and responsive columns. Record pending native accessibility checks. [Guide](docs/KEYBOARD_ACCESSIBILITY.md).
+
 - Invalidate stale cross-page selections when the vault snapshot changes. Restore an explicitly updated HOTP row only after checking its revision. Add Ctrl+A selection in both clients. [Search guide](docs/ADVANCED_SEARCH.md).
 
 - Preserve custom icons referenced only by entry history during maintenance and restore historical icons in both clients. Validate KDBX references on import and export. [Guide](docs/CUSTOM_ICONS.md).

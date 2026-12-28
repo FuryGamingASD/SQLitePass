@@ -6,7 +6,7 @@ Completare in ordine le Fasi 1, 2 e 3 del [piano verificabile](docs/audit/KEEPAS
 
 ## Current Git & Environment State
 
-Branch del batch codex/phase1-search-selection, basato sul blocco gruppi della PR #245. SDK .NET 10.0.404, Git, gh e PowerShell. Per l’interoperabilità indipendente servono KeePass e Windows PowerShell 5.1.
+Branch del batch codex/phase1-accessibility, basato sulla PR #246. SDK .NET 10.0.404, Git, gh e PowerShell. SDK .NET 10.0.404, Git, gh e PowerShell. Per l’interoperabilità indipendente servono KeePass e Windows PowerShell 5.1.
 
 ## Completed Work & Key Files
 
@@ -18,28 +18,28 @@ La proiezione della manutenzione legge solo gli UUID storici, azzerando i buffer
 
 ## Verification & Test Results
 
-Suite Debug e Release 727/727. Build Release delle due solution senza warning. Verifica KeePass 2.61.1 per navigazione, template, XPath e campi. Verifier WPF comprende ripristino icona storica. I test di selezione, lock e conflitto sono verificati.
+Suite Debug e Release 733/733. Build Release delle due solution senza warning. Verifica KeePass 2.61.1 per navigazione, template, XPath e campi. Verifier WPF comprende ripristino icona storica. I test di selezione, lock e conflitto sono verificati.
 
 ## Known Issues, Risks & Open Questions
 
-Resta l’accessibilità automatizzabile della Fase 1. Le prove fisiche con screen reader, stampanti e TCATO richiedono ambienti esterni. Il riempimento browser diretto resta incompleto.
+Restano le prove fisiche di accessibilità della Fase 1. Le verifiche automatizzabili sono completate. Le prove fisiche con screen reader, stampanti e TCATO richiedono ambienti esterni. Il riempimento browser diretto resta incompleto.
 
 ## Immediate Next Steps (Ordered)
 
-1. Dopo il merge, completare la matrice automatizzabile di accessibilità nelle due UI e documentare le prove fisiche pendenti.
-2. Completare le prove automatiche e aggiornare la matrice di accessibilità.
+1. Dopo il merge, partire dalla matrice KDBX 3.x/4.x in KEEPASS_PHASES_1_3_PLAN.md e inventariare proprietà, algoritmi e perdite.
+2. Conservare come pendenti le prove fisiche di accessibilità fino alla loro esecuzione.
 3. Proseguire con le quattro voci della Fase 2 e le tre della Fase 3. Aggiornare documentazione e conteggi, attendere i check e fare squash merge per ogni batch.
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
 
-Ordine vincolante Fase 1 → Fase 2 → Fase 3. Fasi 4–5 sospese. La prossima voce obbligatoria è accessibilità. Requisiti e prove in [KEEPASS_PHASES_1_3_PLAN.md](docs/audit/KEEPASS_PHASES_1_3_PLAN.md).
+Ordine vincolante Fase 1 → Fase 2 → Fase 3. Fasi 4–5 sospese. La prossima voce obbligatoria è KDBX della Fase 2. Requisiti e prove in [KEEPASS_PHASES_1_3_PLAN.md](docs/audit/KEEPASS_PHASES_1_3_PLAN.md).
 
 | Voce | Stato e requisito residuo | PR e verifiche esterne |
 | --- | --- | --- |
-| 1 Gruppi, icone, cronologia | Completa — icone storiche protette e ripristinate | #235–#237, batch corrente |
+| 1 Gruppi, icone, cronologia | Completa — icone storiche protette e ripristinate | #235–#237, #245 |
 | 2 Template e default | Completa — precedenze, UUID e regole di gruppo | #238, KeePass reale |
-| 3 Ricerca e selezione | Completa — query, snapshot, lock e conflitti verificati; limiti XPath/regex documentati | #239–#242, batch corrente, confronto KeePass |
-| 4 Accessibilità | Aperta — verifiche automatiche e native | #239–#244, screen reader e DPI |
+| 3 Ricerca e selezione | Completa — query, snapshot, lock e conflitti verificati; limiti XPath/regex documentati | #239–#242, #246, confronto KeePass |
+| 4 Accessibilità | Verifiche automatiche complete, restano screen reader e DPI nativi | #239–#244, batch corrente; prove fisiche pendenti |
 | 5 KDBX | Aperta — proprietà, algoritmi e report perdite | #234–#237, fixture e KeePass |
 | 6 XML | Aperta — atomicità import attivo e Cestino | #237, fixture KeePass |
 | 7 HTML/TXT e stampa | Aperta — cleanup, spooler e prova fisica | Test report, stampanti Windows/Linux |

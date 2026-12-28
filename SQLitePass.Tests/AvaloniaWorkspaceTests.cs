@@ -6,6 +6,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using SQLitePass.Core.Crypto;
@@ -18,6 +19,81 @@ namespace SQLitePass.Tests;
 
 public sealed partial class AvaloniaVaultTests
 {
+    [Fact]
+    public async Task WorkspaceThemeTextMeetsContrastInAllSupportedVariants()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(() =>
+        {
+            static double Luminance(Color color)
+            {
+                static double Linear(byte value)
+                {
+                    double channel = value / 255.0;
+                    return channel <= .04045 ? channel / 12.92 : Math.Pow((channel + .055) / 1.055, 2.4);
+                }
+                return .2126 * Linear(color.R) + .7152 * Linear(color.G) + .0722 * Linear(color.B);
+            }
+            Color ColorFor(string key, ThemeVariant theme)
+            {
+                Assert.True(Application.Current!.Resources.TryGetResource(key, theme, out var value), key);
+                return Assert.IsAssignableFrom<ISolidColorBrush>(value).Color;
+            }
+            foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark, DesktopAppearance.HighContrast })
+            foreach (string foreground in new[] { "WorkspaceText", "WorkspaceMuted", "WorkspaceLink", "WorkspaceDanger", "WorkspaceWarning" })
+            foreach (string background in new[] { "WorkspaceCanvas", "WorkspaceSurface", "WorkspaceSidebar" })
+            {
+                double a = Luminance(ColorFor(foreground, theme)), b = Luminance(ColorFor(background, theme));
+                double ratio = (Math.Max(a, b) + .05) / (Math.Min(a, b) + .05);
+                Assert.True(ratio >= 4.5, $"{theme}: {foreground}/{background} = {ratio:F2}");
+            }
+            return true;
+        }, timeout.Token);
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("it")]
+    [InlineData("fr")]
+    [InlineData("de")]
+    [InlineData("es")]
+    public async Task WorkspaceAccessibleNamesFollowTheSelectedLanguage(string language)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            var window = new VaultWindow(new AppSettings { Language = language }, useNativeSession: false);
+            window.Show();
+            try
+            {
+                foreach (var (name, key) in new (string, string)[]
+                {
+                    ("SearchBox", "SearchPlaceholder"), ("AdvancedSearch", "AdvancedSearchTitle"),
+                    ("ResetFilters", "ResetEntryFilters"), ("TitleColumnHeader", "ColTitle"),
+                    ("UserColumnHeader", "ColUserName"), ("PasswordColumnHeader", "ColPassword"),
+                    ("UrlColumnHeader", "ColUrl"), ("NotesColumnHeader", "ColNotes"),
+                    ("UpdatedColumnHeader", "ColUpdatedAt"), ("TagFilter", "TagFilterLabel"),
+                    ("ExpiryFilter", "ExpiryFilterLabel"), ("SearchProfiles", "SearchProfileLabel")
+                })
+                {
+                    var control = window.FindControl<Control>(name)!;
+                    Assert.Equal(SQLitePass.UI.Services.TranslationCatalog.GetText(language, key).Replace("_", ""),
+                        AutomationProperties.GetName(control));
+                }
+            }
+            finally
+            {
+                var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                window.Closed += (_, _) => closed.TrySetResult();
+                window.Close();
+                await closed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            }
+            return true;
+        }, timeout.Token);
+    }
+
     [Fact]
     public async Task SharedWorkspaceRestoresFolderNavigationAndEntryGestures()
     {
@@ -92,6 +168,13 @@ public sealed partial class AvaloniaVaultTests
                     Assert.True(window.FindControl<Button>("VaultDefaultUserName")!.IsVisible);
                     Assert.True(window.FindControl<Button>("VaultTheme")!.IsVisible);
                     Assert.True(window.FindControl<StackPanel>("VaultToolbar")!.IsVisible);
+                    var header = window.FindControl<Grid>("EntryHeaderGrid")!;
+                    double workspaceWidth = window.Width;
+                    window.Width = 900;
+                    await WaitAsync(() => window.Bounds.Width < 1000 && header.ColumnDefinitions[8].Width.Value == 0, timeout.Token);
+                    window.Width = 1100;
+                    await WaitAsync(() => window.Bounds.Width >= 1000 && header.ColumnDefinitions[8].Width.IsStar, timeout.Token);
+                    window.Width = workspaceWidth;
                     var searchBox = window.FindControl<TextBox>("SearchBox")!;
                     Assert.Equal("Search entries...", AutomationProperties.GetName(searchBox));
                     Assert.Equal("Search all active entries", AutomationProperties.GetName(window.FindControl<Button>("Search")!));
@@ -100,6 +183,9 @@ public sealed partial class AvaloniaVaultTests
                     Assert.Equal("Title", AutomationProperties.GetName(window.FindControl<Button>("TitleColumnHeader")!));
                     Assert.Equal("Username", AutomationProperties.GetName(window.FindControl<Button>("UserColumnHeader")!));
                     Assert.Equal("Password", AutomationProperties.GetName(window.FindControl<Button>("PasswordColumnHeader")!));
+                    searchBox.Text = "synthetic query";
+                    searchBox.SelectionStart = 0;
+                    searchBox.SelectionEnd = 0;
                     window.RaiseEvent(new KeyEventArgs
                     {
                         RoutedEvent = InputElement.KeyDownEvent,
@@ -107,6 +193,8 @@ public sealed partial class AvaloniaVaultTests
                         KeyModifiers = KeyModifiers.Control
                     });
                     Assert.True(searchBox.IsFocused);
+                    Assert.Equal("synthetic query", searchBox.SelectedText);
+                    searchBox.Text = string.Empty;
                     foreach (string name in new[] { "WindowMinimize", "WindowMaximize", "WindowClose" })
                         Assert.True(window.FindControl<Button>(name)!.IsEffectivelyVisible);
 
@@ -180,7 +268,7 @@ public sealed partial class AvaloniaVaultTests
                     await WaitAsync(() => backend.Text == "755224", timeout.Token);
                     window.FindControl<MenuItem>("ClearClipboard")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                     await WaitAsync(() => backend.Text == null, timeout.Token);
-                    await WaitAsync(() => entries.SelectedItem is EntryRow updated && updated.Revision > row.Revision, timeout.Token);
+                    await WaitAsync(() => entries.IsEnabled && entries.SelectedItem is EntryRow updated && updated.Revision > row.Revision, timeout.Token);
                     row = Assert.IsType<EntryRow>(entries.SelectedItem);
                     var quality = window.FindControl<ProgressBar>("PreviewQuality")!;
                     var estimate = window.FindControl<Button>("PreviewEstimateQuality")!;
@@ -304,7 +392,7 @@ public sealed partial class AvaloniaVaultTests
                     var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                     window.Closed += (_, _) => closed.TrySetResult();
                     window.Close();
-                    await closed.Task.WaitAsync(timeout.Token);
+                    await closed.Task.WaitAsync(TimeSpan.FromSeconds(10));
                 }
                 return true;
             }, timeout.Token);

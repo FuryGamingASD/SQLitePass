@@ -1,5 +1,7 @@
 # Matrice dei contratti dati KeePass
 
+Le preferenze di colonna restano locali e associate al vault. I nomi accessibili sono localizzati in entrambe le UI; le verifiche native restano pendenti.
+
 La selezione multipla è locale alla sessione e alla query. Le revisioni vengono verificate al salvataggio batch. XPath e regex mantengono i limiti descritti nella guida di ricerca.
 
 Le icone storiche sono incluse nel controllo dei riferimenti di manutenzione e nella validazione KDBX ricorsiva. La proiezione legge solo l’UUID dalla revisione; i buffer temporanei vengono azzerati.

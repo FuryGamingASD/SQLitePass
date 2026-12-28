@@ -86,8 +86,21 @@ internal static class SessionVerification
             Require(entries.Count == 0, "The UI tag query did not filter the provider result.");
             await main.ApplyVerificationFiltersAsync("work", EntryExpiryFilter.Expired);
             Require(entries.Count == 1, "Combined UI filters did not return the expired synthetic entry.");
+            var grid = (DataGrid)main.FindName("DgEntries");
+            grid.SelectAll();
+            Require(grid.SelectedItems.Count == grid.Items.Count, "WPF entry selection did not include the displayed rows.");
+            grid.UnselectAll();
             var search = Field<TextBox>(main, "TxtSearch");
             var suppress = main.GetType().GetField("_suppressFilters", Private)!;
+            suppress.SetValue(main, true);
+            try
+            {
+                search.Text = "synthetic query";
+                search.Select(0, 0);
+                main.GetType().GetMethod("FocusSearchBox", Private)!.Invoke(main, null);
+                Require(search.SelectedText == "synthetic query", "WPF search shortcut did not select the current query.");
+            }
+            finally { suppress.SetValue(main, false); }
             suppress.SetValue(main, true);
             try { search.Text = "//^Synthetic entry$//"; }
             finally { suppress.SetValue(main, false); }
