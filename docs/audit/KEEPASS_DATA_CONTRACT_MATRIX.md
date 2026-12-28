@@ -1,5 +1,7 @@
 # Matrice dei contratti dati KeePass
 
+**Revisione a `0902c51` · vincoli per le copie.** Il cambio di vault #244 chiude la sessione precedente. Il [piano 4.1–4.5](KEEPASS_PHASE_4_PLAN.md) riguarda sviluppi futuri. L’identità del file aperto, `VaultId`, ID locali e UUID KeePass hanno ruoli diversi. Una revisione di una copia non ordina le modifiche di un’altra. I record `DeletedObjects` sono dati di scambio. Prima di usarli in un merge definire la relazione tra copie, la base comune e la provenienza delle cancellazioni. Nessuna modifica al formato o alle API in questa revisione.
+
 **29 dicembre 2026 · Policy cambio master key.** La matrice include i metadata per-vault di raccomandazione, obbligo e forzatura monouso. KDBX/XML round-trip verificato con KeePass 2.61.1.0; il flag KDBX viene scritto come `True` e letto abilitato da KeePass. Un rekey riuscito aggiorna la data e cancella il flag monouso. Format 2 resta compatibile senza migrazione.
 
 

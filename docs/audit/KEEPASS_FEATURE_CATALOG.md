@@ -1,5 +1,7 @@
 # Catalogo di compatibilità KeePass
 
+**Revisione su `0902c51` · PR #261 integrata.** Riconteggio diretto delle 48 caselle. Corrette le due ripartizioni per area che si compensavano. Nessuna voce riclassificata. I 24 requisiti spuntati nelle [Fasi 1–3](KEEPASS_PARITY.md) descrivono contratti più circoscritti. Il [piano operativo](KEEPASS_PHASE_4_PLAN.md) distingue i controlli esterni dalle capacità mancanti. Il passaggio tra vault di #244 mantiene una sola sessione.
+
 **29 dicembre 2026 · Chiusura automatizzabile delle Fasi 1 e 2.** Nomi accessibili nelle cinque lingue, focus/selezione, scorciatoie, persistenza colonne e palette/scale simulate sono coperti. Argon2d e Argon2id supportano KDBX v1.0 e v1.3, i 45 profili file e i due profili XML sono verificati con KeePass 2.61.1.0 e il verifier UIA sintetico passa. Le sessioni native e le verifiche di prodotti sorgente originali sono note esterne collocate dopo le fasi. Il riepilogo è **27 complete, 16 parziali, 4 mancanti e 1 fuori ambito**.
 
 **28 dicembre 2026 · Riempimento browser diretto.** L’integrazione iniziale è disponibile nel client Avalonia per Chrome/Edge su Windows/Linux, con estensione MV3, host di messaggistica, pipe locale, associazione exact-origin, doppia conferma, selezione sicura dei campi e nessun submit automatico. I test automatizzati coprono protocollo, dialogo, trasporto e DOM. Il conteggio passa a **22 complete, 21 parziali, 4 mancanti e 1 fuori ambito**. Restano test end-to-end con browser installati, prova di installazione/aggiornamento e distribuzione agli store. [Guida](../BROWSER_FORM_FILL.md).
@@ -367,6 +369,13 @@ Checklist delle funzioni integrate in KeePass 2.x confrontate con SQLitePass. Ri
 
 La verifica è stata fatta su sorgenti, test, documentazione e release notes. I riferimenti di progetto e i criteri di completamento sono nella [matrice tecnica e scaletta](KEEPASS_PARITY.md). Le prove automatiche e native non sono equivalenti.
 
+## Come interpretare le voci parziali dopo la PR #261
+
+- Il contratto di ricerca usa proiezioni per voce e limiti documentati. Il generatore Avalonia offre profilo derivato e anteprima multipla. WPF produce un risultato singolo. Le impostazioni del database ancora assenti dalle UI sono elencate nella [guida](../VAULT_DEFAULTS.md).
+- TCATO è verificato su Windows e X11/XWayland. Wayland nativo richiede altro supporto. L’invocazione fra vault dipende da 4.1. Rispettare i limiti di Auto-Type, URL, clipboard e trascinamento. Non riaprire opzioni vietate dalla policy per aumentare il conteggio.
+- Il broker Core #254 e il riempimento diretto #258 sono separati. Il secondo resta parziale. Le prove installate e di aggiornamento sono descritte nella [guida browser](../BROWSER_FORM_FILL.md).
+- Conservare le altre differenze atomiche, incluse protezioni, KDF, CSV, cattura schermo, sincronizzazione e automazione. Una prova fisica pendente e una funzione assente richiedono azioni diverse. Le note datate sotto il titolo descrivono gli interventi storici.
+
 ## Riepilogo dell’audit
 
 Le 48 unità tracciate si distribuiscono in **27 complete, 16 parziali, 4 mancanti e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
@@ -375,10 +384,10 @@ Le 48 unità tracciate si distribuiscono in **27 complete, 16 parziali, 4 mancan
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Database e protezione | 4 | 4 | 1 | 0 | 9 |
 | Voci, gruppi e organizzazione | 8 | 1 | 0 | 0 | 9 |
-| Navigazione e uso quotidiano | 3 | 4 | 0 | 0 | 7 |
+| Navigazione e uso quotidiano | 4 | 3 | 0 | 0 | 7 |
 | Password, codici e Auto-Type | 2 | 6 | 0 | 0 | 8 |
 | Importazione, esportazione e portabilità | 7 | 1 | 0 | 0 | 8 |
-| Configurazione, automazione ed estensioni | 3 | 0 | 3 | 1 | 7 |
+| Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
 | **Totale** | **27** | **16** | **4** | **1** | **48** |
 
 ## Database e protezione
