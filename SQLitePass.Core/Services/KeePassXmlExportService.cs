@@ -182,6 +182,8 @@ public static class KeePassXmlExportService
             WriteOptionalDate(writer, "MasterKeyChanged", snapshot.Metadata.KeePassMasterKeyChanged);
             writer.WriteElementString("MasterKeyChangeRec", (snapshot.Metadata.KeePassMasterKeyChangeRec ?? -1).ToString(CultureInfo.InvariantCulture));
             writer.WriteElementString("MasterKeyChangeForce", (snapshot.Metadata.KeePassMasterKeyChangeForce ?? -1).ToString(CultureInfo.InvariantCulture));
+            if (snapshot.Metadata.KeePassMasterKeyChangeForceOnce)
+                writer.WriteElementString("MasterKeyChangeForceOnce", "True");
             if (snapshot.Metadata.CustomIcons.Count > 0)
             {
                 writer.WriteStartElement("CustomIcons");

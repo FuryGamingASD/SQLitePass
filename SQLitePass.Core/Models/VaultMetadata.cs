@@ -72,6 +72,8 @@ namespace SQLitePass.Core.Models
         public int? KeePassMasterKeyChangeRec { get; set; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? KeePassMasterKeyChangeForce { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool KeePassMasterKeyChangeForceOnce { get; set; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DateTime? KeePassDefaultUserNameChanged { get; set; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

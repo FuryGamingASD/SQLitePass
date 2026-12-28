@@ -12,6 +12,21 @@ namespace SQLitePass.Tests;
 public sealed class KdbxExportTests
 {
     [Fact]
+    public void MasterKeyForceOnceUsesKeePassBooleanTextEncoding()
+    {
+        using var database = KdbxDatabase.Create("Synthetic KDBX writer test");
+        database.Metadata.MasterKeyChangeForceOnce = true;
+        using var protectedStream = new ProtectedStream(ProtectedStreamAlgorithm.ChaCha20, new byte[32]);
+        using var xml = new MemoryStream();
+
+        new KdbxXmlWriter(database, protectedStream, isV4: true).WriteTo(xml);
+        xml.Position = 0;
+
+        var document = System.Xml.Linq.XDocument.Load(xml);
+        Assert.Equal("True", document.Root?.Element("Meta")?.Element("MasterKeyChangeForceOnce")?.Value);
+    }
+
+    [Fact]
     public async Task KdbxBoundaryRetainsOptionalKeePassUuidsAndMapsNavigation()
     {
         using var scratch = new Scratch();

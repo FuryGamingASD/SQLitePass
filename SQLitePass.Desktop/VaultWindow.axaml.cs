@@ -338,6 +338,27 @@ public sealed partial class VaultWindow : Window
         try
         {
             token.ThrowIfCancellationRequested();
+            var keyChangeState = KeePassMasterKeyChangePolicy.Evaluate(
+                session.Metadata.KeePassMasterKeyChangeRec,
+                session.Metadata.KeePassMasterKeyChangeForce,
+                session.Metadata.KeePassMasterKeyChangeForceOnce,
+                session.Metadata.KeePassMasterKeyChanged,
+                DateTime.UtcNow);
+            if (keyChangeState == MasterKeyChangeState.Required)
+            {
+                if (!await ChangeCredentialForSessionAsync(session, token, refreshPage: false))
+                {
+                    StatusText.Text = Text("MasterKeyChangeRequired");
+                    return;
+                }
+            }
+            else if (keyChangeState == MasterKeyChangeState.Recommended &&
+                     await ConfirmAsync(Text("MasterChangeTitle"), Text("MasterKeyChangeRecommended"),
+                         acceptLabel: Text("MasterKeyChangeNow")))
+            {
+                await ChangeCredentialForSessionAsync(session, token, refreshPage: false);
+            }
+
             _query = new EntryPageQuery();
             await LoadPageAsync(session, _query, null, token);
             token.ThrowIfCancellationRequested();

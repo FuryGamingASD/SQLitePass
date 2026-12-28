@@ -129,6 +129,7 @@ static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath
         new AppSettings { EnableDualFileBackup = false },
         "General",
         "Recycle Bin");
+    await session.Storage.SaveMasterKeyChangePolicyAsync(365, 730, forceOnce: true, crypto: session.Crypto);
     var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
     PwGroup general = groups.Single(group => !group.IsRoot && !group.IsRecycleBin);
     PwGroup recycleBin = groups.Single(group => group.IsRecycleBin);
@@ -207,4 +208,8 @@ static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath
         40 => new KdbxExportOptions { Kdbx4MinorVersion = 0 },
         _ => null
     });
+    using var exportedPolicy = await KdbxImportService.ReadAsync(exportPath, password);
+    if (exportedPolicy.MasterKeyChangeRec != 365 || exportedPolicy.MasterKeyChangeForce != 730 ||
+        !exportedPolicy.MasterKeyChangeForceOnce)
+        throw new InvalidDataException("SQLitePass KDBX export did not preserve the synthetic master-key policy.");
 }

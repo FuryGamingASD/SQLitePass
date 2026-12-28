@@ -14,7 +14,7 @@ public sealed class KeePassXmlImportMetadata : IDisposable
         int masterKeyChangeForce, DateTime? recycleBinChanged, DateTime? entryTemplatesGroupChanged,
         Guid? lastSelectedGroupUuid, Guid? lastTopVisibleGroupUuid, Guid? lastSelectedEntryUuid,
         Guid? lastTopVisibleEntryUuid, IReadOnlyDictionary<string, string>? customData = null,
-        IReadOnlyList<KeePassDeletedObject>? deletedObjects = null)
+        IReadOnlyList<KeePassDeletedObject>? deletedObjects = null, bool masterKeyChangeForceOnce = false)
     {
         Generator = generator;
         DatabaseName = databaseName;
@@ -35,6 +35,7 @@ public sealed class KeePassXmlImportMetadata : IDisposable
         MasterKeyChanged = masterKeyChanged;
         MasterKeyChangeRec = masterKeyChangeRec;
         MasterKeyChangeForce = masterKeyChangeForce;
+        MasterKeyChangeForceOnce = masterKeyChangeForceOnce;
         RecycleBinChanged = recycleBinChanged;
         EntryTemplatesGroupChanged = entryTemplatesGroupChanged;
         LastSelectedGroupUuid = lastSelectedGroupUuid;
@@ -65,6 +66,7 @@ public sealed class KeePassXmlImportMetadata : IDisposable
     public DateTime? MasterKeyChanged { get; }
     public int MasterKeyChangeRec { get; }
     public int MasterKeyChangeForce { get; }
+    public bool MasterKeyChangeForceOnce { get; }
     public DateTime? RecycleBinChanged { get; }
     public DateTime? EntryTemplatesGroupChanged { get; }
     public Guid? LastSelectedGroupUuid { get; }

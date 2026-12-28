@@ -1,7 +1,7 @@
 <Window x:Class="SQLitePass.UI.Dialogs.VaultDefaultsDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="{DynamicResource VaultDefaultsTitle}" Height="620" Width="500" MinHeight="500" MinWidth="420"
+        Title="{DynamicResource VaultDefaultsTitle}" Height="720" Width="500" MinHeight="560" MinWidth="420"
         Icon="/SQLitePass;component/Resources/app_icon.png"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
         Background="{DynamicResource AppBg}" FontFamily="Segoe UI" FontSize="13">
@@ -48,6 +48,16 @@
                 <CheckBox x:Name="ChkUnlimitedHistorySize" Content="{DynamicResource HistoryUnlimited}"
                           Margin="12,4,0,0" Checked="RetentionLimitChanged" Unchecked="RetentionLimitChanged" />
             </StackPanel>
+            <TextBlock Text="{DynamicResource MasterKeyChangePolicyTitle}" FontWeight="Bold"
+                       Foreground="{DynamicResource TextPrimary}" Margin="0,18,0,2" />
+            <TextBlock Text="{DynamicResource MasterKeyChangeRecLabel}" Foreground="{DynamicResource TextPrimary}" />
+            <TextBox x:Name="TxtMasterKeyChangeRec" Width="140" MaxLength="11" HorizontalAlignment="Left" Margin="0,4,0,0"
+                     AutomationProperties.Name="{DynamicResource MasterKeyChangeRecLabel}" />
+            <TextBlock Text="{DynamicResource MasterKeyChangeForceLabel}" Foreground="{DynamicResource TextPrimary}" Margin="0,10,0,0" />
+            <TextBox x:Name="TxtMasterKeyChangeForce" Width="140" MaxLength="11" HorizontalAlignment="Left" Margin="0,4,0,0"
+                     AutomationProperties.Name="{DynamicResource MasterKeyChangeForceLabel}" />
+            <CheckBox x:Name="ChkMasterKeyChangeForceOnce" Content="{DynamicResource MasterKeyChangeForceOnce}"
+                      Margin="0,10,0,0" />
             <TextBlock x:Name="TxtValidation" Foreground="{DynamicResource DangerText}" TextWrapping="Wrap"
                        Visibility="Collapsed" Margin="0,6,0,0" />
         </StackPanel>

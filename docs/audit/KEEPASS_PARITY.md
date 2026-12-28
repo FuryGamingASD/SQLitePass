@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+**29 dicembre 2026 · Policy cambio master key KeePass.** Entrambe le UI configurano intervalli per-vault di raccomandazione e obbligo e il flag monouso. L’annullamento dell’obbligo lascia il vault bloccato; un rekey riuscito aggiorna `MasterKeyChanged` e cancella `MasterKeyChangeForceOnce`. KDBX/XML round-trip verificato con KeePass 2.61.1.0; la serializzazione emette il testo booleano `True` richiesto da KeePass e il lettore reale conferma il flag attivo. Format 2 invariato e nessuna migrazione. Debug/Release **997/997**, build Release shared e Legacy WPF senza warning e UI verifier **1.620**. La voce database resta parziale per `MaintenanceHistoryDays`, `Color`, `MemoryProtection` non configurabili nelle UI e per la scelta KDF nativa limitata ad Argon2id. [Guida](../VAULT_DEFAULTS.md).
+
 **Fase 3 · Contratto Core browser, lotto 11.** Il broker lega la conferma locale a voce autenticata, revisione, origine e tab. Ticket monouso, TTL e invalidazione su lock sono verificati. Il riempimento diretto resta una voce separata mancante. [Contratto](../BROWSER_ORIGIN_CONTRACT.md).
 
 **Fase 3 · OTP e orologio, lotto 10 (#253).** Il confronto usa un riferimento UTC inserito dall’utente e un campione locale limitato a cinque minuti. L’incertezza comprende risoluzione e acquisizione. Nessun accesso alla rete o al vault. [Procedura](../OTP.md).

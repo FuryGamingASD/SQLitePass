@@ -34,14 +34,13 @@
 
 **27 December 2026 · Recycle hierarchy and navigation.** Native deletion and restoration preserve folder trees. KDBX preserves root/bin navigation and deleted subgroups, and XML 2.x preserves recycled hierarchy and group navigation. Both clients exclude recycled descendants from normal operations. Debug and Release pass 683 tests; KeePass 2.61.1 verifies the synthetic export. [Compatibility and recovery](../RECYCLE_HIERARCHY.md). The next Phase 1 work is template defaults and combined search verification.
 
-## Current work order · 27 December 2026
+## Current work order · 28 December 2026
 
-Phase 0 is complete (6/6). Entry templates, new-entry defaults, quick search and bounded KeePass XPath functions, ancestor group searches, KeePass search fields and local recent-vault management are verified. Switching locks the current session before a new login. Debug and Release pass 725/725 tests each. Both Release builds have zero warnings. The in-memory verifier completed 1,620 cases. The [live catalog](KEEPASS_FEATURE_CATALOG.md) contains 18 complete, 24 partial, 5 missing and 1 out of scope.
+Phase 0 is complete. The original 11-item Phase 1–3 matrix is reconciled with #245–#254. Implemented automated contracts are complete, with physical screen-reader, DPI, printer, original-product and multi-version Auto-Type checks still pending. The Phase 2 master-key policy increment implements per-vault recommendation/force settings and KDBX/XML boundaries. Debug and Release pass 997/997, both Release builds pass without warnings, the in-memory UI verifier completed 1,620 cases, and KeePass 2.61.1.0 reopened the synthetic export with `MasterKeyChangeForceOnce=True`. Format 2 is unchanged. Multi-vault, sync, plugins, triggers and CLI remain suspended. The [live catalog](KEEPASS_FEATURE_CATALOG.md) remains 22 complete, 20 partial, 5 missing and 1 out of scope. Exact KDBX loss decisions and the separate database-setting gaps are recorded in the catalog and phase plan.
 
-1. Verify remaining search and selection contracts and desktop accessibility. Quick search, bounded XPath functions, template defaults, system group navigation and deleted hierarchy are covered.
-2. Finish KDBX properties and interoperability, XML, reports and print, then remaining import adapters. Record losses per format and independent producer evidence.
-3. Verify Auto-Type across target desktops, decide how to measure clock drift safely and complete the browser trust boundary before direct filling.
-4. Proceed in order through multi-vault and sync, extensions and CLI, then release qualification and independent review. The previous progress log and hardening checklist below are historical evidence. Follow the [phase gates](KEEPASS_PARITY.md) and [handoff for Luna](../../HANDOFF.md) for active decisions and tests.
+1. Commit and open the completed master-key change policy batch as a draft PR. Wait for required checks before marking it ready and merging.
+2. Audit and close the exact implementable KDBX 3.x/4.x property and algorithm gaps in Phase 2, using the loss/report matrix and preserving the explicit SQLite-native boundary. Keep any unsupported property listed by KeePass with an exact reason and verification disposition.
+3. Keep the documented external audits pending until the required KeePass products, printers or native assistive environments are available. Do not start Phase 4 while it is suspended.
 
 **27 December 2026 · KDBX system groups.** Imported root and recycle-bin properties now use the same validated projection as ordinary groups. The disabled, populated bin keeps its identity on export with search and Auto-Type disabled. Verified with KeePass 2.61.1.0 and 671/671 Debug and Release tests. The 24 December empty-UUID rule now applies only to an empty disabled bin.
 

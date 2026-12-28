@@ -159,14 +159,18 @@ internal static class Program
                 defaultsRoot.EnableAutoType = false;
                 defaultsRoot.EnableSearching = true;
                 var vaultDefaults = new VaultDefaultsDialog("synthetic.user@example.invalid", defaultsRoot,
-                    description: "Synthetic database description for layout verification");
+                    description: "Synthetic database description for layout verification",
+                    masterKeyChangeRec: 30, masterKeyChangeForce: 90, masterKeyChangeForceOnce: true);
                 if (vaultDefaults.FindName("TxtDefaultUserName") is not TextBox defaultUserName || defaultUserName.Text != "synthetic.user@example.invalid" ||
                     vaultDefaults.FindName("TxtDatabaseDescription") is not TextBox databaseDescription || databaseDescription.Text != "Synthetic database description for layout verification" ||
                     vaultDefaults.FindName("TxtDefaultAutoTypeSequence") is not TextBox defaultAutoTypeSequence || defaultAutoTypeSequence.Text != defaultsRoot.DefaultAutoTypeSequence ||
                     vaultDefaults.FindName("CmbAutoTypeRule") is not ComboBox autoTypeRule || autoTypeRule.SelectedIndex != 2 ||
                     vaultDefaults.FindName("CmbSearchRule") is not ComboBox searchRule || searchRule.SelectedIndex != 1 ||
                     vaultDefaults.FindName("TxtHistoryMaxItems") is not TextBox historyMaxItems || historyMaxItems.Text != "10" ||
-                    vaultDefaults.FindName("TxtHistoryMaxSizeMiB") is not TextBox historyMaxSize || historyMaxSize.Text != "6")
+                    vaultDefaults.FindName("TxtHistoryMaxSizeMiB") is not TextBox historyMaxSize || historyMaxSize.Text != "6" ||
+                    vaultDefaults.FindName("TxtMasterKeyChangeRec") is not TextBox masterKeyChangeRec || masterKeyChangeRec.Text != "30" ||
+                    vaultDefaults.FindName("TxtMasterKeyChangeForce") is not TextBox masterKeyChangeForce || masterKeyChangeForce.Text != "90" ||
+                    vaultDefaults.FindName("ChkMasterKeyChangeForceOnce") is not CheckBox masterKeyChangeForceOnce || masterKeyChangeForceOnce.IsChecked != true)
                     throw new InvalidDataException("Vault-default controls do not reflect the synthetic root settings.");
                 var changeMaster = new ChangeMasterPasswordDialog(crypto, page.Metadata);
                 if (changeMaster.FindName("BtnKdfSettings") is not Button configureKdf ||

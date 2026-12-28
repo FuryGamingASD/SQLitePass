@@ -58,6 +58,9 @@ public sealed partial class AvaloniaVaultTests
                     defaults.FindControl<TextBox>("AutoTypeSequence")!.Text = "{USERNAME}{TAB}{PASSWORD}{ENTER}";
                     defaults.FindControl<TextBox>("HistoryMaxItems")!.Text = "3";
                     defaults.FindControl<TextBox>("HistoryMaxSizeMiB")!.Text = "1.5";
+                    defaults.FindControl<TextBox>("MasterKeyChangeRec")!.Text = "30";
+                    defaults.FindControl<TextBox>("MasterKeyChangeForce")!.Text = "90";
+                    defaults.FindControl<CheckBox>("MasterKeyChangeForceOnce")!.IsChecked = true;
                     defaults.FindControl<ComboBox>("AutoTypeRule")!.SelectedIndex = 2;
                     defaults.FindControl<ComboBox>("SearchRule")!.SelectedIndex = 1;
                     defaults.FindControl<Button>("Save")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -78,6 +81,9 @@ public sealed partial class AvaloniaVaultTests
                         Assert.Equal("Synthetic Avalonia database description", persisted.Metadata.Description);
                         Assert.Equal(3, persisted.Metadata.EffectiveHistoryMaxItems);
                         Assert.Equal(1_572_864L, persisted.Metadata.EffectiveHistoryMaxSize);
+                        Assert.Equal(30, persisted.Metadata.KeePassMasterKeyChangeRec);
+                        Assert.Equal(90, persisted.Metadata.KeePassMasterKeyChangeForce);
+                        Assert.True(persisted.Metadata.KeePassMasterKeyChangeForceOnce);
                         var persistedRoot = (await persisted.Storage.LoadAllGroupsAsync(persisted.Crypto)).Single(item => item.IsRoot);
                         Assert.Equal("{USERNAME}{TAB}{PASSWORD}{ENTER}", persistedRoot.DefaultAutoTypeSequence);
                     }
@@ -110,6 +116,167 @@ public sealed partial class AvaloniaVaultTests
             string resolved = Path.GetFullPath(directory.FullName);
             if (!resolved.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) ||
                 !Path.GetFileName(resolved).StartsWith("SQLitePass-auto-entry-", StringComparison.Ordinal))
+                throw new InvalidOperationException("Invalid test cleanup path.");
+            if (Directory.Exists(resolved)) Directory.Delete(resolved, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task RequiredMasterKeyChangeKeepsVaultLockedWhenRotationIsCancelled()
+    {
+        const string password = "Synthetic-required-key-change";
+        var directory = Directory.CreateTempSubdirectory("SQLitePass-key-policy-");
+        string path = Path.Combine(directory.FullName, "policy.kpd");
+        var settings = new AppSettings { Language = "en", LastOpenedVaultPath = path, EnableDualFileBackup = false };
+        using var master = new MasterKey(password);
+        try
+        {
+            await using (var seed = await VaultSession.CreateAsync(path, master, settings, "General", "Recycle bin"))
+            {
+                await seed.Storage.SaveMasterKeyChangePolicyAsync(-1, -1, forceOnce: true, crypto: seed.Crypto);
+            }
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+            await desktop.Dispatch(async () =>
+            {
+                var window = new VaultWindow(settings, useNativeSession: false, clipboard: null);
+                window.Show();
+                try
+                {
+                    window.FindControl<TextBox>("MasterPassword")!.Text = password;
+                    Task opening = window.OpenVaultAsync();
+                    var dialog = await FindDialogAsync<CredentialChangeDialog>(window, opening, timeout.Token);
+                    while (!dialog.IsVisible) await Task.Delay(10, timeout.Token);
+                    dialog.FindControl<Button>("CancelAction")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    await opening;
+                    bool visible = window.FindControl<Grid>("VaultPanel")!.IsVisible;
+                    Assert.False(visible);
+                }
+                finally
+                {
+                    var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    window.Closed += (_, _) => closed.TrySetResult();
+                    window.Close();
+                    await closed.Task.WaitAsync(timeout.Token);
+                }
+            }, timeout.Token);
+
+            await using var reopened = await VaultSession.OpenAsync(path, master, settings, () => Task.FromResult(false));
+            Assert.NotNull(reopened);
+            Assert.True(reopened!.Metadata.KeePassMasterKeyChangeForceOnce);
+        }
+        finally
+        {
+            string resolved = Path.GetFullPath(directory.FullName);
+            if (!resolved.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) ||
+                !Path.GetFileName(resolved).StartsWith("SQLitePass-key-policy-", StringComparison.Ordinal))
+                throw new InvalidOperationException("Invalid test cleanup path.");
+            if (Directory.Exists(resolved)) Directory.Delete(resolved, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task RequiredMasterKeyChangeRotatesCredentialBeforeUnlockingVault()
+    {
+        const string password = "Synthetic-required-key-change-original";
+        const string replacementPassword = "Synthetic-required-key-change-replacement";
+        var directory = Directory.CreateTempSubdirectory("SQLitePass-key-policy-success-");
+        string path = Path.Combine(directory.FullName, "policy.kpd");
+        var settings = new AppSettings { Language = "en", LastOpenedVaultPath = path, EnableDualFileBackup = false };
+        void AssertVaultFileReleased(string stage)
+        {
+            try
+            {
+                using var probe = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            }
+            catch (IOException error)
+            {
+                throw new Xunit.Sdk.XunitException($"The vault file remained open after {stage}: {error.Message}");
+            }
+        }
+        async Task AssertVaultFileEventuallyReleasedAsync(string stage)
+        {
+            IOException? lastError = null;
+            for (int attempt = 0; attempt < 40; attempt++)
+            {
+                try
+                {
+                    using var probe = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+                    return;
+                }
+                catch (IOException error)
+                {
+                    lastError = error;
+                    await Task.Delay(50);
+                }
+            }
+            throw new Xunit.Sdk.XunitException($"The vault file remained open after {stage}: {lastError?.Message}");
+        }
+        using var master = new MasterKey(password);
+        try
+        {
+            await using (var seed = await VaultSession.CreateAsync(path, master, settings, "General", "Recycle bin"))
+                await seed.Storage.SaveMasterKeyChangePolicyAsync(-1, -1, forceOnce: true, crypto: seed.Crypto);
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+            await using (var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup)))
+            {
+            await desktop.Dispatch(async () =>
+            {
+                var window = new VaultWindow(settings, useNativeSession: false, clipboard: null);
+                window.Show();
+                try
+                {
+                    var passwordBox = window.FindControl<TextBox>("MasterPassword")!;
+                    var vaultPanel = window.FindControl<Grid>("VaultPanel")!;
+                    passwordBox.Text = password;
+                    Task opening = window.OpenVaultAsync();
+                    var dialog = await FindDialogAsync<CredentialChangeDialog>(window, opening, timeout.Token);
+                    while (!dialog.IsVisible) await Task.Delay(10, timeout.Token);
+                    dialog.FindControl<TextBox>("CurrentPassword")!.Text = password;
+                    dialog.FindControl<TextBox>("ReplacementPassword")!.Text = replacementPassword;
+                    dialog.FindControl<TextBox>("ConfirmationPassword")!.Text = replacementPassword;
+                    dialog.Save_Click(null, new RoutedEventArgs());
+                    await opening;
+                    Assert.True(vaultPanel.IsVisible);
+
+                    await window.LockVaultAsync();
+                    AssertVaultFileReleased("locking after the required rotation");
+                    passwordBox.Text = replacementPassword;
+                    await window.OpenVaultAsync();
+                    Assert.True(vaultPanel.IsVisible);
+                    await window.LockVaultAsync();
+                    AssertVaultFileReleased("locking after reopening with the replacement credential");
+                    using (var replacementCheck = new MasterKey(replacementPassword))
+                    {
+                        await using var reopened = await VaultSession.OpenAsync(path, replacementCheck, settings,
+                            () => Task.FromResult(false));
+                        Assert.False(reopened!.Metadata.KeePassMasterKeyChangeForceOnce);
+                    }
+                    AssertVaultFileReleased("disposing the independent verification session");
+                    passwordBox.Text = password;
+                    await window.OpenVaultAsync();
+                    Assert.False(vaultPanel.IsVisible);
+                    AssertVaultFileReleased("rejecting the old credential");
+                }
+                finally
+                {
+                    var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    window.Closed += (_, _) => closed.TrySetResult();
+                    window.Close();
+                    await closed.Task.WaitAsync(timeout.Token);
+                }
+                }, timeout.Token);
+            }
+            await AssertVaultFileEventuallyReleasedAsync("disposing the headless application session");
+
+        }
+        finally
+        {
+            string resolved = Path.GetFullPath(directory.FullName);
+            if (!resolved.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) ||
+                !Path.GetFileName(resolved).StartsWith("SQLitePass-key-policy-success-", StringComparison.Ordinal))
                 throw new InvalidOperationException("Invalid test cleanup path.");
             if (Directory.Exists(resolved)) Directory.Delete(resolved, recursive: true);
         }
