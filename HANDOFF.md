@@ -8,7 +8,7 @@ Multi-vault simultaneo, sincronizzazione, plugin, trigger e CLI restano sospesi.
 
 ## Current Git & Environment State
 
-Branch `codex/database-master-key-policy`, basato su `origin/main` al merge #254 `945b8c8`. Il batch della policy è ancora locale, non committato e senza PR. Conservare tutte le modifiche in working tree e gli altri worktree. SDK .NET 10.0.404 da `global.json`, Git, GitHub CLI e Windows PowerShell 5.1. Per l’interop locale è installato KeePass 2.61.1.0. Non sono richieste variabili d’ambiente.
+Branch `codex/database-master-key-policy`, basato su `origin/main` al merge #254 `945b8c8`, ultimo commit `f2f9c05` (`Add KeePass master key change policy`). PR draft [#255](https://github.com/FuryGamingASD/SQLitePass/pull/255) è aperta verso `main`. I check Windows, Linux x64, CodeQL e Semgrep sono in corso. SDK .NET 10.0.404 da `global.json`, Git, GitHub CLI e Windows PowerShell 5.1. Per l’interop locale è installato KeePass 2.61.1.0. Non sono richieste variabili d’ambiente.
 
 ## Completed Work & Key Files
 
@@ -51,9 +51,9 @@ Il catalogo complessivo resta a **22 complete, 20 parziali, 5 mancanti e 1 fuori
 
 ## Immediate Next Steps (Ordered)
 
-1. Controllare il diff finale e creare un commit sul branch `codex/database-master-key-policy`, includendo il batch funzionale e tutta la documentazione.
-2. Pushare il branch e aprire una PR draft coesa verso `main`. Attendere CI e analisi. Marcarla pronta e fare squash merge solo dopo esito positivo.
-3. Sincronizzare `main`, registrare nel handoff commit e CI, poi chiudere per prima la voce KDBX della Fase 2. Come prima modifica dopo questo batch, sostituire i residui generici della matrice con una decisione per ciascuna delle cinque proprietà elencate sopra e implementare nello stesso branch quelle trasferibili senza perdita e compatibili con Format 2. Non avviare la Fase 4.
+1. Attendere tutti i check della PR #255 e controllare il diff finale. Marcarla pronta e fare squash merge solo dopo il successo dei check.
+2. Aggiornare questo handoff con il commit di merge e gli esiti CI, quindi creare il branch coeso successivo per la voce KDBX della Fase 2.
+3. Per la prossima voce KDBX, sostituire i residui generici della matrice con una decisione per ciascuna proprietà `QualityCheck=False`, `PreviousParentGroup`, timestamp `CustomData`, proprietà sconosciute e `PublicCustomData` KDBX 3. Implementare nello stesso batch quelle trasferibili senza perdita e compatibili con Format 2. Non avviare la Fase 4.
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
 
@@ -65,7 +65,7 @@ Ordine vincolante Fase 1 → Fase 2 → Fase 3. Fasi 4–5 sospese. Le prove est
 | 2 Template e default | Completata per precedenze, vuoti intenzionali, nuovi UUID, duplicazione, generator profile solo per nuove voci standard e default ereditati di gruppo. Le opzioni di retention restano nella voce database. | #238; `EntryTemplateTests`, `VaultEntryTemplates`, `Verify-KeePassRealInterop.ps1 -RequireTemplates`; confronto KeePass 2.61.1. |
 | 3 Ricerca e selezione | Completata per campi/omissioni, filtri combinati, tag ereditati, gruppi/UUID, scadenze/Cestino, XPath, regex, selezione multipla, pagine, cambio query/snapshot, lock e conflitti. Differenze fissate: XPath per-entry con antenati ma senza fratelli/altre voci; regex .NET NonBacktracking con timeout e senza lookaround/backreference; campi standard e allegati testuali bounded. | #239–#242, #246; test search/selection e oracle KeePass per i casi rappresentabili. Nessuna verifica esterna aperta per il contratto bounded. |
 | 4 Accessibilità | Automatismi completati per focus, selezione, nomi localizzati, scorciatoie, colonne e contrasti/layout simulati. | #247; pendono Windows Narrator/NVDA, Linux Orca/AT-SPI, alto contrasto e DPI nativi. Seguire ambiente, procedura e risultati attesi in `docs/KEYBOARD_ACCESSIBILITY.md`. |
-| 5 KDBX 3.x/4.x | Parziale oltre i profili documentati #248. Il batch corrente conserva la policy master-key e corregge `MasterKeyChangeForceOnce` in testo `True`. Da decidere e chiudere individualmente: import/export di `QualityCheck=False`, `PreviousParentGroup`, timestamp degli item `CustomData`; comportamento dei campi sconosciuti è conteggio senza valori; KDBX 3 rifiuta `PublicCustomData` 4.x. Per ogni proprietà stabilire se è conservabile nel Format 2 e se KDBX 3 la rappresenta, quindi aggiungere test round-trip/perdita. | #248, branch corrente (PR da creare); fixture KeePass 2.62, KeePass 2.60 e 2.61.1; interop `MasterKeyChangeForceOnce=True` con KeePass 2.61.1. |
+| 5 KDBX 3.x/4.x | Parziale oltre i profili documentati #248. Il batch corrente conserva la policy master-key e corregge `MasterKeyChangeForceOnce` in testo `True`. Da decidere e chiudere individualmente: import/export di `QualityCheck=False`, `PreviousParentGroup`, timestamp degli item `CustomData`; comportamento dei campi sconosciuti è conteggio senza valori; KDBX 3 rifiuta `PublicCustomData` 4.x. Per ogni proprietà stabilire se è conservabile nel Format 2 e se KDBX 3 la rappresenta, quindi aggiungere test round-trip/perdita. | #248, PR #255; fixture KeePass 2.62, KeePass 2.60 e 2.61.1; interop `MasterKeyChangeForceOnce=True` con KeePass 2.61.1. |
 | 6 XML KeePass 1.x/2.x | Completata per il perimetro finito: parser bounded/no DTD, transazione unica e rollback, report perdite, file atomici, gruppi/Cestino/storico/icone dove rappresentabili, consenso plaintext. Perdite 1.x: gruppi vuoti/settings, Cestino, tag, allegati, Auto-Type, history. XML 2.x segnala `QualityCheck=False`, `PreviousParentGroup`, timestamp CustomData, unknown properties/attributes e storia oltre limite. | #249; fixture file-based e rollback, scambio KeePass 2.61.1. XML è plaintext per natura e richiede conferma. |
 | 7 HTML/TXT e stampa | Completata automaticamente per anteprima/export dagli stessi campi/ambito, consenso password, output atomico, difesa destinazioni SQLite e cleanup su successo/errore/annullamento. | #250; spooler controllato. Pendono solo driver/stampanti fisici Windows e Linux, da registrare con sistema, driver, stampante ed esito in `docs/PRINT_REPORTS.md`. |
 | 8 Adapter | Implementazione automatica completata per l’inventario dei 61 provider di import KeePass, inclusi profili file e procedure UIA assistite; nessun file/script sorgente viene eseguito. | #251; fixture e verifier nativo sintetico. Pendono PassKeeper 1.2 e Steganos Password Manager 2007 originali su Windows, con procedure/esiti attesi in `docs/KEEPASS_IMPORT_INVENTORY.md`. |
@@ -82,7 +82,7 @@ Aggiornare questa tabella dopo ogni intervento senza rimuovere le undici righe. 
 - Entrambe le UI espongono gli intervalli KeePass per-vault `MasterKeyChangeRec` e `MasterKeyChangeForce` e il flag `MasterKeyChangeForceOnce`. La raccomandazione può essere ignorata. Un obbligo richiede il rekey prima dello sblocco e l’annullamento mantiene il vault bloccato.
 - Il rekey riuscito aggiorna `MasterKeyChanged` e cancella il flag monouso. KDBX importa/esporta i campi e KeePass XML li conserva in export e nei metadata sorgente di import. Format 2 non cambia.
 - Verifica completata in locale con 997 test Debug e Release, due build Release senza warning, verifier UI 1.620 e interop KeePass 2.61.1.0 per il booleano monouso. Tre run mirati Release confermano il test di rotazione UI con cleanup bounded. Il test writer e i test provider mirati passano 3/3.
-- Il branch è `codex/database-master-key-policy`, derivato dal merge #254 `945b8c8`. Aprire il draft PR solo dopo il commit con tutta la documentazione. Poi attendere CI prima di `ready` e merge.
+- Il branch è `codex/database-master-key-policy`, derivato dal merge #254 `945b8c8`, ultimo commit `f2f9c05`. La PR draft #255 è aperta. I check CI e analisi sono in corso. Attendere esito verde prima di `ready` e merge.
 
 ### Registro storico
 
