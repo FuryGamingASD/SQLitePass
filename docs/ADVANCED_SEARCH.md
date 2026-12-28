@@ -15,6 +15,12 @@ In WPF e Avalonia, aprire **Ricerca avanzata** dalla barra dei filtri. Seleziona
 
 Per impostazione iniziale, le ricerche rispettano la proprietà di gruppo KeePass `EnableSearching`, risolta dal gruppo della voce verso la radice. Il valore predefinito è attivo. La visualizzazione normale delle cartelle non viene nascosta da questa proprietà. L’opzione **Ignora le impostazioni di ricerca dei gruppi** consente una ricerca esplicita che le include.
 
+## Campi KeePass aggiuntivi
+
+La ricerca avanzata può selezionare il nome del gruppo diretto, il percorso completo dalla radice e l’UUID della voce. Il percorso usa un nome per riga, come KeePass. L’UUID è rappresentato da 32 cifre esadecimali senza separatori e usa l’identità KeePass importata quando disponibile. Le opzioni non cambiano i campi predefiniti dei profili esistenti.
+
+La ricerca rapida e quella avanzata considerano ogni tag della voce e dei gruppi antenati separatamente. Una regex come `^fleet$` trova un tag ereditato `fleet`. Per cercare nelle note del gruppo è disponibile solo il gruppo diretto nelle modalità a campi. XPath può consultare anche gli antenati.
+
 ## Riservatezza e limiti
 
 Password, note del gruppo contenitore diretto e valori dei campi personalizzati protetti sono esclusi per impostazione iniziale. Occorre selezionarli esplicitamente. La ricerca per campo nelle note di gruppo considera solo il gruppo diretto. XPath può consultare anche gli antenati. I termini avanzati rimangono nella memoria della sessione e il campo principale mostra soltanto lo stato della ricerca. Il dialogo disabilita la cronologia di annullamento del testo. Le stringhe gestite possono comunque restare in memoria fino alla raccolta da parte del runtime.
@@ -32,3 +38,4 @@ Il nome è limitato a 64 unità UTF-16, il testo di ricerca a 4.096 e il tag a 2
 Il limite è di 4.096 unità UTF-16, 64 termini semplici, 4 MiB di contenuto testuale esaminato per allegato e 8.388.608 unità UTF-16 di testo e 16.384 valori nel documento XPath sintetico. Le espressioni regolari XPath hanno un limite di 4.096 unità UTF-16 e un timeout di 200 ms. XPath limita ogni valore a 1.048.576 unità UTF-16, lo storico a 256 revisioni e i campi personalizzati a 256 elementi; i bytes binari non vengono convertiti nel documento XPath. La ricerca comprende le voci correnti, storico e allegati quando richiesti, mentre XPath usa il proprio documento XML bounded e ignora la selezione dei campi. I bytes degli allegati, i valori della cronologia e i campi personalizzati vengono cancellati prima che la pagina dei risultati lasci la lettura autenticata. Il comportamento di riferimento è documentato nella [guida KeePass](https://keepass.info/help/base/search.html).
 
 La verifica indipendente dei casi di gerarchia usa `scripts/Verify-KeePassXPathInterop.ps1` con Windows PowerShell 5.1 e il percorso di KeePass.exe. Il test crea esclusivamente dati sintetici in memoria.
+La verifica dei campi di ricerca usa `scripts/Verify-KeePassSearchFieldsInterop.ps1` con Windows PowerShell 5.1 e il percorso di KeePass.exe. Il test crea esclusivamente dati sintetici in memoria.
