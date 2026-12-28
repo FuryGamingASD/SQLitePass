@@ -21,6 +21,8 @@
 - Mark a catalog item complete only after its behavior, security properties, and relevant interoperability checks have automated evidence.
 
 ## Verification Strategy
+
+- Serialize Avalonia headless sessions using the "Avalonia headless" xUnit collection. UI tests must wait for the current page and selection after authenticated refreshes.
 The repository pins `.NET SDK 10.0.404` in `global.json`.
 
 - **During Development & Feature PRs (Fast Feedback):**
