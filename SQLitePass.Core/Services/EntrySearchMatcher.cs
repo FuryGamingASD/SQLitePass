@@ -84,9 +84,10 @@ internal sealed class EntrySearchMatcher
         }
     }
 
-    public bool Matches(PwEntry entry, string? groupNotes = null, string? groupName = null)
+    public bool Matches(PwEntry entry, string? groupNotes = null, string? groupName = null,
+        IReadOnlyDictionary<Guid, PwGroup>? groupsById = null)
     {
-        if (_xpath != null) return _xpath.Matches(entry, groupName, groupNotes);
+        if (_xpath != null) return _xpath.Matches(entry, groupName, groupNotes, groupsById);
         if (_regex == null && _terms.Count == 0) return true;
         IEnumerable<string> values = Values(entry, groupNotes);
         if (_regex != null)

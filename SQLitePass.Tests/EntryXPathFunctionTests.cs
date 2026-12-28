@@ -7,6 +7,57 @@ namespace SQLitePass.Tests;
 public partial class VaultSecurityTests
 {
     [Fact]
+    public async Task XPathResolvesAncestorGroupsWithoutMatchingUnrelatedEntriesOrGroups()
+    {
+        using var vault = await TestVault.Create();
+        var parent = new PwGroup { Name = "Parent", Notes = "ancestor note", Tags = "fleet", ParentId = vault.Root.Id,
+            KeePassUuid = Guid.NewGuid(), EnableSearching = true };
+        parent.CustomData.Add("category", "synthetic");
+        await vault.Storage.SaveGroupAsync(parent, vault.Crypto);
+        var child = new PwGroup { Name = "Child", ParentId = parent.Id };
+        var sibling = new PwGroup { Name = "Sibling", ParentId = vault.Root.Id };
+        await vault.Storage.SaveGroupAsync(child, vault.Crypto);
+        await vault.Storage.SaveGroupAsync(sibling, vault.Crypto);
+        var direct = new PwEntry { GroupId = parent.Id, Title = "Direct" };
+        var nested = new PwEntry { GroupId = child.Id, Title = "Nested" };
+        var unrelated = new PwEntry { GroupId = sibling.Id, Title = "Unrelated" };
+        await vault.Storage.SaveEntriesBatchAsync([direct, nested, unrelated], vault.Crypto);
+        var options = new EntrySearchOptions(EntrySearchFields.Title, EntrySearchMode.XPath);
+        async Task<Guid[]> Search(string expression, Guid? group = null) =>
+            (await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, new EntryPageQuery(SearchText: expression,
+                GroupId: group, AdvancedSearch: group.HasValue ? options with { Scope = EntrySearchScope.CurrentGroup } : options)))
+                .Entries.Select(entry => entry.Id).Order().ToArray();
+        try
+        {
+            Assert.Equal(new[] { direct.Id, nested.Id }.Order(),
+                await Search("//Group[Name='Parent' and Notes='ancestor note']/descendant::Entry"));
+            Assert.Equal(direct.Id, Assert.Single(await Search("//Group[Name='Parent']/Entry")));
+            Assert.Equal(nested.Id, Assert.Single(await Search("//Group[Name='Parent']/Group[Name='Child']/Entry")));
+            Assert.Equal(nested.Id, Assert.Single(await Search("//Group[Name='Parent']/descendant::Entry", child.Id)));
+            Assert.Empty(await Search("//Group[Name='Parent']"));
+            Assert.Empty(await Search("//Group[Name='Missing']/descendant::Entry"));
+            Assert.Equal(new[] { direct.Id, nested.Id }.Order(), await Search(
+                "//Group[Tags='fleet' and CustomData/Item[Key='category' and Value='synthetic']]/descendant::Entry"));
+            string uuid = Convert.ToBase64String(GuidRfc4122.ToBytes(parent.KeePassUuid!.Value));
+            Assert.Equal(new[] { direct.Id, nested.Id }.Order(), await Search($"//Group[UUID='{uuid}']/descendant::Entry"));
+            Assert.False(vault.Storage.IsReadOnly);
+        }
+        finally { direct.ClearSecrets(); nested.ClearSecrets(); unrelated.ClearSecrets(); }
+    }
+
+    [Fact]
+    public void XPathRejectsInvalidGroupChainsAsIntegrityFailures()
+    {
+        var group = new PwGroup { Name = "Cycle" };
+        group.ParentId = group.Id;
+        var entry = new PwEntry { GroupId = group.Id };
+        var matcher = new EntryXPathMatcher("//Entry");
+        Assert.Throws<InvalidDataException>(() => matcher.Matches(entry, null, null,
+            new Dictionary<Guid, PwGroup> { [group.Id] = group }));
+        Assert.Throws<InvalidDataException>(() => matcher.Matches(entry, null, null, new Dictionary<Guid, PwGroup>()));
+    }
+
+    [Fact]
     public void XPathDocumentBudgetRejectsOversizedDataBeforeEvaluation()
     {
         var entry = new PwEntry { Title = "Synthetic" };
