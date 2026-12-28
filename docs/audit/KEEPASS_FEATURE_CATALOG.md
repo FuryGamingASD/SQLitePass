@@ -12,7 +12,7 @@
 
 **28 dicembre 2026 · Ricerca rapida.** Termini combinati, esclusioni, frasi e regex delimitate sono verificati in Core e nelle due UI. La voce ricerca resta parziale per i limiti XPath/regex documentati. [Guida](../ADVANCED_SEARCH.md).
 
-**28 dicembre 2026 · Modelli.** Il gruppo modelli e i valori delle voci sono verificati con KeePass 2.61.1. Le copie hanno identità nuove e i default sono applicati alle sole voci standard. Conteggio attuale 18 complete, 24 parziali, 5 mancanti e 1 fuori ambito.
+**28 dicembre 2026 · Modelli.** Il gruppo modelli e i valori delle voci sono verificati con KeePass 2.61.1. Le copie hanno identità nuove e i default sono applicati alle sole voci standard. Conteggio attuale 19 complete, 23 parziali, 5 mancanti e 1 fuori ambito.
 
 **27 dicembre 2026 · Cestino gerarchico.** Le sottocartelle eliminate mantengono dati, voci e gruppi vuoti. Ripristino e svuotamento verificano le revisioni. KDBX conserva la navigazione dei gruppi di sistema e XML 2.x conserva la gerarchia e la navigazione dei gruppi. Le voci eliminate restano escluse dalle operazioni normali. [Guida e compatibilità](../RECYCLE_HIERARCHY.md). Il conteggio atomico resta 17 complete, 25 parziali, 5 mancanti e 1 fuori ambito.
 
@@ -347,17 +347,17 @@ La verifica è stata fatta su sorgenti, test, documentazione e release notes. I 
 
 ## Riepilogo dell’audit
 
-Le 48 unità tracciate si distribuiscono in **18 complete, 24 parziali, 5 mancanti e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
+Le 48 unità tracciate si distribuiscono in **19 complete, 23 parziali, 5 mancanti e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
 
 | Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Database e protezione | 4 | 4 | 1 | 0 | 9 |
-| Voci, gruppi e organizzazione | 7 | 2 | 0 | 0 | 9 |
+| Voci, gruppi e organizzazione | 8 | 1 | 0 | 0 | 9 |
 | Navigazione e uso quotidiano | 2 | 5 | 0 | 0 | 7 |
 | Password, codici e Auto-Type | 1 | 6 | 1 | 0 | 8 |
 | Importazione, esportazione e portabilità | 2 | 6 | 0 | 0 | 8 |
 | Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
-| **Totale** | **18** | **24** | **5** | **1** | **48** |
+| **Totale** | **19** | **23** | **5** | **1** | **48** |
 
 ## Database e protezione
 
@@ -378,7 +378,7 @@ Le 48 unità tracciate si distribuiscono in **18 complete, 24 parziali, 5 mancan
 - [x] **Completa** — Gruppi annidati, riordino, spostamento e operazioni sulle voci.
 - [x] **Completa** — Cestino con ripristino e svuotamento.
 - [x] **Completa** — Cronologia per voce con snapshot, ripristino, rimozione selettiva o completa e manutenzione per età. Conteggio e dimensione eliminano prima le revisioni più vecchie. I nuovi vault KDBX usano la stima KeePass per anteprima e salvataggi. Vault preesistenti e nativi mantengono il conteggio JSON. KDBX/XML scambiano le soglie. I backup possono conservare revisioni rimosse. [Prove, compatibilità e limiti](../ENTRY_HISTORY_RETENTION.md).
-- [~] **Parziale** — Tag, icone e identificazione visiva. I tag sono conservati e filtrabili. Il catalogo custom-icon è cifrato e scambiato via KDBX/XML 2.x; gruppi e voci mantengono i riferimenti, gli editor WPF/Avalonia assegnano gli UUID, albero/griglia mostrano immagini bounded con fallback neutro e la manutenzione desktop usa inventario autenticato, conferma e copia di recupero. Radice e Cestino conservano icone, tag e date in KDBX 4.1. La navigazione KDBX dei gruppi di sistema e la gerarchia sotto il Cestino sono conservate. I gruppi configurano sequenze Auto-Type e regole ereditabili per Auto-Type e ricerca, e supportano note cifrate con editor, ricerca esplicita, il placeholder `{GROUP_NOTES}` e import/export KDBX/XML. [Guida](../CUSTOM_ICONS.md).
+- [x] **Completa** — Tag, icone e identificazione visiva. I tag sono conservati e filtrabili. Il catalogo custom-icon è cifrato e scambiato via KDBX/XML 2.x; gruppi e voci mantengono i riferimenti, gli editor WPF/Avalonia assegnano gli UUID, albero/griglia mostrano immagini bounded con fallback neutro e la manutenzione desktop usa inventario autenticato, conferma e copia di recupero. Radice e Cestino conservano icone, tag e date in KDBX 4.1. La navigazione KDBX dei gruppi di sistema e la gerarchia sotto il Cestino sono conservate. I gruppi configurano sequenze Auto-Type e regole ereditabili per Auto-Type e ricerca, e supportano note cifrate con editor, ricerca esplicita, il placeholder `{GROUP_NOTES}` e import/export KDBX/XML. La manutenzione conserva anche le icone usate solo dalle revisioni; il ripristino ripristina l’icona storica e gli scambi validano i riferimenti. [Guida](../CUSTOM_ICONS.md).
 - [x] **Completa** — Gruppo cifrato di modelli, selezione nelle due interfacce e draft indipendente. KDBX e XML conservano il gruppo, anche vuoto, nell’import e nell’export. I valori del modello prevalgono sui default delle nuove voci; i cloni ricevono una nuova identità. Verificati con test di regressione e KeePass 2.61.1. [Guida](../ENTRY_TEMPLATES.md).
 - [~] **Parziale** — Protezione selezionabile dei campi personalizzati e dei cinque campi standard KeePass. I marker `ProtectInMemory` per-entry sono configurabili nel batch editor e scambiati da KDBX/XML; la cifratura SQLitePass resta indipendente. Manca ancora la configurazione equivalente per gli altri oggetti.
 - [x] **Completa** — Selezione multipla tra pagine in Avalonia, selezione completa dell’elenco non paginato in WPF, modifica batch dei campi standard, URL alternativo, colori `#RRGGBB`, marker di protezione KeePass dei cinque campi standard, icona standard, icona personalizzata, associazioni Auto-Type per finestra, Auto-Type e scadenza, aggiunta/sostituzione/rimozione di un campo personalizzato per chiave esatta, marker di protezione custom esplicito, rinomina esplicita dei gruppi non di sistema, scadenza gruppo e controllo delle revisioni. La sostituzione conserva per voce la protezione esistente per default e consente di applicare il marker anche ai campi già presenti; i nuovi campi sono protetti per impostazione iniziale. Allegati e cronologia non sono modificabili in batch e restano intatti per contratto. [Guida e limiti](../BATCH_ENTRY_OPERATIONS.md).

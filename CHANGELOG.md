@@ -1,5 +1,7 @@
 # Changelog
 
+- Preserve custom icons referenced only by entry history during maintenance and restore historical icons in both clients. Validate KDBX references on import and export. [Guide](docs/CUSTOM_ICONS.md).
+
 - Add a Switch Vault action to both desktop clients. Lock and clear the current session before showing the next vault’s login. [Guide](docs/RECENT_VAULTS.md).
 
 - Add recent-vault management to both login screens. Stage individual removals or a confirmed clear before saving local preferences, without accessing vault files. [Guide](docs/RECENT_VAULTS.md).

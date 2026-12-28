@@ -295,6 +295,7 @@ namespace SQLitePass.UI.Dialogs
                     {
                         if (!string.IsNullOrEmpty(hist.SnapshotJson)) snapshot = await Task.Run(() => EntrySerialization.Deserialize(hist.SnapshotJson), _lifetime.Token);
                         if (_closed) return;
+                        if (snapshot != null) RestoreHistoryIcon(snapshot);
                         TxtTitle.Text = hist.Title;
                         TxtUserName.Text = hist.UserName;
                         SetPassword(hist.Password);
@@ -321,6 +322,16 @@ namespace SQLitePass.UI.Dialogs
                     finally { snapshot?.ClearSecrets(); SetFileOperationBusy(false); }
                 }
             }
+        }
+
+        private void RestoreHistoryIcon(PwEntry snapshot)
+        {
+            var icon = CmbCustomIcon.Items.OfType<CustomIconChoice>().FirstOrDefault(choice =>
+                (choice.Uuid ?? Guid.Empty) == snapshot.CustomIconUuid)
+                ?? throw new InvalidDataException("The historical custom icon is missing.");
+            CmbCustomIcon.SelectedItem = icon;
+            _entry.CustomIconUuid = snapshot.CustomIconUuid;
+            _entry.IconIndex = snapshot.IconIndex;
         }
 
         private void AutoTypeAssociations_Click(object sender, RoutedEventArgs e)

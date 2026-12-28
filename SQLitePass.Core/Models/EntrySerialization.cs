@@ -16,8 +16,7 @@ public static class EntrySerialization
         MaxDepth = 32
     };
     internal static readonly JsonSerializerOptions OverviewOptions = WithProperties(IsOverviewProperty);
-    internal static readonly JsonSerializerOptions CustomIconReferenceOptions = Only(
-        nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.CustomIconUuid));
+    internal static readonly JsonSerializerOptions CustomIconReferenceOptions = CreateCustomIconReferenceOptions();
     internal static readonly JsonSerializerOptions EditorOptions = WithProperties(
         name => name is not (nameof(PwEntry.Attachments) or nameof(PwEntry.History)));
     internal static readonly JsonSerializerOptions AttachmentOptions = Only(
@@ -68,6 +67,14 @@ public static class EntrySerialization
     private static bool IsOverviewProperty(string name) =>
         name is not (nameof(PwEntry.Attachments) or nameof(PwEntry.History) or nameof(PwEntry.CustomFields) or nameof(PwEntry.AutoTypeAssociations));
     private static JsonSerializerOptions Only(params string[] properties) => WithProperties(properties.Contains);
+
+    private static JsonSerializerOptions CreateCustomIconReferenceOptions()
+    {
+        var options = Only(nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision),
+            nameof(PwEntry.CustomIconUuid), nameof(PwEntry.History));
+        options.Converters.Add(new CustomIconHistoryReferenceConverter());
+        return options;
+    }
 
     private static JsonSerializerOptions WithProperties(Func<string, bool> include, Action<JsonTypeInfo>? configure = null)
     {
