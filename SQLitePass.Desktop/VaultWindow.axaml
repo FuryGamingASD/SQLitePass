@@ -154,6 +154,8 @@
                             </Button>
                             <Button x:Name="BrowseVault" Classes="secondary-action" Grid.Column="2" MinHeight="36" Click="BrowseVault_Click" />
                         </Grid>
+                        <Button x:Name="ManageRecentVaultsButton" Classes="secondary-action" HorizontalAlignment="Left"
+                                Click="ManageRecentVaults_Click" />
                         <TextBlock x:Name="LoginBackupFound" FontSize="12" IsVisible="False"
                                    Foreground="{DynamicResource WorkspaceLink}" />
                     </StackPanel>

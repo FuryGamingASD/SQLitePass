@@ -159,7 +159,7 @@ public sealed partial class VaultWindow : Window
         Topmost = settings.AlwaysOnTop;
 
         VaultPathLabel.Text = Text("LoginDatabaseFile");
-        VaultPath.Text = settings.LastOpenedVaultPath;
+        VaultPath.Text = settings.LastOpenedVaultPath ?? settings.RecentVaults.FirstOrDefault();
         BrowseVault.Content = BrowseKeyFile.Content = Text("Browse");
         PasswordLabel.Text = Text("LoginMasterPassword");
         KeyFileLabel.Text = Text("LoginUseKeyFile");
@@ -347,7 +347,7 @@ public sealed partial class VaultWindow : Window
             session.Storage.BackupStatusChanged += OnBackupStatusChanged;
             UpdateBackupStatus();
             ResetIdleTime();
-            RememberVaultPath();
+            await RememberVaultPathAsync();
             UnlockPanel.IsVisible = false;
             VaultPanel.IsVisible = true;
             EnterVaultLayout();

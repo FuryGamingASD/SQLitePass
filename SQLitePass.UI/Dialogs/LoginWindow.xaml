@@ -136,6 +136,9 @@
                                 Style="{StaticResource ModernSubtleButton}" Margin="8,0,0,0"/>
                     </Grid>
 
+                    <Button x:Name="ManageRecentVaultsButton" Content="{DynamicResource ManageRecentVaults}"
+                            Click="ManageRecentVaults_Click" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,0,0,6"/>
+
                     <!-- Minimal Backup Status Dot -->
                     <StackPanel x:Name="PanelBackupStatus" Orientation="Horizontal" Margin="0,0,0,14" Visibility="Collapsed">
                         <Ellipse Width="6" Height="6" Fill="{DynamicResource BadgeSuccessFg}" VerticalAlignment="Center" Margin="0,0,6,0"/>

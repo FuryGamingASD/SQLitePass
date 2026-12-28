@@ -2,48 +2,45 @@
 
 ## Objective & Scope
 
-Complete implementable KeePass 2.x parity tracked in [the feature catalog](docs/audit/KEEPASS_FEATURE_CATALOG.md) and [the parity roadmap](docs/audit/KEEPASS_PARITY.md). Work in cohesive batches. Preserve native SQLite Format 2 vaults, authenticated transactions, revision checks and bounded import/export. Never store real credentials in tests, logs or documentation. Follow [AGENTS.md](AGENTS.md).
+Complete implementable KeePass parity tracked in [the catalog](docs/audit/KEEPASS_FEATURE_CATALOG.md) and [the roadmap](docs/audit/KEEPASS_PARITY.md). Work in cohesive batches. Preserve SQLite Format 2 vaults, authenticated transactions, revision checks and bounded import/export. Never put real credentials in tests, logs or documentation.
 
 A batch is done when behavior and security tests pass, README, CHANGELOG, relevant guides, all four audit documents, release test count and this handoff are updated. Open a draft PR, wait for required CI, mark ready, squash merge and sync main. Run the full Release gate before declaring parity complete and stop opening PRs after the exit condition. Physical accessibility and printer audits require external equipment.
 
 ## Current Git & Environment State
 
-Snapshot before the final documentation commit on 28 December 2026. Branch `codex/keepass-search-fields`, latest commit `a93a812b65e4bb8f269e577648a28adc07bac98e`, based on `main` at `c2d8580` (PR #241). Documentation changes and this handoff are pending. No staged files at snapshot. Check `git status --short --branch`, `git log -n 10 --oneline` and `gh pr list --state open` on resume. The PR number and merged commit will be available from GitHub after publication.
+Snapshot before the final documentation commit on 28 December 2026. Branch `codex/recent-vault-management`, feature commit `58d7303d7c7f9604eb63ae396dad648403057647`, based on `main` at `09737e6` (PR #242). Only documentation and this handoff are pending, with no staged files at snapshot. Check `git status --short --branch`, `git log -n 10 --oneline` and `gh pr list --state open` on resume. The PR number and merge commit will be available from GitHub after publication.
 
-Windows x64, PowerShell 7.6.9, Git 2.56 and GitHub CLI 2.103.2 were used. `global.json` pins .NET SDK 10.0.404. No project environment variables are required for normal builds. `PATH` must locate Git, gh and dotnet. `RUNNER_ENVIRONMENT` is used by CI verification. Optional native checks use platform variables such as `DISPLAY`, `XDG_SESSION_ID` and `XDG_CURRENT_DESKTOP`. Independent KeePass checks use Windows PowerShell 5.1 and an installed KeePass. Do not copy credentials into this file.
+Windows x64, PowerShell 7.6.9, Git 2.56 and GitHub CLI 2.103.2 were used. `global.json` pins .NET SDK 10.0.404. No project environment variables are required for normal builds. `PATH` must locate Git, gh and dotnet. `RUNNER_ENVIRONMENT` is used by CI verification. Optional native checks use platform variables such as `DISPLAY`, `XDG_SESSION_ID` and `XDG_CURRENT_DESKTOP`. Independent KeePass checks use Windows PowerShell 5.1 and an installed KeePass.
 
 ## Completed Work & Key Files
 
-- `SQLitePass.Core/Models/VaultEntryPage.cs` adds explicit flags for direct group names, complete group paths and entry UUIDs. Existing flag values and defaults remain unchanged.
-- `SQLitePass.Core/Services/EntrySearchMatcher.cs` matches group context, source UUIDs and individual inherited tags. Group paths use newline separators. Quick search also sees inherited tags.
-- `SQLitePass.UI/Dialogs/AdvancedSearchDialog.cs` and `SQLitePass.Desktop/AdvancedSearchDialog.cs` expose the fields. Five language catalogs in `SQLitePass.UI/Localization/` provide labels.
-- `SQLitePass.Tests/AdvancedEntrySearchTests.cs` covers paths, UUIDs, group search rules, tags and profile compatibility. `SQLitePass.Tests/AvaloniaVaultTests.cs` checks the new controls.
-- `scripts/Verify-KeePassSearchFieldsInterop.ps1` verifies five synthetic cases with real KeePass 2.61.1.0. README, CHANGELOG, [search guide](docs/ADVANCED_SEARCH.md), the four audit documents and `scripts/Verify-ReleaseArtifacts.ps1` are updated.
+- `SQLitePass.Core/Services/RecentVaultHistory.cs` adds `RecentVaultHistory`, `RecentVaultChanges` and `RecentVaultEditSession` for bounded, staged recent-path edits and selection fallback.
+- `SQLitePass.Core/Services/AppSettingsManager.cs` and `AppSettingsStore.cs` apply edits under the existing settings lease and normalize paths with platform-appropriate comparison.
+- `SQLitePass.UI/Dialogs/RecentVaultsDialog.cs`, `LoginWindow.xaml` and `LoginWindow.xaml.cs` implement WPF management. `SQLitePass.Desktop/RecentVaultsDialog.cs`, `VaultWindow.Workspace.cs`, `VaultWindow.axaml` and `VaultWindow.axaml.cs` implement Avalonia management.
+- Five localization catalogs supply labels. `SQLitePass.Tests/RecentVaultHistoryTests.cs`, `AvaloniaRecentVaultTests.cs` and `SQLitePass.UI.Verification/Program.cs` verify behavior and layout. README, CHANGELOG, [guide](docs/RECENT_VAULTS.md), four audit documents and release test count are updated.
 
 ## Architectural Decisions & Trade-offs
 
-New flags are additive and opt-in for group names, group paths and UUIDs. Existing defaults now match inherited tags individually, as in KeePass. This changes regular expressions that previously matched a concatenated tag string. Source KeePass UUIDs are used when present and native IDs otherwise. Group notes remain direct-only in field searches. Group data is read from the validated authenticated snapshot. No vault schema change was needed.
+Recent paths remain local preferences. Removing a path never accesses or deletes a vault or its backups. The dialog stages edits until Save, with confirmation for clearing and cancellation on close. Individual removals merge against the latest settings under the existing lease. Clear removes all paths present at save time. Windows paths compare case-insensitively and other platforms case-sensitively. One vault remains active per window. No schema migration was needed.
 
 ## Verification & Test Results
 
-- The three new Core tests passed with `dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj --no-restore --filter 'FullyQualifiedName~AdvancedSearchFindsGroupNamesPathsAndSourceUuids|FullyQualifiedName~SearchUsesIndividualInheritedTagsAndHonorsGroupSearchRules|FullyQualifiedName~SearchProfilesPreserveNewFieldFlagsAndLegacyDefaults' --verbosity minimal`.
-- `dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj --no-restore --filter 'FullyQualifiedName~SharedDesktopRejectsBadCredentialsAndClearsThePageOnLock' --verbosity minimal` passed after adding the UI assertions.
-- `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` and `dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal` passed 716/716 each.
+- `dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj --no-restore --verbosity minimal --filter 'FullyQualifiedName~RecentVault'` passed 7/7.
+- `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` and `dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal` passed 723/723 each.
 - `dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror` and `dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror` passed without warnings or errors.
-- `dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/keepass-search-fields-20261228` passed 1,560 in-memory layouts and session validation.
-- `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/Verify-KeePassSearchFieldsInterop.ps1 -KeePassExePath <path-to-KeePass.exe>` passed 5/5 with KeePass 2.61.1.0. The execution policy override applied only to this process.
+- `dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/recent-vault-management-20261228` passed 1,620 in-memory layouts, including the recent-vault dialog and staged-edit checks.
 - `git diff --check` passed. No current failing tests are known. Generated artifacts are ignored.
 
 ## Known Issues, Risks & Open Questions
 
-The catalog remains 18 complete, 24 partial, 5 missing and 1 out of scope. XPath does not expose a full cross-group database DOM. Regex lookaround and backreferences remain unsupported. Culture collation can vary by platform. Search and selection, interoperability, Auto-Type, browser integration, multi-vault synchronization, plugins, triggers and CLI still have open catalog work. Physical accessibility and print checks remain external. Check CI and merge status when resuming.
+The catalog remains 18 complete, 24 partial, 5 missing and 1 out of scope. Recent vault management is partial until switching from an open session and multiple-vault behavior are defined and verified. Multi-vault synchronization, remote providers, remaining search and interoperability contracts, Auto-Type and browser integration, plugins, triggers and CLI still have open work. Physical accessibility and print checks remain external.
 
 ## Immediate Next Steps (Ordered)
 
-1. Verify the current PR and CI with `gh pr list --state open` and `gh pr checks <number>`. After required checks pass, mark ready and squash merge using the full head SHA. Fetch and sync `main` with `git pull --ff-only origin main`.
-2. In `SQLitePass.Core/Services/AppSettingsStore.cs`, add safe recent-vault removal and clearing operations that preserve unrelated settings. Add tests for path comparison, duplicates, last-opened fallback and missing files. Removing a recent item must never delete a vault.
-3. Connect the operations to WPF and Avalonia recent-vault controls, with localized labels and clear confirmation. Verify switching and locked-session behavior. Preserve existing settings and the single-active-vault contract.
-4. Run the AGENTS verification commands, update the batch documentation and handoff, open a draft PR and merge after required checks pass. Continue through the catalog and run the final Release gate when all implementable items are verified.
+1. Check `gh pr list --state open` and `gh pr checks <number>`. After required checks pass, mark ready and squash merge using the full head SHA. Fetch and sync main with `git pull --ff-only origin main`.
+2. Start the next cohesive batch in `SQLitePass.Desktop/VaultWindow.Workspace.cs` by adding an explicit switch-vault action that invokes the existing lock lifecycle before returning to login. Inspect `LockVaultAsync` in `VaultWindow.axaml.cs` first. Do not reuse credentials or bypass cancellation and cleanup.
+3. Align the WPF flow in `SQLitePass.UI/MainWindow.Security.cs` and the existing login lifecycle. Add tests for cancellation, locking, clearing sensitive UI state and opening a different synthetic vault. Define multi-window ownership separately before implementing synchronization.
+4. Run the AGENTS verification commands, update batch documentation and handoff, open a draft PR and merge after required checks pass. Continue the catalog until the final Release gate and exit condition are met.
 
 ### Registro storico
 

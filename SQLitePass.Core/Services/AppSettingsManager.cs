@@ -135,14 +135,11 @@ namespace SQLitePass.Core.Services
         public static void AddRecentVault(string filePath)
         {
             if (string.IsNullOrWhiteSpace(filePath)) return;
-            Store.Update(settings =>
-            {
-                settings.RecentVaults.RemoveAll(x => string.Equals(x, filePath, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal));
-                settings.RecentVaults.Insert(0, filePath);
-                settings.RecentVaults = settings.RecentVaults.Take(10).ToList();
-                settings.LastOpenedVaultPath = filePath;
-            });
+            Store.Update(settings => RecentVaultHistory.Record(settings, filePath));
         }
+
+        public static AppSettings ApplyRecentVaultChanges(RecentVaultChanges changes) =>
+            Store.Update(settings => RecentVaultHistory.Apply(settings, changes));
 
         private static void ApplyStartWithWindows(bool enable)
         {

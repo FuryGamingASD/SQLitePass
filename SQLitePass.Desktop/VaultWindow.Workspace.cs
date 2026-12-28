@@ -245,28 +245,40 @@ public sealed partial class VaultWindow
     private void UpdateRecentVaults()
     {
         RecentVaults.ItemsSource = _settings.RecentVaults.ToArray();
-        RecentVaultButton.IsEnabled = _settings.RecentVaults.Count != 0;
+        RecentVaultButton.IsEnabled = ManageRecentVaultsButton.IsEnabled = _settings.RecentVaults.Count != 0;
+        ManageRecentVaultsButton.Content = Text("ManageRecentVaults");
     }
 
-    private void RememberVaultPath()
+    private async Task RememberVaultPathAsync()
     {
         if (VaultPath.Text?.Trim() is not { Length: > 0 } path) return;
-        _settings.RecentVaults.RemoveAll(current => string.Equals(current, path,
-            OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal));
-        _settings.RecentVaults.Insert(0, path);
-        if (_settings.RecentVaults.Count > 10) _settings.RecentVaults.RemoveAt(10);
+        RecentVaultHistory.Record(_settings, path);
         UpdateRecentVaults();
-        if (_saveWorkspacePreferences) _ = PersistRecentVaultAsync(path);
-    }
-
-    private static async Task PersistRecentVaultAsync(string path)
-    {
+        if (!_saveWorkspacePreferences) return;
         try { await Task.Run(() => AppSettingsManager.AddRecentVault(path)); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            AppLogger.LogError("Could not save the recently opened vault", error);
-        }
+        { AppLogger.LogError("Could not save the recently opened vault", error); }
     }
+
+    private async void ManageRecentVaults_Click(object? sender, RoutedEventArgs e) => await ManageRecentVaultsAsync();
+
+    internal Task ManageRecentVaultsAsync() => RunOperationAsync(async token =>
+    {
+        if (_session != null) return;
+        var settings = _saveWorkspacePreferences ? await Task.Run(AppSettingsManager.Load, token) : _settings;
+        token.ThrowIfCancellationRequested();
+        var dialog = new RecentVaultsDialog(settings.RecentVaults, key => Text(key));
+        if (!await ShowOwnedAsync(dialog) || dialog.Changes is not { } changes) return;
+        token.ThrowIfCancellationRequested();
+        string? current = VaultPath.Text;
+        if (_saveWorkspacePreferences)
+            settings = await Task.Run(() => AppSettingsManager.ApplyRecentVaultChanges(changes), token);
+        else RecentVaultHistory.Apply(settings, changes);
+        _settings.RecentVaults = settings.RecentVaults.ToList();
+        _settings.LastOpenedVaultPath = settings.LastOpenedVaultPath;
+        VaultPath.Text = RecentVaultHistory.ResolveSelection(current, changes, settings);
+        UpdateRecentVaults();
+    });
 
     private void RecentVault_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
