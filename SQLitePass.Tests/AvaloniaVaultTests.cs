@@ -267,6 +267,7 @@ public sealed partial class AvaloniaVaultTests
                     window.Close();
                     await closed.Task.WaitAsync(timeout.Token);
                 }
+                AssertVaultFileReleased("closing the desktop window after credential rejection");
                 }, timeout.Token);
             }
             await AssertVaultFileEventuallyReleasedAsync("disposing the headless application session");

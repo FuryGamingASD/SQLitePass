@@ -12,14 +12,17 @@ public sealed class VaultFileSessionLease : IDisposable
     private static readonly HashSet<string> ActiveIdentities = new(StringComparer.Ordinal);
     private readonly HashSet<string> _identities;
     private readonly List<FileStream> _lockFiles;
+    private SafeFileHandle? _vaultFileHandle;
     private bool _disposed;
     public string Identity { get; }
     public Guid LocalPreferenceId { get; }
 
-    private VaultFileSessionLease(IEnumerable<string> identities, List<FileStream> lockFiles, string identity)
+    private VaultFileSessionLease(IEnumerable<string> identities, List<FileStream> lockFiles, string identity,
+        SafeFileHandle? vaultFileHandle)
     {
         _identities = identities.ToHashSet(StringComparer.Ordinal);
         _lockFiles = lockFiles;
+        _vaultFileHandle = vaultFileHandle;
         Identity = identity;
         LocalPreferenceId = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(identity)).AsSpan(0, 16));
     }
@@ -28,14 +31,28 @@ public sealed class VaultFileSessionLease : IDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string identity = VaultFileIdentity.GetCanonicalPath(path);
-        string[] identities = VaultFileIdentity.GetLockIdentities(path, identity)
-            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)
-            .ToArray();
         string lockDirectory = GetLockDirectory();
+        SafeFileHandle? vaultFileHandle = VaultFileIdentity.TryOpen(path);
+        string[] identities;
+        try
+        {
+            identities = VaultFileIdentity.GetLockIdentities(path, identity, vaultFileHandle)
+                .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)
+                .ToArray();
+        }
+        catch
+        {
+            vaultFileHandle?.Dispose();
+            throw;
+        }
         var acquired = new List<FileStream>(identities.Length);
         lock (LeaseGate)
         {
-            if (identities.Any(ActiveIdentities.Contains)) throw new VaultAlreadyOpenException();
+            if (identities.Any(ActiveIdentities.Contains))
+            {
+                vaultFileHandle?.Dispose();
+                throw new VaultAlreadyOpenException();
+            }
             foreach (string item in identities) ActiveIdentities.Add(item);
         }
         try
@@ -46,18 +63,21 @@ public sealed class VaultFileSessionLease : IDisposable
                 string lockPath = Path.Combine(lockDirectory, hash + ".lock");
                 acquired.Add(new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None));
             }
-            return new VaultFileSessionLease(identities, acquired, identity);
+            var lease = new VaultFileSessionLease(identities, acquired, identity, vaultFileHandle);
+            return lease;
         }
         catch (IOException)
         {
             foreach (FileStream stream in acquired) stream.Dispose();
             lock (LeaseGate) foreach (string item in identities) ActiveIdentities.Remove(item);
+            vaultFileHandle?.Dispose();
             throw new VaultAlreadyOpenException();
         }
         catch
         {
             foreach (FileStream stream in acquired) stream.Dispose();
             lock (LeaseGate) foreach (string item in identities) ActiveIdentities.Remove(item);
+            vaultFileHandle?.Dispose();
             throw;
         }
     }
@@ -65,12 +85,36 @@ public sealed class VaultFileSessionLease : IDisposable
     /// <summary>Adds the physical file identity after a newly-created vault file appears.</summary>
     public void RefreshPhysicalIdentity()
     {
-        string physicalIdentity = "file:" + VaultFileIdentity.GetPhysicalIdentity(Identity);
+        SafeFileHandle? vaultFileHandle = OperatingSystem.IsLinux() ? VaultFileIdentity.Open(Identity) : null;
+        string physicalIdentity;
+        try
+        {
+            physicalIdentity = "file:" + (vaultFileHandle is null
+                ? VaultFileIdentity.GetPhysicalIdentity(Identity)
+                : VaultFileIdentity.GetPhysicalIdentity(vaultFileHandle, Identity));
+        }
+        catch
+        {
+            vaultFileHandle?.Dispose();
+            throw;
+        }
         lock (LeaseGate)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_identities.Contains(physicalIdentity)) return;
-            if (!ActiveIdentities.Add(physicalIdentity)) throw new VaultAlreadyOpenException();
+            try
+            {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                if (_identities.Contains(physicalIdentity))
+                {
+                    vaultFileHandle?.Dispose();
+                    return;
+                }
+                if (!ActiveIdentities.Add(physicalIdentity)) throw new VaultAlreadyOpenException();
+            }
+            catch
+            {
+                vaultFileHandle?.Dispose();
+                throw;
+            }
         }
 
         FileStream? stream = null;
@@ -84,6 +128,12 @@ public sealed class VaultFileSessionLease : IDisposable
                 ObjectDisposedException.ThrowIf(_disposed, this);
                 _identities.Add(physicalIdentity);
                 _lockFiles.Add(stream);
+                if (vaultFileHandle is not null)
+                {
+                    _vaultFileHandle?.Dispose();
+                    _vaultFileHandle = vaultFileHandle;
+                    vaultFileHandle = null;
+                }
                 stream = null;
             }
         }
@@ -91,12 +141,14 @@ public sealed class VaultFileSessionLease : IDisposable
         {
             stream?.Dispose();
             lock (LeaseGate) ActiveIdentities.Remove(physicalIdentity);
+            vaultFileHandle?.Dispose();
             throw new VaultAlreadyOpenException();
         }
         catch
         {
             stream?.Dispose();
             lock (LeaseGate) ActiveIdentities.Remove(physicalIdentity);
+            vaultFileHandle?.Dispose();
             throw;
         }
     }
@@ -108,6 +160,8 @@ public sealed class VaultFileSessionLease : IDisposable
             if (_disposed) return;
             _disposed = true;
             foreach (FileStream stream in _lockFiles) stream.Dispose();
+            _vaultFileHandle?.Dispose();
+            _vaultFileHandle = null;
             foreach (string item in _identities) ActiveIdentities.Remove(item);
             _lockFiles.Clear();
             _identities.Clear();
@@ -131,32 +185,50 @@ public sealed class VaultFileSessionLease : IDisposable
             return OperatingSystem.IsWindows() ? canonicalPath.ToUpperInvariant() : canonicalPath;
         }
 
-        internal static IEnumerable<string> GetLockIdentities(string path, string canonicalPath)
+        internal static IEnumerable<string> GetLockIdentities(string path, string canonicalPath, SafeFileHandle? vaultFileHandle)
         {
             yield return "path:" + canonicalPath;
-            string fullPath = Path.GetFullPath(path);
-            if (!File.Exists(fullPath)) yield break;
-            yield return "file:" + GetPhysicalIdentity(fullPath);
+            if (vaultFileHandle is not null)
+                yield return "file:" + GetPhysicalIdentity(vaultFileHandle, canonicalPath);
+            else if (File.Exists(path))
+                yield return "file:" + GetPhysicalIdentity(path);
         }
 
-        internal static string GetPhysicalIdentity(string fullPath)
+        internal static SafeFileHandle? TryOpen(string path)
+        {
+            if (!OperatingSystem.IsLinux() || !File.Exists(path)) return null;
+            return Open(path);
+        }
+
+        internal static SafeFileHandle Open(string path) =>
+            File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+
+        internal static string GetPhysicalIdentity(string path)
+        {
+            using SafeFileHandle handle = Open(path);
+            return GetPhysicalIdentity(handle, path);
+        }
+
+        internal static string GetPhysicalIdentity(SafeFileHandle handle, string fallbackPath)
         {
             if (OperatingSystem.IsWindows())
             {
-                using SafeFileHandle handle = File.OpenHandle(fullPath, FileMode.Open, FileAccess.Read,
-                    FileShare.ReadWrite | FileShare.Delete);
                 if (GetFileInformationByHandle(handle, out ByHandleFileInformation info))
                 {
                     ulong index = ((ulong)info.FileIndexHigh << 32) | info.FileIndexLow;
-                    return $"win:{info.VolumeSerialNumber:x8}:{index:x16}";
+                    ulong created = ((ulong)(uint)info.CreationTime.dwHighDateTime << 32) | (uint)info.CreationTime.dwLowDateTime;
+                    return $"win:{info.VolumeSerialNumber:x8}:{index:x16}:{created:x16}";
                 }
                 throw new IOException("Could not identify the vault file.", Marshal.GetExceptionForHR(Marshal.GetHRForLastWin32Error()));
             }
 
-            if (OperatingSystem.IsLinux() && Statx(-100, fullPath, 0, 0x7ff, out StatxResult result) == 0)
+            // Hold the vault handle for the entire lease. Linux may reuse an inode as soon as its last
+            // directory entry disappears, so querying only by path can leave a stale identity that
+            // blocks an unrelated vault created later with the recycled inode number.
+            if (OperatingSystem.IsLinux() && Statx(handle.DangerousGetHandle().ToInt32(), "", 0x1000, 0x7ff, out StatxResult result) == 0)
                 return $"linux:{result.DeviceMajor:x8}:{result.DeviceMinor:x8}:{result.Inode:x16}";
 
-            return "canonical:" + ResolveRealPath(fullPath);
+            return "canonical:" + ResolveRealPath(fallbackPath);
         }
 
         private static string ResolveRealPath(string path)
