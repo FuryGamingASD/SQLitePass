@@ -34,6 +34,7 @@ The repository pins `.NET SDK 10.0.404` in `global.json`.
   - `dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal`
   - `dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- artifacts/verification/<unique-run-name>`
   - `git diff --check`
+- Windows-assisted import changes also require `dotnet run --project SQLitePass.WindowsImport.Verification -c Release --no-build --no-restore` in an interactive Windows session. Record real PassKeeper and Steganos checks separately.
 - Use a unique output directory under `artifacts/verification` for each UI verifier run. Generated verification artifacts are not source files.
 
 ## Pull Requests & Exit Condition

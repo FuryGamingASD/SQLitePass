@@ -1,0 +1,8 @@
+Contents of: synthetic
+
+Portal
+------
+User Name: synthetic-user
+Password: synthetic-pass
+Shortcut: https://example.invalid
+Comments: Synthetic note

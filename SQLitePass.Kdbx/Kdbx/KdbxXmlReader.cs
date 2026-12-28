@@ -26,14 +26,16 @@ public class KdbxXmlReader {
 	private readonly HashSet<int> _poolIds = [];
 	private readonly Dictionary<XElement, string> _protectedValues = [];
 	private readonly byte[]? _headerHash;
+	private readonly bool _requireHeaderHash;
 
 	public KdbxXmlReader(Database db, ProtectedStream ps, bool isV4,
-	                     IReadOnlyList<(bool IsProtected, byte[] Data)>? binaryPool = null, byte[]? headerHash = null) {
+	                     IReadOnlyList<(bool IsProtected, byte[] Data)>? binaryPool = null, byte[]? headerHash = null, bool requireHeaderHash = false) {
 		_db         = db;
 		_ps         = ps;
 		_isV4       = isV4;
 		_binaryPool = binaryPool ?? [];
 		_headerHash = headerHash;
+		_requireHeaderHash = requireHeaderHash;
 	}
 
 	public void ReadFrom(Stream stream) {
@@ -56,6 +58,8 @@ public class KdbxXmlReader {
 			throw new InvalidDataException("Invalid KDBX XML section order.");
 		bool loaded = false;
 		try {
+			if (_requireHeaderHash && !_isV4 && metaEl.Element("HeaderHash") == null)
+				throw new InvalidDataException("KDBX 3 recovery requires a verified header hash.");
 			if (!_isV4 && metaEl.Element("HeaderHash") is { } hashEl) {
 				byte[] actual = Convert.FromBase64String(hashEl.Value);
 				try {

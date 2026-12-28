@@ -1,0 +1,9 @@
+Websites
+
+---
+
+Website name: Portal
+Login: synthetic-user
+Password: synthetic-pass
+Website URL: https://example.invalid
+Comment: Synthetic note

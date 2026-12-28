@@ -2,53 +2,56 @@
 
 ## Objective & Scope
 
-Completare in ordine le Fasi 1, 2 e 3 del [piano verificabile](docs/audit/KEEPASS_PHASES_1_3_PLAN.md). Multi-vault simultaneo, sincronizzazione, plugin, trigger e CLI sono sospesi. Preservare Format 2, transazioni autenticate e limiti di sicurezza.
+Completare in ordine le Fasi 1, 2 e 3 del [piano verificabile](docs/audit/KEEPASS_PHASES_1_3_PLAN.md). Multi-vault simultaneo, sincronizzazione, plugin, trigger e CLI restano sospesi. Preservare Format 2, transazioni autenticate e limiti di sicurezza.
 
 ## Current Git & Environment State
 
-Il batch HTML/TXT e stampa è sul branch codex/phase2-print-reports, basato sul batch XML #249. La #249 è integrata in main al commit 2cb1987 dopo le verifiche Windows e Linux. Il branch stampa è riallineato a main. SDK .NET 10.0.404, Git, gh e PowerShell.
+Branch `codex/phase2-import-adapters` basato su main `bdce24b`, dopo #250. Il lotto #251 è pronto per CI e merge. SDK .NET 10.0.404, Git, gh e PowerShell. Le modifiche locali di questo lotto vanno conservate. Per il verificatore UIA serve una sessione Windows interattiva.
 
 ## Completed Work & Key Files
 
-Il contratto XML è implementato in VaultImport, KeePassXmlImport e le due UI. Il batch report aggiorna SQLitePass.Core/Models/VaultPrintReport.cs, SQLitePass.Desktop/Services/PrintReportLauncher.cs, VaultWindow.Print.cs e PrintReportPreviewWindow.xaml.cs. PrintReportContractTests verifica errori, annullamento, limiti e destinazioni.
+- `SQLitePass.Core/Services/KeePassImportProfiles*.cs` e `VaultFileImport.cs` coprono i profili file, gruppi, campi protetti e credenziali sorgente.
+- `SQLitePass.Kdbx/Kdbx/KdbxReader.Recovery.cs` e `KdbxImportService.ReadRecoveryAsync` recuperano solo il prefisso verificato.
+- `SQLitePass.WindowsImport/WindowsSourceReader.cs` e `AssistedImportWindow.cs` offrono import Windows assistito con selezione e conferma esplicita. Le due UI usano la stessa transazione esistente.
+- `docs/KEEPASS_IMPORT_INVENTORY.md` elenca provider, prove e controlli esterni. `SQLitePass.Tests/Fixtures/keepass-profiles` e `scripts/Verify-KeePassImportProfiles.ps1` forniscono fixture e confronto KeePass.
 
 ## Architectural Decisions & Trade-offs
 
-Il rendering proietta soltanto i campi selezionati e limita le dimensioni. Il percorso spooler accetta un esecutore controllabile nei test. Il sistema operativo può mantenere una stampa già accettata. I file temporanei sono privati e la pulizia è verificata.
+I file vengono letti in staging bounded prima della scrittura. Le impostazioni globali KDB non sovrascrivono un vault esistente e sono segnalate. Il percorso UIA non invia tasti globali e non legge campi protetti. La navigazione sorgente è manuale. Il recupero KDBX rifiuta blocchi non verificabili e può perdere le voci successive al danno. Nessuna migrazione SQLite.
 
 ## Verification & Test Results
 
-849 test Debug e Release, due build Release senza warning. Prove fisiche di stampa ancora pendenti. Comandi in AGENTS.md e nella [guida stampa](docs/PRINT_REPORTS.md).
+Suite Debug e Release 926 test, build Release shared e WPF con warning trattati come errori, 1.620 casi UI in memoria. Oracle KeePass 2.61.1 su 45 profili e una fixture KDB aggiuntiva. Verifica UIA nativa sintetica superata. Publish Windows self-contained e inventario delle licenze verificati. Comandi e limiti in [inventario](docs/KEEPASS_IMPORT_INVENTORY.md) e AGENTS.md.
 
 ## Known Issues, Risks & Open Questions
 
-Restano verifiche fisiche di accessibilità, stampa e Auto-Type. Il gestore Windows può delegare il lavoro a un altro processo. Fase 4 sospesa.
+Restano le prove esterne di accessibilità, stampa e Auto-Type. PassKeeper 1.2 e Steganos 2007 originali non sono disponibili su questa macchina. Seguire le procedure dell’inventario con soli dati sintetici. Il recupero non può superare un header o un primo blocco non verificabile.
 
 ## Immediate Next Steps (Ordered)
 
-1. Attendere i check della PR del batch report e integrarla dopo esito positivo.
-2. In docs/audit/KEEPASS_PHASES_1_3_PLAN.md definire il perimetro del batch adapter a partire dall’inventario ufficiale KeePass.
-3. Verificare specifiche e fixture per ciascun formato, aggiungendo percorsi di import sicuri e registrando gli impedimenti specifici.
+1. Verificare CI di #251, marcarla pronta e fare squash merge dopo esito positivo.
+2. Partire da `docs/audit/KEEPASS_PHASES_1_3_PLAN.md` voce 9 e `AUTOTYPE_ASSOCIATIONS.md`. Definire il perimetro finito per TCATO nativo Windows/X11, associazioni e fallback prima del branch.
+3. Proseguire con OTP e contratto browser nell’ordine della tabella.
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
 
-Ordine vincolante Fase 1 → Fase 2 → Fase 3. Fasi 4–5 sospese. La prossima voce obbligatoria è il catalogo adapter della Fase 2. Requisiti e prove in [KEEPASS_PHASES_1_3_PLAN.md](docs/audit/KEEPASS_PHASES_1_3_PLAN.md).
+Ordine vincolante Fase 1 → Fase 2 → Fase 3. Fasi 4–5 sospese. Le prove esterne documentate possono restare pendenti. [Piano](docs/audit/KEEPASS_PHASES_1_3_PLAN.md).
 
 | Voce | Stato e requisito residuo | PR e verifiche esterne |
 | --- | --- | --- |
 | 1 Gruppi, icone, cronologia | Completa — icone storiche protette e ripristinate | #235–#237, #245 |
 | 2 Template e default | Completa — precedenze, UUID e regole di gruppo | #238, KeePass reale |
-| 3 Ricerca e selezione | Completa — query, snapshot, lock e conflitti verificati; limiti XPath/regex documentati | #239–#242, #246, confronto KeePass |
-| 4 Accessibilità | Verifiche automatiche complete, restano screen reader e DPI nativi | #239–#244, #247; prove fisiche pendenti |
-| 5 KDBX | Completa — profili, validazione e perdite documentati | #248, KeePass 2.60/2.61.1 |
-| 6 XML | Completa — transazione unica, perdite e scambio verificati | Batch codex/phase2-xml-atomic, KeePass 2.61.1 |
-| 7 HTML/TXT e stampa | Verifiche automatiche complete, stampa fisica pendente | Batch codex/phase2-print-reports, stampanti Windows/Linux |
-| 8 Adapter | Aperta — inventario per formato e fixture | Test adapter, specifiche sorgente |
-| 9 Auto-Type | Aperta — TCATO nativo e backend supportati | Test Auto-Type, Windows/X11/Wayland |
+| 3 Ricerca e selezione | Completa — query, snapshot, lock e conflitti verificati | #239–#242, #246 |
+| 4 Accessibilità | Automatismi completi, screen reader e DPI nativi pendenti | #247, prove fisiche |
+| 5 KDBX | Completa per i profili documentati | #248, KeePass 2.60/2.61.1 |
+| 6 XML | Completa — transazione unica, perdite e scambio | #249, KeePass 2.61.1 |
+| 7 HTML/TXT e stampa | Automatismi completi, stampa fisica pendente | #250, stampanti Windows/Linux |
+| 8 Adapter | Automatismi completi, PassKeeper e Steganos originali pendenti | #251, [procedure](docs/KEEPASS_IMPORT_INVENTORY.md) |
+| 9 Auto-Type | Aperta — TCATO nativo e fallback | Windows/X11/Wayland |
 | 10 OTP | Aperta — scostamento UTC locale verificabile | Test RFC e clock iniettato |
 | 11 Browser Core | Aperta — autorizzazione, replay e confini del trasporto | Test browser; integrazione reale esterna |
 
-Aggiornare la tabella e la prossima voce dopo ogni intervento. Le verifiche fisiche restano pendenti fino a esecuzione documentata.
+Aggiornare questa tabella dopo ogni intervento. Le verifiche fisiche restano pendenti fino a esecuzione documentata.
 
 ### Registro storico
 
@@ -2408,3 +2411,5 @@ Locked restores passed; Debug build passed with zero warnings/errors; focused te
 - Il batch è integrato: Avalonia registra global Auto-Type `Ctrl+Alt+A` su Linux X11 locale con fallback fail-closed, senza leggere segreti nel listener. Suite Debug/Release verificata **623/623**, UI verifier **1.560** casi sintetici; il conteggio atomico resta **48 = 16 complete, 25 parziali, 6 mancanti, 1 fuori ambito**, senza pesi.
 - Phase 4 non è iniziata. Residui fasi 0–3: KeePass reale multi-versione, proprietà/adapter ancora modellabili, accessibilità nativa, Wayland/ulteriori desktop Auto-Type, clock drift TOTP e trasporto/packaging browser con threat model.
 - Prossimo blocco: scegliere il prossimo residuo locale verificabile, aggiornare i report solo con evidenza automatizzata e mantenere separati i gate esterni non disponibili.
+
+Nota di verifica della #251: il collector Cobertura può segnalare `0x01` nei nomi dei tipi XAML generati da Avalonia. I test terminano con successo e il formato JSON del collector produce il report. Il warning non costituisce un gate di copertura.

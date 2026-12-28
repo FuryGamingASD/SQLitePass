@@ -5,7 +5,7 @@ using SQLitePass.Core.Models;
 
 namespace SQLitePass.Core.Services;
 
-public enum VaultImportFormat { KeePassCsv, KeePassXml, KeePassXml1, CodeWalletTxt, PasswordSafeXml, BitwardenJson, BrowserCsv, EnpassJson, MozillaBookmarksJson, FirefoxPasswordExporterCsv, GenericCsv, OnePasswordProTsv, LastPassCsv, OnePasswordCsv, DashlaneCsv, KeeperCsv, NortonIdentitySafeCsv }
+public enum VaultImportFormat { KeePassCsv, KeePassXml, KeePassXml1, CodeWalletTxt, PasswordSafeXml, BitwardenJson, BrowserCsv, EnpassJson, MozillaBookmarksJson, FirefoxPasswordExporterCsv, GenericCsv, OnePasswordProTsv, LastPassCsv, OnePasswordCsv, DashlaneCsv, KeeperCsv, NortonIdentitySafeCsv, PasswordAgentXml, KeePassXXml, FlexWalletXml, PasswordTresorXml, DesktopKnoxXml, KeyFolderXml, AnyPasswordCsv, DataVaultCsv, PasswordKeeperCsv, SteganosCsv, TrueKeyCsv, PasswordsPlusCsv, TurboPasswordsCsv, Whisper32Csv, AlleMeinePassworteXml, PasswordSaverXml, PasswordDepotXml, PasswordExporterXml, PasswordMemoryXml, RevelationXml, SafeWalletXml, StickyPasswordXml, KasperskyPasswordXml, HandySafeProXml, KeeperJson, DashlaneJson, EnpassTxt, HandySafeTxt, KasperskyPasswordTxt, PinsTxt, PersonalVaultTxt, SecurityTxt, VisKeeperTxt, ZdnetPasswordProTxt, MozillaBookmarksHtml, PassphraseKeeperHtml, RoboFormHtml, MSecureCsv, NetworkPasswordCsv, OnePasswordProCsv, SplashIdCsv, OnePasswordPux, NPasswordNpw, PasswordPrompterDat, KeePassKdb, PassKeeperUi, SteganosUi }
 
 public static partial class ImportExportService
 {
@@ -20,7 +20,7 @@ public static partial class ImportExportService
     }
 
     public static Task<VaultFileImportPlan> ImportFromFilePlanAsync(string path, VaultImportFormat format,
-        Guid destination, CancellationToken token = default) => Task.Run(() =>
+        Guid destination, CancellationToken token = default, string? sourcePassword = null, string? sourceKeyFile = null) => Task.Run(() =>
     {
         const int maximumBytes = 32 * 1024 * 1024;
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
@@ -43,6 +43,28 @@ public static partial class ImportExportService
             stream.ReadExactly(bytes);
             if (stream.ReadByte() != -1) throw new InvalidDataException("The import file changed while reading it.");
             token.ThrowIfCancellationRequested();
+            if (format == VaultImportFormat.KeePassKdb)
+            {
+                if (sourcePassword == null) throw new ArgumentException("Credenziali sorgente richieste.", nameof(sourcePassword));
+                var kdb = KeePassImportProfiles.ImportKdb(bytes, sourcePassword, sourceKeyFile, destination, token);
+                items = kdb.Entries; groups = kdb.Groups;
+                token.ThrowIfCancellationRequested();
+                return new VaultFileImportPlan(items, groups: groups, sourceDatabaseSettingsNotApplied: kdb.SettingsNotApplied);
+            }
+            if (format == VaultImportFormat.PasswordPrompterDat)
+            {
+                if (sourcePassword == null) throw new ArgumentException("Password sorgente richiesta.", nameof(sourcePassword));
+                items = KeePassImportProfiles.ImportPasswordPrompter(bytes, sourcePassword, destination, token);
+                token.ThrowIfCancellationRequested();
+                return new VaultFileImportPlan(items);
+            }
+            if (format == VaultImportFormat.OnePasswordPux)
+            {
+                var archive = KeePassImportProfiles.ImportOnePasswordArchive(bytes, destination, token);
+                items = archive.Entries; groups = archive.Groups;
+                token.ThrowIfCancellationRequested();
+                return new VaultFileImportPlan(items, groups: groups);
+            }
             string content;
             if (format is VaultImportFormat.KeePassXml or VaultImportFormat.KeePassXml1)
             {
@@ -111,6 +133,7 @@ public static partial class ImportExportService
                     VaultImportFormat.GenericCsv or VaultImportFormat.OnePasswordProTsv => throw new ArgumentException("L’import CSV generico richiede opzioni e associazioni delle colonne.", nameof(format)),
                     VaultImportFormat.LastPassCsv or VaultImportFormat.OnePasswordCsv or VaultImportFormat.DashlaneCsv or VaultImportFormat.KeeperCsv or VaultImportFormat.NortonIdentitySafeCsv =>
                         ExternalImportAdapterRegistry.Get(format).Import(content, destination),
+                    _ when KeePassImportProfiles.Supports(format) => KeePassImportProfiles.Import(content, format, destination, token),
                     _ => throw new ArgumentOutOfRangeException(nameof(format))
                 };
             token.ThrowIfCancellationRequested();

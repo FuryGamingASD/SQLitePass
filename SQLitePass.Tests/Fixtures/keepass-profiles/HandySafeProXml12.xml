@@ -1,0 +1,1 @@
+<HandySafe name="Root"><Folder name="Outer"><Card name="Portal"><Field name="User Name">synthetic-user</Field><Field name="Password">synthetic-pass</Field><Field name="URL">https://example.invalid</Field><Note>Synthetic note</Note></Card></Folder></HandySafe>

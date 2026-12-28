@@ -1,0 +1,1 @@
+<root><Database><Groups><Group ID="g" ParentID="" Name="Group"/></Groups><Logins><Login ID="l" Name="synthetic-user" Password="synthetic-pass"/></Logins><Accounts><Account Name="Portal" Link="https://example.invalid" ParentID="g" Comments="Note"><LoginLinks><Login SourceLoginID="l"/></LoginLinks></Account></Accounts></Database></root>

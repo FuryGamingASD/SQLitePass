@@ -1,0 +1,5 @@
+Title: Portal
+Username: synthetic-user
+Password: synthetic-pass
+URL: https://example.invalid
+Notes: Synthetic note

@@ -33,3 +33,7 @@ I test KdbxBoundaryContractTests coprono tutte le combinazioni della tabella, le
 Il comando create-export del progetto SQLitePass.InteropVerifier accetta --kdbx31 o --kdbx40. Il profilo predefinito è 4.1. Per il controllo indipendente usare scripts/Verify-KeePassRealInterop.ps1 con Windows PowerShell 5.1 e dati esclusivamente sintetici.
 
 Riferimenti [specifica KDBX](https://keepass.info/help/kb/kdbx.html) e [modifiche KDBX 4.1](https://keepass.info/help/kb/kdbx_4.1.html).
+
+## Recupero da file danneggiati
+
+Dopo un errore di import, Avalonia propone un recupero esplicito in un nuovo vault. Il lettore accetta soltanto il prefisso con controlli integri e voci XML complete. Per KDBX 4 verifica gli HMAC, per KDBX 3 i blocchi e l'HeaderHash XML. Un header non verificabile o l'assenza di voci complete impedisce il recupero. Il file originale resta invariato. Le voci successive al danno possono mancare. [Inventario](KEEPASS_IMPORT_INVENTORY.md).

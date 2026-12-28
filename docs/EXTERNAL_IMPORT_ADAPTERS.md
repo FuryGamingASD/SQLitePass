@@ -39,3 +39,7 @@ Gli adapter riusano il parser CSV bounded: massimo 32 MiB, 100.000 record, 256 c
 I file CSV contengono credenziali in chiaro. L’interfaccia mostra un riepilogo e chiede conferma prima della scrittura; dopo l’operazione i record temporanei vengono cancellati dal flusso UI. Il registry non apre file, non avvia processi e non modifica il vault: riceve testo già letto dal confine di importazione e restituisce dati transitori da validare e salvare.
 
 L’adapter registry è estendibile per altri formati documentati, ma ogni nuovo formato deve aggiungere mapping espliciti, limiti, fixture sintetiche, test di input ambiguo e una nota sulle perdite controllate. La verifica con il prodotto sorgente reale resta un gate di interoperabilità separato. Per l’elenco dei formati integrati KeePass, vedere la [documentazione ufficiale di import/export](https://keepass.info/help/base/importexport.html).
+
+## Inventario esteso KeePass
+
+Il [catalogo dei provider](KEEPASS_IMPORT_INVENTORY.md) documenta anche i profili file aggiuntivi, KDB 1.x, il recupero KDBX e gli import Windows assistiti. I dati vengono verificati prima della transazione e i campi non rappresentati sono protetti quando disponibili.

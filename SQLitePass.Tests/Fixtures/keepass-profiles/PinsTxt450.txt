@@ -1,0 +1,2 @@
+"Category"	"System"	"User"	"Password"	"URL/Comments"	"Custom"	"Start date"	"Expires"	"More info"
+"Outer"	"Portal"	"synthetic-user"	"synthetic-pass"	"https://example.invalid"	""	""	""	"Synthetic note"

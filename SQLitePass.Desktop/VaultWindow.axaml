@@ -251,6 +251,7 @@
                             <MenuItem x:Name="ChangeCredential" Click="ChangeCredential_Click" />
                             <Separator />
                             <MenuItem x:Name="ImportKeePass" Click="ImportKeePass_Click" />
+                            <MenuItem x:Name="ImportOtherKeePassFormats" />
                             <MenuItem x:Name="ImportCodeWalletTxt" Click="ImportCodeWalletTxt_Click" />
                             <MenuItem x:Name="ImportPasswordSafeXml" Click="ImportPasswordSafeXml_Click" />
                             <MenuItem x:Name="ImportGenericCsv" Click="ImportGenericCsv_Click" />

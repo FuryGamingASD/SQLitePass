@@ -1,5 +1,7 @@
 # Matrice dei contratti dati KeePass
 
+**Confine adapter di import.** I profili esterni producono voci e gruppi temporanei, con campi non mappati protetti e commit tramite la transazione esistente. KDB 1.x conserva UUID, date, icone e allegati. Le impostazioni globali non sostituiscono quelle del vault esistente e sono segnalate. Il recupero KDBX è limitato ai blocchi verificati. L’import Windows assistito legge solo campi UIA selezionati e confermati. [Inventario e limiti](../KEEPASS_IMPORT_INVENTORY.md).
+
 **Fase 2 · Report e stampa.** Anteprima e output condividono campi e limiti. L’esportazione protegge i vault SQLite, sostituisce atomicamente i file e pulisce i temporanei. Errori e annullamento dello spooler sono verificati con un esecutore controllato. Suite Debug e Release 849/849. Le prove con stampanti reali restano pendenti. [Guida](../PRINT_REPORTS.md).
 
 **Confine XML.** XML 2.x conserva colori, conteggio utilizzi e data di spostamento. Le proprietà non rappresentate e le revisioni oltre il limite sono conteggiate nel report. XML 1.x segnala elementi e attributi non supportati. [Contratto XML](../KEEPASS_XML_INTEROPERABILITY.md).

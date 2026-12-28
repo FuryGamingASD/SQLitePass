@@ -74,14 +74,12 @@ Ordine vincolante: Fase 1, Fase 2, Fase 3. Multi-vault simultaneo, sincronizzazi
 
 ### 8. Adapter di importazione
 
-- **Requisiti** — Inventario nominativo dei formati elencati da KeePass, mapping verificato, rifiuto degli input ambigui e conservazione protetta dei dati non mappati.
-- **Prove presenti** — `VaultFileImport`, `ExternalImportAdapterTests`, `GenericCsvImportTests`, `EXTERNAL_IMPORT_ADAPTERS.md` e fixture sintetiche file-based. Inventario iniziale in fondo al documento.
-- **Residuo** — Per ogni formato non coperto, identificare formato reale, fixture e mapping prima di implementare l’adapter. Verificare import generico CSV e percorsi nativi già presenti. Mantenere aperti i formati per cui mancano specifiche o fixture verificabili.
-- **Verifiche** — Per ogni adapter aggiunto, fixture sintetica con origine documentata, campi/gruppi, dati non mappati, limiti, input corrotto e transazione annullata.
-- **Definition of Done** — Ogni formato dell’inventario ha implementazione verificata o impedimento specifico documentato. Un formato non verificato resta aperto.
-- **Dipendenze** — Specifiche e fixture legittime dei prodotti sorgente. Nessun recupero di credenziali reali.
-
-## Fase 3
+- **Perimetro** — I 61 provider con import abilitato in KeePass 2.62, inclusi KDB, KDBX Repair e le due applicazioni Windows senza file. CSV generico e formati già presenti restano disponibili.
+- **Implementazione** — `KeePassImportProfiles`, `VaultFileImport`, `KdbxReader.ReadForRecovery` e `WindowsSourceReader`. I dati passano alla transazione esistente dopo revisione. KDBX Repair si ferma al primo blocco non verificabile. Nessuna modifica al formato SQLite.
+- **Prove** — 45 profili file e fixture di confronto con KeePass 2.61.1, test di input malformati e annullamento, KDB AES/Twofish e file chiave, recupero KDBX 3/4, verifica UIA nativa su finestra sintetica. Le due UI condividono il percorso assistito Windows.
+- **Esito** — Implementazione e verifiche automatiche completate nel lotto #251. Restano esclusivamente le prove con PassKeeper 1.2 e Steganos 2007 originali. Le procedure e i risultati attesi sono in [inventario](../KEEPASS_IMPORT_INVENTORY.md). La voce di catalogo resta parziale fino alla verifica esterna.
+- **Definition of Done** — Confermare con i due prodotti sorgente campi e gruppi, password protette, annullamento e assenza di modifiche alla sorgente. Registrare versione e risultato. I limiti di recupero e i dati non applicati restano documentati.
+- **Dipendenze** — Windows con i due prodotti e archivi sintetici. Le prove esterne non impediscono di iniziare la Fase 3.
 
 ### 9. Auto-Type e TCATO
 
