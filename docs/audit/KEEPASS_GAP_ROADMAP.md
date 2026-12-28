@@ -1,6 +1,6 @@
 # SQLitePass hardening and KeePass migration history
 
-**Current handoff after #261.** Start with [the Phase 4 plan](KEEPASS_PHASE_4_PLAN.md) and [the verified scope](KEEPASS_PHASES_1_3_PLAN.md). The single-session switch in #244 remains the baseline.
+**Current handoff after #262.** Phase 4.0 passed on `d7252f0`. Phase 4.1 is implemented on `codex/phase4-multiple-vault-sessions` with independent Avalonia/WPF windows, per-window/global locking and physical-file leases. See the [Phase 4 register](KEEPASS_PHASE_4_PLAN.md) and [verified Phase 1–3 scope](KEEPASS_PHASES_1_3_PLAN.md). The #244 single-window switch remains available.
 
 **29 dicembre 2026 · Chiusura automatizzabile della Fase 2.** KDBX supporta Argon2 v1.0 e v1.3 per Argon2d e Argon2id entro i limiti bounded. Quattro casi sintetici verificano import ed export e KeePass 2.61.1.0 apre un export v1.0. Il verifier KeePass ha passato tutti i 45 profili file e i due profili XML; il verifier UIA Windows sintetico passa. Le tre voci residue di parità Fase 2 sono complete per i contratti implementabili. Le differenze di formato e le verifiche di prodotti originali restano nella nota dopo le fasi. Il catalogo è **27 complete, 16 parziali, 4 mancanti e 1 fuori ambito**.
 
@@ -22,7 +22,7 @@
 
 **Fase 1.** Tag, icone, gruppi e cronologia verificati anche per le icone usate solo nelle revisioni. I template/default di #238 sono completi. Le impostazioni di manutenzione restano nella voce database. Prossime voci ricerca e accessibilità. [Piano](KEEPASS_PHASES_1_3_PLAN.md).
 
-**28 December 2026 · Switch vault.** Both clients lock the current session before showing another login. The Avalonia regression checks clearing the previous view and opening a second synthetic vault. Multiple open tabs remain pending. [Guide](../RECENT_VAULTS.md).
+**28 December 2026 · Independent vault windows.** Both clients open a second vault without locking the first. Same-file leases reject another SQLitePass writer, including path aliases. Synthetic tests cover copies with matching `VaultId`, entry UUID and revision, per-window/global lock, local preferences and the shared integration owners. Format 2 is unchanged. [Guide](../RECENT_VAULTS.md).
 
 **28 December 2026 · Recent vaults.** Both clients stage removal and confirmed clearing of local recent paths. The login target follows the remaining list when removed. Multi-vault sessions remain open work. [Guide](../RECENT_VAULTS.md).
 
@@ -38,13 +38,13 @@
 
 **27 December 2026 · Recycle hierarchy and navigation.** Native deletion and restoration preserve folder trees. KDBX preserves root/bin navigation and deleted subgroups, and XML 2.x preserves recycled hierarchy and group navigation. Both clients exclude recycled descendants from normal operations. Debug and Release pass 683 tests; KeePass 2.61.1 verifies the synthetic export. [Compatibility and recovery](../RECYCLE_HIERARCHY.md). The next Phase 1 work is template defaults and combined search verification.
 
-## Current work order · reviewed at `0902c51`
+## Current work order · Phase 4.1 verification on `d7252f0`
 
-[PR #261](https://github.com/FuryGamingASD/SQLitePass/pull/261) is merged. The [eleven-row review](KEEPASS_PHASES_1_3_PLAN.md) records the automated evidence for the 24 checked requirements in Phases 1–3. The [catalog](KEEPASS_FEATURE_CATALOG.md) has 27 complete, 16 partial, 4 missing and 1 out of scope. The previous progress entries are historical.
+[PR #262](https://github.com/FuryGamingASD/SQLitePass/pull/262) is integrated. The [eleven-row review](KEEPASS_PHASES_1_3_PLAN.md) records the automated evidence for the 24 checked requirements in Phases 1–3. Gate 4.0 passed. Phase 4.1 is locally verified on `codex/phase4-multiple-vault-sessions` with 1,031 Debug and Release tests and the release gate, with PR #263 and CI pending. The catalog has 28 complete, 15 partial, 4 missing and 1 out of scope. The previous progress entries are historical.
 
 1. Start with [Phase 4 entry review](KEEPASS_PHASE_4_PLAN.md) and the permanent [handoff](../../HANDOFF.md). Check for changes since this baseline. Resolve any reproducible in-scope gap in phase order before starting implementation.
 2. Keep pending native accessibility, print, original-product and installed browser tests visible. #254 covers authorization without credentials. #258 covers partial direct fill. Treat missing platform functionality separately from external evidence.
-3. Once eligible, isolate sessions, attribute external changes, verify SQLite transfers and recovery, implement conflict-aware merge, then assess transports. Record evidence after each batch. No simultaneous sessions, sync or provider code was added by this review. Plugins, triggers and CLI belong to Phase 5.
+3. Finish the 4.1 session PR and its CI checks. Then attribute external changes, verify SQLite transfers and recovery, implement conflict-aware merge, and assess transports in the registered order. Record evidence after each batch. Do not start Phase 5 plugins, triggers or CLI.
 
 **28 dicembre 2026 · Direct browser-fill MVP.** Il branch `codex/phase3-direct-browser-fill` integra una estensione Chromium MV3, host di messaggistica, pipe locale e dialogo Avalonia con scelta voce e conferma locale. L’origine è ridotta prima del forwarding, la lettura credenziali ricontrolla tab/origine/voce/revisione, il vault locked termina il pipe e la DOM injection non invia il modulo. Test browser .NET **77/77**, Node **8/8**, suite Debug e Release **1.020/1.020**. Nessuna sessione Chrome/Edge installata è stata eseguita; la voce resta parziale fino alle verifiche esterne elencate nella guida.
 

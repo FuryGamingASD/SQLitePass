@@ -25,6 +25,7 @@ namespace SQLitePass.UI
 {
     public partial class MainWindow : Window
     {
+        private static MainWindow? _desktopIntegrationOwner;
         private SqliteStorageProvider _storage;
         private CryptoEngine _crypto;
         private VaultMetadata _metadata;
@@ -66,8 +67,12 @@ namespace SQLitePass.UI
         private CancellationTokenSource? _refreshCancellation;
 
         private readonly bool _ownsSession;
-        public MainWindow(SqliteStorageProvider storage, CryptoEngine crypto, VaultMetadata metadata) : this(storage, crypto, metadata, true) { }
+        private VaultFileSessionLease? _sessionLease;
+        public MainWindow(SqliteStorageProvider storage, CryptoEngine crypto, VaultMetadata metadata) : this(storage, crypto, metadata, true, null) { }
         internal MainWindow(SqliteStorageProvider storage, CryptoEngine crypto, VaultMetadata metadata, bool enableDesktopIntegration)
+            : this(storage, crypto, metadata, enableDesktopIntegration, null) { }
+        internal MainWindow(SqliteStorageProvider storage, CryptoEngine crypto, VaultMetadata metadata,
+            bool enableDesktopIntegration, VaultFileSessionLease? sessionLease)
         {
             _ownsSession = enableDesktopIntegration;
             InitializeComponent();
@@ -78,13 +83,13 @@ namespace SQLitePass.UI
             _storage = storage ?? throw new ArgumentNullException(nameof(storage));
             _crypto = crypto ?? throw new ArgumentNullException(nameof(crypto));
             _metadata = metadata ?? throw new ArgumentNullException(nameof(metadata));
+            _sessionLease = sessionLease;
             UpdateVaultTitle();
             _customIconImageConverter.SetCatalog(_metadata.CustomIcons);
             _customIconVisibilityConverter.SetCatalog(_metadata.CustomIcons);
             InitializeViewPreferences();
 
             _clipboardCoordinator = ClipboardCoordinator.Shared;
-            _clipboardCoordinator.SetStatusCallback(msg => TxtStatusClipboard.Text = msg);
 
             TvGroups.ItemsSource = _rootGroups;
 
@@ -106,11 +111,6 @@ namespace SQLitePass.UI
                 () => Dispatcher.Invoke(MenuExit_Click, this, new RoutedEventArgs())
             );
 
-            _hotkeyCoordinator = new GlobalHotkeyCoordinator(this, (foregroundWin, winTitle) =>
-            {
-                Dispatcher.Invoke(() => HandleGlobalAutoType(foregroundWin, winTitle));
-            }, () => TxtOperationStatus.Text = LocalizationManager.GetString("HotkeyUnavailableStatus"));
-
             _inactivityCoordinator = new InactivityLockCoordinator(
                 () => Dispatcher.Invoke(() => LockVault(userInitiated: false)),
                 () => !_isLocked && !_isLocking
@@ -118,6 +118,7 @@ namespace SQLitePass.UI
             }
 
             if (enableDesktopIntegration) Loaded += MainWindow_Loaded;
+            Activated += MainWindow_Activated;
             StateChanged += MainWindow_StateChanged;
             Closing += MainWindow_Closing;
         }
@@ -145,7 +146,7 @@ namespace SQLitePass.UI
                 ResetEntryBrowsing();
                 foreach (var entry in _visibleEntries) entry.ClearSecrets();
                 _visibleEntries.Clear(); _storage.BackupStatusChanged -= StorageBackupStatusChanged;
-                _clipboardCoordinator.SetStatusCallback(_ => { }); return;
+                if (ReferenceEquals(_desktopIntegrationOwner, this)) ReleaseDesktopIntegrationOwnership(); return;
             }
             if (!_isExplicitShutdown)
             {
@@ -167,8 +168,13 @@ namespace SQLitePass.UI
             _storage.BackupStatusChanged -= StorageBackupStatusChanged;
             foreach (var entry in _visibleEntries) entry.ClearSecrets();
             _storage.Dispose();
+            _sessionLease?.Dispose(); _sessionLease = null;
             _inactivityCoordinator?.Dispose();
-            _clipboardCoordinator.Dispose();
+            if (ReferenceEquals(_desktopIntegrationOwner, this))
+            {
+                _clipboardCoordinator.Dispose();
+                ReleaseDesktopIntegrationOwnership();
+            }
             _trayCoordinator?.Dispose();
             _trayCoordinator = null;
         }
@@ -184,8 +190,7 @@ namespace SQLitePass.UI
         protected override void OnClosed(EventArgs e)
         {
             _previewReveal.Dispose(); _columnReveal.Dispose();
-            _hotkeyCoordinator?.Dispose();
-            _hotkeyCoordinator = null;
+            if (ReferenceEquals(_desktopIntegrationOwner, this)) ReleaseDesktopIntegrationOwnership();
             base.OnClosed(e);
         }
 
@@ -195,10 +200,43 @@ namespace SQLitePass.UI
             if (_isLocked && !_isLocking && !_isPerformingAutoType && !_switchingVault)
             {
                 PromptUnlock();
+                return;
             }
+            ActivateDesktopIntegrationOwnership();
         }
 
-        private async void HandleGlobalAutoType(IntPtr foregroundWin, string winTitle)
+        private void MainWindow_Activated(object? sender, EventArgs e) => ActivateDesktopIntegrationOwnership();
+
+        private void ActivateDesktopIntegrationOwnership()
+        {
+            if (!_ownsSession || _isLocked || _isLocking || !IsLoaded) return;
+            if (_desktopIntegrationOwner is { } previous && !ReferenceEquals(previous, this))
+                previous.ReleaseDesktopIntegrationOwnership();
+            _desktopIntegrationOwner = this;
+            _clipboardCoordinator.SetStatusCallback(message =>
+            {
+                if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished) TxtStatusClipboard.Text = message;
+            });
+            _hotkeyCoordinator ??= new GlobalHotkeyCoordinator(this, (foregroundWin, winTitle) =>
+            {
+                Dispatcher.Invoke(() => HandleGlobalAutoType(foregroundWin, winTitle));
+            }, () => TxtOperationStatus.Text = LocalizationManager.GetString("HotkeyUnavailableStatus"));
+        }
+
+        private void ReleaseDesktopIntegrationOwnership()
+        {
+            if (!ReferenceEquals(_desktopIntegrationOwner, this)) return;
+            _hotkeyCoordinator?.Dispose();
+            _hotkeyCoordinator = null;
+            _clipboardCoordinator.SetStatusCallback(_ => { });
+            _desktopIntegrationOwner = null;
+        }
+
+        private const int MaximumGlobalAutoTypeCandidates = 100;
+        private sealed record AutoTypeVaultSession(MainWindow Window, SqliteStorageProvider Storage, CryptoEngine Crypto, int Generation);
+
+        private async void HandleGlobalAutoType(IntPtr foregroundWin, string winTitle,
+            AutoTypeCandidate? preselectedCandidate = null, string? vaultContext = null)
         {
             if (_isLocked || _isLocking || _isPerformingAutoType || foregroundWin == new WindowInteropHelper(this).Handle) return;
             uint foregroundProcessId = AutoTypeService.GetWindowProcessId(foregroundWin);
@@ -217,9 +255,85 @@ namespace SQLitePass.UI
             try
             {
                 string targetProcessName = AutoTypeService.GetWindowProcessName(foregroundProcessId);
-                var choices = await storage.FindAutoTypeChoicesAsync(crypto, winTitle, pending?.Id, pending?.Revision, cancellation.Token);
+                if (preselectedCandidate == null && pending == null)
+                {
+                    var sources = new List<(AutoTypeVaultSession Session, string VaultLabel, AutoTypeCandidateChoices Choices)>();
+                    foreach (MainWindow window in Application.Current?.Windows.OfType<MainWindow>() ?? [])
+                    {
+                        if (!window._ownsSession || window._isLocked || window._isLocking) continue;
+                        int windowGeneration = window._sessionGeneration;
+                        SqliteStorageProvider windowStorage = window._storage;
+                        CryptoEngine windowCrypto = window._crypto;
+                        string label = AutoTypeCandidatePresentation.Title(new AutoTypeCandidate(Guid.Empty, 1,
+                            Path.GetFullPath(windowStorage.FilePath)));
+                        var windowChoices = await windowStorage.FindAutoTypeChoicesAsync(windowCrypto, winTitle,
+                            cancellationToken: cancellation.Token);
+                        if (window._isLocked || window._isLocking || windowGeneration != window._sessionGeneration ||
+                            !ReferenceEquals(windowStorage, window._storage) || !ReferenceEquals(windowCrypto, window._crypto)) continue;
+                        sources.Add((new(window, windowStorage, windowCrypto, windowGeneration), label, windowChoices));
+                    }
+                    if (_isLocked || generation != _sessionGeneration) return;
+                    if (!AutoTypeService.IsForegroundTarget(foregroundWin, winTitle, foregroundProcessId))
+                    {
+                        TxtOperationStatus.Text = LocalizationManager.GetString("AutoTypeStopped");
+                        return;
+                    }
+                    AutoTypeCandidateAggregation<AutoTypeVaultSession> aggregate = AutoTypeCandidateAggregator.Combine(sources,
+                        MaximumGlobalAutoTypeCandidates);
+                    if (aggregate.TooMany)
+                    {
+                        MessageBox.Show(this, LocalizationManager.GetString("AutoTypeTooManyMatches"),
+                            LocalizationManager.GetString("MenuAutoType"), MessageBoxButton.OK, MessageBoxImage.Information);
+                        return;
+                    }
+                    IReadOnlyList<AutoTypeSessionCandidate<AutoTypeVaultSession>> globalMatches = aggregate.Candidates;
+                    if (globalMatches.Count == 0)
+                    {
+                        MessageBox.Show(this, LocalizationManager.GetString("AutoTypeNoUniqueMatch"),
+                            LocalizationManager.GetString("MenuAutoType"), MessageBoxButton.OK, MessageBoxImage.Information);
+                        return;
+                    }
+
+                    AutoTypeSessionCandidate<AutoTypeVaultSession> selectedMatch = globalMatches[0];
+                    if (globalMatches.Count > 1)
+                    {
+                        string FormatGlobalCandidate(AutoTypeCandidate candidate)
+                        {
+                            var match = globalMatches.First(item => ReferenceEquals(item.Candidate, candidate));
+                            return $"{match.VaultLabel} · {AutoTypeCandidatePresentation.Label(candidate)}";
+                        }
+                        var picker = new AutoTypeCandidateDialog(globalMatches.Select(match => match.Candidate).ToArray(),
+                            formatCandidate: FormatGlobalCandidate) { Owner = this };
+                        if (picker.ShowDialog() != true || picker.Result is not { } choice || _isLocked || generation != _sessionGeneration) return;
+                        AutoTypeSessionCandidate<AutoTypeVaultSession>? match = globalMatches.FirstOrDefault(item => ReferenceEquals(item.Candidate, choice));
+                        if (match == null) return;
+                        selectedMatch = match;
+                    }
+
+                    AutoTypeVaultSession selectedSession = selectedMatch.Session;
+                    if (selectedSession.Window._isLocked || selectedSession.Window._isLocking ||
+                        selectedSession.Generation != selectedSession.Window._sessionGeneration ||
+                        !ReferenceEquals(selectedSession.Storage, selectedSession.Window._storage) ||
+                        !ReferenceEquals(selectedSession.Crypto, selectedSession.Window._crypto))
+                    {
+                        TxtOperationStatus.Text = LocalizationManager.GetString("AutoTypeEntryUnavailable");
+                        return;
+                    }
+                    if (!ReferenceEquals(selectedSession.Window, this))
+                    {
+                        selectedSession.Window.ShowAndRestoreWindow();
+                        selectedSession.Window.HandleGlobalAutoType(foregroundWin, winTitle,
+                            selectedMatch.Candidate, selectedMatch.VaultLabel);
+                        return;
+                    }
+                    preselectedCandidate = selectedMatch.Candidate;
+                    vaultContext = selectedMatch.VaultLabel;
+                }
+
+                var choices = await storage.FindAutoTypeChoicesAsync(crypto, winTitle,
+                    preselectedCandidate?.Id ?? pending?.Id, preselectedCandidate?.Revision ?? pending?.Revision, cancellation.Token);
                 if (_isLocked || generation != _sessionGeneration) return;
-                if (!AutoTypeService.IsForegroundTarget(foregroundWin, winTitle, foregroundProcessId))
+                if (preselectedCandidate == null && !AutoTypeService.IsForegroundTarget(foregroundWin, winTitle, foregroundProcessId))
                 {
                     TxtOperationStatus.Text = LocalizationManager.GetString("AutoTypeStopped");
                     return;
@@ -230,15 +344,30 @@ namespace SQLitePass.UI
                         LocalizationManager.GetString("MenuAutoType"), MessageBoxButton.OK, MessageBoxImage.Information);
                     return;
                 }
-                var selected = choices.Candidates[0];
-                if (choices.Candidates.Count > 1)
+                AutoTypeCandidate? selected = preselectedCandidate == null
+                    ? choices.Candidates[0]
+                    : choices.Candidates.FirstOrDefault(candidate => candidate.Id == preselectedCandidate.Id &&
+                        candidate.Revision == preselectedCandidate.Revision);
+                if (selected == null)
+                {
+                    TxtOperationStatus.Text = LocalizationManager.GetString("AutoTypeEntryUnavailable");
+                    return;
+                }
+                if (choices.Candidates.Count > 1 && preselectedCandidate == null)
                 {
                     var picker = new AutoTypeCandidateDialog(choices.Candidates) { Owner = this };
                     if (picker.ShowDialog() != true || picker.Result is not { } choice || _isLocked || generation != _sessionGeneration) return;
                     selected = choice;
                 }
                 string selectedLabel = choices.Candidates.Count > 1 ? AutoTypeCandidatePresentation.Label(selected) : AutoTypeCandidatePresentation.Title(selected);
+                if (!string.IsNullOrWhiteSpace(vaultContext)) selectedLabel = $"{vaultContext} · {selectedLabel}";
+                if (preselectedCandidate == null && !AutoTypeService.IsForegroundTarget(foregroundWin, winTitle, foregroundProcessId))
+                {
+                    TxtOperationStatus.Text = LocalizationManager.GetString("AutoTypeStopped");
+                    return;
+                }
                 if (new AutoTypeConfirmDialog(selectedLabel, winTitle, targetProcessName) { Owner = this }.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
+                await WaitForAutoTypeTargetAsync(foregroundWin, winTitle, foregroundProcessId, generation, cancellation.Token);
                 // A confirmation must not authorize credentials from a revision changed meanwhile.
                 confirmedContext = await storage.LoadAutoTypeEntryContextAsync(selected.Id, selected.Revision, crypto, cancellation.Token);
                 if (_isLocked || generation != _sessionGeneration) return;
@@ -309,6 +438,24 @@ namespace SQLitePass.UI
                 confirmedContext?.Dispose();
                 _isPerformingAutoType = false;
             }
+        }
+
+        private async Task WaitForAutoTypeTargetAsync(IntPtr foregroundWin, string winTitle, uint foregroundProcessId,
+            int generation, CancellationToken token)
+        {
+            long started = Stopwatch.GetTimestamp();
+            while (Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(12))
+            {
+                token.ThrowIfCancellationRequested();
+                if (_isLocked || _isLocking || generation != _sessionGeneration) throw new OperationCanceledException();
+                if (AutoTypeService.IsForegroundTarget(foregroundWin, winTitle, foregroundProcessId))
+                {
+                    await Task.Delay(350, token);
+                    if (AutoTypeService.IsForegroundTarget(foregroundWin, winTitle, foregroundProcessId)) return;
+                }
+                await Task.Delay(100, token);
+            }
+            throw new TimeoutException();
         }
 
         private void MainWindow_StateChanged(object? sender, EventArgs e)
@@ -1214,7 +1361,7 @@ namespace SQLitePass.UI
 
         private void BtnClearClipboard_Click(object sender, RoutedEventArgs e)
         {
-            _clipboardCoordinator.ClearImmediately();
+            if (ReferenceEquals(_desktopIntegrationOwner, this)) _clipboardCoordinator.ClearImmediately();
         }
 
         private async void BtnOpenUrl_Click(object sender, RoutedEventArgs e)
@@ -1316,6 +1463,7 @@ namespace SQLitePass.UI
             {
                 _storage.Dispose();
                 _crypto.Dispose();
+                _sessionLease?.Dispose(); _sessionLease = null;
                 _isLocking = false;
             }
         }
@@ -1455,6 +1603,17 @@ namespace SQLitePass.UI
             _lockCompletion = LockVaultAsync(userInitiated);
         }
 
+        internal async Task LockForApplicationAsync()
+        {
+            LockVault(userInitiated: false);
+            await _lockCompletion;
+        }
+
+        internal static async Task LockVaultSessionsAsync(IEnumerable<MainWindow> windows)
+        {
+            foreach (MainWindow window in windows.ToArray()) await window.LockForApplicationAsync();
+        }
+
         private async Task LockVaultAsync(bool userInitiated)
         {
             if (_isLocked || _isLocking) return;
@@ -1471,14 +1630,18 @@ namespace SQLitePass.UI
                 foreach (var group in _rootGroups) group.ClearNotes();
                 _visibleEntries.Clear(); _rootGroups.Clear(); _selectedEntry = null; _selectedGroup = null;
                 _dragCandidateGroup = null; ClearDropAdorner();
-                UpdatePreviewPanel(); TxtSearch.Clear(); _clipboardCoordinator.ClearImmediately();
+                UpdatePreviewPanel(); TxtSearch.Clear();
+                if (ReferenceEquals(_desktopIntegrationOwner, this)) _clipboardCoordinator.ClearImmediately();
                 TxtStatusClipboard.Text = TxtOperationStatus.Text = string.Empty;
                 _showPasswordColumn = false;
                 ColPassword.Binding = new Binding("Password") { Converter = (IValueConverter)Resources["PasswordMaskConverter"] };
                 SetVaultSurfaceEnabled(false);
                 LockedOverlay.IsEnabled = false;
                 _storage.BackupStatusChanged -= StorageBackupStatusChanged;
+                FlushViewPreferences();
                 await _storage.CloseAsync();
+                _sessionLease?.Dispose(); _sessionLease = null;
+                ReleaseDesktopIntegrationOwnership();
             }
             finally { _isLocking = false; LockedOverlay.IsEnabled = true; }
             if (userInitiated) PromptUnlock();
@@ -1503,6 +1666,7 @@ namespace SQLitePass.UI
                 _storage = login.StorageProvider;
                 _crypto = login.AuthenticatedCrypto;
                 _metadata = login.Metadata;
+                _sessionLease = login.TakeSessionLease();
                 if (!ReferenceEquals(previousCrypto, _crypto)) previousCrypto.Dispose();
                 _isLocked = false;
                 if (!await EnforceMasterKeyChangePolicyAsync())
@@ -1529,6 +1693,7 @@ namespace SQLitePass.UI
                 Show();
                 WindowState = WindowState.Normal;
                 Activate();
+                ActivateDesktopIntegrationOwnership();
                 _ = RefreshDataAsync();
             }
             else

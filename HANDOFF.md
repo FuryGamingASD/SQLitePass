@@ -1,15 +1,22 @@
 # SQLitePass — handoff
 
-## Ripresa per Luna · dopo la PR #261
+## Ripresa autonoma · dopo la PR #262
 
-**Prima azione obbligatoria — [4.0, controllo di ingresso](docs/audit/KEEPASS_PHASE_4_PLAN.md).** Base applicativa [`0902c51`](https://github.com/FuryGamingASD/SQLitePass/commit/0902c514eb521fd08a405f266524dd2471a27808). Le PR #245–#261 sono integrate. La PR #261 è chiusa e il suo ramo remoto è stato eliminato. Questa revisione aggiorna documentazione e piano, senza avviare codice di Fase 4.
+**Controllo 4.0 superato sul commit [`d7252f0`](https://github.com/FuryGamingASD/SQLitePass/commit/d7252f0), dopo la revisione indipendente integrata con PR #262.** Non sono emersi regressioni né requisiti implementabili incompleti nei contratti delle Fasi 1–3. Il batch 4.1 è implementato sul branch `codex/phase4-multiple-vault-sessions`. Debug e Release passano **1.031/1.031** test, entrambe le build Release passano senza warning, il UI verifier ha completato 1.620 casi e `git diff --check` passa. Restano PR draft, CI remoto e merge.
 
-1. Controllare `git status --short --branch`, `git fetch origin`, `git worktree list`, `git log -5 --oneline origin/main` e `gh pr list --state open`. Se la PR di revisione è ancora aperta, verificarne i check prima del merge. Lasciare intatti gli altri worktree e gli stash preesistenti `3ca52ce` (browser) e `d4f4f13` (workflow). Usare gli ID perché le posizioni degli stash possono cambiare.
-2. Leggere [AGENTS.md](AGENTS.md), la tabella permanente qui sotto e la [verifica delle Fasi 1–3](docs/audit/KEEPASS_PHASES_1_3_PLAN.md). Confrontare con il nuovo main. Per un requisito implementabile scoperto in uno dei contratti già concordati, riaprire la riga precisa e risolverla in ordine di fase prima di 4.1. Registrare separatamente i controlli esterni. Non riaprire il broker #254 per completare il direct fill #258.
-3. Superato 4.0, il primo intervento è **4.1 · sessioni indipendenti**. Partire da due vault sintetici A e B con credenziali diverse e da prove di isolamento anche con UUID coincidenti. #244 chiude A prima di aprire B. Mantenere quel comando. Nel primo batch niente merge di dati, provider, plugin, trigger o CLI.
-4. Procedere **4.1 → 4.2 → 4.3 → 4.4 → 4.5**. Il [registro della Fase 4](docs/audit/KEEPASS_PHASE_4_PLAN.md) spiega l’ordine, i file di partenza e le prove di uscita. Dopo ogni batch aggiornare anche questo handoff, indicare PR, SHA, esito, residui e una sola prossima azione. Non cancellare nessuna delle undici righe.
+1. Completare il batch 4.1, aggiornare i documenti una sola volta, aprire la PR draft, attendere i check, segnare pronta e squash-merge. Conservare il flusso #244 per cambio vault e gli stash `3ca52ce` (browser) e `d4f4f13` (workflow). Non modificare gli altri worktree.
+2. Procedere **4.1 → 4.2 → 4.3 → 4.4 → 4.5**. Il [registro della Fase 4](docs/audit/KEEPASS_PHASE_4_PLAN.md) contiene stato, prove e dipendenze. Chiudere e verificare ogni sottosistema prima del successivo, aggiornando i documenti e questo handoff nel commit finale di ciascun batch.
+3. Mantenere invariati SQLite Format 2 e la distinzione tra broker Core #254 e riempimento diretto #258. Non iniziare le Fasi 5 e 6.
+4. Conservare tutte le undici righe permanenti e il registro della Fase 4. A ogni batch registrare PR, SHA, test, gate esterni, residui e una sola prossima azione.
 
-## Esito della revisione
+## Esito del controllo di ingresso 4.0
+
+- Commit esaminato `d7252f0`, dopo PR #262. La working copy iniziale era pulita su `main`; sono stati conservati gli stash `3ca52ce` e `d4f4f13` e non sono stati modificati gli altri worktree.
+- Le 24 caselle dei contratti delle Fasi 1–3 restano complete nel perimetro documentato. Non è stato trovato un difetto riproducibile o un requisito implementabile aperto in quelle fasi. Le verifiche esterne di accessibilità, browser installati, stampa e prodotti KeePass originali restano separate.
+- La prima riga eseguibile era 4.1. Sono state introdotte sessioni WPF/Avalonia indipendenti, lease fisico del vault, lock singolo/globale e proprietà univoca delle integrazioni desktop. Il formato Format 2 non è stato modificato.
+- Verifica locale 4.1: suite Debug e Release **1.031/1.031**, build Release shared e Legacy WPF con zero warning/errori, UI verifier **1.620** layout, `git diff --check` superato. `artifacts/verification/phase4-4_1-crossprocess-20261229-000325` registra `WindowsShown=false`, `SendInputUsed=false`, `NativeDpiValidated=false`, `NativeAssistiveTechnologyValidated=false`, `NativeHighContrastValidated=false`. La prova multi-vault marca vere tutte le dieci asserzioni sintetiche, compreso il rifiuto del lease sullo stesso file da un processo separato. Restano CI remoto e merge.
+
+## Revisione precedente della Fase 1–3 · PR #261
 
 - [Scaletta](docs/audit/KEEPASS_PARITY.md) con 4/4, 8/8 e 12/12 caselle verificate nel perimetro documentato. [Catalogo](docs/audit/KEEPASS_FEATURE_CATALOG.md) con **27 complete, 16 parziali, 4 mancanti, 1 fuori ambito**. Corrette le somme per area e la tabella duplicata nella scaletta. Nessuna riclassificazione. Riconciliati README, CHANGELOG, guida browser e report KEEPASS_* in docs/audit.
 - SDK 10.0.404, restore locked e build Release shared e WPF senza avvisi. **1.024/1.024** in Debug e in Release. Ripetuti anche 126 casi mirati delle righe 1–10, 77 browser .NET e 8 Node. Verifier WPF **1.620** layout in memoria in `artifacts/verification/parity-review-20261228-220322474` nel worktree di verifica. Nessun artefatto da committare. `ExpectedTests` e `ExpectedUiCases` già allineati.
@@ -86,11 +93,11 @@ Esiti locali: browser .NET **77/77**, Node **8/8**, Debug **1.020/1.020**, Relea
 
 ## Known Issues, Risks & Open Questions
 
-Il catalogo è **27 complete, 16 parziali, 4 mancanti e 1 fuori ambito**. Restano esterne le sessioni native screen reader/contrasto/DPI, stampanti reali, PassKeeper e Steganos originali, ulteriori produttori KDBX/XML e ambienti browser/Wayland non verificati. Browser E2E non completato: il selettore nativo cartelle ha impedito il caricamento dell’estensione; le registrazioni temporanee sono state ripristinate e il server sintetico è stato fermato. La pagina web approvata può leggere le credenziali inserite e software eseguito dallo stesso utente OS può collegarsi al pipe. Nessun browser o artefatto è stato pubblicato. Alla data della #261 la Fase 4 era sospesa.
+Stato aggiornato dopo 4.1: il catalogo è **28 complete, 15 parziali, 4 mancanti e 1 fuori ambito**. Restano esterne le sessioni native screen reader/contrasto/DPI, stampanti reali, PassKeeper e Steganos originali, ulteriori produttori KDBX/XML e ambienti browser/Wayland non verificati. Browser E2E non completato: il selettore nativo cartelle ha impedito il caricamento dell’estensione; le registrazioni temporanee sono state ripristinate e il server sintetico è stato fermato. La pagina web approvata può leggere le credenziali inserite e software eseguito dallo stesso utente OS può collegarsi al pipe. Nessun browser o artefatto è stato pubblicato. F4.2 è la prossima riga obbligatoria dopo il merge del batch.
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
 
-Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentano i requisiti residui originari. Per la riga 11 distinguere sempre Core e riempimento diretto. Le altre tredici caselle della scaletta erano già completate alla base `dd9681e`. La prossima riga obbligatoria è il controllo 4.0 indicato in apertura.
+Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentano i requisiti residui originari. Per la riga 11 distinguere sempre Core e riempimento diretto. Le altre tredici caselle della scaletta erano già completate alla base `dd9681e`. Il controllo 4.0 è passato e 4.1 è il batch attivo.
 
 | Voce | Stato e requisiti esatti | Prove, PR e dipendenze esterne |
 | --- | --- | --- |
@@ -102,13 +109,22 @@ Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentan
 | 6 XML KeePass 1.x/2.x | Completa per il perimetro bounded documentato. Parser senza DTD, transazione/rollback, report perdite, file atomici e scambio KeePass 2.61.1. XML 1.x non rappresenta gruppi vuoti/settings, Cestino, tag, allegati, Auto-Type o history; XML 2.x segnala proprietà non rappresentate e dati oltre i limiti. | #249 e PR #261; `KeePassXmlImportTests`, `KeePassXmlExportTests`, `AtomicXmlImportTests`, `scripts/Verify-KeePassXmlInterop.ps1`. XML è plaintext e richiede consenso; ulteriori versioni restano nota esterna. |
 | 7 HTML/TXT e stampa | Completata automaticamente per anteprima/export dagli stessi campi/ambito, consenso password, output atomico, difesa destinazioni SQLite e cleanup su successo/errore/annullamento. | #250; spooler controllato. Pendono solo driver/stampanti fisici Windows e Linux, da registrare con sistema, driver, stampante ed esito in `docs/PRINT_REPORTS.md`. |
 | 8 Adapter | Completa per l’inventario e i flussi supportati. I 61 provider KeePass 2.62 sono mappati, 45 profili file verificati con KeePass 2.61.1.0, altri percorsi hanno test Core/UI dedicati. PassKeeper 1.2 e Steganos 2007 originali sono note esterne. | #251 e PR #261; `KeePassImportProfileTests`, `ExternalImportAdapterTests`, `AssistedImportTests` per entrambi i mapping. `SQLitePass.WindowsImport.Verification` verifica il lettore comune su una finestra sintetica PassKeeper. |
-| 9 Auto-Type, placeholder e TCATO | Completa su Windows e X11/XWayland nel perimetro verificato. Mantenere CMD limitato ai programmi consentiti, senza shell, elevazione o documenti. Wayland nativo richiede un backend separato. | #252, `AutoTypeTests`, `NativeAutoTypeVerification` e [CI](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52382019929). Ulteriori desktop e versioni KeePass da verificare. Ricontrollare il target e la sessione per 4.1. |
+| 9 Auto-Type, placeholder e TCATO | Completa su Windows e X11/XWayland nel perimetro verificato. Mantenere CMD limitato ai programmi consentiti, senza shell, elevazione o documenti. Wayland nativo richiede un backend separato. Una sola hotkey globale aggrega candidati delle sessioni sbloccate, richiede scelta non ambigua e ricontrolla target, sessione e revisione. | #252 e batch 4.1; `AutoTypeTests`, `AutoTypeCandidateAggregatorTests`, `NativeAutoTypeVerification`, `MultiVaultVerification` con UUID/revisione coincidenti. Ulteriori desktop e versioni KeePass restano esterni. |
 | 10 OTP e scostamento orologio | Completata per confronto offline con UTC immesso dall’utente, incertezza bounded, scadenza campione e rilevamento salto clock; non cambia ora o OTP. | #253; `OtpClockComparisonTests`, `AvaloniaOtpClockDialogTests`. Per misure reali serve un riferimento UTC indipendente con incertezza stimabile, senza servizio di rete. |
-| 11 Browser Core e fill diretto | **Core #254 completo** per autorizzazione non segreta, origine, tab, conferma, TTL, replay, binding a voce/revisione, lock e Cestino. **Direct fill #258 parziale** su Avalonia. Il client WPF legacy esiste e non integra il percorso. | #254, #258, #259. Ripetuti 77 test .NET e 8 Node. [Procedure](docs/BROWSER_FORM_FILL.md) per Chrome/Edge installati su Windows e Linux, installazione, upgrade, lock e riconnessione. Nessuna pubblicazione. In 4.1 impedire riuso della conferma su un altro vault. |
+| 11 Browser Core e fill diretto | **Core #254 completo** per autorizzazione non segreta, origine, tab, conferma, TTL, replay, binding a voce/revisione, lock e Cestino. **Direct fill #258 parziale** su Avalonia. Il client WPF legacy esiste e non integra il percorso. | #254, #258, #259 e batch 4.1. Pipe browser con un solo proprietario attivo e nessuna ricerca implicita fra vault. [Procedure](docs/BROWSER_FORM_FILL.md) per Chrome/Edge installati su Windows e Linux, installazione, upgrade, lock e riconnessione. Nessuna pubblicazione. |
 
 La distinta atomica separata “Impostazioni specifiche del database” resta parziale per: UI/configurazione di `MaintenanceHistoryDays` e uso come default nella manutenzione per età; esposizione/modifica del colore database `Color`; configurazione dei cinque flag `MemoryProtection` come default dei nuovi elementi; scelta e documentazione del KDF nativo oltre Argon2id. SQLitePass usa AES-256-GCM e SQLite; cipher e compressione KeePass appartengono al boundary KDBX. I flag `MemoryProtection` d’interchange non equivalgono a proteggere le stringhe nella memoria gestita.
 
-Mantenere questa tabella permanente a ogni intervento. Le note successive sono storiche. Al prossimo avvio seguire 4.0 in apertura, senza ripetere la PR #261.
+Mantenere questa tabella permanente a ogni intervento. Le note successive sono storiche. Al completamento della PR #263, il prossimo batch obbligatorio è 4.2.
+
+### Batch Fase 4.1 · PR draft #263 in attesa di CI
+
+- Branch `codex/phase4-multiple-vault-sessions`, base `d7252f0`. Due vault sintetici distinti restano aperti con gli stessi identificatori logici di vault, gruppo e voce e la stessa revisione. I payload visibili restano separati. La riapertura dello stesso file fisico viene rifiutata, una copia a percorso diverso è ammessa e il lock di A non blocca B.
+- `VaultFileSessionLease` mantiene lease di processo e cross-process su percorso canonico e identità del file. I callback e i watcher controllano la generazione della sessione. Le preferenze di colonne e gruppi si salvano per identità locale derivata dal percorso, con fallback di lettura per i dati storici `VaultId`.
+- In entrambe le UI un solo proprietario attivo gestisce la hotkey globale e il pipe browser. L’Auto-Type globale aggrega le sessioni sbloccate, mostra il vault per ciascun candidato, richiede selezione non ambigua e ricontrolla target, sessione e revisione. Il browser non cerca tra vault. `Lock All Vaults` blocca tutte le finestre aperte. Il flusso #244 di cambio vault rimane invariato.
+- Test mirati lease, alias, multi-window e clipboard **5/5**. `AutoTypeCandidateAggregatorTests` copre collisioni UUID/revisione e fallimento fail-closed. La prova WPF multi-window usa due vault autenticati e verifica la mappatura del candidato alla finestra scelta. Una seconda istanza del verifier tenta l’apertura del file già leased e riceve il rifiuto atteso. Suite completa Debug e Release **1.031/1.031**, entrambe le build Release senza warning/errori, verifier UI **1.620** e `git diff --check` superati.
+- Nessuna modifica di schema o payload Format 2. Stash `3ca52ce` e `d4f4f13` non modificati. Nessun artefatto di verifica aggiunto al commit.
+- Prossima azione obbligatoria: commitare insieme codice, prove e documentazione del batch 4.1, aprire PR draft #263, attendere i check CI, poi segnare pronta e squash-merge.
 
 ### Batch precedente — Chiusura interoperabilità Fase 2
 
@@ -1772,6 +1788,8 @@ git diff --check
 Both builds had zero warnings and errors, 492/492 tests passed, and the UI verifier rendered 1,380 in-memory cases. A targeted URL/settings run passed 6/6. Windows, Linux x64, shared Avalonia assembly, CodeQL analysis and Semgrep checks passed before merge. Release attestation was skipped on non-release runs. No current failing test or stack trace remains. The line-ending warning for AGENTS.md is benign.
 
 ## Known Issues, Risks & Open Questions
+
+Stato aggiornato dopo 4.1: il catalogo è **28 complete, 15 parziali, 4 mancanti e 1 fuori ambito**. La prossima riga Fase 4 è 4.2.
 
 - Full parity remains incomplete. The catalog records 15 complete, 25 partial, 7 missing and one excluded item. Consult the current ledger before changing counts.
 - URL command execution and browser executable placeholders remain open. Local settings are plaintext and expanded URLs may be retained by receiving applications.

@@ -102,7 +102,7 @@ Per ripetere seguire i comandi in [AGENTS.md](../../AGENTS.md). Per i profili us
 - **Prove** — `AutoTypeTests`, `AutoTypeAssociationStorageTests`, `AutoTypeCandidateChoiceTests`, `WindowsAutoTypeClipboardFormatTests` e verifica desktop nativa in `NativeAutoTypeVerification`.
 - **Esito** — Contratti Windows e X11/XWayland coperti dal gate nativo. Il verificatore conta i trasferimenti reali, verifica il testo ricevuto e la pulizia, sostituisce la clipboard prima e durante l’incolla e controlla fallback, interruzione e conservazione della sostituzione. Windows verifica il ripristino del testo precedente.
 - **Definition of Done** — Test unitari e gate desktop Windows, X11 e XWayland superati, inclusi focus, associazioni e ambiguità. I formati non testuali restano rifiutati. Le limitazioni di policy CMD restano attive.
-- **Dipendenze** — Sessioni grafiche isolate. Wayland nativo richiede un backend separato verificabile e resta tracciato nel catalogo. L’invocazione tra vault resta sospesa con la Fase 4.
+- **Dipendenze** — Sessioni grafiche isolate. Wayland nativo richiede un backend separato verificabile e resta tracciato nel catalogo. Al checkpoint della Fase 3 l’invocazione tra vault era sospesa con la Fase 4; il batch 4.1 la implementa e verifica per le sessioni sbloccate.
 
 ### 10. OTP e scostamento temporale (#253)
 

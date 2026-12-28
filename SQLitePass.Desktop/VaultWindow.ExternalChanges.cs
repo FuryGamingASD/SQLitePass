@@ -19,7 +19,9 @@ public sealed partial class VaultWindow
     private void StartExternalChangeMonitoring(VaultSession session)
     {
         StopExternalChangeMonitoring();
-        string? directory = Path.GetDirectoryName(session.Storage.FilePath);
+        int generation = _sessionGeneration;
+        string vaultPath = session.Storage.FilePath;
+        string? directory = Path.GetDirectoryName(vaultPath);
         if (string.IsNullOrEmpty(directory)) return;
         _externalChangePending = false;
         _externalChangeWatcher = new FileSystemWatcher(directory)
@@ -29,11 +31,11 @@ public sealed partial class VaultWindow
             IncludeSubdirectories = false,
             EnableRaisingEvents = true
         };
-        _externalChangeWatcher.Changed += ExternalVaultFileChanged;
-        _externalChangeWatcher.Created += ExternalVaultFileChanged;
-        _externalChangeWatcher.Deleted += ExternalVaultFileChanged;
-        _externalChangeWatcher.Renamed += ExternalVaultFileRenamed;
-        _externalChangeWatcher.Error += ExternalVaultWatcherError;
+        _externalChangeWatcher.Changed += (_, args) => QueueExternalChangeCheck(args.FullPath, session, generation, vaultPath);
+        _externalChangeWatcher.Created += (_, args) => QueueExternalChangeCheck(args.FullPath, session, generation, vaultPath);
+        _externalChangeWatcher.Deleted += (_, args) => QueueExternalChangeCheck(args.FullPath, session, generation, vaultPath);
+        _externalChangeWatcher.Renamed += (_, args) => QueueExternalChangeCheck(args.FullPath, session, generation, vaultPath);
+        _externalChangeWatcher.Error += (_, args) => ExternalVaultWatcherError(args, session, generation);
     }
 
     private void StopExternalChangeMonitoring()
@@ -46,23 +48,23 @@ public sealed partial class VaultWindow
         _externalChangePending = false;
     }
 
-    private void ExternalVaultFileChanged(object? sender, FileSystemEventArgs e) => QueueExternalChangeCheck(e.FullPath);
-    private void ExternalVaultFileRenamed(object? sender, RenamedEventArgs e) => QueueExternalChangeCheck(e.FullPath);
-
-    private void ExternalVaultWatcherError(object? sender, ErrorEventArgs e)
+    private void ExternalVaultWatcherError(ErrorEventArgs e, VaultSession session, int generation)
     {
-        if (_closing) return;
+        if (_closing || !ReferenceEquals(_session, session) || generation != _sessionGeneration) return;
         AppLogger.LogError("Vault file change monitoring stopped", e.GetException());
-        Dispatcher.UIThread.Post(() => StatusText.Text = Text("VaultChangeMonitoringUnavailable"));
-    }
-
-    private void QueueExternalChangeCheck(string path)
-    {
-        var session = _session;
-        if (_closing || session == null || !IsVaultFileArtifact(path, session.Storage.FilePath)) return;
         Dispatcher.UIThread.Post(() =>
         {
-            if (_closing || _session == null || _externalChangePending) return;
+            if (!_closing && ReferenceEquals(_session, session) && generation == _sessionGeneration)
+                StatusText.Text = Text("VaultChangeMonitoringUnavailable");
+        });
+    }
+
+    private void QueueExternalChangeCheck(string path, VaultSession session, int generation, string vaultPath)
+    {
+        if (_closing || !ReferenceEquals(_session, session) || generation != _sessionGeneration || !IsVaultFileArtifact(path, vaultPath)) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_closing || !ReferenceEquals(_session, session) || generation != _sessionGeneration || _externalChangePending) return;
             _externalChangeTimer.Stop();
             _externalChangeTimer.Start();
         });
@@ -72,15 +74,15 @@ public sealed partial class VaultWindow
     {
         string full = Path.GetFullPath(path);
         string vault = Path.GetFullPath(vaultPath);
-        return full.Equals(vault, StringComparison.OrdinalIgnoreCase) ||
-            full.Equals(vault + "-wal", StringComparison.OrdinalIgnoreCase) ||
-            full.Equals(vault + "-shm", StringComparison.OrdinalIgnoreCase);
+        StringComparison comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        return full.Equals(vault, comparison) || full.Equals(vault + "-wal", comparison) || full.Equals(vault + "-shm", comparison);
     }
 
     private async void ExternalChangeTimer_Tick(object? sender, EventArgs e)
     {
         _externalChangeTimer.Stop();
         if (_closing || _session is not { } session || _externalChangePending) return;
+        int generation = _sessionGeneration;
         if (_operation != null)
         {
             _externalChangeTimer.Start();
@@ -90,12 +92,12 @@ public sealed partial class VaultWindow
         try
         {
             string current = await session.Storage.LoadSnapshotStampAsync();
-            if (!ReferenceEquals(_session, session) || current == shown) return;
+            if (!ReferenceEquals(_session, session) || generation != _sessionGeneration || current == shown) return;
             _externalChangePending = true;
             UpdateControls();
             StatusText.Text = Text("VaultChangedExternally");
             bool reload = await ConfirmAsync(Text("VaultChangedTitle"), Text("VaultChangedConfirm"));
-            if (reload && ReferenceEquals(_session, session) && !_closing)
+            if (reload && ReferenceEquals(_session, session) && generation == _sessionGeneration && !_closing)
             {
                 _externalChangePending = false;
                 await SearchAsync();
@@ -107,7 +109,7 @@ public sealed partial class VaultWindow
         }
         finally
         {
-            if (!_closing && _session != null) UpdateControls();
+            if (!_closing && ReferenceEquals(_session, session) && generation == _sessionGeneration) UpdateControls();
         }
     }
 }

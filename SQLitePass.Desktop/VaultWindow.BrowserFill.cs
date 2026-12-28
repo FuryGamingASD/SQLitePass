@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Avalonia.Controls;
 using Avalonia.Threading;
 using SQLitePass.Core.Services;
 using SQLitePass.Desktop.Services;
@@ -7,13 +8,62 @@ namespace SQLitePass.Desktop;
 
 public sealed partial class VaultWindow
 {
-    private BrowserDirectFillPipeServer? _browserFillPipeServer;
-
     private async Task StartBrowserFillPipeServerAsync()
     {
-        if (_browserFillPipeServer is { } previous)
-            await previous.DisposeAsync();
-        _browserFillPipeServer = new BrowserDirectFillPipeServer(HandleBrowserFillRequestAsync);
+        await BrowserPipeGate.WaitAsync();
+        try
+        {
+            if (_session == null || _closing) return;
+            if (ReferenceEquals(SharedBrowserFillPipeOwner, this) && SharedBrowserFillPipeServer != null) return;
+            var previous = SharedBrowserFillPipeServer;
+            SharedBrowserFillPipeServer = null;
+            SharedBrowserFillPipeOwner = null;
+            if (previous != null) await previous.DisposeAsync();
+            if (_session == null || _closing) return;
+            SharedBrowserFillPipeServer = new BrowserDirectFillPipeServer(HandleBrowserFillRequestAsync);
+            SharedBrowserFillPipeOwner = this;
+        }
+        finally { BrowserPipeGate.Release(); }
+    }
+
+    private void OnVaultWindowActivated()
+    {
+        if (_session == null || _closing || _systemLocked) return;
+        RegisterGlobalAutoType();
+        _ = StartBrowserFillPipeServerAsync();
+    }
+
+    private async Task ReleaseDesktopIntegrationOwnershipAsync()
+    {
+        if (ReferenceEquals(AutoTypeHotkeyOwner, this))
+        {
+            _autoTypeHotkey?.Dispose();
+            _autoTypeHotkey = null;
+            AutoTypeHotkeyOwner = null;
+        }
+
+        await BrowserPipeGate.WaitAsync();
+        try
+        {
+            if (ReferenceEquals(SharedBrowserFillPipeOwner, this))
+            {
+                var server = SharedBrowserFillPipeServer;
+                SharedBrowserFillPipeServer = null;
+                SharedBrowserFillPipeOwner = null;
+                if (server != null) await server.DisposeAsync();
+            }
+        }
+        finally { BrowserPipeGate.Release(); }
+
+        VaultWindow? next = null;
+        if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
+            next = desktop.Windows.OfType<VaultWindow>().FirstOrDefault(window => !ReferenceEquals(window, this) &&
+                window._session != null && !window._closing && !window._systemLocked);
+        if (next != null)
+        {
+            next.RegisterGlobalAutoType();
+            await next.StartBrowserFillPipeServerAsync();
+        }
     }
 
     private Task<BrowserCredentialMaterial?> HandleBrowserFillRequestAsync(BrowserDirectFillRequest request,

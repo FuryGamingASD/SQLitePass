@@ -150,6 +150,8 @@
   "MenuAddEntry": "_Aggiungi Voce...",
   "MenuAddGroup": "_Aggiungi Gruppo...",
   "MenuSwitchVault": "_Cambia vault...",
+  "OpenVaultInNewWindow": "Apri un altro vault in una nuova finestra...",
+  "MenuLockAllVaults": "Blocca tutti i vault",
   "MenuLockVault": "_Blocca Vault",
   "MenuChangeMasterPassword": "_Cambia Master Password...",
   "MenuImportCsv": "_Importa CSV KeePass...",

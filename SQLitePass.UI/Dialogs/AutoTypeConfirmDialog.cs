@@ -14,7 +14,8 @@ internal sealed class AutoTypeConfirmDialog : Window
         var panel = new StackPanel { Margin = new Thickness(24) };
         var text = new TextBlock
         {
-            Text = LocalizationManager.GetString("AutoTypeConfirmText", entryTitle, targetTitle, targetProcessName),
+            Text = LocalizationManager.GetString("AutoTypeConfirmText", entryTitle, targetTitle, targetProcessName)
+                + "\n\n" + LocalizationManager.GetString("AutoTypeReturnToDestination"),
             TextWrapping = TextWrapping.Wrap, FontSize = 14
         };
         text.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary"); panel.Children.Add(text);

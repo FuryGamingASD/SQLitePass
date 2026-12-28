@@ -150,6 +150,8 @@
   "MenuAddEntry": "_Añadir entrada...",
   "MenuAddGroup": "_Añadir grupo...",
   "MenuSwitchVault": "_Cambiar de bóveda...",
+  "OpenVaultInNewWindow": "Abrir una bóveda en otra ventana...",
+  "MenuLockAllVaults": "Bloquear todas las bóvedas",
   "MenuLockVault": "_Bloquear bóveda",
   "MenuChangeMasterPassword": "_Cambiar contraseña maestra...",
   "MenuImportCsv": "_Importar CSV KeePass...",

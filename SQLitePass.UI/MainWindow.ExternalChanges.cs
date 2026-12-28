@@ -23,7 +23,9 @@ public partial class MainWindow
     {
         StopExternalChangeMonitoring();
         if (!_ownsSession) return;
-        string? directory = Path.GetDirectoryName(_storage.FilePath);
+        int generation = _sessionGeneration;
+        string vaultPath = _storage.FilePath;
+        string? directory = Path.GetDirectoryName(vaultPath);
         if (string.IsNullOrEmpty(directory)) return;
         _externalChangePending = false;
         _externalChangeWatcher = new FileSystemWatcher(directory)
@@ -33,11 +35,11 @@ public partial class MainWindow
             IncludeSubdirectories = false,
             EnableRaisingEvents = true
         };
-        _externalChangeWatcher.Changed += ExternalVaultFileChanged;
-        _externalChangeWatcher.Created += ExternalVaultFileChanged;
-        _externalChangeWatcher.Deleted += ExternalVaultFileChanged;
-        _externalChangeWatcher.Renamed += ExternalVaultFileRenamed;
-        _externalChangeWatcher.Error += ExternalVaultWatcherError;
+        _externalChangeWatcher.Changed += (_, args) => QueueExternalChangeCheck(args.FullPath, generation, vaultPath);
+        _externalChangeWatcher.Created += (_, args) => QueueExternalChangeCheck(args.FullPath, generation, vaultPath);
+        _externalChangeWatcher.Deleted += (_, args) => QueueExternalChangeCheck(args.FullPath, generation, vaultPath);
+        _externalChangeWatcher.Renamed += (_, args) => QueueExternalChangeCheck(args.FullPath, generation, vaultPath);
+        _externalChangeWatcher.Error += (_, args) => ExternalVaultWatcherError(args, generation);
     }
 
     private void StopExternalChangeMonitoring()
@@ -49,22 +51,23 @@ public partial class MainWindow
         _knownSnapshotStamp = null;
     }
 
-    private void ExternalVaultFileChanged(object? sender, FileSystemEventArgs e) => QueueExternalChangeCheck(e.FullPath);
-    private void ExternalVaultFileRenamed(object? sender, RenamedEventArgs e) => QueueExternalChangeCheck(e.FullPath);
-
-    private void ExternalVaultWatcherError(object? sender, ErrorEventArgs e)
+    private void ExternalVaultWatcherError(ErrorEventArgs e, int generation)
     {
-        if (_isLocked) return;
+        if (_isLocked || generation != _sessionGeneration) return;
         AppLogger.LogError("Vault file change monitoring stopped", e.GetException());
-        Dispatcher.BeginInvoke(() => TxtOperationStatus.Text = LocalizationManager.GetString("VaultChangeMonitoringUnavailable"));
-    }
-
-    private void QueueExternalChangeCheck(string path)
-    {
-        if (_isLocked || !_ownsSession || !IsVaultFileArtifact(path, _storage.FilePath)) return;
         Dispatcher.BeginInvoke(() =>
         {
-            if (_isLocked || _externalChangePending) return;
+            if (!_isLocked && generation == _sessionGeneration)
+                TxtOperationStatus.Text = LocalizationManager.GetString("VaultChangeMonitoringUnavailable");
+        });
+    }
+
+    private void QueueExternalChangeCheck(string path, int generation, string vaultPath)
+    {
+        if (_isLocked || !_ownsSession || generation != _sessionGeneration || !IsVaultFileArtifact(path, vaultPath)) return;
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (_isLocked || generation != _sessionGeneration || _externalChangePending) return;
             _externalChangeTimer.Stop();
             _externalChangeTimer.Start();
         });
@@ -74,15 +77,16 @@ public partial class MainWindow
     {
         string full = Path.GetFullPath(path);
         string vault = Path.GetFullPath(vaultPath);
-        return full.Equals(vault, StringComparison.OrdinalIgnoreCase) ||
-            full.Equals(vault + "-wal", StringComparison.OrdinalIgnoreCase) ||
-            full.Equals(vault + "-shm", StringComparison.OrdinalIgnoreCase);
+        StringComparison comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        return full.Equals(vault, comparison) || full.Equals(vault + "-wal", comparison) || full.Equals(vault + "-shm", comparison);
     }
 
     private async void ExternalChangeTimer_Tick(object? sender, EventArgs e)
     {
         _externalChangeTimer.Stop();
         if (_isLocked || _externalChangePending || _knownSnapshotStamp is not { Length: > 0 } known) return;
+        int generation = _sessionGeneration;
+        var storage = _storage;
         if (_refreshing || _entryCommandBusy || _groupCommandBusy || _isPerformingAutoType)
         {
             _externalChangeTimer.Start();
@@ -90,14 +94,14 @@ public partial class MainWindow
         }
         try
         {
-            string current = await _storage.LoadSnapshotStampAsync();
-            if (_isLocked || current == known) return;
+            string current = await storage.LoadSnapshotStampAsync();
+            if (_isLocked || generation != _sessionGeneration || !ReferenceEquals(storage, _storage) || current == known) return;
             _externalChangePending = true;
             TxtOperationStatus.Text = LocalizationManager.GetString("VaultChangedExternally");
             MessageBoxResult choice = MessageBox.Show(this,
                 LocalizationManager.GetString("VaultChangedConfirm"),
                 LocalizationManager.GetString("VaultChangedTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
-            if (choice == MessageBoxResult.Yes && !_isLocked)
+            if (choice == MessageBoxResult.Yes && !_isLocked && generation == _sessionGeneration && ReferenceEquals(storage, _storage))
             {
                 _externalChangePending = false;
                 await RefreshDataAsync();

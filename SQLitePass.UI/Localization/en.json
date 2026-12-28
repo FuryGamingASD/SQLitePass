@@ -150,6 +150,8 @@
   "MenuAddEntry": "_Add Entry...",
   "MenuAddGroup": "_Add Group...",
   "MenuSwitchVault": "_Switch Vault...",
+  "OpenVaultInNewWindow": "Open Vault in New Window...",
+  "MenuLockAllVaults": "Lock All Vaults",
   "MenuLockVault": "_Lock Vault",
   "MenuChangeMasterPassword": "_Change Master Password...",
   "MenuImportCsv": "_Import KeePass CSV...",

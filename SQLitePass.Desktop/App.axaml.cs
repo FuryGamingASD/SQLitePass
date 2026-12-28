@@ -18,6 +18,7 @@ public sealed partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            desktop.ShutdownMode = Avalonia.Controls.ShutdownMode.OnLastWindowClose;
             if (AppContext.GetData("SQLitePass.AutoTypeProbePeer") is string[] { Length: 2 } peer)
             {
                 desktop.MainWindow = NativeAutoTypeVerification.CreatePeerWindow(peer[0], peer[1]);
@@ -40,11 +41,11 @@ public sealed partial class App : Application
             RequestedThemeVariant = settings.DarkMode ? ThemeVariant.Dark : ThemeVariant.Light;
             var window = new VaultWindow(settings, useNativeSession: true, clipboard: null, machinePolicy: machinePolicy);
             desktop.MainWindow = window;
-            RegisterUnexpectedErrorHandlers(desktop, window);
+            RegisterUnexpectedErrorHandlers(desktop);
             if (OperatingSystem.IsWindows() && Program.WindowsInstance is { } instance)
             {
-                instance.RegisterActivationHandler(() => Dispatcher.UIThread.Post(window.ShowFromTray));
-                instance.RegisterShutdownHandler(() => Dispatcher.UIThread.Post(window.RequestExit));
+                instance.RegisterActivationHandler(() => Dispatcher.UIThread.Post(ActivateVaultWindow));
+                instance.RegisterShutdownHandler(() => Dispatcher.UIThread.Post(RequestExitForAllVaultWindows));
             }
             if (desktop.Args?.Contains("--minimized", StringComparer.OrdinalIgnoreCase) == true)
                 window.StartInTray();
@@ -109,7 +110,36 @@ public sealed partial class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    private static void RegisterUnexpectedErrorHandlers(IClassicDesktopStyleApplicationLifetime desktop, VaultWindow window)
+    internal void OpenAdditionalVaultWindow()
+    {
+        if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;
+        var settings = AppSettingsManager.Load();
+        var window = new VaultWindow(settings, useNativeSession: true, clipboard: null,
+            machinePolicy: MachinePolicyManager.LoadSystemPolicy());
+        window.Show();
+    }
+
+    internal async Task LockAllVaultWindowsAsync()
+    {
+        if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;
+        await VaultWindow.LockVaultSessionsAsync(desktop.Windows.OfType<VaultWindow>());
+    }
+
+    private void ActivateVaultWindow()
+    {
+        if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;
+        VaultWindow? window = desktop.Windows.OfType<VaultWindow>().FirstOrDefault(candidate => candidate.IsVisible)
+            ?? desktop.Windows.OfType<VaultWindow>().FirstOrDefault();
+        window?.ShowFromTray();
+    }
+
+    private void RequestExitForAllVaultWindows()
+    {
+        if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;
+        foreach (VaultWindow window in desktop.Windows.OfType<VaultWindow>().ToArray()) window.RequestExit();
+    }
+
+    private static void RegisterUnexpectedErrorHandlers(IClassicDesktopStyleApplicationLifetime desktop)
     {
         bool recovering = false;
         bool exiting = false;
@@ -158,8 +188,9 @@ public sealed partial class App : Application
             try
             {
                 AppLogger.LogError("Unexpected desktop error", error);
-                recovered = await window.LockAfterUnexpectedErrorAsync();
-                if (!recovered) recoveryFailure = "The window had no active vault session to lock or was already closing.";
+                foreach (VaultWindow window in desktop.Windows.OfType<VaultWindow>().ToArray())
+                    recovered |= await window.LockAfterUnexpectedErrorAsync();
+                if (!recovered) recoveryFailure = "No open vault session could be locked after the unexpected desktop error.";
             }
             catch (Exception lockError)
             {

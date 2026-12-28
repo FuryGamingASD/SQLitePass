@@ -42,10 +42,14 @@ public sealed partial class VaultWindow
         ToolTip.SetTip(splitter, label);
     }
 
+    private string EntryColumnSettingsKey(Guid vaultId) => (_sessionLease?.LocalPreferenceId ?? vaultId).ToString("N");
+
     private void LoadEntryColumnWidths(Guid vaultId)
     {
-        string key = vaultId.ToString("N");
-        _entryColumnWeights = _settings.EntryColumnWidths.TryGetValue(key, out var widths) && widths is { Length: 6 }
+        string key = EntryColumnSettingsKey(vaultId);
+        if (!_settings.EntryColumnWidths.TryGetValue(key, out var widths) || widths is not { Length: 6 })
+            _settings.EntryColumnWidths.TryGetValue(vaultId.ToString("N"), out widths);
+        _entryColumnWeights = widths is { Length: 6 }
             ? NormalizeEntryColumnWeights(widths)
             : NormalizeEntryColumnWeights(DefaultEntryColumnWeights);
         ApplyEntryColumnDefinitions();
@@ -136,7 +140,7 @@ public sealed partial class VaultWindow
 
         _entryColumnWeights = ReadEntryColumnWeightsFromHeader();
         ApplyEntryColumnDefinitions();
-        string key = _session.Metadata.VaultId.ToString("N");
+        string key = EntryColumnSettingsKey(_session.Metadata.VaultId);
         double[] savedWidths = (double[])_entryColumnWeights.Clone();
         _settings.EntryColumnWidths[key] = savedWidths;
         try

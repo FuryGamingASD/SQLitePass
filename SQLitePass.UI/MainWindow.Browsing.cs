@@ -319,7 +319,7 @@ public partial class MainWindow
     private void ApplyEntryPage(VaultEntryPage page)
     {
         Guid? selectedGroup = _selectedGroup?.Id, selectedEntry = _entryToSelectAfterRefresh ?? _selectedEntry?.Id;
-        _metadata = page.Metadata; ApplyGroupExpansion(page.Groups, _metadata.VaultId);
+        _metadata = page.Metadata; ApplyGroupExpansion(page.Groups, LocalPreferencesId);
         _customIconImageConverter.SetCatalog(_metadata.CustomIcons);
         _customIconVisibilityConverter.SetCatalog(_metadata.CustomIcons);
         foreach (var entry in _visibleEntries) entry.ClearSecrets();

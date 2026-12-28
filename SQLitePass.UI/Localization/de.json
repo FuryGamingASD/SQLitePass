@@ -150,6 +150,8 @@
   "MenuAddEntry": "_Eintrag hinzufügen...",
   "MenuAddGroup": "_Gruppe hinzufügen...",
   "MenuSwitchVault": "Vault _wechseln...",
+  "OpenVaultInNewWindow": "Vault in neuem Fenster öffnen...",
+  "MenuLockAllVaults": "Alle Tresore sperren",
   "MenuLockVault": "_Tresor sperren",
   "MenuChangeMasterPassword": "_Master-Passwort ändern...",
   "MenuImportCsv": "_KeePass CSV importieren...",

@@ -21,7 +21,8 @@ namespace SQLitePass.UI
             DispatcherUnhandledException += (s, args) =>
             {
                 AppLogger.LogError("DispatcherUnhandledException caught", args.Exception);
-                if (MainWindow is not SQLitePass.UI.MainWindow main)
+                MainWindow[] openWindows = Windows.OfType<MainWindow>().ToArray();
+                if (openWindows.Length == 0)
                 {
                     args.Handled = true;
                     Shutdown(1);
@@ -30,7 +31,9 @@ namespace SQLitePass.UI
 
                 try
                 {
-                    if (!main.LockAfterUnexpectedError())
+                    bool recovered = false;
+                    foreach (MainWindow window in openWindows) recovered |= window.LockAfterUnexpectedError();
+                    if (!recovered)
                     {
                         args.Handled = true;
                         Shutdown(1);
@@ -64,7 +67,10 @@ namespace SQLitePass.UI
                     if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
                     Dispatcher.BeginInvoke(new Action(() =>
                     {
-                        if (MainWindow is SQLitePass.UI.MainWindow main && main.LockAfterUnexpectedError()) return;
+                        bool recovered = false;
+                        foreach (MainWindow window in Windows.OfType<MainWindow>().ToArray())
+                            recovered |= window.LockAfterUnexpectedError();
+                        if (recovered) return;
                         Shutdown(1);
                     }));
                     args.SetObserved();
@@ -88,7 +94,7 @@ namespace SQLitePass.UI
             if (Environment.GetCommandLineArgs().Contains("--minimized", StringComparer.OrdinalIgnoreCase))
             {
                 _startupTray = new SQLitePass.UI.Services.SystemTrayCoordinator(
-                    OpenVaultWindow,
+                    () => OpenVaultWindow(),
                     () => new PasswordGeneratorDialog().ShowDialog(),
                     () => { },
                     () => Shutdown());
@@ -97,7 +103,7 @@ namespace SQLitePass.UI
             OpenVaultWindow();
         }
 
-        private async void OpenVaultWindow()
+        private async void OpenVaultWindow(Window? owner = null)
         {
             if (_openingVault) return;
             _openingVault = true;
@@ -105,6 +111,7 @@ namespace SQLitePass.UI
             {
 
             var login = new LoginWindow();
+            if (owner?.IsVisible == true) login.Owner = owner;
             _loginWindow = login;
             bool? result;
             try { result = login.ShowDialog(); }
@@ -112,25 +119,33 @@ namespace SQLitePass.UI
 
             if (result == true && login.StorageProvider != null && login.AuthenticatedCrypto != null && login.Metadata != null)
             {
-                var mainWin = new MainWindow(login.StorageProvider, login.AuthenticatedCrypto, login.Metadata);
+                var mainWin = new MainWindow(login.StorageProvider, login.AuthenticatedCrypto, login.Metadata,
+                    enableDesktopIntegration: true, sessionLease: login.TakeSessionLease());
                 if (!await mainWin.EnforceMasterKeyChangePolicyAsync())
                 {
                     await mainWin.DiscardSessionAfterRequiredKeyChangeAsync();
                     mainWin.CloseAfterRequiredKeyChangeFailure();
-                    if (_startupTray == null) Shutdown();
+                    if (_startupTray == null && !Windows.OfType<MainWindow>().Any()) Shutdown();
                     return;
                 }
                 _startupTray?.Dispose(); _startupTray = null;
-                MainWindow = mainWin;
-                ShutdownMode = ShutdownMode.OnMainWindowClose;
+                if (MainWindow is not MainWindow current || !current.IsLoaded) MainWindow = mainWin;
+                ShutdownMode = ShutdownMode.OnLastWindowClose;
                 mainWin.Show();
             }
             else
             {
-                if (_startupTray == null) Shutdown();
+                if (_startupTray == null && !Windows.OfType<MainWindow>().Any()) Shutdown();
             }
             }
             finally { _openingVault = false; }
+        }
+
+        internal void OpenAdditionalVaultWindow(MainWindow owner) => OpenVaultWindow(owner);
+
+        internal async Task LockAllVaultWindowsAsync()
+        {
+            await SQLitePass.UI.MainWindow.LockVaultSessionsAsync(Windows.OfType<MainWindow>());
         }
 
         private void RequestWindowActivation()
@@ -145,7 +160,9 @@ namespace SQLitePass.UI
                     return;
                 }
 
-                if (MainWindow is MainWindow main)
+                MainWindow? main = Windows.OfType<MainWindow>().FirstOrDefault(window => window.IsVisible)
+                    ?? Windows.OfType<MainWindow>().FirstOrDefault();
+                if (main != null)
                 {
                     main.ShowAndRestoreWindow();
                     return;
@@ -160,10 +177,9 @@ namespace SQLitePass.UI
             if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
             Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (MainWindow is MainWindow main)
-                    main.ExitForUpdateOrUninstall();
-                else
-                    Shutdown();
+                MainWindow[] windows = Windows.OfType<MainWindow>().ToArray();
+                if (windows.Length == 0) Shutdown();
+                else windows[0].ExitForUpdateOrUninstall();
             }));
         }
 

@@ -20,6 +20,13 @@ public partial class LoginWindow : Window
     public SqliteStorageProvider? StorageProvider { get; private set; }
     public CryptoEngine? AuthenticatedCrypto { get; private set; }
     public VaultMetadata? Metadata { get; private set; }
+    private VaultFileSessionLease? _sessionLease;
+    internal VaultFileSessionLease? TakeSessionLease()
+    {
+        VaultFileSessionLease? lease = _sessionLease;
+        _sessionLease = null;
+        return lease;
+    }
 
     internal static async Task<VaultMetadata> LoadAuthenticatedMetadataAsync(SqliteStorageProvider provider,
         CancellationToken cancellationToken = default)
@@ -180,11 +187,12 @@ public partial class LoginWindow : Window
         int generation = _credentialGeneration;
         if (_busy) return;
         SetBusy(true);
-        SqliteStorageProvider? provider = null; CryptoEngine? crypto = null;
+        SqliteStorageProvider? provider = null; CryptoEngine? crypto = null; VaultFileSessionLease? lease = null;
         try
         {
             string path = CmbRecentVaults.Text.Trim();
             if (!File.Exists(path)) throw new UserInputException("SelectExistingVault");
+            lease = VaultFileSessionLease.Acquire(path);
             using var master = await ReadMasterKeyAsync(); SetBusy(true); provider = Provider(path);
             RequireCurrentCredential(generation);
             if (!await provider.CheckDatabaseIntegrityAsync()) throw new InvalidDataException(LocalizationManager.GetString("VaultNotIntact"));
@@ -198,18 +206,18 @@ public partial class LoginWindow : Window
             if (_sessionLocked || generation != _credentialGeneration) throw new OperationCanceledException(LocalizationManager.GetString("WindowsLockCancelled"));
             Metadata = await LoadAuthenticatedMetadataAsync(provider);
             if (_sessionLocked || generation != _credentialGeneration) throw new OperationCanceledException(LocalizationManager.GetString("WindowsLockCancelled"));
-            StorageProvider = provider; AuthenticatedCrypto = crypto; provider = null; crypto = null;
+            StorageProvider = provider; AuthenticatedCrypto = crypto; _sessionLease = lease; lease = null; provider = null; crypto = null;
             RememberVault(path); SetBusy(false); DialogResult = true;
         }
         catch (Exception ex) { MessageBox.Show(this, SQLitePass.UI.Services.UiErrorMessages.GetText(ex), LocalizationManager.GetString("UnlockFailed"), MessageBoxButton.OK, MessageBoxImage.Error); }
-        finally { crypto?.Dispose(); provider?.Dispose(); SetBusy(false); }
+        finally { crypto?.Dispose(); provider?.Dispose(); lease?.Dispose(); SetBusy(false); }
     }
     private async void BtnCreateVault_Click(object sender, RoutedEventArgs e)
     {
         int generation = _credentialGeneration;
         if (_busy) return;
         SetBusy(true);
-        CryptoEngine? crypto = null; SqliteStorageProvider? provider = null;
+        CryptoEngine? crypto = null; SqliteStorageProvider? provider = null; VaultFileSessionLease? lease = null;
         try
         {
             using var master = await ReadMasterKeyAsync();
@@ -219,6 +227,7 @@ public partial class LoginWindow : Window
             var dialog = new SaveFileDialog { Filter = "SQLitePass (*.kpd)|*.kpd", FileName = "PasswordVault.kpd", DefaultExt = ".kpd" };
             if (dialog.ShowDialog(this) != true) return;
             if (File.Exists(dialog.FileName)) throw new UserInputException("VaultCreationNoOverwrite");
+            lease = VaultFileSessionLease.Acquire(dialog.FileName);
             var kdfDialog = new KdfSettingsDialog(master) { Owner = this };
             if (kdfDialog.ShowDialog() != true) return;
             SetBusy(true); byte[] salt = RandomNumberGenerator.GetBytes(16);
@@ -238,15 +247,16 @@ public partial class LoginWindow : Window
             var settings = AppSettingsManager.Load();
             if (_sessionLocked || generation != _credentialGeneration) throw new OperationCanceledException(LocalizationManager.GetString("WindowsLockCancelled"));
             provider = await SqliteStorageProvider.CreateVaultAsync(dialog.FileName, metadata, crypto, [root, general, trash], [], settings.EnableDualFileBackup, settings.SecondaryBackupDir);
+            lease.RefreshPhysicalIdentity();
             RequireCurrentCredential(generation);
             Metadata = await provider.LoadVaultMetadataAsync();
             Metadata!.DefaultUserName = string.Empty;
             RequireCurrentCredential(generation);
-            StorageProvider = provider; AuthenticatedCrypto = crypto; provider = null; crypto = null;
+            StorageProvider = provider; AuthenticatedCrypto = crypto; _sessionLease = lease; lease = null; provider = null; crypto = null;
             RememberVault(dialog.FileName); SetBusy(false); DialogResult = true;
         }
         catch (Exception ex) { MessageBox.Show(this, SQLitePass.UI.Services.UiErrorMessages.GetText(ex), LocalizationManager.GetString("CreateVaultFailed"), MessageBoxButton.OK, MessageBoxImage.Error); }
-        finally { crypto?.Dispose(); provider?.Dispose(); SetBusy(false); }
+        finally { crypto?.Dispose(); provider?.Dispose(); lease?.Dispose(); SetBusy(false); }
     }
     private void BtnExit_Click(object sender, RoutedEventArgs e) { if (!_busy) DialogResult = false; }
 }
