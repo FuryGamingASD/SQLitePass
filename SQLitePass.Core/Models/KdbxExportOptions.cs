@@ -25,6 +25,7 @@ public sealed record KdbxExportOptions
     public int Argon2Iterations { get; init; } = 2;
     public int Argon2MemoryKib { get; init; } = 64 * 1024;
     public int Argon2Parallelism { get; init; } = 2;
+    public Argon2Version Argon2Version { get; init; } = Argon2Version.Version13;
     public ulong AesKdfRounds { get; init; } = 6_000;
 
     internal Settings CreateSettings()
@@ -33,9 +34,9 @@ public sealed record KdbxExportOptions
         IKdf kdf = KeyDerivation switch
         {
             KdbxExportKeyDerivation.Argon2id => new Argon2Kdf(RandomNumberGenerator.GetBytes(32),
-                Argon2Parallelism, Argon2MemoryKib, Argon2Iterations, Argon2Type.Id),
+                Argon2Parallelism, Argon2MemoryKib, Argon2Iterations, Argon2Type.Id, Argon2Version),
             KdbxExportKeyDerivation.Argon2d => new Argon2Kdf(RandomNumberGenerator.GetBytes(32),
-                Argon2Parallelism, Argon2MemoryKib, Argon2Iterations, Argon2Type.D),
+                Argon2Parallelism, Argon2MemoryKib, Argon2Iterations, Argon2Type.D, Argon2Version),
             KdbxExportKeyDerivation.Aes => new AesKdf(RandomNumberGenerator.GetBytes(32), AesKdfRounds),
             _ => throw new InvalidDataException("L'algoritmo KDF KDBX non è supportato.")
         };
@@ -62,7 +63,7 @@ public sealed record KdbxExportOptions
         if (KeyDerivation == KdbxExportKeyDerivation.Aes && AesKdfRounds is < 1 or > 20_000_000)
             throw new InvalidDataException("I round AES-KDF devono essere compresi tra 1 e 20.000.000.");
         if ((KeyDerivation is KdbxExportKeyDerivation.Argon2id or KdbxExportKeyDerivation.Argon2d) &&
-            (Argon2Iterations is < 1 or > 10 || Argon2MemoryKib < Math.Max(8, Argon2Parallelism * 8) ||
+            (!Enum.IsDefined(Argon2Version) || Argon2Iterations is < 1 or > 10 || Argon2MemoryKib < Math.Max(8, Argon2Parallelism * 8) ||
              Argon2MemoryKib > 512 * 1024 || Argon2Parallelism is < 1 or > 16))
             throw new InvalidDataException("I parametri Argon2 devono rispettare i limiti sicuri di import/export KDBX.");
     }

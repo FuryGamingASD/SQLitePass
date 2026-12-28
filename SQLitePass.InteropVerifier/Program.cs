@@ -1,4 +1,5 @@
 using System.Text.Json;
+using DgNet.Keepass;
 using SQLitePass.Core.Crypto;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
@@ -72,12 +73,13 @@ if (args.Length == 2 && string.Equals(args[0], "verify-kdbx41-residuals", String
 
 if (args.Length > 0 && string.Equals(args[0], "create-export", StringComparison.Ordinal))
 {
-    if (args.Length < 3 || args.Skip(3).Any(arg => arg is not ("--disabled-recycle-bin" or "--templates" or "--kdbx40" or "--kdbx31" or "--residual-properties")) ||
+    if (args.Length < 3 || args.Skip(3).Any(arg => arg is not ("--disabled-recycle-bin" or "--templates" or "--kdbx40" or "--kdbx31" or "--residual-properties" or "--argon2-v10")) ||
         args.Skip(3).Distinct(StringComparer.Ordinal).Count() != args.Length - 3 ||
         (args.Contains("--kdbx40") && args.Contains("--kdbx31")) ||
-        (args.Contains("--residual-properties") && (args.Contains("--kdbx40") || args.Contains("--kdbx31"))))
+        (args.Contains("--residual-properties") && (args.Contains("--kdbx40") || args.Contains("--kdbx31"))) ||
+        (args.Contains("--argon2-v10") && args.Contains("--kdbx31")))
     {
-        Console.Error.WriteLine("Usage: SQLitePass.InteropVerifier create-export <sqlite-vault> <kdbx-output> [--disabled-recycle-bin] [--templates] [--kdbx40 | --kdbx31] [--residual-properties]");
+        Console.Error.WriteLine("Usage: SQLitePass.InteropVerifier create-export <sqlite-vault> <kdbx-output> [--disabled-recycle-bin] [--templates] [--kdbx40 | --kdbx31] [--residual-properties] [--argon2-v10]");
         return 2;
     }
 
@@ -85,7 +87,8 @@ if (args.Length > 0 && string.Equals(args[0], "create-export", StringComparison.
     string exportPath = Path.GetFullPath(args[2]);
     string exportPassword = Console.ReadLine() ?? throw new InvalidDataException("The export password must be supplied on stdin.");
     await CreateSyntheticExportAsync(vaultPath, exportPath, exportPassword, args.Contains("--disabled-recycle-bin"), args.Contains("--templates"),
-        args.Contains("--kdbx40") ? 40 : args.Contains("--kdbx31") ? 31 : 41, args.Contains("--residual-properties"));
+        args.Contains("--kdbx40") ? 40 : args.Contains("--kdbx31") ? 31 : 41, args.Contains("--residual-properties"),
+        args.Contains("--argon2-v10"));
     Console.WriteLine(JsonSerializer.Serialize(new { Label = "SQLitePass synthetic export", Path = exportPath }));
     return 0;
 }
@@ -146,7 +149,7 @@ finally
 }
 
 static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath, string password, bool disableRecycleBin,
-    bool includeTemplates, int profile, bool includeResidualProperties)
+    bool includeTemplates, int profile, bool includeResidualProperties, bool useArgon2Version10)
 {
     if (File.Exists(vaultPath) || File.Exists(exportPath))
         throw new IOException("The verifier refuses to overwrite an existing file.");
@@ -261,7 +264,7 @@ static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath
         finally { template.ClearSecrets(); }
     }
 
-    await session.Storage.ExportKdbxAsync(exportPath, session.Crypto, password, options: profile switch
+    KdbxExportOptions? exportOptions = profile switch
     {
         31 => new KdbxExportOptions { Format = DgNet.Keepass.KdbxFormat.Kdbx3,
             Cipher = DgNet.Keepass.CipherAlgorithm.Aes256Cbc,
@@ -269,7 +272,10 @@ static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath
             KeyDerivation = KdbxExportKeyDerivation.Aes },
         40 => new KdbxExportOptions { Kdbx4MinorVersion = 0 },
         _ => null
-    });
+    };
+    if (useArgon2Version10)
+        exportOptions = (exportOptions ?? new KdbxExportOptions()) with { Argon2Version = Argon2Version.Version10 };
+    await session.Storage.ExportKdbxAsync(exportPath, session.Crypto, password, options: exportOptions);
     using var exportedPolicy = await KdbxImportService.ReadAsync(exportPath, password);
     if (exportedPolicy.MasterKeyChangeRec != 365 || exportedPolicy.MasterKeyChangeForce != 730 ||
         !exportedPolicy.MasterKeyChangeForceOnce)

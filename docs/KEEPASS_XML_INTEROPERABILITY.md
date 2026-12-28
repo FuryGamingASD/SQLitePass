@@ -18,6 +18,6 @@ DeletedObjects is written under Root. The previous top-level and Meta locations 
 
 ## Verification
 
-Run the standard Debug and Release checks in AGENTS.md. On Windows, run scripts/Verify-KeePassXmlInterop.ps1 with the KeePassExePath argument pointing to KeePass 2.61.1 using Windows PowerShell 5.1.
+Run the standard Debug and Release checks in AGENTS.md. On Windows, run scripts/Verify-KeePassXmlInterop.ps1 with the KeePassExePath argument pointing to KeePass 2.61.1 using Windows PowerShell 5.1. The 29 December 2026 verification passed for both XML 1.x and XML 2.x with KeePass 2.61.1.0.
 
 The script generates synthetic data in a unique temporary directory, imports both formats with KeePass 2.61.1 and reimports the KeePass XML 2.x export in SQLitePass. Tests cover malformed and truncated XML, DTD rejection, transaction rollback, cancellation, icon conflicts, navigation, colors, timestamps and existing destination protection. The independent checked-in KeePass XML fixture also exercises file import.

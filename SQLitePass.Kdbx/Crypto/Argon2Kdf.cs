@@ -6,6 +6,7 @@ using Org.BouncyCastle.Crypto.Generators;
 namespace DgNet.Keepass;
 
 public enum Argon2Type { D, Id }
+public enum Argon2Version : uint { Version10 = 0x10, Version13 = 0x13 }
 
 public class Argon2Kdf : IKdf, System.IDisposable {
 
@@ -17,13 +18,17 @@ public class Argon2Kdf : IKdf, System.IDisposable {
 	public int        MemoryKib   { get; }
 	public int        Iterations  { get; }
 	public Argon2Type Type        { get; }
+	public Argon2Version Version  { get; }
 
-	public Argon2Kdf(byte[] salt, int parallelism, int memoryKib, int iterations, Argon2Type type = Argon2Type.Id) {
+	public Argon2Kdf(byte[] salt, int parallelism, int memoryKib, int iterations,
+		Argon2Type type = Argon2Type.Id, Argon2Version version = Argon2Version.Version13) {
+		if (!Enum.IsDefined(version)) throw new ArgumentOutOfRangeException(nameof(version));
 		Salt        = salt;
 		Parallelism = parallelism;
 		MemoryKib   = memoryKib;
 		Iterations  = iterations;
 		Type        = type;
+		Version     = version;
 	}
 
 	public byte[] Transform(byte[] rawKey) {
@@ -36,7 +41,7 @@ public class Argon2Kdf : IKdf, System.IDisposable {
 			.WithParallelism(Parallelism)
 			.WithMemoryAsKB(MemoryKib)
 			.WithIterations(Iterations)
-			.WithVersion(Argon2Parameters.Version13)
+			.WithVersion((int)Version)
 			.Build();
 
 		var gen = new Argon2BytesGenerator();
@@ -60,6 +65,6 @@ public class Argon2Kdf : IKdf, System.IDisposable {
 		["P"]     = (uint)Parallelism,
 		["M"]     = (ulong)(MemoryKib * 1024L), // stored as bytes in KDBX
 		["I"]     = (ulong)Iterations,
-		["V"]     = (uint)0x13,
+		["V"]     = (uint)Version,
 	});
 }

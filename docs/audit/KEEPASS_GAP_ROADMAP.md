@@ -1,5 +1,7 @@
 # SQLitePass hardening and KeePass migration history
 
+**29 dicembre 2026 · Chiusura automatizzabile della Fase 2.** KDBX supporta Argon2 v1.0 e v1.3 per Argon2d e Argon2id entro i limiti bounded. Quattro casi sintetici verificano import ed export e KeePass 2.61.1.0 apre un export v1.0. Il verifier KeePass ha passato tutti i 45 profili file e i due profili XML; il verifier UIA Windows sintetico passa. Le tre voci residue di parità Fase 2 sono complete per i contratti implementabili. Le differenze di formato e le verifiche di prodotti originali restano nella nota dopo le fasi. Il catalogo è **27 complete, 16 parziali, 4 mancanti e 1 fuori ambito**.
+
 **Fase 3 · Contratto Core e riempimento diretto browser, lotto 11.** Il broker non-segreto #254 è completo. L’MVP diretto per il client Avalonia e Chrome/Edge aggiunge estensione MV3, host, pipe locale e conferma, con test automatizzati su trasporto e DOM. La voce resta parziale fino a sessioni reali Chrome/Edge su Windows/Linux e test di install/upgrade. [Contratto](../BROWSER_ORIGIN_CONTRACT.md) · [Guida](../BROWSER_FORM_FILL.md).
 
 **Fase 3 · OTP e orologio, lotto 10 (#253).** Il confronto usa un riferimento UTC inserito dall’utente e un campione locale limitato a cinque minuti. L’incertezza comprende risoluzione e acquisizione. Nessun accesso alla rete o al vault. [Procedura](../OTP.md).
@@ -36,11 +38,11 @@
 
 ## Current work order · 29 December 2026
 
-PRs #258 and #259 are merged. The automated Phase 1 accessibility contract is closed with **19/19** targeted tests and **1,620** simulated UI layouts; native screen-reader, high-contrast and DPI sessions are recorded after the phases. The feature catalog is **23 complete, 20 partial, 4 missing and 1 out of scope**. Format 2 remains unchanged. The parity plan order is Phase 1, Phase 2, then Phase 3. Multi-vault, sync, plugins, triggers and CLI remain suspended.
+PRs #258–#260 are merged. Phase 1 is closed for its automated contract and Phase 2 KDBX, XML and adapter contracts are closed for the implementable scope. `codex/phase2-interoperability-closeout` contains the KDBX Argon2 v1.0 support, evidence reconciliation and documentation batch based on main `1049748`. KeePass 2.61.1.0 has verified the synthetic KDBX v1.0 export, all 45 file import profiles and both XML profiles. The catalog is **27 complete, 16 partial, 4 missing and 1 out of scope**. Format 2 remains unchanged. Keep Phase 4 suspended.
 
-1. Complete the remaining implementable Phase 2 KDBX format coverage, beginning with the KeePass-defined Argon2 version 1.0 KDF parameter supported by the KDBX specification, while preserving the bounded KDF resource limits.
-2. Reconcile XML and KeePass import-provider checklist states against their existing code, fixtures and real KeePass verification. Move only unavailable real-product and physical checks to the margin after all phase sections.
-3. Keep Phase 4 suspended. Do not begin multi-vault, synchronization, plugins, triggers or CLI. Keep the #254 non-secret browser broker separate from the direct-fill credential transport.
+1. Finish CI and merge the Phase 2 closeout PR after all required checks pass.
+2. Leave PassKeeper/Steganos original-product, native accessibility, physical printer and further producer/version checks in `KEEPASS_PARITY.md` after the phase sections.
+3. If continuing the parity plan, resume only the already-scoped Phase 3 items after this closeout. Do not begin multi-vault, synchronization, plugins, triggers or CLI. Keep the #254 non-secret browser broker separate from direct credential transport.
 
 **28 dicembre 2026 · Direct browser-fill MVP.** Il branch `codex/phase3-direct-browser-fill` integra una estensione Chromium MV3, host di messaggistica, pipe locale e dialogo Avalonia con scelta voce e conferma locale. L’origine è ridotta prima del forwarding, la lettura credenziali ricontrolla tab/origine/voce/revisione, il vault locked termina il pipe e la DOM injection non invia il modulo. Test browser .NET **77/77**, Node **8/8**, suite Debug e Release **1.020/1.020**. Nessuna sessione Chrome/Edge installata è stata eseguita; la voce resta parziale fino alle verifiche esterne elencate nella guida.
 
