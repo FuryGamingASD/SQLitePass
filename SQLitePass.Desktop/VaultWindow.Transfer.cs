@@ -84,6 +84,8 @@ public sealed partial class VaultWindow
         string rootGroupNotes = string.Empty;
         string rootGroupTags = string.Empty;
         IReadOnlyDictionary<string, string>? rootGroupCustomData = null;
+        int unsupportedXml1Fields = 0;
+        int unsupportedXml2Fields = 0;
         bool templatesGroupReferenceUnsupported = false;
         bool rootGroupBehaviorNotApplied = false;
         if (format is VaultImportFormat.GenericCsv or VaultImportFormat.OnePasswordProTsv)
@@ -96,9 +98,11 @@ public sealed partial class VaultWindow
             if (selection is null) return;
             imported = await ImportExportService.ImportGenericCsvAsync(source, selection.Options, selection.Columns, target, token, selection.Fingerprint);
         }
-        else if (format == VaultImportFormat.KeePassXml)
+        else if (format is VaultImportFormat.KeePassXml or VaultImportFormat.KeePassXml1)
         {
             using var plan = await ImportExportService.ImportFromFilePlanAsync(source, format, target, token);
+            unsupportedXml1Fields = plan.UnsupportedXml1Fields;
+            unsupportedXml2Fields = plan.UnsupportedXml2Fields;
             imported = plan.TakeEntries();
             templatesGroupSegments = plan.TemplatesGroupPath;
             sourceGroups = plan.Groups.Select(group => group.DeepClone()).ToArray();
@@ -107,7 +111,7 @@ public sealed partial class VaultWindow
             sourceCustomIcons = plan.TakeCustomIcons();
             rootGroupNotes = plan.RootGroupNotes;
             rootGroupTags = plan.RootGroupTags;
-            rootGroupCustomData = plan.RootGroupCustomData;
+            rootGroupCustomData = new Dictionary<string, string>(plan.RootGroupCustomData, StringComparer.Ordinal);
             templatesGroupReferenceUnsupported = plan.TemplatesGroupReferenceUnsupported;
             rootGroupBehaviorNotApplied = plan.RootEnableAutoType.HasValue || plan.RootEnableSearching.HasValue;
         }
@@ -139,6 +143,8 @@ public sealed partial class VaultWindow
                 VaultImportFormat.NortonIdentitySafeCsv => "ImportNortonIdentitySafeNote",
                 _ => "ImportBrowserCsvNote"
             });
+            if (unsupportedXml2Fields > 0) note += "\n\n" + Text("ImportXml2UnsupportedFields", unsupportedXml2Fields);
+            if (unsupportedXml1Fields > 0) note += "\n\n" + Text("ImportXml1UnsupportedFields", unsupportedXml1Fields);
             if (format == VaultImportFormat.BitwardenJson)
                 note += "\n\n" + Text("ImportTypesSummary", imported.Count(entry => entry.SourceItemType == 1),
                     imported.Count(entry => entry.SourceItemType == 2), imported.Count(entry => entry.SourceItemType is not (1 or 2)));
@@ -155,22 +161,14 @@ public sealed partial class VaultWindow
 
             var progress = new Progress<VaultImportProgress>(value =>
                 ReportTransferProgress(token, Text("ImportProgress", value.Completed, value.Total)));
-            VaultImportResult? result = null;
-            if (imported.Count > 0 || templatesGroupSegments != null || sourceGroups is { Count: > 0 })
-                result = await session.Storage.ImportEntriesAsync(imported, target, session.Crypto, token, progress,
-                    templatesGroupSegments, sourceGroups, sourceCustomIcons: sourceCustomIcons);
-            int importedCount = result?.EntriesImported ?? 0;
-            if (recycleBinEntries is { Count: > 0 } || recycleBinGroups is { Count: > 0 })
-            {
-                Guid binId = session.Metadata.RecycleBinGroupId ?? throw new InvalidDataException("Il vault destinazione non contiene un cestino.");
-                var recycled = await session.Storage.ImportEntriesAsync(recycleBinEntries ?? [], binId, session.Crypto, token, progress,
-                    sourceGroups: recycleBinGroups, sourceCustomIcons: sourceCustomIcons, allowRecycleBinTarget: true);
-                importedCount += recycled.EntriesImported;
-            }
+            VaultImportResult result = await session.Storage.ImportEntriesAsync(imported, target, session.Crypto, token, progress,
+                templatesGroupSegments, sourceGroups, sourceCustomIcons: sourceCustomIcons,
+                recycleBinEntries: recycleBinEntries, recycleBinGroups: recycleBinGroups);
+            int importedCount = result.EntriesImported;
             if (!ReferenceEquals(_session, session)) return;
             // The write may already be committed when the UI receives a cancellation.
             if (!token.IsCancellationRequested) await ReloadFolderAsync(session, target, token);
-            StatusText.Text = Text("ImportSuccess", importedCount, result?.GroupsCreated ?? 0);
+            StatusText.Text = Text("ImportSuccess", importedCount, result.GroupsCreated);
         }
         finally
         {

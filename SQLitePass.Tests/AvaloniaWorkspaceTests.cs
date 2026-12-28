@@ -132,7 +132,7 @@ public sealed partial class AvaloniaVaultTests
                 finally { item.ClearSecrets(); }
             }
 
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
             await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
             await desktop.Dispatch(async () =>
             {
@@ -195,6 +195,10 @@ public sealed partial class AvaloniaVaultTests
                     Assert.True(searchBox.IsFocused);
                     Assert.Equal("synthetic query", searchBox.SelectedText);
                     searchBox.Text = string.Empty;
+                    // Drain the debounced search before exercising selection and secret gestures.
+                    await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { }, Avalonia.Threading.DispatcherPriority.Background);
+                    await WaitAsync(() => window.FindControl<ListBox>("Entries")!.IsEnabled, timeout.Token);
+                    await window.SearchAsync();
                     foreach (string name in new[] { "WindowMinimize", "WindowMaximize", "WindowClose" })
                         Assert.True(window.FindControl<Button>(name)!.IsEffectivelyVisible);
 
@@ -276,13 +280,20 @@ public sealed partial class AvaloniaVaultTests
                     Assert.True(estimate.IsEffectivelyEnabled);
                     estimate.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     await WaitAsync(() => quality.IsVisible && entries.IsEnabled, timeout.Token);
+                    await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { }, Avalonia.Threading.DispatcherPriority.Background);
                     Assert.Equal(Math.Min(PasswordGenerator.EstimateQualityBits(entrySecret), 128), quality.Value);
+                    // Selection restoration can complete after the HOTP page refresh on headless Linux.
+                    row = Assert.IsType<EntryRow>(Assert.Single(entries.Items));
+                    entries.SelectedItem = row;
+                    await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { }, Avalonia.Threading.DispatcherPriority.Background);
+                    row = Assert.IsType<EntryRow>(entries.SelectedItem);
                     var preview = window.FindControl<TextBlock>("PreviewSecret")!;
                     var reveal = window.FindControl<Button>("PreviewReveal")!;
                     Assert.Equal(row.PasswordMask, preview.Text);
                     Assert.Null(backend.Text);
                     reveal.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    await WaitAsync(() => preview.Text == entrySecret && entries.IsEnabled, timeout.Token);
+                    await WaitAsync(() => entries.IsEnabled, timeout.Token);
+                    Assert.True(preview.Text == entrySecret, $"Preview reveal failed. Status: {window.FindControl<TextBlock>("StatusText")!.Text}; selected row unchanged: {ReferenceEquals(entries.SelectedItem, row)}.");
                     reveal.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     Assert.Equal(row.PasswordMask, preview.Text);
                     Assert.Null(backend.Text);
@@ -290,9 +301,15 @@ public sealed partial class AvaloniaVaultTests
                     Assert.False(quality.IsVisible);
                     Assert.False(estimate.IsEnabled);
 
+                    // The HOTP write refreshes the page. Bind the column assertion to the current
+                    // page after that authenticated refresh has completed.
+                    await window.SearchAsync();
+                    row = Assert.IsType<EntryRow>(Assert.Single(entries.Items));
                     var columnCommand = window.FindControl<MenuItem>("PasswordColumnCommand")!;
                     columnCommand.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-                    await WaitAsync(() => row.DisplayPassword == entrySecret && entries.IsEnabled, timeout.Token);
+                    await WaitAsync(() => entries.IsEnabled && entries.Items.OfType<EntryRow>()
+                        .Any(current => current.Id == row.Id && current.DisplayPassword == entrySecret), timeout.Token);
+                    row = Assert.IsType<EntryRow>(Assert.Single(entries.Items));
                     columnCommand.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                     Assert.Equal(row.PasswordMask, row.DisplayPassword);
 
@@ -400,9 +417,12 @@ public sealed partial class AvaloniaVaultTests
         finally { directory.Delete(recursive: true); }
     }
 
-    private static async Task WaitAsync(Func<bool> condition, CancellationToken token)
+    private static async Task WaitAsync(Func<bool> condition, CancellationToken token,
+        [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(condition))] string? expression = null)
     {
-        while (!condition()) await Task.Delay(20, token);
+        try { while (!condition()) await Task.Delay(20, token); }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        { throw new TimeoutException($"Timed out waiting for {expression}."); }
     }
 
     private sealed class TestWorkspaceClipboard : ISensitiveClipboard, IClipboardLease

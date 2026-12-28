@@ -56,12 +56,14 @@ Ordine vincolante: Fase 1, Fase 2, Fase 3. Multi-vault simultaneo, sincronizzazi
 
 - **Requisiti** — Parsing limitato senza DTD, esportazione atomica, report delle perdite, gestione di gruppi, storico, icone e Cestino nel formato capace di rappresentarli.
 - **Prove presenti** — `KeePassXmlImport`, `KeePassXml1Import`, `KeePassXmlExportService`, `KeePassXml1ExportService`, test XML e fixture file-based.
-- **Residuo** — L’import XML attivo e quello del Cestino possono essere due transazioni. Rendere atomico l’intero import e verificare rollback, annullamento e conflitto. Rendere esplicite nel report le perdite dei campi non rappresentabili in XML 1.x.
+- **Completato** — Import attivo e Cestino in una transazione, revisioni controllate, rollback su annullamento ed errore di commit. Report delle proprietà non rappresentate e delle revisioni oltre il limite. Scambio reale KeePass 2.61.1 e 839 test Debug/Release. [Guida](../KEEPASS_XML_INTEROPERABILITY.md).
 - **Verifiche** — Fallimento nella seconda parte, collisioni di icone, file troncati, DTD, limiti, output preesistente e round-trip con KeePass.
 - **Definition of Done** — Nessun import parziale pubblicato in caso di errore, nessuna perdita silenziosa e fixture 1.x/2.x con test di scambio e rollback.
 - **Dipendenze** — File XML sintetici e KeePass reale per scambio indipendente. XML resta in chiaro e richiede conferma.
 
 ### 7. HTML, TXT e stampa
+
+**Perimetro finito** — Verificare anteprima ed esportazione dalle stesse opzioni, consenso password nelle due UI, sostituzione atomica dei file e pulizia dei temporanei su successo, errore e annullamento. Esercitare il percorso spooler con un esecutore controllabile e registrare separatamente le prove fisiche disponibili. Non inviare dati reali alla stampa.
 
 - **Requisiti** — Anteprima, campi e ambito espliciti, avviso e consenso per password in chiaro, output atomico e pulizia temporanei.
 - **Prove presenti** — `VaultPrintReportTests`, `PRINT_REPORTS.md`, report Core, dialogo WPF e percorso spooler Avalonia.

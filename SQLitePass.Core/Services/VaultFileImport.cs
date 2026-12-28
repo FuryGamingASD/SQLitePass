@@ -29,8 +29,11 @@ public static partial class ImportExportService
         byte[] bytes = new byte[(int)length];
         List<PwEntry>? items = null;
         List<PwEntry>? recycleBinEntries = null;
+        int unsupportedXml1Fields = 0;
+        int unsupportedXml2Fields = 0;
         string rootGroupNotes = string.Empty;
         IReadOnlyList<VaultImportGroup>? groups = null;
+        IReadOnlyList<VaultImportGroup>? recycleBinGroups = null;
         List<PwCustomIcon>? customIcons = null;
         KeePassXmlImportMetadata? sourceMetadata = null;
         string rootGroupTags = string.Empty;
@@ -77,6 +80,7 @@ public static partial class ImportExportService
             if (format == VaultImportFormat.KeePassXml)
             {
                 using var xmlPlan = ImportKeePassXmlWithMetadata(content, destination, token);
+                unsupportedXml2Fields = xmlPlan.UnsupportedXml2Fields;
                 items = xmlPlan.TakeEntries();
                 recycleBinEntries = xmlPlan.TakeRecycleBinEntries();
                 sourceMetadata = xmlPlan.TakeSourceMetadata();
@@ -88,14 +92,11 @@ public static partial class ImportExportService
                 rootGroupNotes = xmlPlan.RootGroupNotes;
                 rootGroupTags = xmlPlan.RootGroupTags;
                 rootGroupCustomData = new Dictionary<string, string>(xmlPlan.RootGroupCustomData, StringComparer.Ordinal);
-                groups = xmlPlan.Groups.Select(group => new VaultImportGroup(group.Path.ToArray(),
-                    group.DefaultAutoTypeSequence, group.EnableAutoType, group.EnableSearching, group.Notes,
-                    group.CustomIconUuid, group.CreatedAt, group.UpdatedAt, group.IconIndex, group.IsExpanded,
-                    group.Tags, group.LastAccessAt, group.ExpiryDate, group.UsageCount, group.LocationChangedAt,
-                    group.SortOrder, group.CustomData)).ToArray();
+                groups = xmlPlan.Groups.Select(group => group.DeepClone()).ToArray();
+                recycleBinGroups = xmlPlan.RecycleBinGroups.Select(group => group.DeepClone()).ToArray();
             }
             else if (format == VaultImportFormat.KeePassXml1)
-                items = ImportFromKeePassXml1(content, destination, token);
+                items = ImportFromKeePassXml1(content, destination, out unsupportedXml1Fields, token);
             else
                 items = format switch
                 {
@@ -115,13 +116,14 @@ public static partial class ImportExportService
             token.ThrowIfCancellationRequested();
             return new VaultFileImportPlan(items, templatesGroupPath, templatesGroupReferenceUnsupported,
                 rootEnableAutoType, rootEnableSearching, groups, rootGroupNotes, customIcons, rootGroupTags,
-                sourceMetadata, rootGroupCustomData, recycleBinEntries);
+                sourceMetadata, rootGroupCustomData, recycleBinEntries, recycleBinGroups, unsupportedXml1Fields, unsupportedXml2Fields);
         }
         catch
         {
             if (items != null) foreach (var entry in items) entry.ClearSecrets();
             if (recycleBinEntries != null) foreach (var entry in recycleBinEntries) entry.ClearSecrets();
             if (groups != null) foreach (VaultImportGroup group in groups) { group.ClearNotes(); group.ClearTags(); group.ClearCustomData(); }
+            if (recycleBinGroups != null) foreach (VaultImportGroup group in recycleBinGroups) { group.ClearNotes(); group.ClearTags(); group.ClearCustomData(); }
             if (customIcons != null) foreach (PwCustomIcon icon in customIcons) icon.Clear();
             customIcons?.Clear();
             sourceMetadata?.Dispose();

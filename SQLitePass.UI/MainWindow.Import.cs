@@ -91,6 +91,8 @@ public partial class MainWindow
         string rootGroupNotes = string.Empty;
         string rootGroupTags = string.Empty;
         IReadOnlyDictionary<string, string>? rootGroupCustomData = null;
+        int unsupportedXml1Fields = 0;
+        int unsupportedXml2Fields = 0;
         bool templatesGroupReferenceUnsupported = false;
         bool rootGroupBehaviorNotApplied = false;
         try
@@ -98,9 +100,11 @@ public partial class MainWindow
             progressWindow = new OperationProgressDialog(cancellation) { Owner = this }; progressWindow.Show();
             if (selection != null)
                 imported = await ImportExportService.ImportGenericCsvAsync(dialog.FileName, selection.Options, selection.Columns, target, cancellation.Token, selection.Fingerprint);
-            else if (format == VaultImportFormat.KeePassXml)
+            else if (format is VaultImportFormat.KeePassXml or VaultImportFormat.KeePassXml1)
             {
                 using var plan = await ImportExportService.ImportFromFilePlanAsync(dialog.FileName, format, target, cancellation.Token);
+                unsupportedXml1Fields = plan.UnsupportedXml1Fields;
+            unsupportedXml2Fields = plan.UnsupportedXml2Fields;
                 imported = plan.TakeEntries();
                 recycleBinEntries = plan.TakeRecycleBinEntries();
                 sourceMetadata = plan.TakeSourceMetadata();
@@ -139,6 +143,8 @@ public partial class MainWindow
                 VaultImportFormat.OnePasswordProTsv => "OnePasswordProImportNote",
                 _ => "ImportCsvNote"
             });
+            if (unsupportedXml2Fields > 0) note += "\n\n" + LocalizationManager.GetString("ImportXml2UnsupportedFields", unsupportedXml2Fields);
+            if (unsupportedXml1Fields > 0) note += "\n\n" + LocalizationManager.GetString("ImportXml1UnsupportedFields", unsupportedXml1Fields);
             if (format == VaultImportFormat.BitwardenJson)
                 note += "\n\n" + LocalizationManager.GetString("ImportTypesSummary", imported.Count(entry => entry.SourceItemType == 1), imported.Count(entry => entry.SourceItemType == 2), imported.Count(entry => entry.SourceItemType is not (1 or 2)));
             if (templatesGroupSegments != null) note += "\n\n" + LocalizationManager.GetString("ImportTemplatesNote", string.Join(" / ", templatesGroupSegments));
@@ -160,23 +166,15 @@ public partial class MainWindow
             cancellation.Token.ThrowIfCancellationRequested();
             if (_isLocked || generation != _sessionGeneration) return;
             var progress = new Progress<VaultImportProgress>(value => progressWindow.Report(value));
-            VaultImportResult? result = null;
-            if (imported.Count > 0 || templatesGroupSegments != null || sourceGroups is { Count: > 0 })
-                result = await storage.ImportEntriesAsync(imported, target, crypto, cancellation.Token, progress,
-                    templatesGroupSegments, sourceGroups, sourceCustomIcons: sourceCustomIcons);
-            int importedCount = result?.EntriesImported ?? 0;
-            if (recycleBinEntries is { Count: > 0 } || recycleBinGroups is { Count: > 0 })
-            {
-                Guid recycleBinId = _metadata.RecycleBinGroupId ?? throw new InvalidDataException("Il vault destinazione non contiene un cestino.");
-                VaultImportResult recycleResult = await storage.ImportEntriesAsync(recycleBinEntries ?? [], recycleBinId, crypto,
-                    cancellation.Token, progress, sourceGroups: recycleBinGroups, sourceCustomIcons: sourceCustomIcons, allowRecycleBinTarget: true);
-                importedCount += recycleResult.EntriesImported;
-            }
+            VaultImportResult result = await storage.ImportEntriesAsync(imported, target, crypto, cancellation.Token, progress,
+                templatesGroupSegments, sourceGroups, sourceCustomIcons: sourceCustomIcons,
+                recycleBinEntries: recycleBinEntries, recycleBinGroups: recycleBinGroups);
+            int importedCount = result.EntriesImported;
             // After commit, cancellation must not describe a completed import as rolled back.
             if (_isLocked || generation != _sessionGeneration) return;
             await RefreshDataAsync();
             if (_isLocked || generation != _sessionGeneration) return;
-            MessageBox.Show(this, LocalizationManager.GetString("ImportSuccess", importedCount, result?.GroupsCreated ?? 0), LocalizationManager.GetString("ImportCompleted"));
+            MessageBox.Show(this, LocalizationManager.GetString("ImportSuccess", importedCount, result.GroupsCreated), LocalizationManager.GetString("ImportCompleted"));
             AppLogger.LogInfo("Importazione completata.");
         }
         catch (OperationCanceledException)

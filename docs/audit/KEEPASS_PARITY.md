@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+**Fase 2 · XML.** Import attivo e Cestino in una transazione autenticata, con rollback e segnalazione delle proprietà non rappresentate. Colori, contatori e posizione di DeletedObjects sono verificati con KeePass 2.61.1. Suite Debug e Release 839/839. [Contratto XML](../KEEPASS_XML_INTEROPERABILITY.md).
+
 **Fase 2 · KDBX.** Profili 3.1, 4.0 e 4.1 verificati con 819 test complessivi e KeePass 2.60/2.61.1. Header e KDF non validi sono rifiutati, le proprietà XML non rappresentate vengono conteggiate nel report. [Contratto KDBX](../KDBX_INTEROPERABILITY.md). La prossima voce è XML 1.x/2.x.
 
 **28 dicembre 2026 · Cambio vault.** Il comando File → Cambia vault blocca la sessione corrente e presenta l’accesso a un altro percorso recente. Le credenziali devono essere reinserite. Restano aperte le schede con più database simultanei e la ricerca Auto-Type tra vault. [Guida](../RECENT_VAULTS.md).

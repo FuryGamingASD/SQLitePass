@@ -129,7 +129,6 @@ public static class KeePassXmlExportService
                 writer.WriteStartElement("Root");
                 WriteGroup(writer, root, depth: 0, inheritedGroupSequence: null);
                 progress?.Report(writtenEntries);
-                writer.WriteEndElement();
                 writer.WriteStartElement("DeletedObjects");
                 foreach (KeePassDeletedObject deleted in snapshot.Metadata.KeePassDeletedObjects)
                 {
@@ -294,6 +293,8 @@ public static class KeePassXmlExportService
             writer.WriteElementString("UUID", Uuid(entry.Id));
             writer.WriteElementString("IconID", StandardEntryIcon(entry.IconIndex).ToString(CultureInfo.InvariantCulture));
             writer.WriteElementString("Tags", entry.Tags ?? string.Empty);
+            writer.WriteElementString("ForegroundColor", entry.ForegroundColor ?? string.Empty);
+            writer.WriteElementString("BackgroundColor", entry.BackgroundColor ?? string.Empty);
             WriteEntryTimes(writer, entry);
             if (entry.CustomIconUuid != Guid.Empty)
             {
@@ -349,6 +350,13 @@ public static class KeePassXmlExportService
 
     private static void ValidateEntry(PwEntry entry)
     {
+        if (entry.UsageCount < 0) throw new InvalidDataException("Il contatore di utilizzo della voce KeePass non può essere negativo.");
+        try
+        {
+            PwEntry.ValidateColor(entry.ForegroundColor, nameof(entry.ForegroundColor));
+            PwEntry.ValidateColor(entry.BackgroundColor, nameof(entry.BackgroundColor));
+        }
+        catch (ArgumentException error) { throw new InvalidDataException("Il colore della voce non è valido.", error); }
         if (entry.CustomFields.Count > MaximumCustomFields)
             throw new InvalidDataException("L’esportazione XML KeePass supporta al massimo 256 campi personalizzati per voce.");
         var keys = new HashSet<string>(new[] { "Title", "UserName", "Password", "URL", "Notes" }, StringComparer.OrdinalIgnoreCase);
@@ -390,8 +398,8 @@ public static class KeePassXmlExportService
         WriteDate(writer, "LastAccessTime", entry.LastAccessAt);
         WriteDate(writer, "ExpiryTime", entry.ExpiryDate ?? entry.UpdatedAt);
         writer.WriteElementString("Expires", XmlConvert.ToString(entry.ExpiryDate.HasValue));
-        writer.WriteElementString("UsageCount", "0");
-        WriteDate(writer, "LocationChanged", entry.UpdatedAt);
+        writer.WriteElementString("UsageCount", entry.UsageCount.ToString(CultureInfo.InvariantCulture));
+        WriteDate(writer, "LocationChanged", entry.LocationChangedAt ?? entry.UpdatedAt);
         writer.WriteEndElement();
     }
 

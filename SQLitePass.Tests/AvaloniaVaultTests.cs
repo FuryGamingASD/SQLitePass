@@ -13,6 +13,7 @@ using SQLitePass.Desktop;
 
 namespace SQLitePass.Tests;
 
+[Collection("Avalonia headless")]
 public sealed partial class AvaloniaVaultTests
 {
     private sealed class HeadlessStartup
