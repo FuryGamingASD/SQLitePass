@@ -249,6 +249,7 @@
                             <MenuItem x:Name="LockAllVaultsCommand" Click="LockAllVaults_Click" />
                             <MenuItem x:Name="SwitchVaultCommand" Click="SwitchVault_Click" />
                             <MenuItem x:Name="OpenAnotherVaultCommand" Click="OpenAnotherVaultWindow_Click" />
+                            <MenuItem x:Name="MergeVaultCopiesCommand" Click="MergeVaultCopies_Click" />
                             <Separator />
                             <MenuItem x:Name="ChangeCredential" Click="ChangeCredential_Click" />
                             <Separator />
