@@ -1,11 +1,12 @@
 # SQLitePass hardening and KeePass migration history
 
-**Current handoff · 29 December 2026.** [Phase 4](KEEPASS_PHASE_4_PLAN.md) passed independent review at `8f7cd5e`. Phase 5.1 merged in PR #273 as `ab49f38`; Windows/Linux CI, including the Bubblewrap verifier, passed in [run 52541656874](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52541656874). Phase 5.2 is implemented on `codex/phase5-configurable-triggers` with local Debug/Release **1,105/1,105**, two zero-warning Release builds and **1,680** UI layouts. Its PR/CI are pending. The catalog after 5.1 is **31 complete, 14 partial, 2 missing and 1 out of scope**. The [live WebDAV audit](../WEBDAV_REMOTE_VAULTS.md) remains open. Use the [Phase 5 plan](KEEPASS_PHASE_5_PLAN.md) and [permanent handoff](../../HANDOFF.md) for the next batch.
+**Current handoff · 29 December 2026.** [Phase 4](KEEPASS_PHASE_4_PLAN.md) passed independent review at `8f7cd5e`. Phase 5.1 merged in PR #273 as `ab49f38`; Windows/Linux CI, including the Bubblewrap verifier, passed in [run 52541656874](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52541656874). Phase 5.2 merged in PR #274 as `f9d2fa0` after Windows/Linux, Analyze C#, Semgrep and Assemble checks passed in [run 52554082024](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52554082024). Phase 5.3 CLI and the 5.4 workflow matrix are implemented on `codex/phase5-cli` at `c4b1319`; local Debug/Release pass **1,117/1,117**, both Release builds have zero warnings, and the UI verifier rendered **1,680** layouts. PR #275 platform CI is pending. The catalog after #274 is **32 complete, 14 partial, 1 missing and 1 out of scope**. The [live WebDAV audit](../WEBDAV_REMOTE_VAULTS.md) remains open. Use the [Phase 5 plan](KEEPASS_PHASE_5_PLAN.md) and [permanent handoff](../../HANDOFF.md) for the next batch.
 
 | Order | Work | Condition for advancing |
 | --- | --- | --- |
 | 5.0 → 5.1 | Check main, then define and exercise the extension contract | Merged in #273 as `ab49f38`; Windows/Linux CI verifies default-deny permissions, revocation and isolation |
-| 5.2 | Configurable triggers | Implemented in `43fa02d`; local full-suite and UI gates pass, PR/CI/merge pending |
+| 5.2 | Configurable triggers | Merged in #274 at `f9d2fa0`; required Windows/Linux and analysis checks passed |
+| 5.3–5.4 | CLI and compatibility matrix | Implemented in `c4b1319`; 1,117 local tests and Release/UI gates pass, PR #275 CI pending |
 | 5.3 | Authenticated CLI/API | Process tests on Windows and Linux, documented output, no secrets in logs |
 | 5.4 | Assess KeePass workflows | Publish the comparison and remaining gaps without claiming binary compatibility |
 

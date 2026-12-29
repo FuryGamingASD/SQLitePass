@@ -2,14 +2,14 @@
 
 ## Prossimo intervento per Luna · Fase 5
 
-**5.0 è passato su main `ab49f38` e la 5.1 è integrata nella PR #273.** Windows/Linux CI e i sandbox verifier passano nel run [52541656874](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52541656874). La 5.2 è implementata nel commit `43fa02d` del branch `codex/phase5-configurable-triggers`: Debug e Release **1.105/1.105**, entrambe le build Release con `--warnaserror` senza warning/errori e verifier UI **1.680** layout. La PR/CI 5.2 sono pendenti. Dopo merge, la prossima casella è 5.3. Il catalogo dopo #273 è **31 complete, 14 parziali, 2 mancanti e 1 fuori ambito**.
+**5.0 è passato su main `ab49f38`; le 5.1 e 5.2 sono integrate nelle PR #273 e #274.** La #273 è a `ab49f38`, con Windows/Linux e sandbox verifier nel run [52541656874](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52541656874). La #274 è a `f9d2fa0`; Windows/Linux, Analyze C#, Semgrep e Assemble passano nel run [52554082024](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52554082024). Il codice 5.3 è in `c4b1319` su `codex/phase5-cli`; Debug e Release **1.117/1.117**, build Release shared/Legacy senza warning e verifier UI **1.680** layout. La PR #275 non è ancora aperta. Il catalogo dopo #274 conta **32 complete, 14 parziali, 1 mancante e 1 fuori ambito**.
 
 | Casella | Stato | Condizione per passare alla successiva |
 | --- | --- | --- |
 | 5.1 · API per estensioni | Integrata in PR #273, `ab49f38` | Contratto v1, consenso per richiesta, sample client, dinieghi/copie e sandbox Windows/Linux; suite 1.092/1.092 |
-| 5.2 · Trigger | Implementata in `43fa02d`, PR/CI pendenti | Regole locali disattivate per default, azione allow-listed, audit redatto, session isolation; suite Debug/Release 1.105/1.105, verifier UI 1.680 |
-| 5.3 · CLI/API | In attesa della chiusura di 5.2 | Autenticazione esplicita, operazione senza UI, output sicuro, test di processo Windows/Linux |
-| 5.4 · Compatibilità d’uso | Raccogliere prove durante 5.1–5.3 | Pubblicare la matrice di equivalenze e limiti. Nessuna promessa di compatibilità binaria |
+| 5.2 · Trigger | Integrata in PR #274, `f9d2fa0` | Regole locali disattivate per default, azione allow-listed, audit redatto, session isolation; suite 1.105/1.105, UI 1.680 e CI richiesto pass |
+| 5.3 · CLI/API | Implementata in `c4b1319`, PR #275 da aprire | Autenticazione esplicita, sola lettura, output redatto, apphost di processo; Debug/Release 1.117/1.117, build Release senza warning, UI 1.680. Annullamento Ctrl+C e publish Linux self-contained restano gate CI |
+| 5.4 · Compatibilità d’uso | Matrice nel branch `codex/phase5-cli` | [Matrice](docs/audit/KEEPASS_AUTOMATION_COMPATIBILITY.md) basata su KeePass 2.62 ufficiale; chiusura insieme a #275 CI/merge |
 
 Aggiorna questa tabella e il registro nel piano con requisito residuo, PR, SHA, test, vincoli esterni e prossima dipendenza. Mantieni le undici righe permanenti e il registro 4.1–4.5. Le priorità delle note storiche valgono per i rispettivi commit.
 
@@ -112,7 +112,7 @@ Esiti locali: browser .NET **77/77**, Node **8/8**, Debug **1.020/1.020**, Relea
 
 ## Known Issues, Risks & Open Questions
 
-Alla chiusura della Fase 4 il catalogo contava **30 complete, 14 parziali, 3 mancanti e 1 fuori ambito**. Dopo l’integrazione 5.1 in #273 conta **31 complete, 14 parziali, 2 mancanti e 1 fuori ambito**; la voce trigger resta mancante fino a CI e merge della 5.2. Restano esterne le sessioni native screen reader/contrasto/DPI, stampanti reali, PassKeeper e Steganos originali, ulteriori produttori KDBX/XML, ambienti browser/Wayland non verificati e l’interoperabilità con server WebDAV reali. Browser E2E non completato: il selettore nativo cartelle ha impedito il caricamento dell’estensione; le registrazioni temporanee sono state ripristinate e il server sintetico è stato fermato. La pagina web approvata può leggere le credenziali inserite e software eseguito dallo stesso utente OS può collegarsi al pipe. Nessun browser o artefatto è stato pubblicato. Un arresto forzato della recovery può lasciare il candidato cifrato nello staging univoco senza pubblicare la destinazione.
+Il catalogo dopo #274 conta **32 complete, 14 parziali, 1 mancante e 1 fuori ambito**. CLI/API resta l’unico requisito implementabile della Fase 5 da chiudere con #275. Restano esterne le sessioni native screen reader/contrasto/DPI, stampanti reali, PassKeeper e Steganos originali, ulteriori produttori KDBX/XML, ambienti browser/Wayland non verificati e l’interoperabilità con server WebDAV reali. Browser E2E non completato: il selettore nativo cartelle ha impedito il caricamento dell’estensione; le registrazioni temporanee sono state ripristinate e il server sintetico è stato fermato. La pagina web approvata può leggere le credenziali inserite e software eseguito dallo stesso utente OS può collegarsi al pipe. Nessun browser o artefatto è stato pubblicato. Un arresto forzato della recovery può lasciare il candidato cifrato nello staging univoco senza pubblicare la destinazione. Il test CLI Linux di Ctrl+C e il pacchetto CLI Linux self-contained sono in attesa di CI; il test locale del segnale è configurato solo per Linux. Il server WebDAV reale non è stato verificato.
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
 

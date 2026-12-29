@@ -1,6 +1,6 @@
 # Catalogo di compatibilità KeePass
 
-**29 dicembre 2026 · Fase 5.1 integrata e 5.2 pronta per CI.** La PR #273 è integrata in `ab49f38`, con sandbox verificati su Windows e Linux. Il trigger locale è implementato e passa i gate locali; il catalogo non marca la voce completa finché la PR non è integrata. [API estensioni](../EXTENSION_API.md) · [trigger](../TRIGGER_AUTOMATION.md) · [piano Fase 5](KEEPASS_PHASE_5_PLAN.md). L’audit con server WebDAV reale resta aperto.
+**29 dicembre 2026 · Fase 5.1 e 5.2 integrate; CLI pronta per PR.** Le PR #273 (`ab49f38`) e #274 (`f9d2fa0`) chiudono architettura estensioni e trigger limitati. CLI `c4b1319` è implementata e la suite locale passa **1.117/1.117**, ma la voce rimane mancante finché PR #275 e CI non sono completate. Il conteggio corrente è **32 complete, 14 parziali, 1 mancante e 1 fuori ambito**. [API estensioni](../EXTENSION_API.md) · [trigger](../TRIGGER_AUTOMATION.md) · [CLI](../CLI_AUTOMATION.md) · [matrice](KEEPASS_AUTOMATION_COMPATIBILITY.md) · [piano Fase 5](KEEPASS_PHASE_5_PLAN.md). L’audit con server WebDAV reale resta aperto.
 
 **Fase 5.1 · integrata nella PR #273.** Il contratto v1 read-only, il client sample e i sandbox OS fail-closed sono in `ab49f38`. I sandbox verifier Windows/Linux passano nel run [52541656874](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52541656874). Il job Ubuntu 24.04 carica il profilo Bubblewrap AppArmor del pacchetto, senza disattivare la restrizione globale dei namespace utente. L’architettura pubblica per estensioni è completa nel catalogo. [Guida API](../EXTENSION_API.md).
 
@@ -388,7 +388,7 @@ La verifica è stata fatta su sorgenti, test, documentazione e release notes. I 
 
 ## Riepilogo dell’audit
 
-Le 48 unità tracciate si distribuiscono in **31 complete, 14 parziali, 2 mancanti e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
+Le 48 unità tracciate si distribuiscono in **32 complete, 14 parziali, 1 mancante e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
 
 | Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -397,8 +397,8 @@ Le 48 unità tracciate si distribuiscono in **31 complete, 14 parziali, 2 mancan
 | Navigazione e uso quotidiano | 4 | 3 | 0 | 0 | 7 |
 | Password, codici e Auto-Type | 2 | 6 | 0 | 0 | 8 |
 | Importazione, esportazione e portabilità | 7 | 1 | 0 | 0 | 8 |
-| Configurazione, automazione ed estensioni | 3 | 1 | 2 | 1 | 7 |
-| **Totale** | **31** | **14** | **2** | **1** | **48** |
+| Configurazione, automazione ed estensioni | 4 | 1 | 1 | 1 | 7 |
+| **Totale** | **32** | **14** | **1** | **1** | **48** |
 
 ## Database e protezione
 
@@ -458,12 +458,12 @@ Le 48 unità tracciate si distribuiscono in **31 complete, 14 parziali, 2 mancan
 
 ## Configurazione, automazione ed estensioni
 
-Il [registro Fase 5](KEEPASS_PHASE_5_PLAN.md) associa 5.1, 5.2 e 5.3 alle righe originariamente mancanti. Dopo l’integrazione di #273, l’architettura pubblica per estensioni è completa. Il trigger è in attesa di CI/merge, mentre la CLI/API resta mancante. 5.4 documenta le equivalenze e i limiti.
+Il [registro Fase 5](KEEPASS_PHASE_5_PLAN.md) associa 5.1, 5.2 e 5.3 alle righe originariamente mancanti. Le PR #273 e #274 hanno integrato l’architettura pubblica per estensioni e il trigger limitato. La CLI/API e la matrice trasversale sono implementate sul branch `codex/phase5-cli`, con CI e merge della PR #275 ancora pendenti.
 
 - [x] **Completa** — Preferenze persistenti per sessione e interfaccia, con temi e impostazioni per vault.
 - [x] **Completa** — Auto-lock, lock della sessione e impostazioni amministrative facoltative per limitare export e Auto-Type.
 - [~] **Parziale** — Protezione dalla cattura dello schermo. È implementata come protezione best-effort su Windows e non ha un equivalente Linux.
 - [x] **Completa** — Architettura pubblica per estensioni v1 in processo separato. Contratto read-only versionato, identità SHA-256 del client, consenso per richiesta, scadenza, replay rejection, revoca e risposta aggregata dal Core. Windows AppContainer e Linux Bubblewrap fail-closed verificati su CI; il client sample usa il protocollo pubblicato. Le estensioni non caricano assembly KeePass e non leggono direttamente il vault. [Contratto](../EXTENSION_API.md) · [threat model](../THREAT_MODEL.md#phase-5-extension-api).
-- [ ] **Mancante** — Sistema di trigger evento-condizione-azione e automazioni configurabili.
-- [ ] **Mancante** — API o interfaccia a riga di comando documentata per automazioni esterne.
+- [x] **Completa** — Trigger locali evento-condizione-azione limitati. Regole disabilitate per default, scope locale associato a vault e path, apertura autenticata, conteggio attivo autenticato e notifica generica. Audit redatto persistente nelle impostazioni locali, anteprima senza effetti, revoca/lock/timeout fail closed e gestione in WPF/Avalonia. `VaultTriggerAutomationTests` 12 casi e `AvaloniaTriggerRulesWindowTests` 1; integrate in PR #274. [Guida](../TRIGGER_AUTOMATION.md) · [threat model](../THREAT_MODEL.md).
+- [ ] **Mancante** — API o interfaccia a riga di comando documentata per automazioni esterne. Implementata sul branch `codex/phase5-cli` nel commit `c4b1319`; rimane mancante nel catalogo fino al superamento della CI e merge della PR #275. La CLI separata richiede selezione/auth esplicite e restituisce soltanto un conteggio aggregato. [Guida](../CLI_AUTOMATION.md).
 - [—] **Fuori ambito** — Compatibilità con ogni plugin di terze parti KeePass e con i servizi specifici offerti da quei plugin. Non è un obiettivo misurabile del pacchetto base.
