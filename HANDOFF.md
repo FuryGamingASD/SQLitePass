@@ -1,10 +1,10 @@
 # SQLitePass — handoff
 
-## Ripresa autonoma · Fase 4.2
+## Ripresa autonoma · Fase 4.3
 
-**Controllo di ingresso 4.0 superato sul commit [`d7252f0`](https://github.com/FuryGamingASD/SQLitePass/commit/d7252f0), dopo la revisione indipendente integrata con PR #262.** Non sono emersi regressioni né requisiti implementabili incompleti nei contratti delle Fasi 1–3. La PR #263 è squash-mergiata in `1b8d2bc06b46998d80070ad5039c853a52f7b0c3`. Il sottosistema 4.2 è implementato nella [PR #264](https://github.com/FuryGamingASD/SQLitePass/pull/264), attualmente draft. Debug e Release passano **1.038/1.038** test, entrambe le build Release hanno zero warning, il UI verifier ha completato 1.620 layout e `git diff --check` passa. La voce catalogo delle modifiche esterne è completa. CI sulla documentazione finale è in attesa. La prossima riga obbligatoria è 4.3 dopo merge di #264.
+**Controllo di ingresso 4.0 superato sul commit [`d7252f0`](https://github.com/FuryGamingASD/SQLitePass/commit/d7252f0), dopo la revisione indipendente integrata con PR #262.** Non sono emersi regressioni né requisiti implementabili incompleti nei contratti delle Fasi 1–3. La PR #263 è squash-mergiata in `1b8d2bc06b46998d80070ad5039c853a52f7b0c3` e la #264 in `4f26fa45c081f3876a5084f03e3d86b38299dbda`. La Fase 4.3 è implementata nella [PR #265](https://github.com/FuryGamingASD/SQLitePass/pull/265), con commit di codice e test `16f7c78` e `95190f2`. Debug e Release passano **1.044/1.044** test, entrambe le build Release hanno zero warning, il UI verifier ha completato 1.620 layout e `git diff --check` passa. Format 2 resta invariato. La prossima riga obbligatoria è 4.4 dopo i check e il merge di #265.
 
-1. Completare la CI della PR #264 sul commit documentale, segnare pronta e squash-mergiare solo dopo i check richiesti verdi. Conservare il flusso #244 per cambio vault e gli stash `3ca52ce` (browser) e `d4f4f13` (workflow). Non modificare gli altri worktree.
+1. Completare i check CI della PR #265 sul commit documentale finale, segnare pronta e squash-mergiare solo dopo i check richiesti verdi. Conservare il flusso #244 per cambio vault e gli stash `3ca52ce` (browser) e `d4f4f13` (workflow). Non modificare gli altri worktree.
 2. Procedere **4.1 → 4.2 → 4.3 → 4.4 → 4.5**. Il [registro della Fase 4](docs/audit/KEEPASS_PHASE_4_PLAN.md) contiene stato, prove e dipendenze. Chiudere e verificare ogni sottosistema prima del successivo, aggiornando i documenti e questo handoff nel commit finale di ciascun batch.
 3. Mantenere invariati SQLite Format 2 e la distinzione tra broker Core #254 e riempimento diretto #258. Non iniziare le Fasi 5 e 6.
 4. Conservare tutte le undici righe permanenti e il registro della Fase 4. A ogni batch registrare PR, SHA, test, gate esterni, residui e una sola prossima azione.
@@ -93,11 +93,11 @@ Esiti locali: browser .NET **77/77**, Node **8/8**, Debug **1.020/1.020**, Relea
 
 ## Known Issues, Risks & Open Questions
 
-Stato aggiornato per la chiusura locale di 4.2: il catalogo conta **29 complete, 14 parziali, 4 mancanti e 1 fuori ambito**. Restano esterne le sessioni native screen reader/contrasto/DPI, stampanti reali, PassKeeper e Steganos originali, ulteriori produttori KDBX/XML e ambienti browser/Wayland non verificati. Browser E2E non completato: il selettore nativo cartelle ha impedito il caricamento dell’estensione; le registrazioni temporanee sono state ripristinate e il server sintetico è stato fermato. La pagina web approvata può leggere le credenziali inserite e software eseguito dallo stesso utente OS può collegarsi al pipe. Nessun browser o artefatto è stato pubblicato. Il prossimo batch è 4.3, solo dopo merge di #264.
+Stato aggiornato per 4.3: il catalogo conta **29 complete, 14 parziali, 4 mancanti e 1 fuori ambito**. Restano esterne le sessioni native screen reader/contrasto/DPI, stampanti reali, PassKeeper e Steganos originali, ulteriori produttori KDBX/XML e ambienti browser/Wayland non verificati. Browser E2E non completato: il selettore nativo cartelle ha impedito il caricamento dell’estensione; le registrazioni temporanee sono state ripristinate e il server sintetico è stato fermato. La pagina web approvata può leggere le credenziali inserite e software eseguito dallo stesso utente OS può collegarsi al pipe. Nessun browser o artefatto è stato pubblicato. L’interruzione forzata della recovery può lasciare il candidato cifrato nello staging univoco senza pubblicare la destinazione. Il prossimo batch è 4.4, merge tra copie dopo PR #265.
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
 
-Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentano i requisiti residui originari. Per la riga 11 distinguere sempre Core e riempimento diretto. Le altre tredici caselle della scaletta erano già completate alla base `dd9681e`. Il controllo 4.0 è passato, 4.1 è integrata e 4.2 è verificata localmente. La prossima riga obbligatoria è 4.3 dopo CI e merge di #264.
+Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentano i requisiti residui originari. Per la riga 11 distinguere sempre Core e riempimento diretto. Le altre tredici caselle della scaletta erano già completate alla base `dd9681e`. Il controllo 4.0 è passato e 4.1 e 4.2 sono integrate. La riga 4.3 copre copia e recupero verificati. La prossima riga obbligatoria è 4.4 dopo CI e merge di #265.
 
 | Voce | Stato e requisiti esatti | Prove, PR e dipendenze esterne |
 | --- | --- | --- |
@@ -115,7 +115,7 @@ Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentan
 
 La distinta atomica separata “Impostazioni specifiche del database” resta parziale per: UI/configurazione di `MaintenanceHistoryDays` e uso come default nella manutenzione per età; esposizione/modifica del colore database `Color`; configurazione dei cinque flag `MemoryProtection` come default dei nuovi elementi; scelta e documentazione del KDF nativo oltre Argon2id. SQLitePass usa AES-256-GCM e SQLite; cipher e compressione KeePass appartengono al boundary KDBX. I flag `MemoryProtection` d’interchange non equivalgono a proteggere le stringhe nella memoria gestita.
 
-Mantenere questa tabella permanente a ogni intervento. Le note successive sono storiche. La prossima azione dopo #264 è completare 4.3, copia verificata e recupero.
+Mantenere questa tabella permanente a ogni intervento. Le note successive sono storiche. La prossima azione dopo #265 è completare 4.4, merge tra copie.
 
 ### Batch Fase 4.1 · PR #263 · sessioni indipendenti e lease fisici
 
@@ -135,7 +135,16 @@ Mantenere questa tabella permanente a ogni intervento. Le note successive sono s
 - Test aggiunti/coperti: sostituzione fisica in `VaultFileSessionLeaseTests`; lease associato allo storage, mutazione timestamp e conflitto revisione in `VaultSecurityTests`; isolamento di due finestre, notifiche, ricarica, integrità, bozza conservata e refresh successivo in `AvaloniaRecentVaultTests`. Sintetici, nessuna credenziale reale.
 - Verifica locale: `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` **1.038/1.038**; suite Release **1.038/1.038**; build Release shared e `LegacyWpf.slnx` con **0 warning/0 errori**; UI verifier **1.620** layout in `artifacts/verification/phase4-4_2-final-20261229-023111`; `git diff --check` passato. `multi-vault-results.json` registra dieci asserzioni sintetiche vere. Gli artefatti restano fuori dal commit.
 - README, CHANGELOG, guida `docs/EXTERNAL_VAULT_CHANGES.md`, parity, catalogo, roadmap, registro Fase 4, handoff e `scripts/Verify-ReleaseArtifacts.ps1` aggiornano la batch. Il catalogo è **29 complete, 14 parziali, 4 mancanti, 1 fuori ambito**. Il test atteso è **1.038**. I due stash `3ca52ce6cc9370a204abe2b872de6178b6f2fd9f` e `d4f4f13671a42a6d354edd8548a9375cb3ae4d74` sono invariati.
-- Prossima azione obbligatoria: terminare CI della PR #264 sul commit documentale finale, segnare pronta e squash-merge solo con i check verdi. Dopo il merge, procedere a 4.3. Nessuna attività Fase 5 o 6.
+- Esito: PR #264 ha superato i check richiesti ed è squash-mergiata in `4f26fa45c081f3876a5084f03e3d86b38299dbda`. La prossima riga era 4.3, ora registrata nel batch seguente.
+
+### Batch Fase 4.3 · PR #265 · copia e recupero verificati
+
+- Commit di codice e test `16f7c78` e `95190f2` su `codex/phase4-verified-transfer-recovery`. La PR #265 raccoglie la validazione della copia secondaria e il recupero su percorso nuovo con staging privato, senza modifica del formato Format 2.
+- Risultato: i backup secondari vengono riaperti e verificati per integrità SQLite, `VaultId` e autenticazione prima della sostituzione. `RecoverBackupCopyAsync` usa Online Backup, convalida i contenuti autenticati nel candidato, ricontrolla annullamento e disponibilità del percorso e pubblica senza sovrascrittura.
+- Prove: 1.044/1.044 in Debug e Release; build Release shared e Legacy WPF a zero warning/errori; UI verifier 1.620 layout in `artifacts/verification/phase4-4_3-final-20261229-0218`; `git diff --check`. Test su WAL committato con lettore precedente, gruppi e Cestino, voci, allegati, campi, cronologia, revisioni, secondaria corrotta, errore, annullamento, destinazione occupata e processo terminato al checkpoint.
+- Limite osservato: un arresto forzato bypassa la pulizia `finally` e lascia il candidato cifrato nella directory temporanea univoca. La destinazione non viene pubblicata. Il test elimina solo lo staging identificato come creato dall’operazione; il prodotto non esegue una pulizia automatica che potrebbe interferire con un recupero ancora attivo.
+- Prove esterne: nessun test di perdita alimentazione, rimozione fisica del supporto o guasto hardware dichiarato. Il comportamento software è verificato su file sintetici locali.
+- Prossima azione obbligatoria: completare i check CI di #265, segnare pronta e squash-merge solo dopo i check richiesti verdi. Procedere poi con 4.4. Nessuna attività Fase 5 o 6.
 
 ### Batch precedente — Chiusura interoperabilità Fase 2
 

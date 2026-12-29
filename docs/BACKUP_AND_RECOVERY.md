@@ -261,7 +261,7 @@ Verified Primary Backup
 Secondary Backup Copy
 ```
 
-Only validated backups are mirrored.
+Only validated backups are mirrored. SQLitePass flushes the secondary temporary copy, then checks SQLite integrity, the vault identifier and cryptographic authentication before atomic replacement. A corrupt or incomplete secondary candidate leaves its previous generation unchanged. An unavailable secondary destination is reported separately from the already committed vault save and primary backup.
 
 ---
 
@@ -317,7 +317,9 @@ Validation rejects an unusable backup before it can be published as the recovere
 
 # Recovery Execution
 
-The app stages the recovered database at the destination, validates it and publishes it to the selected unused path. Open the new vault with the credential used by the backup and verify representative data before adopting it as your primary copy.
+The recovery operation copies the selected backup through SQLite's online backup API into a uniquely named private staging directory beside the destination. It checks integrity, metadata, credentials and vault contents there, flushes the candidate, checks cancellation and destination availability again, then moves the candidate to a new unused path without overwriting an existing file. The source backup and existing destination remain untouched if validation or publication fails. Open the recovered vault with the credential used by the backup and verify representative data before adopting it as your primary copy.
+
+A force-terminated process can leave its encrypted candidate in a `.sqlitepass-recovery-<guid>` directory because process termination bypasses normal cleanup. The candidate is not published to the selected destination. SQLitePass does not sweep these directories automatically, which avoids deleting an active recovery stage owned by another process. Do not remove a staging directory while a recovery operation may still be running.
 
 Keep the original vault, its `-wal` and `-shm` files, and the source backup together. The Avalonia process preserves those files. Older WPF recovery used an in-place replacement and retained separately named `.recovery-...` artifacts.
 
@@ -383,7 +385,7 @@ These backups preserve access to the vault if rekeying fails or user credentials
 
 ## Recommended Practice
 
-Backups should be tested periodically.
+Backups should be tested periodically. Synthetic checks cover a committed record that remains in WAL while an older reader is open, recovery of the complete group and Recycle Bin hierarchy, entries, attachments, custom fields, history and revisions, plus failure and cancellation before publication. They also verify that a corrupted secondary copy does not replace the previous generation. These checks do not model power loss or physical media and controller failures.
 
 Do not wait until a real failure occurs.
 
