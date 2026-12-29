@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
+using Microsoft.Data.Sqlite;
 using SQLitePass.Core.Crypto;
 using SQLitePass.Core.Database;
+using SQLitePass.Core.Models;
 
 namespace SQLitePass.Tests;
 
@@ -43,6 +45,270 @@ public partial class VaultSecurityTests
         Assert.Equal("committed", (await vault.Storage.LoadEntryAsync(entry.Id, vault.Crypto)).Password);
         Assert.Equal(backup, File.ReadAllBytes(vault.Storage.BackupFilePath));
         Assert.Empty(Directory.GetFiles(vault.DirectoryPath, "*.tmp*"));
+    }
+
+    [Fact]
+    public async Task CorruptSecondaryBackupCopyIsRejectedBeforeReplacingItsPreviousGeneration()
+    {
+        string secondaryDirectory = Path.Combine(Path.GetTempPath(), "SQLitePass-secondary-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(secondaryDirectory);
+        try
+        {
+            using var vault = await TestVault.Create(backup: true, secondaryBackupDirectory: secondaryDirectory);
+            var metadata = (await vault.Storage.LoadVaultMetadataAsync())!;
+            string secondaryPath = Path.Combine(secondaryDirectory, $"{metadata.VaultId:N}.kpd.backup");
+            byte[] previousSecondary = await File.ReadAllBytesAsync(secondaryPath);
+            vault.Storage.SimulateIoFailure = stage =>
+            {
+                if (stage != VaultIoStage.SecondaryBackupCopied) return;
+                string candidate = Assert.Single(Directory.GetFiles(secondaryDirectory, "*.tmp"));
+                File.WriteAllBytes(candidate, [0x53, 0x51, 0x4c, 0x69, 0x74, 0x65]);
+            };
+
+            PwEntry committed = await vault.Add("secondary corruption check");
+
+            Assert.Equal("secondary corruption check", (await vault.Storage.LoadEntryAsync(committed.Id, vault.Crypto)).Password);
+            Assert.NotNull(vault.Storage.LastBackupError);
+            Assert.Equal(previousSecondary, await File.ReadAllBytesAsync(secondaryPath));
+            Assert.Empty(Directory.GetFiles(secondaryDirectory, "*.tmp"));
+        }
+        finally { Directory.Delete(secondaryDirectory, recursive: true); }
+    }
+
+    [Fact]
+    public async Task SecondaryPublicationFailureKeepsPreviousGenerationAndCleansTemporaryCopy()
+    {
+        string secondaryDirectory = Path.Combine(Path.GetTempPath(), "SQLitePass-secondary-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(secondaryDirectory);
+        try
+        {
+            using var vault = await TestVault.Create(backup: true, secondaryBackupDirectory: secondaryDirectory);
+            var metadata = (await vault.Storage.LoadVaultMetadataAsync())!;
+            string secondaryPath = Path.Combine(secondaryDirectory, $"{metadata.VaultId:N}.kpd.backup");
+            byte[] previousSecondary = await File.ReadAllBytesAsync(secondaryPath);
+            vault.Storage.SimulateIoFailure = stage =>
+            {
+                if (stage == VaultIoStage.BeforeSecondaryBackupReplacement)
+                    throw new IOException("Synthetic secondary device removal");
+            };
+
+            PwEntry committed = await vault.Add("secondary publication check");
+
+            Assert.Equal("secondary publication check", (await vault.Storage.LoadEntryAsync(committed.Id, vault.Crypto)).Password);
+            Assert.NotNull(vault.Storage.LastBackupError);
+            Assert.Equal(previousSecondary, await File.ReadAllBytesAsync(secondaryPath));
+            Assert.Empty(Directory.GetFiles(secondaryDirectory, "*.tmp"));
+        }
+        finally { Directory.Delete(secondaryDirectory, recursive: true); }
+    }
+
+    [Fact]
+    public async Task RecoveryCopyAuthenticatesAndPreservesCompleteVaultAndFormatTwo()
+    {
+        using var vault = await TestVault.Create(backup: true);
+        var parent = new PwGroup { Name = "Synthetic recovery parent", ParentId = vault.Root.Id };
+        var child = new PwGroup { Name = "Synthetic recovery child", ParentId = parent.Id };
+        await vault.Storage.SaveGroupsBatchAsync([parent, child], vault.Crypto);
+        var entry = new PwEntry { GroupId = child.Id, Title = "Synthetic recovery record", UserName = "fixture-user",
+            Password = "fixture-password", Notes = "recovery payload", Revision = 0 };
+        entry.CustomFields.Add(new PwCustomField { Key = "fixture-key", Value = "fixture-value" });
+        entry.Attachments.Add(new PwAttachment { FileName = "fixture.bin", Data = [3, 1, 4, 1, 5] });
+        entry.History.Add(entry.CreateHistorySnapshot());
+        await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
+        await vault.Storage.TrashGroupAsync(parent.Id, vault.Crypto);
+        var before = await vault.Storage.LoadSnapshotAsync(vault.Crypto);
+        try
+        {
+            var expectedParent = before.Groups.Single(group => group.Id == parent.Id);
+            var expectedChild = before.Groups.Single(group => group.Id == child.Id);
+            var expectedEntry = before.Entries.Single(item => item.Id == entry.Id);
+            Assert.Equal(vault.Trash.Id, expectedParent.ParentId);
+            Assert.Equal(expectedParent.Id, expectedChild.ParentId);
+            Assert.Equal(expectedChild.Id, expectedEntry.GroupId);
+
+            string destination = Path.Combine(vault.DirectoryPath, "recovered.kpd");
+            using var master = new MasterKey("test-only-password");
+            await SqliteStorageProvider.RecoverBackupCopyAsync(vault.Storage.BackupFilePath, destination, master);
+
+            using var recovered = new SqliteStorageProvider(destination, enableBackup: false);
+            var recoveredMetadata = (await recovered.LoadVaultMetadataAsync())!;
+            Assert.Equal(before.Metadata.VaultId, recoveredMetadata.VaultId);
+            using var crypto = CryptoEngine.FromMasterKey(master, Convert.FromBase64String(recoveredMetadata.SaltBase64),
+                recoveredMetadata.KdfIterations, recoveredMetadata.KdfMemoryKb, recoveredMetadata.KdfParallelism);
+            await recovered.AuthenticateAsync(crypto);
+            var after = await recovered.LoadSnapshotAsync(crypto);
+            try
+            {
+                Assert.Equal(before.Groups.Select(group => (group.Id, group.ParentId, group.Revision)).OrderBy(item => item.Id),
+                    after.Groups.Select(group => (group.Id, group.ParentId, group.Revision)).OrderBy(item => item.Id));
+                var recoveredEntry = Assert.Single(after.Entries);
+                Assert.Equal(expectedEntry.Revision, recoveredEntry.Revision);
+                Assert.Equal(expectedEntry.Title, recoveredEntry.Title);
+                Assert.Equal(expectedEntry.Password, recoveredEntry.Password);
+                Assert.Equal(expectedEntry.GroupId, recoveredEntry.GroupId);
+                Assert.Equal(expectedEntry.CustomFields.Select(field => (field.Key, field.Value)),
+                    recoveredEntry.CustomFields.Select(field => (field.Key, field.Value)));
+                Assert.Equal(expectedEntry.Attachments.Select(file => (file.FileName, file.Data)),
+                    recoveredEntry.Attachments.Select(file => (file.FileName, file.Data)));
+                Assert.Equal(expectedEntry.History.Select(history => (history.Id, history.Title)),
+                    recoveredEntry.History.Select(history => (history.Id, history.Title)));
+                Assert.Equal(2, ReadUserVersion(destination));
+            }
+            finally
+            {
+                foreach (PwEntry item in before.Entries) item.ClearSecrets();
+                foreach (PwEntry item in after.Entries) item.ClearSecrets();
+            }
+        }
+        finally { foreach (PwEntry item in before.Entries) item.ClearSecrets(); }
+    }
+
+    [Fact]
+    public async Task RecoveryCopyIncludesCommittedWalDataWhileAnOlderReaderIsOpen()
+    {
+        using var vault = await TestVault.Create(backup: true);
+        using var master = new MasterKey("test-only-password");
+        string backupPath = vault.Storage.BackupFilePath;
+        using var reader = new SqliteConnection(new SqliteConnectionStringBuilder
+            { DataSource = backupPath, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+        reader.Open();
+        using var readTransaction = reader.BeginTransaction(deferred: true);
+        using (var read = reader.CreateCommand())
+        {
+            read.Transaction = readTransaction;
+            read.CommandText = "SELECT COUNT(*) FROM sp_entries";
+            Assert.Equal(0L, (long)read.ExecuteScalar()!);
+        }
+
+        var metadata = (await vault.Storage.LoadVaultMetadataAsync())!;
+        using var writer = new SqliteStorageProvider(backupPath, enableBackup: false);
+        using var writerCrypto = CryptoEngine.FromMasterKey(master, Convert.FromBase64String(metadata.SaltBase64),
+            metadata.KdfIterations, metadata.KdfMemoryKb, metadata.KdfParallelism);
+        await writer.AuthenticateAsync(writerCrypto);
+        var walEntry = new PwEntry { GroupId = vault.Root.Id, Title = "Committed WAL record", Password = "fixture-wal-value" };
+        await writer.SaveEntryAsync(walEntry, writerCrypto);
+
+        Assert.True(File.Exists(backupPath + "-wal"));
+        Assert.True(new FileInfo(backupPath + "-wal").Length > 32);
+        using (var oldSnapshotRead = reader.CreateCommand())
+        {
+            oldSnapshotRead.Transaction = readTransaction;
+            oldSnapshotRead.CommandText = "SELECT COUNT(*) FROM sp_entries";
+            Assert.Equal(0L, (long)oldSnapshotRead.ExecuteScalar()!);
+        }
+
+        string destination = Path.Combine(vault.DirectoryPath, "wal-recovered.kpd");
+        await SqliteStorageProvider.RecoverBackupCopyAsync(backupPath, destination, master);
+        using var recovered = new SqliteStorageProvider(destination, enableBackup: false);
+        var recoveredMetadata = (await recovered.LoadVaultMetadataAsync())!;
+        using var recoveredCrypto = CryptoEngine.FromMasterKey(master, Convert.FromBase64String(recoveredMetadata.SaltBase64),
+            recoveredMetadata.KdfIterations, recoveredMetadata.KdfMemoryKb, recoveredMetadata.KdfParallelism);
+        await recovered.AuthenticateAsync(recoveredCrypto);
+        var recoveredEntry = Assert.Single(await recovered.LoadEntriesAsync(null, recoveredCrypto));
+        try
+        {
+            Assert.Equal(walEntry.Id, recoveredEntry.Id);
+            Assert.Equal(walEntry.Revision, recoveredEntry.Revision);
+            Assert.Equal("fixture-wal-value", recoveredEntry.Password);
+        }
+        finally { recoveredEntry.ClearSecrets(); }
+    }
+
+    [Fact]
+    public async Task RecoveryCopyFailureCancellationAndOccupiedDestinationPreserveFilesAndCleanOwnedStaging()
+    {
+        using var vault = await TestVault.Create(backup: true);
+        using var master = new MasterKey("test-only-password");
+        string unrelatedStage = Path.Combine(vault.DirectoryPath, ".sqlitepass-recovery-user-owned");
+        Directory.CreateDirectory(unrelatedStage);
+        string unrelatedMarker = Path.Combine(unrelatedStage, "keep.txt");
+        await File.WriteAllTextAsync(unrelatedMarker, "keep");
+        try
+        {
+            string occupied = Path.Combine(vault.DirectoryPath, "occupied.kpd");
+            byte[] marker = [9, 8, 7, 6];
+            await File.WriteAllBytesAsync(occupied, marker);
+            await Assert.ThrowsAsync<IOException>(() => SqliteStorageProvider.RecoverBackupCopyAsync(
+                vault.Storage.BackupFilePath, occupied, master));
+            Assert.Equal(marker, await File.ReadAllBytesAsync(occupied));
+
+            string failed = Path.Combine(vault.DirectoryPath, "failed.kpd");
+            await Assert.ThrowsAsync<IOException>(() => SqliteStorageProvider.RecoverBackupCopyAsync(
+                vault.Storage.BackupFilePath, failed, master, CancellationToken.None, stage =>
+                {
+                    if (stage == VaultIoStage.BeforeRecoveryCopyPublication)
+                        throw new IOException("Synthetic full disk before publication");
+                }));
+            Assert.False(File.Exists(failed));
+
+            string cancelled = Path.Combine(vault.DirectoryPath, "cancelled.kpd");
+            using var cancellation = new CancellationTokenSource();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => SqliteStorageProvider.RecoverBackupCopyAsync(
+                vault.Storage.BackupFilePath, cancelled, master, cancellation.Token, stage =>
+                {
+                    if (stage == VaultIoStage.RecoveryCopyValidated) cancellation.Cancel();
+                }));
+            Assert.False(File.Exists(cancelled));
+            Assert.True(File.Exists(unrelatedMarker));
+            Assert.Equal([unrelatedStage], Directory.GetDirectories(vault.DirectoryPath, ".sqlitepass-recovery-*"));
+        }
+        finally { Directory.Delete(unrelatedStage, recursive: true); }
+    }
+
+    [Fact]
+    public async Task AbruptProcessExitAfterRecoveryValidationNeverPublishesTheDestination()
+    {
+        using var vault = await TestVault.Create(backup: true);
+        byte[] sourceBackup = await File.ReadAllBytesAsync(vault.Storage.BackupFilePath);
+        string destination = Path.Combine(vault.DirectoryPath, "interrupted.kpd");
+        string signal = Path.Combine(vault.DirectoryPath, "recovery-paused.txt");
+        string testAssembly = typeof(VaultSecurityTests).Assembly.Location;
+        var start = new System.Diagnostics.ProcessStartInfo("dotnet") { UseShellExecute = false, CreateNoWindow = true };
+        foreach (string argument in new[] { "exec", "--runtimeconfig", Path.ChangeExtension(testAssembly, ".runtimeconfig.json"),
+            "--depsfile", Path.ChangeExtension(testAssembly, ".deps.json"), typeof(SQLitePass.TestHost.Marker).Assembly.Location,
+            "--recover-copy-pause", vault.Storage.BackupFilePath, destination, signal }) start.ArgumentList.Add(argument);
+        using var child = System.Diagnostics.Process.Start(start)!;
+        string? ownedStage = null;
+        try
+        {
+            var timeout = System.Diagnostics.Stopwatch.StartNew();
+            while (!File.Exists(signal) && !child.HasExited && timeout.Elapsed < TimeSpan.FromSeconds(20))
+                await Task.Delay(25);
+            Assert.True(File.Exists(signal), child.HasExited
+                ? $"Recovery child exited before the publication checkpoint with code {child.ExitCode}."
+                : "Recovery child did not reach the publication checkpoint.");
+
+            ownedStage = Assert.Single(Directory.GetDirectories(vault.DirectoryPath, ".sqlitepass-recovery-*"));
+            Assert.True(File.Exists(Path.Combine(ownedStage, "candidate.kpd")));
+            Assert.False(File.Exists(destination));
+            child.Kill(entireProcessTree: true);
+            await child.WaitForExitAsync();
+
+            Assert.False(File.Exists(destination));
+            Assert.Equal(sourceBackup, await File.ReadAllBytesAsync(vault.Storage.BackupFilePath));
+        }
+        finally
+        {
+            if (!child.HasExited) { child.Kill(entireProcessTree: true); await child.WaitForExitAsync(); }
+            if (ownedStage is not null)
+            {
+                string resolved = Path.GetFullPath(ownedStage);
+                if (Path.GetDirectoryName(resolved) != Path.GetFullPath(vault.DirectoryPath) ||
+                    !Path.GetFileName(resolved).StartsWith(".sqlitepass-recovery-", StringComparison.Ordinal))
+                    throw new InvalidOperationException("Refusing to remove a recovery stage not owned by this test.");
+                Directory.Delete(resolved, recursive: true);
+            }
+        }
+    }
+
+    private static int ReadUserVersion(string path)
+    {
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+            { DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA user_version";
+        return Convert.ToInt32(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
     }
 
     [Fact]

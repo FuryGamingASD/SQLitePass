@@ -19,7 +19,7 @@ There is no fixed recovery time or recovery point guarantee. Recovery time depen
 3. Preserve the vault and any adjacent `-wal` and `-shm` sidecar files together. Do not delete a WAL file or overwrite the damaged database by hand.
 4. Make copies to separate storage and perform investigation on copies.
 5. Keep the master password and key file separate from the evidence and backups. Never put credentials in logs or incident reports.
-6. On the unlock screen, use **Restore from .backup** to authenticate the backup and save it to a new path. Keep the original and recovery snapshots until the recovered vault has been checked.
+6. Use **Restore from .backup** to authenticate the backup. The Avalonia recovery-copy flow publishes a verified copy to a new unused path. The legacy WPF flow restores in place and retains a separately named recovery copy. Keep the original and all recovery snapshots until the recovered vault has been checked.
 7. Record the version, date, file locations, backup timestamp and outcome without recording secret values.
 
 ## Common scenarios

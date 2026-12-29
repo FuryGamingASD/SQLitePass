@@ -67,13 +67,13 @@ public partial class VaultSecurityTests
         public CryptoEngine Crypto { get; private set; } = null!;
         public PwGroup Root { get; } = new() { Name = "Private root", IsRoot = true };
         public PwGroup Trash { get; } = new() { Name = "Trash", IsRecycleBin = true };
-        public static async Task<TestVault> Create(bool backup = false)
+        public static async Task<TestVault> Create(bool backup = false, string? secondaryBackupDirectory = null)
         {
             var v = new TestVault(); Directory.CreateDirectory(v.DirectoryPath); v.Trash.ParentId = v.Root.Id;
             using var master = new MasterKey("test-only-password"); byte[] salt = RandomNumberGenerator.GetBytes(16);
             v.Crypto = CryptoEngine.FromMasterKey(master, salt, 1, 8192, 1);
             var metadata = new VaultMetadata { SaltBase64 = Convert.ToBase64String(salt), VerificationCanary = v.Crypto.GenerateCanaryToken(), KdfIterations = 1, KdfMemoryKb = 8192, KdfParallelism = 1 };
-            v.Storage = await SqliteStorageProvider.CreateVaultAsync(Path.Combine(v.DirectoryPath, "vault.kpd"), metadata, v.Crypto, [v.Root, v.Trash], [], backup);
+            v.Storage = await SqliteStorageProvider.CreateVaultAsync(Path.Combine(v.DirectoryPath, "vault.kpd"), metadata, v.Crypto, [v.Root, v.Trash], [], backup, secondaryBackupDirectory);
             return v;
         }
         public async Task<PwEntry> Add(string password = "secret")
