@@ -26,6 +26,7 @@ public sealed class WebDavVaultProviderTests
         public bool TamperStageGet { get; set; }
         public bool MutateTargetWhenLocked { get; set; }
         public bool MutateTargetBeforeMove { get; set; }
+        public bool MutateTargetAfterFinalGet { get; set; }
         public int RevokeLockRequest { get; set; }
         public bool WeakEtags { get; set; }
         public int LockRequests { get; private set; }
@@ -67,6 +68,12 @@ public sealed class WebDavVaultProviderTests
                 if (TamperStageGet && key.Contains(".sqlitepass-stage-", StringComparison.Ordinal)) bytes[^1] ^= 0x7f;
                 var get = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) };
                 get.Headers.ETag = MakeEtag(resource.ETag);
+                if (MutateTargetAfterFinalGet && !key.Contains(".sqlitepass-stage-", StringComparison.Ordinal) &&
+                    !key.Contains(".sqlitepass-recovery-", StringComparison.Ordinal))
+                {
+                    MutateTargetAfterFinalGet = false;
+                    _resources[key] = new Resource([0x42, 0x19, 0x03], NextTag());
+                }
                 return get;
             }
             if (method == "PUT")
@@ -205,6 +212,21 @@ public sealed class WebDavVaultProviderTests
         Assert.Equal(2, afterUploadEntries.Count);
         foreach (PwEntry entry in afterUploadEntries) entry.ClearSecrets();
         Assert.DoesNotContain(handler.Resources.Keys, key => key.Contains(".sqlitepass-stage-", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ConcurrentChangeAfterFinalGetCannotBeReturnedAsVerifiedUploadVersion()
+    {
+        await using var vault = new TestVault();
+        await vault.InitializeAsync();
+        var handler = new SyntheticDavHandler { MutateTargetAfterFinalGet = true };
+        using var provider = CreateProvider(handler);
+        RemoteVaultVersion missing = await provider.InspectAsync(vault.Resource);
+
+        await Assert.ThrowsAsync<WebDavRemoteConflictException>(() =>
+            provider.UploadVaultAsync(vault.Session, vault.Resource, missing));
+
+        Assert.Equal(new byte[] { 0x42, 0x19, 0x03 }, handler.Resources[vault.Resource.AbsoluteUri]);
     }
 
     [Fact]
