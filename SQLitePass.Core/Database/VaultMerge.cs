@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -56,7 +57,8 @@ public sealed record VaultMergeAuditRecord(
     [property: JsonPropertyName("b")] string BaseStamp,
     [property: JsonPropertyName("s")] string SourceStamp,
     [property: JsonPropertyName("a")] int AutomaticChangeCount,
-    [property: JsonPropertyName("d")] IReadOnlyList<VaultMergeDecisionAudit> Decisions);
+    [property: JsonPropertyName("d")] IReadOnlyList<VaultMergeDecisionAudit> Decisions,
+    [property: JsonPropertyName("x")] string? DestinationResultFingerprint = null);
 
 public sealed record VaultMergeResult(int AddedGroups, int UpdatedGroups, int AddedEntries, int UpdatedEntries,
     int UpdatedCustomIcons, int AddedKeePassDeletedObjects, int ConflictsResolved, bool AlreadyApplied);
@@ -961,8 +963,31 @@ public sealed partial class SqliteStorageProvider
         string fingerprint = MergeFingerprint(plan);
         string auditKey = MergeAuditKeyPrefix + fingerprint;
         PwGroup destinationRoot = plan.Destination.Snapshot.Groups.Single(group => group.Id == plan.Destination.Snapshot.Metadata.RootGroupId);
-        if (destinationRoot.CustomData.ContainsKey(auditKey) || operations.Length == 0 && plan.Conflicts.Count == 0)
+        IReadOnlyList<VaultMergeDecisionAudit> decisions = plan.GetAuditDecisions();
+        List<VaultMergeAuditRecord> destinationAudit = ReadMergeAudit(destinationRoot,
+            plan.Destination.Snapshot.Metadata, plan.Destination.Crypto);
+        bool auditKeyAlreadyApplied = destinationRoot.CustomData.ContainsKey(auditKey);
+        bool noOperationsToApply = operations.Length == 0 && plan.Conflicts.Count == 0;
+        bool hasMatchingPriorDecision = !auditKeyAlreadyApplied && !noOperationsToApply && destinationAudit.Any(record =>
+            StringComparer.Ordinal.Equals(record.BaseStamp, plan.CommonBase.Stamp) &&
+            StringComparer.Ordinal.Equals(record.SourceStamp, plan.Source.Stamp) &&
+            record.DestinationResultFingerprint is not null &&
+            SameMergeDecisions(record.Decisions, decisions));
+        string? destinationContentFingerprint = hasMatchingPriorDecision
+            ? MergeDestinationContentFingerprint(plan.Destination.Snapshot) : null;
+        bool resultWasAlreadyApplied = destinationContentFingerprint is not null && destinationAudit.Any(record =>
+            StringComparer.Ordinal.Equals(record.BaseStamp, plan.CommonBase.Stamp) &&
+            StringComparer.Ordinal.Equals(record.SourceStamp, plan.Source.Stamp) &&
+            StringComparer.Ordinal.Equals(record.DestinationResultFingerprint, destinationContentFingerprint) &&
+            SameMergeDecisions(record.Decisions, decisions));
+        if (auditKeyAlreadyApplied || resultWasAlreadyApplied || noOperationsToApply)
+        {
+            string currentDestinationStamp = await plan.Destination.Storage.LoadSnapshotStampAsync(cancellationToken)
+                .ConfigureAwait(false);
+            if (!StringComparer.Ordinal.Equals(currentDestinationStamp, plan.Destination.Stamp))
+                throw new VaultConflictException("La destinazione è cambiata dopo il confronto. Ricreare il piano.");
             return new VaultMergeResult(0, 0, 0, 0, 0, 0, 0, AlreadyApplied: true);
+        }
 
         int addedGroups = 0, updatedGroups = 0, addedEntries = 0, updatedEntries = 0, updatedIcons = 0, addedDeletedObjects = 0;
         await WriteAsync((connection, transaction, crypto, metadata) =>
@@ -1076,37 +1101,51 @@ public sealed partial class SqliteStorageProvider
                     }
                     finally { foreach (PwGroup group in finalGroups) ClearMergeGroup(group); }
 
-                    PwGroup root = groupMap[metadata.RootGroupId ?? throw new InvalidDataException("Radice vault mancante durante il merge.")];
-                    List<VaultMergeAuditRecord> audit = ReadMergeAudit(root, metadata, crypto);
-                    if (!audit.Any(record => StringComparer.Ordinal.Equals(record.Fingerprint, fingerprint)))
+                    List<PwGroup> auditGroups = ReadGroups(connection, transaction, crypto, metadata);
+                    try
                     {
-                        byte[] plain = JsonSerializer.SerializeToUtf8Bytes(new VaultMergeAuditRecord(fingerprint,
-                            DateTime.UtcNow, plan.CommonBase.Stamp, plan.Source.Stamp,
-                            plan.AutomaticOperations.Count, plan.GetAuditDecisions()));
+                        List<PwEntry> auditEntries = ReadEntries(connection, transaction, crypto, metadata,
+                            includeDetails: true, cancellationToken: cancellationToken);
                         try
                         {
-                            if (plain.Length > MaximumMergeAuditPlaintextBytes)
-                                throw new VaultConflictException("Il registro protetto delle decisioni supererebbe il limite sicuro. Ridurre i conflitti e ripetere il confronto.");
-                            string keyName = auditKey;
-                            if (!root.CustomData.ContainsKey(keyName))
+                            PwGroup root = auditGroups.Single(group => group.Id ==
+                                (metadata.RootGroupId ?? throw new InvalidDataException("Radice vault mancante durante il merge.")));
+                            List<VaultMergeAuditRecord> audit = ReadMergeAudit(root, metadata, crypto);
+                            if (!audit.Any(record => StringComparer.Ordinal.Equals(record.Fingerprint, fingerprint)))
                             {
-                                string[] oldKeys = root.CustomData.Keys.Where(key => key.StartsWith(MergeAuditKeyPrefix, StringComparison.Ordinal)).ToArray();
-                                int removeCount = Math.Max(0, oldKeys.Length - MaximumMergeAuditRecords + 1);
-                                for (int i = 0; i < removeCount; i++) root.CustomData.Remove(oldKeys[i]);
-                                if (root.CustomData.Count >= KeePassCustomData.MaximumItems)
-                                    throw new VaultConflictException("Il gruppo radice ha raggiunto il limite di metadati personalizzati. Il merge non può conservare la traccia protetta.");
+                                string destinationResultFingerprint = MergeDestinationContentFingerprint(metadata,
+                                    auditGroups, auditEntries, iconMap.Values);
+                                byte[] plain = JsonSerializer.SerializeToUtf8Bytes(new VaultMergeAuditRecord(fingerprint,
+                                    DateTime.UtcNow, plan.CommonBase.Stamp, plan.Source.Stamp,
+                                    plan.AutomaticOperations.Count, decisions, destinationResultFingerprint));
+                                try
+                                {
+                                    if (plain.Length > MaximumMergeAuditPlaintextBytes)
+                                        throw new VaultConflictException("Il registro protetto delle decisioni supererebbe il limite sicuro. Ridurre i conflitti e ripetere il confronto.");
+                                    string keyName = auditKey;
+                                    if (!root.CustomData.ContainsKey(keyName))
+                                    {
+                                        string[] oldKeys = root.CustomData.Keys.Where(key => key.StartsWith(MergeAuditKeyPrefix, StringComparison.Ordinal)).ToArray();
+                                        int removeCount = Math.Max(0, oldKeys.Length - MaximumMergeAuditRecords + 1);
+                                        for (int i = 0; i < removeCount; i++) root.CustomData.Remove(oldKeys[i]);
+                                        if (root.CustomData.Count >= KeePassCustomData.MaximumItems)
+                                            throw new VaultConflictException("Il gruppo radice ha raggiunto il limite di metadati personalizzati. Il merge non può conservare la traccia protetta.");
+                                    }
+                                    byte[] encrypted = crypto.EncryptBytes(plain, MergeAuditContext(metadata, root.Id, fingerprint));
+                                    string protectedRecord;
+                                    try { protectedRecord = Convert.ToBase64String(encrypted); }
+                                    finally { CryptographicOperations.ZeroMemory(encrypted); }
+                                    root.CustomData[keyName] = protectedRecord;
+                                    KeePassCustomData.Validate(root.CustomData, "Traccia protetta del merge");
+                                    WriteGroup(connection, transaction, root, crypto, metadata, preserveUpdatedAt: true);
+                                    root.Revision++;
+                                }
+                                finally { CryptographicOperations.ZeroMemory(plain); }
                             }
-                            byte[] encrypted = crypto.EncryptBytes(plain, MergeAuditContext(metadata, root.Id, fingerprint));
-                            string protectedRecord;
-                            try { protectedRecord = Convert.ToBase64String(encrypted); }
-                            finally { CryptographicOperations.ZeroMemory(encrypted); }
-                            root.CustomData[keyName] = protectedRecord;
-                            KeePassCustomData.Validate(root.CustomData, "Traccia protetta del merge");
-                            WriteGroup(connection, transaction, root, crypto, metadata, preserveUpdatedAt: true);
-                            root.Revision++;
                         }
-                        finally { CryptographicOperations.ZeroMemory(plain); }
+                        finally { foreach (PwEntry entry in auditEntries) entry.ClearSecrets(); }
                     }
+                    finally { foreach (PwGroup group in auditGroups) ClearMergeGroup(group); }
                 }
                 finally
                 {
@@ -1211,7 +1250,9 @@ public sealed partial class SqliteStorageProvider
                 plain = crypto.DecryptBytes(encrypted, MergeAuditContext(metadata, root.Id, fingerprint));
                 VaultMergeAuditRecord? record = JsonSerializer.Deserialize<VaultMergeAuditRecord>(plain);
                 if (record is null || !StringComparer.Ordinal.Equals(record.Fingerprint, fingerprint) ||
-                    record.Decisions.Count > 100_000 || record.CompletedAtUtc == default)
+                    record.Decisions is null || record.Decisions.Count > 100_000 || record.CompletedAtUtc == default ||
+                    record.DestinationResultFingerprint is { } resultFingerprint &&
+                    (resultFingerprint.Length != 64 || resultFingerprint.Any(character => !Uri.IsHexDigit(character))))
                     continue;
                 records.Add(record);
             }
@@ -1225,6 +1266,101 @@ public sealed partial class SqliteStorageProvider
             }
         }
         return records.OrderBy(record => record.CompletedAtUtc).ToList();
+    }
+
+    private static bool SameMergeDecisions(IReadOnlyList<VaultMergeDecisionAudit> left,
+        IReadOnlyList<VaultMergeDecisionAudit> right)
+    {
+        if (left.Count != right.Count) return false;
+        VaultMergeDecisionAudit[] orderedLeft = left.OrderBy(item => item.EntityKind).ThenBy(item => item.EntityId)
+            .ThenBy(item => item.Kind).ToArray();
+        VaultMergeDecisionAudit[] orderedRight = right.OrderBy(item => item.EntityKind).ThenBy(item => item.EntityId)
+            .ThenBy(item => item.Kind).ToArray();
+        for (int i = 0; i < orderedLeft.Length; i++)
+        {
+            VaultMergeDecisionAudit a = orderedLeft[i], b = orderedRight[i];
+            if (a.EntityKind != b.EntityKind || a.EntityId != b.EntityId || a.Kind != b.Kind || a.Choice != b.Choice)
+                return false;
+        }
+        return true;
+    }
+
+    private static string MergeDestinationContentFingerprint(VaultSnapshot snapshot) =>
+        MergeDestinationContentFingerprint(snapshot.Metadata, snapshot.Groups, snapshot.Entries,
+            snapshot.Metadata.CustomIcons);
+
+    private static string MergeDestinationContentFingerprint(VaultMetadata metadata, IEnumerable<PwGroup> groups,
+        IEnumerable<PwEntry> entries, IEnumerable<PwCustomIcon> icons)
+    {
+        byte[] metadataBytes = JsonSerializer.SerializeToUtf8Bytes(metadata);
+        VaultMetadata normalizedMetadata;
+        try
+        {
+            normalizedMetadata = JsonSerializer.Deserialize<VaultMetadata>(metadataBytes)
+                ?? throw new InvalidDataException("I metadati della destinazione non sono validi per il fingerprint del merge.");
+        }
+        finally { CryptographicOperations.ZeroMemory(metadataBytes); }
+        normalizedMetadata.UpdatedAt = DateTime.UnixEpoch;
+
+        using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        try
+        {
+            AppendMergeContentPart(hash, "metadata", normalizedMetadata);
+            foreach (PwGroup group in groups.OrderBy(group => group.Id))
+            {
+                if (group.Id != normalizedMetadata.RootGroupId)
+                {
+                    AppendMergeContentPart(hash, "group", group);
+                    continue;
+                }
+
+                PwGroup normalizedRoot = group.DeepClone();
+                try
+                {
+                    normalizedRoot.Revision = 0;
+                    foreach (string key in normalizedRoot.CustomData.Keys.Where(key =>
+                        key.StartsWith(MergeAuditKeyPrefix, StringComparison.Ordinal)).ToArray())
+                    {
+                        normalizedRoot.CustomData[key] = string.Empty;
+                        normalizedRoot.CustomData.Remove(key);
+                    }
+                    AppendMergeContentPart(hash, "root", normalizedRoot);
+                }
+                finally { ClearMergeGroup(normalizedRoot); }
+            }
+            foreach (PwEntry entry in entries.OrderBy(entry => entry.Id))
+                AppendMergeContentPart(hash, "entry", entry);
+            foreach (PwCustomIcon icon in icons.OrderBy(icon => icon.Uuid))
+                AppendMergeContentPart(hash, "custom-icon", icon);
+            byte[] fingerprintBytes = hash.GetHashAndReset();
+            try { return Convert.ToHexString(fingerprintBytes); }
+            finally { CryptographicOperations.ZeroMemory(fingerprintBytes); }
+        }
+        finally
+        {
+            normalizedMetadata.DefaultUserName = string.Empty;
+            normalizedMetadata.Description = string.Empty;
+            foreach (string key in normalizedMetadata.KeePassCustomData.Keys.ToArray())
+                normalizedMetadata.KeePassCustomData[key] = string.Empty;
+            normalizedMetadata.KeePassCustomData.Clear();
+        }
+    }
+
+    private static void AppendMergeContentPart<T>(IncrementalHash hash, string partName, T value)
+    {
+        byte[] payload = JsonSerializer.SerializeToUtf8Bytes(value, EntrySerialization.Options);
+        try
+        {
+            byte[] name = Encoding.UTF8.GetBytes(partName);
+            Span<byte> length = stackalloc byte[sizeof(int)];
+            BinaryPrimitives.WriteInt32BigEndian(length, name.Length);
+            hash.AppendData(length);
+            hash.AppendData(name);
+            BinaryPrimitives.WriteInt32BigEndian(length, payload.Length);
+            hash.AppendData(length);
+            hash.AppendData(payload);
+        }
+        finally { CryptographicOperations.ZeroMemory(payload); }
     }
 
     private static string MergeFingerprint(VaultMergePlan plan)
