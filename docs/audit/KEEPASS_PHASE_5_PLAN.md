@@ -1,19 +1,19 @@
 # Fase 5 · Estensioni, trigger e CLI
 
-**Prossima azione per Luna** — Esegui 5.0 e, se il controllo passa, apri il branch `codex/phase5-extension-contract` per 5.1. Inizia dai test di rifiuto e da un caso d’uso minimo con dati sintetici. Le quattro caselle restano aperte.
+**Stato corrente** — 5.0 è passato sul main `4d1b5b3`. 5.1 è implementata e verificata nel branch `codex/phase5-extension-contract` al commit `a73d778`. Debug/Release passano **1.092/1.092**, il verifier UI rende **1.680** layout e i sandbox verifier Windows/Linux passano nel run [52541656874](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52541656874). Il job Ubuntu 24.04 carica il profilo Bubblewrap AppArmor fornito dal sistema senza disattivare la restrizione globale. La differenza iniziale del package lock tra patch SDK è risolta dal sample con l’analizzatore single-file disabilitato, mentre il publish single-file e il test del binario pubblicato restano attivi. Attendi merge prima di chiudere la casella o aggiornare il conteggio del catalogo.
 
 Leggi [AGENTS.md](../../AGENTS.md) e il registro permanente in [HANDOFF.md](../../HANDOFF.md). Usa [catalogo](KEEPASS_FEATURE_CATALOG.md), [roadmap](KEEPASS_GAP_ROADMAP.md) e [scaletta](KEEPASS_PARITY.md) in quest’ordine. Le istruzioni storiche sullo stop dopo #271 sono superate dalla [revisione finale della Fase 4](KEEPASS_PHASE_4_PLAN.md).
 
-## Registro · 0/4
+## Registro · 0/4 chiuse
 
 | Ordine e dipendenza | Casella della scaletta | Voce del catalogo | Stato e prove richieste per la chiusura |
 | --- | --- | --- | --- |
-| 5.1 dopo 5.0 | API versionata, permessi, isolamento | Architettura pubblica per plugin | Aperta. Contratto, host isolato e client di esempio verificati sui sistemi supportati |
+| 5.1 dopo 5.0 | API versionata, permessi, isolamento | Architettura pubblica per plugin | Implementata, CI verde, merge pendente. `ExtensionApiTests` 8 casi, test UI 1, Debug/Release 1.092/1.092, verifier UI 1.680 e sandbox Windows/Linux pass. Conservare il catalogo a 30/14/3/1 finché la PR non è integrata |
 | 5.2 dopo 5.1 | Evento, condizione, azione | Trigger configurabili | Aperta. Regole persistenti, esecuzione limitata e audit visibile |
 | 5.3 dopo 5.2 | Operazioni senza UI | API o CLI documentata | Aperta. Processo autonomo con autenticazione esplicita, output e codici stabili |
 | 5.4 alla chiusura di 5.3 | Compatibilità d’uso KeePass | Valutazione trasversale | Aperta. Matrice dei flussi verificati e limiti pubblicati |
 
-Le 48 voci del catalogo includono tre mancanti. La quarta casella valuta la compatibilità d’uso e non aggiunge una voce. La compatibilità universale con plugin di terzi resta fuori ambito. Raccogli le prove per 5.4 durante i tre lotti e chiudi la valutazione nella PR di 5.3 se sono sufficienti. Evita una PR per ciascun test o riga della matrice.
+Le 48 voci del catalogo includono ancora tre mancanti finché 5.1 non è integrata. La quarta casella valuta la compatibilità d’uso e non aggiunge una voce. La compatibilità universale con plugin di terzi resta fuori ambito. Raccogli le prove per 5.4 durante i tre lotti e chiudi la valutazione nella PR di 5.3 se sono sufficienti. Evita una PR per ciascun test o riga della matrice.
 
 ## 5.0 · Controllo di ingresso nella stessa sessione di 5.1
 

@@ -2,11 +2,11 @@
 
 ## Prossimo intervento per Luna · Fase 5
 
-**Esegui il controllo 5.0 su main aggiornato e prosegui con 5.1 su un branch dedicato.** Segui il [piano operativo](docs/audit/KEEPASS_PHASE_5_PLAN.md). Verifica branch e PR esistenti, preserva stash e altri worktree. Se non c’è un lavoro equivalente, crea `codex/phase5-extension-contract`. Parti da un test di diniego per un client privo di autorizzazione, poi verifica un’operazione autorizzata su due copie con identificatori coincidenti. Definisci il modello di sicurezza prima di caricare codice esterno.
+**5.0 è passato e 5.1 è implementata e verificata nel branch `codex/phase5-extension-contract` al commit `a73d778`.** Debug e Release passano **1.092/1.092**, il verifier UI ha reso **1.680** layout e Windows/Linux CI, inclusi i rispettivi sandbox verifier, passano nel run [52541656874](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52541656874). L’integrazione della PR resta pendente. Segui il [piano operativo](docs/audit/KEEPASS_PHASE_5_PLAN.md), conserva stash e worktree e non iniziare 5.2 prima della chiusura verificata di 5.1.
 
 | Casella | Stato | Condizione per passare alla successiva |
 | --- | --- | --- |
-| 5.1 · API per estensioni | Prossima | Contratto pubblico versionato, consenso revocabile, isolamento verificato ed esempio funzionante |
+| 5.1 · API per estensioni | Implementata, CI verde, merge pendente | Contratto v1, consenso per richiesta, sample client, test di diniego/copie, sandbox Windows/Linux pass. Aggiornare conteggio catalogo e SHA d’integrazione dopo merge |
 | 5.2 · Trigger | Attende 5.1 | Regole configurabili, azioni consentite, limiti, audit visibile e test di isolamento |
 | 5.3 · CLI/API | Attende 5.2 | Autenticazione esplicita, operazione senza UI, output sicuro, test di processo Windows/Linux |
 | 5.4 · Compatibilità d’uso | Raccogliere prove durante 5.1–5.3 | Pubblicare la matrice di equivalenze e limiti. Nessuna promessa di compatibilità binaria |

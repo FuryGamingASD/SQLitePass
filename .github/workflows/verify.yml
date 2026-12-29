@@ -121,6 +121,20 @@ jobs:
           global-json-file: global.json
           cache: true
           cache-dependency-path: '**/packages.lock.json'
+      - name: Install Linux extension sandbox backend
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bubblewrap apparmor-profiles apparmor-utils
+          profile_source=/usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+          profile_target=/etc/apparmor.d/bwrap-userns-restrict
+          if [ ! -f "$profile_source" ]; then
+            echo "Ubuntu's Bubblewrap AppArmor profile is missing: $profile_source" >&2
+            exit 1
+          fi
+          sudo install -m 0644 "$profile_source" "$profile_target"
+          sudo apparmor_parser -r "$profile_target"
+          sudo aa-status --enabled
       - name: Build, test and audit the shared application
         run: ./scripts/Invoke-Ci.ps1
       - name: Preserve Linux verification evidence

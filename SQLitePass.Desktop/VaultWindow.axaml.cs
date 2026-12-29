@@ -780,6 +780,7 @@ public sealed partial class VaultWindow : Window
         var session = _session;
         _session = null;
         _sessionGeneration++;
+        UpdateControls();
         UpdateVaultPresentation(Text("AppTitle"));
         _batchSelection.Clear();
         _selectionQuery = null;
@@ -903,6 +904,8 @@ public sealed partial class VaultWindow : Window
                 InvalidDataException or FormatException => "ErrorIntegrity",
                 VaultConflictException => "ErrorConflict",
                 VaultAlreadyOpenException => "VaultAlreadyOpen",
+                ExtensionSandboxUnavailableException => "ExtensionClientSandboxUnavailable",
+                TimeoutException => "ExtensionClientTimeout",
                 SqliteException or IOException => "ErrorStorage",
                 ArgumentException => "ErrorInvalidInput",
                 _ => "ErrorUnexpected"

@@ -65,6 +65,7 @@ public sealed partial class VaultWindow
         PasswordGeneratorCommand.Header = Text("MenuPasswordGenerator");
         HistoryMaintenanceCommand.Header = Text("HistoryMaintenanceTitle");
         CustomIconMaintenanceCommand.Header = Text("CustomIconMaintenanceTitle");
+        ExtensionClientCommand.Header = Text("ExtensionClientMenu");
         BrowserFillCommand.Header = Text("BrowserFillMenu");
         CheckUpdates.Header = Text("MenuCheckUpdates");
         SettingsCommand.Header = Text("MenuSettings");
@@ -118,6 +119,7 @@ public sealed partial class VaultWindow
         bool multipleEntries = selectedCount > 1;
         ChangeCredential.IsEnabled = writable;
         WebDavVaultTransferCommand.IsEnabled = _session is not null;
+        ExtensionClientCommand.IsEnabled = _session is not null && (OperatingSystem.IsWindows() || OperatingSystem.IsLinux());
         ClearClipboard.IsEnabled = _clipboard != null;
         HistoryMaintenanceCommand.IsEnabled = writable;
         CustomIconMaintenanceCommand.IsEnabled = writable;

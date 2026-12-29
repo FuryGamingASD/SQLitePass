@@ -1,6 +1,6 @@
 # Parità KeePass e scaletta di SQLitePass
 
-**29 dicembre 2026 · Fase 4 chiusa nel perimetro automatico su `8f7cd5e`.** Dopo le PR #268, #269 e #271 le cinque prove indipendenti sono passate. Il [registro Fase 4](KEEPASS_PHASE_4_PLAN.md) distingue i test permanenti dalle prove locali e dall’audit WebDAV reale ancora aperto. Il [piano Fase 5](KEEPASS_PHASE_5_PLAN.md) prevede il controllo 5.0 e poi l’API versionata con permessi e isolamento.
+**29 dicembre 2026 · Fase 5.1 verificata, merge pendente.** Il branch `codex/phase5-extension-contract` implementa un’API read-only, consenso per richiesta e sandbox OS. Debug/Release passano **1.092/1.092**, il verifier UI rende **1.680** layout e i sandbox verifier Windows/Linux passano nel run [52541656874](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52541656874). Il catalogo resta **30 complete, 14 parziali, 3 mancanti e 1 fuori ambito** fino all’integrazione.
 
 **29 dicembre 2026 · Fase 4.4 · Merge tra copie, integrata in PR #266.** Il Core distingue `Id`, `KeePassUuid`, revisioni locali e `KeePassDeletedObjects`; la base comune è una scelta dell’utente e l’app non può provare l’ascendenza dei file. Test automatizzati coprono modifiche indipendenti e concorrenti, edit contro Cestino, restore, assenze, UUID ambigui, icone, tombstone, cicli, gerarchie non valide, stale stamps, idempotenza, conflitto e annullamento al commit. Un test post-merge conferma che i discendenti del Cestino restano esclusi da ricerca, riferimenti, Auto-Type e OTP. Le UI WPF/Avalonia non mostrano campi o segreti e richiedono conferma.
 
@@ -538,7 +538,7 @@ Il [registro conclusivo](KEEPASS_PHASE_4_PLAN.md) documenta il controllo 4.0, l�
 
 ### Fase 5 — Estensioni, trigger e CLI
 
-[Registro 5.0–5.4, dipendenze e criteri per Luna](KEEPASS_PHASE_5_PLAN.md). Le quattro caselle restano aperte.
+[Registro 5.0–5.4, dipendenze e criteri per Luna](KEEPASS_PHASE_5_PLAN.md). Il contratto 5.1 ha superato CI Windows/Linux e resta in attesa di merge.
 
 - [ ] Definire API versionata con permessi e isolamento prima di caricare estensioni.
 - [ ] Implementare trigger evento-condizione-azione con allowlist di azioni e audit visibile.

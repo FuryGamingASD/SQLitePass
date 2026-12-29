@@ -25,6 +25,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="SQLitePass.Tests" />
+    <InternalsVisibleTo Include="SQLitePass.Extension.Verification" />
     <ProjectReference Include="../SQLitePass.Core/SQLitePass.Core.csproj" />
     <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />

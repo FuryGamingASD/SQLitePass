@@ -95,6 +95,66 @@ public sealed class MachinePolicyTests
 public sealed partial class AvaloniaVaultTests
 {
     [Fact]
+    public async Task ExtensionClientCommandRequiresAnOpenVaultOnASupportedOperatingSystem()
+    {
+        const string password = "Synthetic-extension-ui-passphrase!";
+        var directory = Directory.CreateTempSubdirectory("SQLitePass-extension-ui-");
+        string path = Path.Combine(directory.FullName, "extension-ui.kpd");
+        var settings = new AppSettings
+        {
+            Language = "en", LastOpenedVaultPath = path, EnableDualFileBackup = false,
+            AutoLockMinutes = 0, AutoLockOnMinimize = false, AutoLockOnWindowsLock = false, MinimizeToTray = false
+        };
+        try
+        {
+            using var master = new MasterKey(password);
+            await using (var seed = await VaultSession.CreateAsync(path, master, settings, "General", "Recycle bin")) { }
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+            await desktop.Dispatch(async () =>
+            {
+                var window = new VaultWindow(settings, useNativeSession: false, clipboard: null);
+                window.Show();
+                try
+                {
+                    MenuItem command = window.FindControl<MenuItem>("ExtensionClientCommand")!;
+                    Assert.False(command.IsEnabled);
+                    window.FindControl<TextBox>("MasterPassword")!.Text = password;
+                    await window.OpenVaultAsync();
+                    Assert.True(command.IsEnabled);
+                    await window.LockVaultAsync();
+                    Assert.False(command.IsEnabled);
+                }
+                finally
+                {
+                    var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    window.Closed += (_, _) => closed.TrySetResult();
+                    window.Close();
+                    await closed.Task.WaitAsync(timeout.Token);
+                }
+                return true;
+            }, timeout.Token);
+        }
+        finally
+        {
+            bool deleted = false;
+            for (int attempt = 0; attempt < 40; attempt++)
+            {
+                try
+                {
+                    if (File.Exists(path)) using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+                    directory.Delete(recursive: true);
+                    deleted = true;
+                    break;
+                }
+                catch (IOException) when (attempt < 39) { await Task.Delay(50); }
+            }
+            if (!deleted) throw new IOException("The extension UI test vault remained open after the cleanup timeout.");
+        }
+    }
+
+    [Fact]
     public async Task InvalidMachinePolicyPreventsOpeningAVault()
     {
         const string password = "Synthetic-policy-invalid-passphrase!";
