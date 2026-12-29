@@ -261,7 +261,8 @@ public sealed class CliProcessTests
         using Process process = Process.Start(startInfo) ?? throw new InvalidOperationException("Could not start the CLI test process.");
         Task<string> stdout = process.StandardOutput.ReadToEndAsync();
         Task<string> stderr = process.StandardError.ReadToEndAsync();
-        await Task.Delay(250);
+        // Let the self-contained apphost finish startup and install its POSIX signal registration.
+        await Task.Delay(2_000);
         Assert.Equal(0, SendSignal(process.Id, 2));
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         try { await process.WaitForExitAsync(timeout.Token); }
