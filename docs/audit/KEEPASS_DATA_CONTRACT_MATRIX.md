@@ -2,6 +2,10 @@
 
 **Revisione Fase 4.4 · vincoli per le copie.** Il merge #266 confronta tre copie Format 2 autenticate e distinte. La base è selezionata dall’utente e l’app non ne può provare l’ascendenza. L’identità del file aperto, `VaultId`, ID SQLitePass, UUID KeePass e revisioni locali hanno ruoli distinti. L’assenza di record non implica una cancellazione. `DeletedObjects` resta metadata di interscambio separato. Le decisioni sono cifrate e bounded nel `CustomData` già esistente del gruppo radice, senza cambiare schema o payload Format 2.
 
+**Decisioni di merge dopo #268 e #271.** Il record cifrato di audit può contenere `DestinationResultFingerprint` (campo JSON facoltativo `x`). La rotazione della chiave ricifra le decisioni autenticabili. La verifica di ripetizione confronta base, sorgente, scelte e contenuto risultante, escludendo dal calcolo la traccia di merge e normalizzando revisione radice e timestamp di aggiornamento dei metadati. I record precedenti senza `x` restano leggibili. Nessuna nuova colonna o dipendenza dal formato KDBX. [Prove](KEEPASS_PHASE_4_PLAN.md).
+
+Il [piano Fase 5](KEEPASS_PHASE_5_PLAN.md) non introduce campi persistenti. Documentare separatamente dati locali, eventuali proprietà autenticate del vault, comportamento di import/export e migrazione prima di memorizzare regole o permessi. Una copia con lo stesso `VaultId` non deve ereditare un’autorizzazione attiva.
+
 **29 dicembre 2026 · Policy cambio master key.** La matrice include i metadata per-vault di raccomandazione, obbligo e forzatura monouso. KDBX/XML round-trip verificato con KeePass 2.61.1.0; il flag KDBX viene scritto come `True` e letto abilitato da KeePass. Un rekey riuscito aggiorna la data e cancella il flag monouso. Format 2 resta compatibile senza migrazione.
 
 

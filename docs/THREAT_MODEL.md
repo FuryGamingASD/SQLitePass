@@ -656,6 +656,8 @@ Components not trusted:
 - Removable storage
 - Network services
 
+The [Phase 5 plan](audit/KEEPASS_PHASE_5_PLAN.md) keeps extension clients, automation inputs and CLI callers outside the trust boundary. Before enabling execution, document the identity check, OS restrictions, per-session permissions, revocation and tests for each supported platform. A matching vault identifier or an open desktop window grants no authority. The plan introduces no new runtime access.
+
 ---
 
 # A13 – Update Feed Tampering
