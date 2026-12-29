@@ -171,6 +171,22 @@ public sealed class VaultMergePlan : IDisposable
         foreach (VaultMergeConflict conflict in Conflicts)
         {
             VaultMergeChoice choice = _resolutions[conflict.Id];
+            if (conflict.EntityKind == VaultMergeEntityKind.Group && conflict.Kind == VaultMergeConflictKind.EditVersusRecycle)
+            {
+                if (choice == VaultMergeChoice.KeepDestination) continue;
+                MergeSourceSide selectedSide = choice == VaultMergeChoice.UseSource
+                    ? MergeSourceSide.Source : MergeSourceSide.CommonBase;
+                yield return new MergeOperation(VaultMergeEntityKind.Group, conflict.EntityId, selectedSide);
+                VaultMergeSnapshot selected = selectedSide == MergeSourceSide.Source ? Source : CommonBase;
+                foreach (Guid relatedId in conflict.RelatedEntityIds.Where(id => id != conflict.EntityId).Distinct())
+                {
+                    if (selected.Snapshot.Groups.Any(group => group.Id == relatedId))
+                        yield return new MergeOperation(VaultMergeEntityKind.Group, relatedId, selectedSide);
+                    if (selected.Snapshot.Entries.Any(entry => entry.Id == relatedId))
+                        yield return new MergeOperation(VaultMergeEntityKind.Entry, relatedId, selectedSide);
+                }
+                continue;
+            }
             if (choice == VaultMergeChoice.KeepDestination || conflict.Kind is VaultMergeConflictKind.AmbiguousKeePassUuid
                 or VaultMergeConflictKind.MissingFromDestination or VaultMergeConflictKind.GroupCycle or VaultMergeConflictKind.InvalidHierarchy)
                 continue;
@@ -203,6 +219,7 @@ public sealed class VaultMergePlan : IDisposable
 }
 
 internal enum MergeSourceSide { Source, CommonBase }
+internal enum MergeChangedSide { Source, Destination }
 internal sealed record MergeOperation(VaultMergeEntityKind EntityKind, Guid EntityId, MergeSourceSide Side);
 
 public static class VaultMergeService
@@ -471,53 +488,117 @@ public static class VaultMergeService
         VaultSnapshot destination, List<MergeOperation> operations, List<VaultMergeChange> changes,
         List<VaultMergeConflict> conflicts)
     {
-        foreach (MergeOperation operation in operations.Where(item => item.EntityKind == VaultMergeEntityKind.Group &&
-            item.Side == MergeSourceSide.Source).ToArray())
+        var baseGroupMap = commonBase.Groups.ToDictionary(group => group.Id);
+        var sourceGroupMap = source.Groups.ToDictionary(group => group.Id);
+        var destinationGroupMap = destination.Groups.ToDictionary(group => group.Id);
+        var sourceEntryMap = source.Entries.ToDictionary(entry => entry.Id);
+        var destinationEntryMap = destination.Entries.ToDictionary(entry => entry.Id);
+        var transitions = new List<(Guid GroupId, MergeChangedSide Side, bool FromRecycle, bool ToRecycle)>();
+        foreach (PwGroup baselineGroup in commonBase.Groups.Where(group => group.Id != commonBase.Metadata.RootGroupId &&
+            group.Id != commonBase.Metadata.RecycleBinGroupId))
         {
-            PwGroup? baselineRoot = commonBase.Groups.SingleOrDefault(group => group.Id == operation.EntityId);
-            PwGroup? sourceRoot = source.Groups.SingleOrDefault(group => group.Id == operation.EntityId);
-            PwGroup? destinationRoot = destination.Groups.SingleOrDefault(group => group.Id == operation.EntityId);
-            if (baselineRoot is null || sourceRoot is null || destinationRoot is null ||
-                IsGroupRecycled(baselineRoot, commonBase.Groups) == IsGroupRecycled(sourceRoot, source.Groups))
-                continue;
+            bool fromRecycle = IsGroupRecycled(baselineGroup, commonBase.Groups);
+            if (sourceGroupMap.TryGetValue(baselineGroup.Id, out PwGroup? sourceGroup))
+            {
+                bool toRecycle = IsGroupRecycled(sourceGroup, source.Groups);
+                if (fromRecycle != toRecycle)
+                    transitions.Add((baselineGroup.Id, MergeChangedSide.Source, fromRecycle, toRecycle));
+            }
+            if (destinationGroupMap.TryGetValue(baselineGroup.Id, out PwGroup? destinationGroup))
+            {
+                bool toRecycle = IsGroupRecycled(destinationGroup, destination.Groups);
+                if (fromRecycle != toRecycle)
+                    transitions.Add((baselineGroup.Id, MergeChangedSide.Destination, fromRecycle, toRecycle));
+            }
+        }
+
+        // Moving an ancestor changes the derived recycle state of nested groups. Collapse those
+        // inherited transitions while retaining independently reparented nested groups.
+        var transitionKeys = transitions.Select(item => (item.GroupId, item.Side, item.FromRecycle, item.ToRecycle)).ToHashSet();
+        var outermostTransitions = new List<(Guid GroupId, MergeChangedSide Side, bool FromRecycle, bool ToRecycle)>();
+        foreach (var candidate in transitions)
+        {
+            bool hasMatchingAncestor = false;
+            Guid? ancestorId = baseGroupMap[candidate.GroupId].ParentId;
+            while (ancestorId is Guid parentId && baseGroupMap.TryGetValue(parentId, out PwGroup? ancestor))
+            {
+                if (transitionKeys.Contains((ancestor.Id, candidate.Side, candidate.FromRecycle, candidate.ToRecycle)))
+                {
+                    hasMatchingAncestor = true;
+                    break;
+                }
+                ancestorId = ancestor.ParentId;
+            }
+            if (!hasMatchingAncestor) outermostTransitions.Add(candidate);
+        }
+
+        foreach ((Guid groupId, MergeChangedSide transitionSide, _, _) in outermostTransitions)
+        {
+            IReadOnlyDictionary<Guid, PwGroup> oppositeGroups = transitionSide == MergeChangedSide.Source
+                ? destinationGroupMap : sourceGroupMap;
+            IReadOnlyDictionary<Guid, PwEntry> oppositeEntries = transitionSide == MergeChangedSide.Source
+                ? destinationEntryMap : sourceEntryMap;
 
             var affected = new HashSet<Guid>();
-            foreach (PwGroup baselineGroup in commonBase.Groups.Where(group => group.Id != operation.EntityId &&
-                IsGroupDescendantOrSelf(commonBase.Groups, group.Id, operation.EntityId)))
+            foreach (PwGroup baselineGroup in commonBase.Groups.Where(group => group.Id != groupId &&
+                IsGroupDescendantOrSelf(baseGroupMap, group.Id, groupId)))
             {
-                PwGroup? sourceGroup = source.Groups.SingleOrDefault(group => group.Id == baselineGroup.Id);
-                PwGroup? destinationGroup = destination.Groups.SingleOrDefault(group => group.Id == baselineGroup.Id);
-                if (sourceGroup is not null && destinationGroup is not null &&
-                    baselineGroup.ParentId == sourceGroup.ParentId && GroupContentEquivalent(baselineGroup, sourceGroup) &&
-                    !GroupEquivalent(baselineGroup, destinationGroup))
+                if (oppositeGroups.TryGetValue(baselineGroup.Id, out PwGroup? oppositeGroup) &&
+                    !GroupDirectEquivalent(baselineGroup, oppositeGroup))
                     affected.Add(baselineGroup.Id);
             }
             foreach (PwEntry baselineEntry in commonBase.Entries.Where(entry =>
-                IsGroupDescendantOrSelf(commonBase.Groups, entry.GroupId, operation.EntityId)))
+                IsGroupDescendantOrSelf(baseGroupMap, entry.GroupId, groupId)))
             {
-                PwEntry? sourceEntry = source.Entries.SingleOrDefault(entry => entry.Id == baselineEntry.Id);
-                PwEntry? destinationEntry = destination.Entries.SingleOrDefault(entry => entry.Id == baselineEntry.Id);
-                if (sourceEntry is not null && destinationEntry is not null &&
-                    EntryEquivalent(baselineEntry, sourceEntry) && !EntryEquivalent(baselineEntry, destinationEntry))
+                if (oppositeEntries.TryGetValue(baselineEntry.Id, out PwEntry? oppositeEntry) &&
+                    !EntryEquivalent(baselineEntry, oppositeEntry))
                     affected.Add(baselineEntry.Id);
             }
             if (affected.Count == 0) continue;
 
-            operations.Remove(operation);
-            changes.RemoveAll(change => change.EntityKind == VaultMergeEntityKind.Group && change.EntityId == operation.EntityId);
-            if (conflicts.Any(conflict => conflict.EntityKind == VaultMergeEntityKind.Group && conflict.EntityId == operation.EntityId))
+            affected.ExceptWith(conflicts.Where(conflict => affected.Contains(conflict.EntityId))
+                .Select(conflict => conflict.EntityId));
+            if (affected.Count == 0) continue;
+
+            var inheritedGroupIds = new HashSet<Guid> { groupId };
+            if (transitionSide == MergeChangedSide.Source)
+            {
+                foreach (PwGroup baselineNested in commonBase.Groups.Where(group => group.Id != groupId &&
+                    IsGroupDescendantOrSelf(baseGroupMap, group.Id, groupId)))
+                {
+                    if (sourceGroupMap.TryGetValue(baselineNested.Id, out PwGroup? sourceNested) &&
+                        GroupDirectEquivalent(baselineNested, sourceNested) &&
+                        IsGroupRecycled(baselineNested, commonBase.Groups) != IsGroupRecycled(sourceNested, source.Groups))
+                        inheritedGroupIds.Add(baselineNested.Id);
+                }
+            }
+            foreach (MergeOperation operation in operations.Where(item => item.Side == MergeSourceSide.Source &&
+                (affected.Contains(item.EntityId) || item.EntityKind == VaultMergeEntityKind.Group &&
+                    inheritedGroupIds.Contains(item.EntityId))).ToArray())
+            {
+                operations.Remove(operation);
+                changes.RemoveAll(change => change.EntityKind == operation.EntityKind && change.EntityId == operation.EntityId);
+            }
+            if (conflicts.Any(conflict => conflict.EntityKind == VaultMergeEntityKind.Group && conflict.EntityId == groupId))
                 continue;
-            conflicts.Add(CreateConflict(VaultMergeEntityKind.Group, operation.EntityId,
+            conflicts.Add(CreateConflict(VaultMergeEntityKind.Group, groupId,
                 VaultMergeConflictKind.EditVersusRecycle,
                 "Lo spostamento del gruppo nel o fuori dal Cestino coinvolge record modificati nell’altra copia. La scelta applica la posizione e il contenuto del gruppo selezionato.",
-                affected.Append(operation.EntityId).Order().ToArray(),
+                affected.Append(groupId).Order().ToArray(),
                 [VaultMergeChoice.KeepDestination, VaultMergeChoice.UseSource, VaultMergeChoice.UseCommonBase]));
         }
     }
 
+    private static bool GroupDirectEquivalent(PwGroup left, PwGroup right) =>
+        left.ParentId == right.ParentId && GroupContentEquivalent(left, right);
+
     private static bool IsGroupDescendantOrSelf(IReadOnlyList<PwGroup> groups, Guid candidateId, Guid ancestorId)
     {
-        var map = groups.ToDictionary(group => group.Id);
+        return IsGroupDescendantOrSelf(groups.ToDictionary(group => group.Id), candidateId, ancestorId);
+    }
+
+    private static bool IsGroupDescendantOrSelf(IReadOnlyDictionary<Guid, PwGroup> map, Guid candidateId, Guid ancestorId)
+    {
         var visited = new HashSet<Guid>();
         Guid? current = candidateId;
         while (current.HasValue && map.TryGetValue(current.Value, out PwGroup? group) && visited.Add(current.Value))
@@ -771,6 +852,50 @@ public sealed partial class SqliteStorageProvider
     private const string MergeAuditKeyPrefix = "SQLitePass.MergeAudit.v1/";
     private static string MergeAuditContext(VaultMetadata metadata, Guid rootId, string fingerprint) =>
         $"SQLitePass/merge-audit/{metadata.VaultId:D}/{rootId:D}/{fingerprint}";
+
+    internal static void ReencryptMergeAuditRecords(PwGroup root, VaultMetadata metadata,
+        CryptoEngine sourceCrypto, CryptoEngine destinationCrypto)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        ArgumentNullException.ThrowIfNull(metadata);
+        ArgumentNullException.ThrowIfNull(sourceCrypto);
+        ArgumentNullException.ThrowIfNull(destinationCrypto);
+        var replacements = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach ((string key, string value) in root.CustomData.Where(pair =>
+            pair.Key.StartsWith(MergeAuditKeyPrefix, StringComparison.Ordinal)))
+        {
+            string fingerprint = key[MergeAuditKeyPrefix.Length..];
+            if (fingerprint.Length != 64 || fingerprint.Any(character => !Uri.IsHexDigit(character)) ||
+                value.Length > KeePassCustomData.MaximumValueLength)
+                continue;
+            byte[]? encrypted = null;
+            byte[]? plain = null;
+            byte[]? replacement = null;
+            try
+            {
+                encrypted = Convert.FromBase64String(value);
+                plain = sourceCrypto.DecryptBytes(encrypted, MergeAuditContext(metadata, root.Id, fingerprint));
+                VaultMergeAuditRecord? record = JsonSerializer.Deserialize<VaultMergeAuditRecord>(plain);
+                if (record is null || record.Decisions is null ||
+                    !StringComparer.Ordinal.Equals(record.Fingerprint, fingerprint) ||
+                    record.CompletedAtUtc == default || record.Decisions.Count > 100_000)
+                    continue;
+                replacement = destinationCrypto.EncryptBytes(plain, MergeAuditContext(metadata, root.Id, fingerprint));
+                replacements.Add(key, Convert.ToBase64String(replacement));
+            }
+            catch (CryptographicException) { }
+            catch (FormatException) { }
+            catch (JsonException) { }
+            finally
+            {
+                if (encrypted is not null) CryptographicOperations.ZeroMemory(encrypted);
+                if (plain is not null) CryptographicOperations.ZeroMemory(plain);
+                if (replacement is not null) CryptographicOperations.ZeroMemory(replacement);
+            }
+        }
+        foreach ((string key, string value) in replacements) root.CustomData[key] = value;
+        replacements.Clear();
+    }
 
     public Task<VaultMergeSnapshot> LoadMergeSnapshotAsync(CryptoEngine crypto,
         CancellationToken cancellationToken = default)
@@ -1104,7 +1229,8 @@ public sealed partial class SqliteStorageProvider
 
     private static string MergeFingerprint(VaultMergePlan plan)
     {
-        var value = new StringBuilder(plan.CommonBase.Stamp).Append('|').Append(plan.Source.Stamp);
+        var value = new StringBuilder(plan.CommonBase.Stamp).Append('|').Append(plan.Source.Stamp)
+            .Append('|').Append(plan.Destination.Stamp);
         foreach (VaultMergeDecisionAudit decision in plan.GetAuditDecisions().OrderBy(item => item.EntityKind)
             .ThenBy(item => item.EntityId).ThenBy(item => item.Kind))
             value.Append('|').Append((int)decision.EntityKind).Append(':').Append(decision.EntityId.ToString("N"))

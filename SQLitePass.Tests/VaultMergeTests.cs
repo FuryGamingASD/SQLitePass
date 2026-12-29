@@ -20,17 +20,21 @@ public sealed class VaultMergeTests
 
         public VaultSession Base { get; private set; } = null!;
         public VaultSession Source { get; private set; } = null!;
-        public VaultSession Destination { get; private set; } = null!;
+        public VaultSession Destination { get; set; } = null!;
         public Guid GeneralGroupId { get; private set; }
         public Guid RecycleBinId { get; private set; }
         public Guid FirstFolderId { get; private set; }
         public Guid SecondFolderId { get; private set; }
+        public Guid NestedFolderId { get; private set; }
         public Guid EntryId { get; private set; }
         public Guid ReferenceEntryId { get; private set; }
         public Guid IconId { get; private set; }
+        public MasterKey Master => _master;
+        public AppSettings Settings => _settings;
 
         public static async Task<MergeVaultSet> CreateAsync(bool seedEntry = true, bool seedEntryInFirstFolder = false,
-            bool seedEntryInRecycleBin = false, bool seedIcon = false, bool seedRecycleIntegration = false)
+            bool seedEntryInRecycleBin = false, bool seedIcon = false, bool seedRecycleIntegration = false,
+            bool seedGroupInRecycleBin = false)
         {
             var set = new MergeVaultSet();
             Directory.CreateDirectory(set._directory);
@@ -49,6 +53,7 @@ public sealed class VaultMergeTests
             set.FirstFolderId = first.Id;
             set.SecondFolderId = second.Id;
             Guid entryGroupId = seedRecycleIntegration ? Guid.NewGuid() : first.Id;
+            set.NestedFolderId = entryGroupId;
             if (seedRecycleIntegration)
                 await set.Base.Storage.SaveGroupAsync(new PwGroup { Id = entryGroupId, Name = "Nested folder", ParentId = first.Id }, set.Base.Crypto);
             if (seedEntry)
@@ -97,6 +102,13 @@ public sealed class VaultMergeTests
                 set.IconId = icon.Uuid;
                 await set.Base.Storage.SaveCustomIconsAsync([icon]);
                 icon.Clear();
+            }
+            if (seedGroupInRecycleBin)
+            {
+                PwGroup groupToRecycle = (await set.Base.Storage.LoadAllGroupsAsync(set.Base.Crypto))
+                    .Single(group => group.Id == first.Id);
+                await set.Base.Storage.TrashGroupAsync(groupToRecycle.Id, groupToRecycle.Revision, "Recycle Bin", set.Base.Crypto);
+                ClearGroup(groupToRecycle);
             }
             await set.CreateBranchAsync("source.kpd", source: true);
             await set.CreateBranchAsync("destination.kpd", source: false);
@@ -239,6 +251,88 @@ public sealed class VaultMergeTests
     }
 
     [Fact]
+    public async Task MergeDecisionHistoryRemainsReadableAfterMasterKeyRotationAndReopen()
+    {
+        await using MergeVaultSet vaults = await MergeVaultSet.CreateAsync();
+        PwEntry sourceEntry = await vaults.Source.Storage.LoadEntryAsync(vaults.EntryId, vaults.Source.Crypto);
+        sourceEntry.Title = "Source decision history title";
+        await vaults.Source.Storage.SaveEntryAsync(sourceEntry, vaults.Source.Crypto);
+        sourceEntry.ClearSecrets();
+        PwEntry destinationEntry = await vaults.Destination.Storage.LoadEntryAsync(vaults.EntryId, vaults.Destination.Crypto);
+        destinationEntry.Title = "Destination decision history title";
+        await vaults.Destination.Storage.SaveEntryAsync(destinationEntry, vaults.Destination.Crypto);
+        destinationEntry.ClearSecrets();
+
+        using (VaultMergePlan plan = await VaultMergeService.CompareAsync(vaults.Base, vaults.Source, vaults.Destination))
+        {
+            VaultMergeConflict conflict = Assert.Single(plan.Conflicts);
+            plan.Resolve(conflict.Id, VaultMergeChoice.UseSource);
+            await plan.ApplyAsync();
+        }
+
+        Assert.Single(await vaults.Destination.Storage.LoadMergeAuditAsync());
+        string destinationPath = vaults.Destination.Storage.FilePath;
+        using var replacement = new MasterKey("synthetic-merge-rekey-test-key");
+        await vaults.Destination.ChangeCredentialAsync(vaults.Master, replacement);
+        Assert.Single(await vaults.Destination.Storage.LoadMergeAuditAsync());
+
+        await vaults.Destination.DisposeAsync();
+        vaults.Destination = await VaultSession.OpenAsync(destinationPath, replacement, vaults.Settings,
+            () => Task.FromResult(true)) ?? throw new InvalidOperationException("Rekeyed synthetic vault did not reopen.");
+        IReadOnlyList<VaultMergeAuditRecord> audit = await vaults.Destination.Storage.LoadMergeAuditAsync();
+        Assert.Single(audit);
+        Assert.Equal(VaultMergeChoice.UseSource, Assert.Single(Assert.Single(audit).Decisions).Choice);
+        Assert.Equal(2, (await vaults.Destination.Storage.LoadVaultMetadataAsync())!.FormatVersion);
+    }
+
+    [Fact]
+    public async Task ASecondUseSourceDecisionAppliesAfterDestinationChangesAndRemainsIdempotentWhenUnchanged()
+    {
+        await using MergeVaultSet vaults = await MergeVaultSet.CreateAsync();
+        PwEntry sourceEntry = await vaults.Source.Storage.LoadEntryAsync(vaults.EntryId, vaults.Source.Crypto);
+        sourceEntry.Title = "Source selected title";
+        sourceEntry.Password = "synthetic-source-selected-secret";
+        await vaults.Source.Storage.SaveEntryAsync(sourceEntry, vaults.Source.Crypto);
+        sourceEntry.ClearSecrets();
+        PwEntry destinationEntry = await vaults.Destination.Storage.LoadEntryAsync(vaults.EntryId, vaults.Destination.Crypto);
+        destinationEntry.Title = "Destination first conflict title";
+        destinationEntry.Password = "synthetic-destination-first-secret";
+        await vaults.Destination.Storage.SaveEntryAsync(destinationEntry, vaults.Destination.Crypto);
+        destinationEntry.ClearSecrets();
+
+        using (VaultMergePlan first = await VaultMergeService.CompareAsync(vaults.Base, vaults.Source, vaults.Destination))
+        {
+            VaultMergeConflict conflict = Assert.Single(first.Conflicts);
+            first.Resolve(conflict.Id, VaultMergeChoice.UseSource);
+            Assert.False((await first.ApplyAsync()).AlreadyApplied);
+        }
+
+        destinationEntry = await vaults.Destination.Storage.LoadEntryAsync(vaults.EntryId, vaults.Destination.Crypto);
+        destinationEntry.Title = "Destination changed again";
+        await vaults.Destination.Storage.SaveEntryAsync(destinationEntry, vaults.Destination.Crypto);
+        destinationEntry.ClearSecrets();
+
+        using (VaultMergePlan second = await VaultMergeService.CompareAsync(vaults.Base, vaults.Source, vaults.Destination))
+        {
+            VaultMergeConflict conflict = Assert.Single(second.Conflicts);
+            second.Resolve(conflict.Id, VaultMergeChoice.UseSource);
+            VaultMergeResult result = await second.ApplyAsync();
+            Assert.False(result.AlreadyApplied);
+            Assert.Equal(1, result.UpdatedEntries);
+        }
+
+        PwEntry merged = await vaults.Destination.Storage.LoadEntryAsync(vaults.EntryId, vaults.Destination.Crypto);
+        Assert.Equal("Source selected title", merged.Title);
+        Assert.Equal("synthetic-source-selected-secret", merged.Password);
+        merged.ClearSecrets();
+
+        using VaultMergePlan unchanged = await VaultMergeService.CompareAsync(vaults.Base, vaults.Source, vaults.Destination);
+        Assert.Empty(unchanged.Changes);
+        Assert.Empty(unchanged.Conflicts);
+        Assert.True((await unchanged.ApplyAsync()).AlreadyApplied);
+    }
+
+    [Fact]
     public async Task RecycleVersusEditIsVisibleAndSourceChoiceMovesTheRecordToRecycleBin()
     {
         await using MergeVaultSet vaults = await MergeVaultSet.CreateAsync();
@@ -286,6 +380,96 @@ public sealed class VaultMergeTests
         Assert.Equal("edited-inside-group", retained.Password);
         retained.ClearSecrets();
         foreach (PwGroup group in groups) ClearGroup(group);
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    public async Task GroupRecycleAndRestoreConflictsAreDetectedForNestedEditsInEitherBranch(
+        bool startsInRecycleBin, bool transitionIsInSource)
+    {
+        await using MergeVaultSet vaults = await MergeVaultSet.CreateAsync(seedRecycleIntegration: true,
+            seedGroupInRecycleBin: startsInRecycleBin);
+        SqliteStorageProvider transitionStorage = transitionIsInSource ? vaults.Source.Storage : vaults.Destination.Storage;
+        CryptoEngine transitionCrypto = transitionIsInSource ? vaults.Source.Crypto : vaults.Destination.Crypto;
+        PwGroup movingGroup = (await transitionStorage.LoadAllGroupsAsync(transitionCrypto))
+            .Single(group => group.Id == vaults.FirstFolderId);
+        if (startsInRecycleBin)
+            await transitionStorage.RestoreGroupAsync(movingGroup.Id, movingGroup.Revision, vaults.GeneralGroupId, transitionCrypto);
+        else
+            await transitionStorage.TrashGroupAsync(movingGroup.Id, movingGroup.Revision, "Recycle Bin", transitionCrypto);
+        ClearGroup(movingGroup);
+
+        SqliteStorageProvider editingStorage = transitionIsInSource ? vaults.Destination.Storage : vaults.Source.Storage;
+        CryptoEngine editingCrypto = transitionIsInSource ? vaults.Destination.Crypto : vaults.Source.Crypto;
+        PwEntry descendant = await editingStorage.LoadEntryAsync(vaults.EntryId, editingCrypto);
+        Assert.Equal(vaults.NestedFolderId, descendant.GroupId);
+        descendant.Notes = "synthetic nested descendant edit";
+        await editingStorage.SaveEntryAsync(descendant, editingCrypto);
+        descendant.ClearSecrets();
+
+        PwGroup expectedSourceGroup = (await vaults.Source.Storage.LoadAllGroupsAsync(vaults.Source.Crypto))
+            .Single(group => group.Id == vaults.FirstFolderId);
+        bool expectedSourceRecycleState = expectedSourceGroup.IsRecycleBin;
+        Guid? expectedSourceParent = expectedSourceGroup.ParentId;
+        ClearGroup(expectedSourceGroup);
+        PwEntry expectedSourceEntry = await vaults.Source.Storage.LoadEntryAsync(vaults.EntryId, vaults.Source.Crypto);
+        string expectedSourceNotes = expectedSourceEntry.Notes;
+        expectedSourceEntry.ClearSecrets();
+
+        using VaultMergePlan plan = await VaultMergeService.CompareAsync(vaults.Base, vaults.Source, vaults.Destination);
+        VaultMergeConflict conflict = Assert.Single(plan.Conflicts, item => item.EntityId == vaults.FirstFolderId);
+        Assert.Equal(VaultMergeEntityKind.Group, conflict.EntityKind);
+        Assert.Equal(VaultMergeConflictKind.EditVersusRecycle, conflict.Kind);
+        Assert.Contains(vaults.FirstFolderId, conflict.RelatedEntityIds);
+        Assert.Contains(vaults.EntryId, conflict.RelatedEntityIds);
+        plan.Resolve(conflict.Id, VaultMergeChoice.UseSource);
+        await plan.ApplyAsync();
+
+        PwGroup mergedGroup = (await vaults.Destination.Storage.LoadAllGroupsAsync(vaults.Destination.Crypto))
+            .Single(group => group.Id == vaults.FirstFolderId);
+        Assert.Equal(expectedSourceRecycleState, mergedGroup.IsRecycleBin);
+        Assert.Equal(expectedSourceParent, mergedGroup.ParentId);
+        ClearGroup(mergedGroup);
+        PwEntry mergedEntry = await vaults.Destination.Storage.LoadEntryAsync(vaults.EntryId, vaults.Destination.Crypto);
+        Assert.Equal(expectedSourceNotes, mergedEntry.Notes);
+        mergedEntry.ClearSecrets();
+    }
+
+    [Fact]
+    public async Task KeepingDestinationRecycleMoveDoesNotApplySourceDescendantEdit()
+    {
+        await using MergeVaultSet vaults = await MergeVaultSet.CreateAsync(seedRecycleIntegration: true);
+        PwGroup destinationGroup = (await vaults.Destination.Storage.LoadAllGroupsAsync(vaults.Destination.Crypto))
+            .Single(group => group.Id == vaults.FirstFolderId);
+        await vaults.Destination.Storage.TrashGroupAsync(destinationGroup.Id, destinationGroup.Revision,
+            "Recycle Bin", vaults.Destination.Crypto);
+        ClearGroup(destinationGroup);
+        PwEntry sourceEntry = await vaults.Source.Storage.LoadEntryAsync(vaults.EntryId, vaults.Source.Crypto);
+        sourceEntry.Notes = "source edit must not cross kept recycle move";
+        await vaults.Source.Storage.SaveEntryAsync(sourceEntry, vaults.Source.Crypto);
+        sourceEntry.ClearSecrets();
+
+        using VaultMergePlan plan = await VaultMergeService.CompareAsync(vaults.Base, vaults.Source, vaults.Destination);
+        VaultMergeConflict conflict = Assert.Single(plan.Conflicts);
+        Assert.Equal(vaults.FirstFolderId, conflict.EntityId);
+        plan.Resolve(conflict.Id, VaultMergeChoice.KeepDestination);
+        await plan.ApplyAsync();
+
+        PwGroup retainedGroup = (await vaults.Destination.Storage.LoadAllGroupsAsync(vaults.Destination.Crypto))
+            .Single(group => group.Id == vaults.FirstFolderId);
+        Assert.True(retainedGroup.IsRecycleBin);
+        Assert.Equal(vaults.RecycleBinId, retainedGroup.ParentId);
+        ClearGroup(retainedGroup);
+        PwEntry retainedEntry = await vaults.Destination.Storage.LoadEntryAsync(vaults.EntryId, vaults.Destination.Crypto);
+        Assert.Equal("synthetic private note", retainedEntry.Notes);
+        Assert.Empty((await vaults.Destination.Storage.LoadEntryGridPageAsync(vaults.Destination.Crypto,
+            new(SearchText: "Synthetic merge title"))).Entries);
+        Assert.Equal(vaults.EntryId, Assert.Single((await vaults.Destination.Storage.LoadEntryGridPageAsync(
+            vaults.Destination.Crypto, new(SearchText: "Synthetic merge title", OnlyRecycleBin: true))).Entries).Id);
+        retainedEntry.ClearSecrets();
     }
 
     [Fact]
