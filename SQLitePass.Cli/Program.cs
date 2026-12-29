@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -53,10 +54,24 @@ internal static class Program
             eventArgs.Cancel = true;
             userCancellation.Cancel();
         };
-        Console.CancelKeyPress += handler;
+        PosixSignalRegistration? interruptRegistration = null;
+        if (OperatingSystem.IsWindows()) Console.CancelKeyPress += handler;
+        else
+        {
+            interruptRegistration = PosixSignalRegistration.Create(PosixSignal.SIGINT, context =>
+            {
+                context.Cancel = true;
+                userCancellation.Cancel();
+            });
+        }
+
         try { return await RunAsync(args, userCancellation.Token).ConfigureAwait(false); }
         catch { return WriteError(ExitCode.InternalError, "internal_error"); }
-        finally { Console.CancelKeyPress -= handler; }
+        finally
+        {
+            if (OperatingSystem.IsWindows()) Console.CancelKeyPress -= handler;
+            interruptRegistration?.Dispose();
+        }
     }
 
     private static async Task<int> RunAsync(string[] args, CancellationToken userCancellation)
