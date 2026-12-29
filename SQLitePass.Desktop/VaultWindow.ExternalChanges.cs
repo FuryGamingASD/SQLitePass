@@ -91,21 +91,54 @@ public sealed partial class VaultWindow
         if (_shownPageStamp is not { Length: > 0 } shown) return;
         try
         {
+            if (_sessionLease is { IsCurrentFileIdentity: false })
+            {
+                await LockVaultAsync();
+                if (!_closing) StatusText.Text = Text("VaultFileReplaced");
+                return;
+            }
             string current = await session.Storage.LoadSnapshotStampAsync();
-            if (!ReferenceEquals(_session, session) || generation != _sessionGeneration || current == shown) return;
+            if (!ReferenceEquals(_session, session) || generation != _sessionGeneration) return;
+            if (_sessionLease is { IsCurrentFileIdentity: false })
+            {
+                await LockVaultAsync();
+                if (!_closing) StatusText.Text = Text("VaultFileReplaced");
+                return;
+            }
+            if (current == shown) return;
             _externalChangePending = true;
             UpdateControls();
             StatusText.Text = Text("VaultChangedExternally");
-            bool reload = await ConfirmAsync(Text("VaultChangedTitle"), Text("VaultChangedConfirm"));
+            bool reload = await ConfirmAsync(Text("VaultChangedTitle"), Text("VaultChangedConfirm"),
+                acceptLabel: Text("ReloadVault"), cancelLabel: Text("KeepCurrentView"));
+            if (!ReferenceEquals(_session, session) || generation != _sessionGeneration || _closing) return;
+            if (_sessionLease is { IsCurrentFileIdentity: false })
+            {
+                await LockVaultAsync();
+                if (!_closing) StatusText.Text = Text("VaultFileReplaced");
+                return;
+            }
             if (reload && ReferenceEquals(_session, session) && generation == _sessionGeneration && !_closing)
             {
                 _externalChangePending = false;
                 await SearchAsync();
             }
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
+        catch (InvalidDataException error)
         {
-            if (!_closing) AppLogger.LogError("Could not inspect an externally changed vault", error);
+            if (!_closing && ReferenceEquals(_session, session) && generation == _sessionGeneration)
+            {
+                _externalChangePending = true;
+                UpdateControls();
+                StatusText.Text = Text("VaultIntegrityChanged");
+            }
+            AppLogger.LogError("Could not authenticate an externally changed vault", error);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
+        {
+            if (!_closing && ReferenceEquals(_session, session) && generation == _sessionGeneration)
+                StatusText.Text = Text("VaultChangeMonitoringUnavailable");
+            AppLogger.LogError("Could not inspect an externally changed vault", error);
         }
         finally
         {

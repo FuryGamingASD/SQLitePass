@@ -84,6 +84,11 @@ namespace SQLitePass.UI
             _crypto = crypto ?? throw new ArgumentNullException(nameof(crypto));
             _metadata = metadata ?? throw new ArgumentNullException(nameof(metadata));
             _sessionLease = sessionLease;
+            if (_sessionLease is { } lease)
+            {
+                _storage.BindSessionLease(lease);
+                _storage.SessionFileReplaced += StorageSessionFileReplaced;
+            }
             UpdateVaultTitle();
             _customIconImageConverter.SetCatalog(_metadata.CustomIcons);
             _customIconVisibilityConverter.SetCatalog(_metadata.CustomIcons);
@@ -146,6 +151,7 @@ namespace SQLitePass.UI
                 ResetEntryBrowsing();
                 foreach (var entry in _visibleEntries) entry.ClearSecrets();
                 _visibleEntries.Clear(); _storage.BackupStatusChanged -= StorageBackupStatusChanged;
+                _storage.SessionFileReplaced -= StorageSessionFileReplaced;
                 if (ReferenceEquals(_desktopIntegrationOwner, this)) ReleaseDesktopIntegrationOwnership(); return;
             }
             if (!_isExplicitShutdown)
@@ -166,6 +172,7 @@ namespace SQLitePass.UI
             HideRevealedSecrets(); CloseSensitiveDialogs();
             _autoTypeCancellation.Cancel(); _importCancellation?.Cancel(); _historyMaintenanceCancellation?.Cancel(); _refreshCancellation?.Cancel(); _entryDetailsCancellation?.Cancel(); _exportCancellation?.Cancel(); FlushViewPreferences();
             _storage.BackupStatusChanged -= StorageBackupStatusChanged;
+            _storage.SessionFileReplaced -= StorageSessionFileReplaced;
             foreach (var entry in _visibleEntries) entry.ClearSecrets();
             _storage.Dispose();
             _sessionLease?.Dispose(); _sessionLease = null;
@@ -575,19 +582,20 @@ namespace SQLitePass.UI
 
         private void UpdateEntrySelectionCommands()
         {
+            bool canWrite = !_storage.IsReadOnly && !_externalChangePending;
             int count = DgEntries.SelectedItems.Count;
             var selectedEntries = DgEntries.SelectedItems.OfType<PwEntry>().ToArray();
             bool hasSelection = count > 0;
             bool singleSelection = count == 1;
             bool inTrash = hasSelection && selectedEntries.All(IsInTrash);
             bool containsTrash = selectedEntries.Any(IsInTrash);
-            MenuEditEntryCommand.IsEnabled = MenuDuplicateEntryCommand.IsEnabled = BtnEditToolbar.IsEnabled = singleSelection;
-            MenuBatchEditEntries.IsEnabled = count > 1 && !_storage.IsReadOnly && !containsTrash;
-            MenuBatchEditGroups.IsEnabled = !_storage.IsReadOnly && FlattenGroups(_rootGroups)
+            MenuEditEntryCommand.IsEnabled = MenuDuplicateEntryCommand.IsEnabled = BtnEditToolbar.IsEnabled = singleSelection && canWrite;
+            MenuBatchEditEntries.IsEnabled = count > 1 && canWrite && !containsTrash;
+            MenuBatchEditGroups.IsEnabled = canWrite && FlattenGroups(_rootGroups)
                 .Any(item => !item.Group.IsRoot && !item.Group.IsRecycleBin && !item.Group.IsEntryTemplatesGroup);
-            MenuDeleteEntryCommand.IsEnabled = hasSelection;
-            MenuMoveSelectedEntries.IsEnabled = hasSelection && !inTrash;
-            MenuRestoreSelectedEntries.IsEnabled = inTrash;
+            MenuDeleteEntryCommand.IsEnabled = hasSelection && canWrite;
+            MenuMoveSelectedEntries.IsEnabled = hasSelection && !inTrash && canWrite;
+            MenuRestoreSelectedEntries.IsEnabled = inTrash && canWrite;
             MenuDeleteEntryCommand.Header = LocalizationManager.GetString(count > 1
                 ? inTrash ? "DeleteSelectedEntries" : "MoveSelectedEntriesToTrash"
                 : "MenuDeleteEntry");
@@ -1458,6 +1466,7 @@ namespace SQLitePass.UI
             _visibleEntries.Clear();
             _rootGroups.Clear();
             _storage.BackupStatusChanged -= StorageBackupStatusChanged;
+            _storage.SessionFileReplaced -= StorageSessionFileReplaced;
             try { await _storage.CloseAsync(); }
             finally
             {
@@ -1638,6 +1647,7 @@ namespace SQLitePass.UI
                 SetVaultSurfaceEnabled(false);
                 LockedOverlay.IsEnabled = false;
                 _storage.BackupStatusChanged -= StorageBackupStatusChanged;
+                _storage.SessionFileReplaced -= StorageSessionFileReplaced;
                 FlushViewPreferences();
                 await _storage.CloseAsync();
                 _sessionLease?.Dispose(); _sessionLease = null;
@@ -1667,6 +1677,11 @@ namespace SQLitePass.UI
                 _crypto = login.AuthenticatedCrypto;
                 _metadata = login.Metadata;
                 _sessionLease = login.TakeSessionLease();
+                if (_sessionLease is { } lease)
+                {
+                    _storage.BindSessionLease(lease);
+                    _storage.SessionFileReplaced += StorageSessionFileReplaced;
+                }
                 if (!ReferenceEquals(previousCrypto, _crypto)) previousCrypto.Dispose();
                 _isLocked = false;
                 if (!await EnforceMasterKeyChangePolicyAsync())

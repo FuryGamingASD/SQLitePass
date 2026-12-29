@@ -19,6 +19,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
     private volatile bool _locked = true;
     private bool _bootstrapAllowed;
     private FileStream? _lease;
+    private VaultFileSessionLease? _sessionLease;
+    private int _fileReplacementReported;
     internal Action<VaultIoStage>? SimulateIoFailure { get; set; }
     private bool _enableBackup;
     private string? _secondaryBackupDirectory;
@@ -29,6 +31,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
     public DateTime? LastBackupAt { get; private set; }
     public bool BackupEnabled => _enableBackup;
     public event EventHandler? BackupStatusChanged;
+    public event EventHandler? SessionFileReplaced;
     public void ConfigureBackup(bool enabled, string? secondaryDirectory) => ConfigureBackupAsync(enabled, secondaryDirectory).GetAwaiter().GetResult();
     public async Task ConfigureBackupAsync(bool enabled, string? secondaryDirectory)
     {
@@ -41,6 +44,30 @@ public sealed partial class SqliteStorageProvider : IDisposable
     {
         if (string.IsNullOrWhiteSpace(filePath)) throw new ArgumentException("Percorso del vault mancante.", nameof(filePath));
         FilePath = Path.GetFullPath(filePath); _enableBackup = enableBackup; _secondaryBackupDirectory = secondaryBackupDirectory;
+    }
+
+    public void BindSessionLease(VaultFileSessionLease lease)
+    {
+        ArgumentNullException.ThrowIfNull(lease);
+        string path = Path.GetFullPath(lease.Identity);
+        StringComparison comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        if (!string.Equals(path, FilePath, comparison)) throw new ArgumentException("The session lease belongs to a different vault path.", nameof(lease));
+        if (!lease.IsCurrentFileIdentity) throw new VaultFileReplacedException();
+        if (_sessionLease != null && !ReferenceEquals(_sessionLease, lease))
+            throw new InvalidOperationException("A different session lease is already bound to this storage provider.");
+        _sessionLease = lease;
+        Interlocked.Exchange(ref _fileReplacementReported, 0);
+    }
+
+    private void VerifySessionFileIdentity()
+    {
+        if (_sessionLease is not { IsCurrentFileIdentity: false }) return;
+        IsReadOnly = true;
+        _locked = true;
+        _crypto?.Dispose();
+        if (Interlocked.Exchange(ref _fileReplacementReported, 1) == 0)
+            SessionFileReplaced?.Invoke(this, EventArgs.Empty);
+        throw new VaultFileReplacedException();
     }
 
     private SqliteConnection Open(bool readOnly = false, string? path = null)
@@ -702,6 +729,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
     private VaultMetadata RequireSession(SqliteConnection c, SqliteTransaction tx, CancellationToken cancellationToken = default,
         IProgress<VaultReadProgress>? progress = null)
     {
+        VerifySessionFileIdentity();
         if (_locked || _crypto == null || _crypto.IsDisposed) throw new InvalidOperationException("Il vault è bloccato.");
         var m = ReadMetadata(c, tx) ?? throw new InvalidDataException("Header mancante.");
         if (m.KeyEpoch != _epoch || m.VerificationCanary != _metadata!.VerificationCanary)
@@ -717,6 +745,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            VerifySessionFileIdentity();
             using var c = Open(); using var tx = c.BeginTransaction(deferred: true);
             var m = RequireSession(c, tx, cancellationToken, progress);
             cancellationToken.ThrowIfCancellationRequested(); return action(c, tx, _crypto!, m);
@@ -739,19 +768,23 @@ public sealed partial class SqliteStorageProvider : IDisposable
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false); var originalCrypto = _crypto; bool committed = false;
         try
         {
+            VerifySessionFileIdentity();
             if (IsReadOnly) throw new InvalidOperationException("Il vault è in sola lettura dopo un errore di integrità.");
             using (var c = Open()) using (var tx = c.BeginTransaction())
             {
+                VerifySessionFileIdentity();
                 cancellationToken.ThrowIfCancellationRequested();
                 var m = RequireSession(c, tx);
                 if (preservedBackupPurpose != null) CreateSnapshot(PreservedBackupPath(preservedBackupPurpose));
                 action(c, tx, _crypto!, m);
                 cancellationToken.ThrowIfCancellationRequested();
+                VerifySessionFileIdentity();
                 if (_locked) throw new OperationCanceledException("Operazione annullata dal blocco del vault.");
                 Seal(c, tx, m, _crypto!);
                 cancellationToken.ThrowIfCancellationRequested();
                 if (_locked) throw new OperationCanceledException("Operazione annullata dal blocco del vault.");
                 SimulateIoFailure?.Invoke(VaultIoStage.BeforeCommit);
+                VerifySessionFileIdentity();
                 tx.Commit(); committed = true; _metadata = m; _epoch = m.KeyEpoch;
             }
             if (!ReferenceEquals(originalCrypto, _crypto)) originalCrypto?.Dispose();

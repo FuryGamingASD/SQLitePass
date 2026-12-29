@@ -341,6 +341,7 @@ public partial class MainWindow
         DgEntries.SelectedItem = page.Entries.FirstOrDefault(entry => entry.Id == selectedEntry);
         _entryToSelectAfterRefresh = null;
         _entriesView.Refresh(); UpdatePreviewPanel(); UpdateBackupStatus(); UpdateEntryPager(); UpdateEntryScope(map);
+        UpdateEntrySelectionCommands();
         foreach (var column in DgEntries.Columns)
             column.SortDirection = column.SortMemberPath == _pageSort.ToString() ?
                 _pageDescending ? ListSortDirection.Descending : ListSortDirection.Ascending : null;

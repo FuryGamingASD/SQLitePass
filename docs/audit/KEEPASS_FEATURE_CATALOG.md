@@ -1,6 +1,8 @@
 # Catalogo di compatibilità KeePass
 
-**Fase 4.1 verificata nella PR #263.** Entrambi i client implementano sessioni indipendenti, lock locale/globale e preferenze isolate. Il lease è verificato su percorso, hard link e processo separato; le copie con UUID uguali restano distinte. Auto-Type aggrega sessioni sbloccate e gestisce collisioni di UUID/revisione. Entrambi i run Verify hanno superato Linux x64 e Windows, inclusa la prova XWayland. Debug e Release passano **1.031/1.031**, entrambe le build Release hanno zero warning e il verifier UI ha reso **1.620** layout. L’item sessioni simultanee è completo. Il catalogo conta **28 complete, 15 parziali, 4 mancanti e 1 fuori ambito**. Restano parziali rilevamento/merge fra copie, trasporti remoti e direct fill browser, separato dal broker #254.
+**Fase 4.2 implementata nella PR #264.** WPF e Avalonia attribuiscono il cambio autenticato alla sessione corretta, offrono reload esplicito, conservano le bozze quando l’utente sceglie di continuare e rifiutano le scritture basate su revisioni obsolete. Errori d’integrità mantengono lo stato di sola lettura. La sostituzione del file fisico blocca solo la sessione interessata. Test sintetici coprono isolamento fra finestre, cambio innocuo del timestamp, revisione esterna, editor obsoleto e sostituzione. Debug e Release passano **1.038/1.038**, entrambe le build Release hanno zero warning e il verifier UI ha reso **1.620** layout. La voce rilevamento modifiche esterne è completa. Il catalogo conta **29 complete, 14 parziali, 4 mancanti e 1 fuori ambito**. Merge fra copie e trasporti remoti restano caselle distinte. Il direct fill browser rimane separato dal broker #254.
+
+**Fase 4.1 verificata nella PR #263.** Entrambi i client implementano sessioni indipendenti, lock locale/globale e preferenze isolate. Il lease è verificato su percorso, hard link e processo separato; le copie con UUID uguali restano distinte. Auto-Type aggrega sessioni sbloccate e gestisce collisioni di UUID/revisione. Entrambi i run Verify hanno superato Linux x64 e Windows, inclusa la prova XWayland. L’item sessioni simultanee è completo.
 
 **29 dicembre 2026 · Chiusura automatizzabile delle Fasi 1 e 2.** Nomi accessibili nelle cinque lingue, focus/selezione, scorciatoie, persistenza colonne e palette/scale simulate sono coperti. Argon2d e Argon2id supportano KDBX v1.0 e v1.3, i 45 profili file e i due profili XML sono verificati con KeePass 2.61.1.0 e il verifier UIA sintetico passa. Le sessioni native e le verifiche di prodotti sorgente originali sono note esterne collocate dopo le fasi. Il riepilogo è **27 complete, 16 parziali, 4 mancanti e 1 fuori ambito**.
 
@@ -378,17 +380,17 @@ La verifica è stata fatta su sorgenti, test, documentazione e release notes. I 
 
 ## Riepilogo dell’audit
 
-Le 48 unità tracciate si distribuiscono in **28 complete, 15 parziali, 4 mancanti e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
+Le 48 unità tracciate si distribuiscono in **29 complete, 14 parziali, 4 mancanti e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
 
 | Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Database e protezione | 5 | 3 | 1 | 0 | 9 |
+| Database e protezione | 6 | 2 | 1 | 0 | 9 |
 | Voci, gruppi e organizzazione | 8 | 1 | 0 | 0 | 9 |
 | Navigazione e uso quotidiano | 4 | 3 | 0 | 0 | 7 |
 | Password, codici e Auto-Type | 2 | 6 | 0 | 0 | 8 |
 | Importazione, esportazione e portabilità | 7 | 1 | 0 | 0 | 8 |
 | Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
-| **Totale** | **28** | **15** | **4** | **1** | **48** |
+| **Totale** | **29** | **14** | **4** | **1** | **48** |
 
 ## Database e protezione
 
@@ -399,7 +401,7 @@ Le 48 unità tracciate si distribuiscono in **28 complete, 15 parziali, 4 mancan
 - [x] **Completa** — Backup verificati, rotazione, snapshot atomici e recupero verso una nuova destinazione.
 - [~] **Parziale** — Impostazioni specifiche del database. Sono presenti nome modificabile, descrizione, parametri Argon2id configurabili alla creazione e alla rotazione, preferenze per vault, nome utente predefinito, default Auto-Type modificabile sul gruppo radice, manutenzione della cronologia per età e policy KeePass per raccomandare o imporre il cambio della master key (`MasterKeyChangeRec`, `MasterKeyChangeForce`, `MasterKeyChangeForceOnce`). Le due UI salvano gli intervalli per-vault e il flag monouso. Una raccomandazione è facoltativa, un obbligo blocca l’accesso finché il rekey non riesce. Il rekey aggiorna la data di cambio e cancella il flag monouso; KDBX e XML conservano la policy. Il nome è nel metadata SQLite leggibile, mentre la descrizione è cifrata. Entrambi persistono attraverso il rekey e sono esportati in KDBX/XML. Restano queste lacune puntuali: `MaintenanceHistoryDays`, `Color` e i flag `MemoryProtection` sono importati, preservati ed esportati ma non configurabili nelle UI; l'azione di manutenzione usa una soglia immessa ogni volta invece di `MaintenanceHistoryDays`. La cifratura nativa è fissa AES-256-GCM e il KDF nativo è Argon2id, con iterazioni/memoria/parallelismo configurabili. Le scelte di cifrario/KDF e la compressione KeePass riguardano il boundary KDBX, non il file SQLite nativo. I marker `MemoryProtection` sono mantenuti per l'interoperabilità, mentre il vault cifra il payload a riposo e non offre la stessa rappresentazione protetta-in-memoria di KeePass.
 - [x] **Completa** — Gestione dei vault recenti, cambio esplicito e sessioni simultanee nelle due UI. Ogni finestra possiede lock, storage, operazioni, callback e preferenze isolate. Un lease cross-process per percorso canonico e file fisico rifiuta il doppio writer anche tramite alias. Copie con lo stesso `VaultId`, UUID di entry e revisione restano distinguibili. Lock singolo e globale sono verificati. L’hotkey globale Auto-Type ha un proprietario e aggrega i candidati delle sessioni sbloccate, mostrando il vault per ogni risultato. Collisioni di identità richiedono selezione esplicita, il target viene ricontrollato e l’esecuzione ricarica la revisione scelta. La pipe browser resta single-owner e non cerca fra vault. Test Debug e Release **1.031/1.031**, build Release shared e Legacy WPF senza warning, UI verifier **1.620** e CI Linux x64/Windows/XWayland verdi in entrambi i run Verify di PR #263. Format 2 invariato. [Guida e prove](../RECENT_VAULTS.md).
-- [~] **Parziale** — Rilevamento autenticato delle modifiche esterne al vault attivo e reload esplicito nelle UI WPF/Avalonia, con osservazione di database/WAL/SHM, debounce e controllo delle revisioni esistenti. Mancano ancora sincronizzazione tra copie, merge UUID/revisione, storico dei conflitti e provider remoti.
+- [x] **Completa** — Rilevamento autenticato delle modifiche esterne al vault attivo e reload esplicito nelle UI WPF/Avalonia. I watcher di database/WAL/SHM sono associati alla sessione e verificati con una lettura autenticata dopo debounce. Le due UI isolano le finestre, distinguono variazioni innocue, integrità e sostituzione fisica, offrono reload o conservazione della bozza, e mantengono il controllo di revisione che impedisce scritture obsolete. Suite Debug/Release **1.038/1.038**, build Release senza warning, UI verifier **1.620**. Format 2 invariato. Sincronizzazione tra copie, merge, storico conflitti e provider remoti restano voci separate. [Guida e prove](../EXTERNAL_VAULT_CHANGES.md).
 - [ ] **Mancante** — Apertura e salvataggio del vault direttamente tramite URL o protocolli remoti.
 
 ## Voci, gruppi e organizzazione

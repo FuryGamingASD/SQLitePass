@@ -5,6 +5,8 @@ using Microsoft.Win32.SafeHandles;
 
 namespace SQLitePass.Core.Services;
 
+public sealed class VaultFileReplacedException() : IOException("The vault file at the leased path was replaced while the session was open.");
+
 /// <summary>Prevents SQLitePass UI instances from opening the same physical vault twice.</summary>
 public sealed class VaultFileSessionLease : IDisposable
 {
@@ -16,6 +18,22 @@ public sealed class VaultFileSessionLease : IDisposable
     private bool _disposed;
     public string Identity { get; }
     public Guid LocalPreferenceId { get; }
+    public bool IsCurrentFileIdentity
+    {
+        get
+        {
+            string? expected;
+            lock (LeaseGate)
+            {
+                if (_disposed) return false;
+                expected = _identities.FirstOrDefault(identity => identity.StartsWith("file:", StringComparison.Ordinal));
+            }
+            if (expected == null || !File.Exists(Identity)) return false;
+            try { return string.Equals(expected, "file:" + VaultFileIdentity.GetPhysicalIdentity(Identity), StringComparison.Ordinal); }
+            catch (IOException) { return false; }
+            catch (UnauthorizedAccessException) { return false; }
+        }
+    }
 
     private VaultFileSessionLease(IEnumerable<string> identities, List<FileStream> lockFiles, string identity,
         SafeFileHandle? vaultFileHandle)

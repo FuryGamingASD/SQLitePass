@@ -56,16 +56,35 @@ public partial class MainWindow
 
     private async void BtnEditEntry_Click(object sender, RoutedEventArgs e)
     {
-        if (_isLocked || _isLocking || _entryCommandBusy || DgEntries.SelectedItems.Count != 1 || _selectedEntry == null) return;
+        if (_isLocked || _isLocking || _externalChangePending || _storage.IsReadOnly || _entryCommandBusy || DgEntries.SelectedItems.Count != 1 || _selectedEntry == null) return;
         _entryCommandBusy = true; int generation = _sessionGeneration;
         var storage = _storage; var crypto = _crypto; var overview = _selectedEntry;
         try
         {
             using var draft = await PrepareEntryDraftAsync(overview, generation);
-            var dialog = new EntryEditDialog(draft, _metadata.CustomIcons) { Owner = this };
-            if (dialog.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
-            if (draft.IsSaveRequired != true) return;
-            await storage.SaveEntryAsync(draft.Current, crypto);
+            while (true)
+            {
+                var dialog = new EntryEditDialog(draft, _metadata.CustomIcons) { Owner = this };
+                if (dialog.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
+                if (draft.IsSaveRequired != true) return;
+                try
+                {
+                    await storage.SaveEntryAsync(draft.Current, crypto);
+                    break;
+                }
+                catch (VaultConflictException)
+                {
+                    MessageBoxResult choice = MessageBox.Show(this,
+                        LocalizationManager.GetString("EntryChangedReloadOrKeep"),
+                        LocalizationManager.GetString("VaultChangedTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                    if (_isLocked || generation != _sessionGeneration) return;
+                    if (choice == MessageBoxResult.Yes)
+                    {
+                        await RefreshDataAsync();
+                        return;
+                    }
+                }
+            }
             if (_isLocked || generation != _sessionGeneration) return;
             _entryToSelectAfterRefresh = draft.Current.Id; draft.Dispose(); await RefreshDataAsync();
         }
@@ -78,7 +97,7 @@ public partial class MainWindow
     private async void BtnBatchEditEntries_Click(object sender, RoutedEventArgs e)
     {
         var overviews = DgEntries.SelectedItems.OfType<PwEntry>().ToArray();
-        if (_isLocked || _isLocking || _entryCommandBusy || overviews.Length < 2 || _storage.IsReadOnly || overviews.Any(IsInTrash)) return;
+        if (_isLocked || _isLocking || _externalChangePending || _entryCommandBusy || overviews.Length < 2 || _storage.IsReadOnly || overviews.Any(IsInTrash)) return;
         _entryCommandBusy = true; int generation = _sessionGeneration;
         var storage = _storage; var crypto = _crypto;
         using var cancellation = new CancellationTokenSource();

@@ -203,8 +203,10 @@ public partial class VaultSecurityTests
     public async Task AuthenticatedSnapshotStampDetectsAChangeFromAnotherSession()
     {
         using var v = await TestVault.Create();
+        var stored = await v.Add();
         string original = await v.Storage.LoadSnapshotStampAsync();
         Assert.Equal(original, await v.Storage.LoadSnapshotStampAsync());
+        var stale = await v.Storage.LoadEntryAsync(stored.Id, v.Crypto, stored.Revision);
 
         using var master = new MasterKey("test-only-password");
         using var metadataProbe = new SqliteStorageProvider(v.Storage.FilePath, false);
@@ -213,10 +215,53 @@ public partial class VaultSecurityTests
         using var externalCrypto = CryptoEngine.FromMasterKey(master,
             Convert.FromBase64String(metadata.SaltBase64), metadata.KdfIterations, metadata.KdfMemoryKb, metadata.KdfParallelism);
         await external.AuthenticateAsync(externalCrypto);
-        await external.SaveEntryAsync(new PwEntry { GroupId = v.Root.Id, Title = "External change" }, externalCrypto);
+        var latest = await external.LoadEntryAsync(stored.Id, externalCrypto, stored.Revision);
+        latest.Notes = "external revision";
+        try { await external.SaveEntryAsync(latest, externalCrypto); }
+        finally { latest.ClearSecrets(); }
 
         string changed = await v.Storage.LoadSnapshotStampAsync();
         Assert.NotEqual(original, changed);
+        stale.Notes = "stale draft must not replace the external revision";
+        try
+        {
+            await Assert.ThrowsAsync<VaultConflictException>(() => v.Storage.SaveEntryAsync(stale, v.Crypto));
+            var reread = await v.Storage.LoadEntryAsync(stored.Id, v.Crypto);
+            try { Assert.Equal("external revision", reread.Notes); }
+            finally { reread.ClearSecrets(); }
+        }
+        finally { stale.ClearSecrets(); }
+
+        using var reopenCrypto = CryptoEngine.FromMasterKey(master,
+            Convert.FromBase64String(metadata.SaltBase64), metadata.KdfIterations, metadata.KdfMemoryKb, metadata.KdfParallelism);
+        await v.Storage.CloseAsync();
+        using var reopened = new SqliteStorageProvider(v.Storage.FilePath, false);
+        await reopened.AuthenticateAsync(reopenCrypto);
+        var afterReopen = await reopened.LoadEntryAsync(stored.Id, reopenCrypto);
+        try { Assert.Equal("external revision", afterReopen.Notes); }
+        finally { afterReopen.ClearSecrets(); }
+    }
+
+    [Fact]
+    public async Task AuthenticatedSnapshotStampIgnoresHarmlessFileTimestampChanges()
+    {
+        using var v = await TestVault.Create();
+        string original = await v.Storage.LoadSnapshotStampAsync();
+        File.SetLastWriteTimeUtc(v.Storage.FilePath, DateTime.UtcNow.AddMinutes(-3));
+        Assert.Equal(original, await v.Storage.LoadSnapshotStampAsync());
+    }
+
+    [Fact]
+    public async Task BoundStorageFailsClosedWhenItsLeasedFileIsReplaced()
+    {
+        using var v = await TestVault.Create();
+        using var lease = VaultFileSessionLease.Acquire(v.Storage.FilePath);
+        v.Storage.BindSessionLease(lease);
+        string replacement = Path.Combine(v.DirectoryPath, "replacement.kpd");
+        File.Copy(v.Storage.FilePath, replacement);
+        File.Move(replacement, v.Storage.FilePath, overwrite: true);
+        await Assert.ThrowsAsync<VaultFileReplacedException>(() => v.Storage.LoadSnapshotStampAsync());
+        Assert.True(v.Storage.IsReadOnly);
     }
 
     [Fact]

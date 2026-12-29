@@ -1,6 +1,8 @@
 # Parità KeePass e scaletta di SQLitePass
 
-**Checkpoint Fase 4 · PR #263.** 4.0 è passato senza regressioni o requisiti implementabili aperti nei contratti Fasi 1–3. 4.1 implementa finestre indipendenti in Avalonia e WPF, lock singolo/globale, lease del file fisico e ownership univoca di hotkey e pipe browser. Auto-Type aggrega candidati dalle sessioni sbloccate e richiede una scelta non ambigua, con ricontrollo target/sessione/revisione. Debug e Release passano 1.031/1.031; entrambe le build Release passano senza warning e UI verifier 1.620. La [prova multi-vault](KEEPASS_PHASE_4_PLAN.md) usa identificatori coincidenti e verifica la finestra scelta. I due run Verify di PR #263 hanno superato Linux x64, Windows e la verifica XWayland. L’identità Linux usa birth time e mount ID, mantenendo un handle solo dove birth time non è disponibile. La voce catalogo per sessioni simultanee è completa. Il prossimo sottosistema è 4.2 dopo il merge.
+**Checkpoint Fase 4 · PR #264.** Il controllo 4.0 e 4.1 sono integrati. 4.2 attribuisce letture autenticate, reload, editor sporchi, errori d’integrità e sostituzione fisica alla singola sessione WPF/Avalonia. Debug e Release passano **1.038/1.038**, entrambe le build Release passano senza warning e il verifier UI rende **1.620** layout. Test sintetici coprono due finestre, snapshot invariato, revisione esterna, scelta dell’editor e sostituzione del file. Format 2 rimane invariato. La voce catalogo del rilevamento è completa e il conteggio è **29 complete, 14 parziali, 4 mancanti e 1 fuori ambito**. La PR #264 è draft mentre CI verifica il commit documentale finale. La prossima casella è 4.3, copia verificata e recupero.
+
+**29 dicembre 2026 · Fase 4.2 · Modifiche esterne per sessione.** Una notifica è solo un indizio. Dopo debounce il client rilegge lo snapshot autenticato. Le finestre sono isolate, timestamp innocui non generano prompt, e reload esplicito o conservazione della bozza non consentono scritture stale. Gli errori d’integrità mantengono la sola lettura protetta. Se il file fisico cambia, si blocca la sola sessione coinvolta. I test Debug/Release passano **1.038/1.038**, entrambi i build Release hanno zero warning e il verifier UI **1.620**. [Guida](../EXTERNAL_VAULT_CHANGES.md) · [Registro](KEEPASS_PHASE_4_PLAN.md).
 
 **29 dicembre 2026 · Fase 4.1 · Sessioni indipendenti.** WPF e Avalonia supportano due vault simultanei, distinguono file fisico, percorso e `VaultId`, impediscono il doppio writer anche attraverso alias e isolano lock e preferenze. I test usano vault sintetici con stesso `VaultId`, UUID e revisione e dati differenti. Un verifier separato conferma il rifiuto cross-process sullo stesso file. Una finestra sbloccata possiede hotkey e pipe. Auto-Type aggrega i candidati delle sessioni sbloccate e richiede selezione non ambigua; il browser non cerca tra vault. Format 2 rimane compatibile. Le verifiche complete sono nel [registro 4.1](KEEPASS_PHASE_4_PLAN.md).
 
@@ -397,7 +399,7 @@ SQLitePass possiede già fondamenta solide per sicurezza, recupero, sessione, gr
 | Ricerca e trasferimento credenziali | Ricerca avanzata e selezione verificate entro i limiti di proiezione. Copia a tempo e trascinamento presenti. | Differenze XPath/regex, azioni clipboard e toolkit indicati nel catalogo. |
 | Generatore e Auto-Type | Generatore, OTP con confronto UTC e Auto-Type verificati nei client supportati. L’Auto-Type globale distingue le sessioni sbloccate. | Differenze WPF e backend Wayland nativo. |
 | Interoperabilità | KDBX 3.1/4.0/4.1, XML 1.x/2.x, inventario import, HTML/TXT e stampa automatizzata. | Prove con prodotti originali e stampanti, limiti dei formati, voce CSV separata. |
-| Database e più postazioni | Sessioni WPF/Avalonia indipendenti, lease per file fisico, backup SQLite e reload esplicito. | Modifiche esterne, merge e trasporti nelle caselle successive della Fase 4. |
+| Database e più postazioni | Sessioni WPF/Avalonia indipendenti, lease per file fisico, snapshot esterni autenticati e reload esplicito. | Copia verificata e recupero, merge e trasporti nelle caselle successive della Fase 4. |
 | Estensioni e automazione | Non implementate | Plugin API, trigger, scripting e CLI pubblica |
 | Desktop | Windows x64 e Linux x64, cinque lingue | Accessibilità e verifica piattaforma più ampie, protezione cattura Linux |
 
@@ -405,13 +407,13 @@ Conteggio delle voci atomiche del catalogo, senza pesi per complessità o impatt
 
 | Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Database e protezione | 4 | 4 | 1 | 0 | 9 |
+| Database e protezione | 5 | 3 | 1 | 0 | 9 |
 | Voci, gruppi e organizzazione | 8 | 1 | 0 | 0 | 9 |
 | Navigazione e uso quotidiano | 5 | 2 | 0 | 0 | 7 |
 | Password, codici e Auto-Type | 2 | 6 | 0 | 0 | 8 |
 | Importazione, esportazione e portabilità | 7 | 1 | 0 | 0 | 8 |
 | Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
-| **Totale** | **28** | **15** | **4** | **1** | **48** |
+| **Totale** | **29** | **14** | **4** | **1** | **48** |
 
 ## Matrice tecnica
 
@@ -522,8 +524,8 @@ Il percorso XML conserva inoltre lo stato espanso/collassato del gruppo (`IsExpa
 
 [Ordine operativo e prove per Luna](KEEPASS_PHASE_4_PLAN.md). Eseguire prima il controllo 4.0. Per la sicurezza del merge, verificare staging e recupero prima di applicare modifiche fra copie.
 
-- [ ] Supportare più vault aperti con lock e UI per vault indipendenti.
-- [~] Rilevare modifiche esterne e offrire reload senza sovrascrittura silenziosa. WPF/Avalonia osservano database/WAL/SHM, verificano lo snapshot autenticato e propongono il reload; copia di sicurezza e merge restano da progettare.
+- [x] Supportare più vault aperti con lock e UI per vault indipendenti. PR #263 è integrata. Sessioni, lease fisico, lock locale/globale e ownership condivisa hanno test multi-finestra e CI Linux/Windows/XWayland.
+- [x] Rilevare modifiche esterne e offrire reload senza sovrascrittura silenziosa. PR #264 verifica l’attribuzione per sessione, lettura autenticata, scelta di reload o conservazione della bozza, rifiuto della revisione stale, percorso d’integrità in sola lettura e lock alla sostituzione fisica. Copia e merge restano da progettare.
 - [ ] Progettare merge per UUID/revisione, storico dei conflitti e cancellazioni, dopo autenticazione completa dei due vault.
 - [ ] Usare SQLite online backup, checkpoint e staging per trasferimenti. Copie di file attivi con WAL non devono diventare un percorso supportato.
 - [ ] Definire prima protocolli e file system supportati, poi aggiungere eventuali provider remoti come adapter.

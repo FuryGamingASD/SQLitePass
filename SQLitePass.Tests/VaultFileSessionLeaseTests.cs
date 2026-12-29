@@ -63,6 +63,24 @@ public sealed class VaultFileSessionLeaseTests
         finally { DeleteDirectory(directory); }
     }
 
+    [Fact]
+    public void ReplacingThePathInvalidatesTheOriginalPhysicalLease()
+    {
+        string directory = Directory.CreateTempSubdirectory("SQLitePass-vault-replaced-").FullName;
+        string original = Path.Combine(directory, "vault.kpd");
+        string replacement = Path.Combine(directory, "replacement.kpd");
+        File.WriteAllText(original, "synthetic original vault marker");
+        File.Copy(original, replacement);
+        try
+        {
+            using VaultFileSessionLease lease = VaultFileSessionLease.Acquire(original);
+            Assert.True(lease.IsCurrentFileIdentity);
+            File.Move(replacement, original, overwrite: true);
+            Assert.False(lease.IsCurrentFileIdentity);
+        }
+        finally { DeleteDirectory(directory); }
+    }
+
     private static bool CreateHardLink(string linkPath, string existingPath)
     {
         try

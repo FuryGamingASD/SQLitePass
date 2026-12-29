@@ -13,6 +13,328 @@ namespace SQLitePass.Tests;
 public sealed partial class AvaloniaVaultTests
 {
     [Fact]
+    public async Task ExternalIntegrityFailureKeepsTheAffectedSessionReadOnly()
+    {
+        string directory = Directory.CreateTempSubdirectory("SQLitePass-external-integrity-").FullName;
+        string path = Path.Combine(directory, "vault.kpd");
+        const string password = "Synthetic-external-integrity-key";
+        var settings = new AppSettings { Language = "en", EnableDualFileBackup = false };
+        using var master = new MasterKey(password);
+        try
+        {
+            Guid entryId;
+            await using (var seed = await VaultSession.CreateAsync(path, master, settings, "General", "Recycle bin"))
+            {
+                Guid group = (await seed.Storage.LoadAllGroupsAsync(seed.Crypto)).Single(item => item.Name == "General").Id;
+                var entry = new PwEntry { GroupId = group, Title = "integrity baseline", Password = "synthetic-integrity-value" };
+                await seed.Storage.SaveEntryAsync(entry, seed.Crypto);
+                entryId = entry.Id;
+            }
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+            await desktop.Dispatch(async () =>
+            {
+                var window = new VaultWindow(settings, useNativeSession: false);
+                window.Show();
+                try
+                {
+                    window.FindControl<TextBox>("VaultPath")!.Text = path;
+                    window.FindControl<TextBox>("MasterPassword")!.Text = password;
+                    await window.OpenVaultAsync();
+                    using (var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+                        new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString()))
+                    {
+                        connection.Open();
+                        using var command = connection.CreateCommand();
+                        command.CommandText = "UPDATE sp_entries SET payload=zeroblob(length(payload)) WHERE id=$entryId";
+                        command.Parameters.AddWithValue("$entryId", entryId.ToString());
+                        Assert.Equal(1, command.ExecuteNonQuery());
+                    }
+
+                    TextBlock status = window.FindControl<TextBlock>("StatusText")!;
+                    while (status.Text != "The changed vault failed its authenticated integrity check. Editing is disabled. Preserve the file and recover from a verified backup before continuing.")
+                        await Task.Delay(20, timeout.Token);
+                    Assert.True(window.FindControl<Grid>("VaultPanel")!.IsVisible);
+                    Assert.False(window.FindControl<MenuItem>("EditEntryCommand")!.IsEnabled);
+                    Assert.Empty(window.OwnedWindows);
+                }
+                finally
+                {
+                    await window.LockVaultAsync();
+                    await CloseWindowAsync(window, timeout.Token);
+                }
+            }, timeout.Token);
+        }
+        finally
+        {
+            await DeleteTemporaryVaultDirectoryAsync(directory, "SQLitePass-external-integrity-");
+        }
+    }
+
+    [Fact]
+    public async Task ReplacedVaultFileLocksOnlyTheWindowThatOwnsItsLease()
+    {
+        string directory = Directory.CreateTempSubdirectory("SQLitePass-replaced-vault-").FullName;
+        string firstPath = Path.Combine(directory, "first.kpd");
+        string secondPath = Path.Combine(directory, "second.kpd");
+        string replacementPath = Path.Combine(directory, "replacement.kpd");
+        const string firstPassword = "Synthetic-replaced-first-key";
+        const string secondPassword = "Synthetic-replaced-second-key";
+        var settings = new AppSettings { Language = "en", EnableDualFileBackup = false };
+        using var firstMaster = new MasterKey(firstPassword);
+        using var secondMaster = new MasterKey(secondPassword);
+        try
+        {
+            await using (var seed = await VaultSession.CreateAsync(firstPath, firstMaster, settings, "General", "Recycle bin"))
+            {
+                Guid group = (await seed.Storage.LoadAllGroupsAsync(seed.Crypto)).Single(item => item.Name == "General").Id;
+                await seed.Storage.SaveEntryAsync(new PwEntry { GroupId = group, Title = "first lease entry" }, seed.Crypto);
+            }
+            await using (var seed = await VaultSession.CreateAsync(secondPath, secondMaster, settings, "General", "Recycle bin"))
+            {
+                Guid group = (await seed.Storage.LoadAllGroupsAsync(seed.Crypto)).Single(item => item.Name == "General").Id;
+                await seed.Storage.SaveEntryAsync(new PwEntry { GroupId = group, Title = "second lease entry" }, seed.Crypto);
+            }
+            File.Copy(firstPath, replacementPath);
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+            await desktop.Dispatch(async () =>
+            {
+                var first = new VaultWindow(settings, useNativeSession: false);
+                var second = new VaultWindow(settings, useNativeSession: false);
+                first.Show();
+                second.Show();
+                try
+                {
+                    first.FindControl<TextBox>("VaultPath")!.Text = firstPath;
+                    first.FindControl<TextBox>("MasterPassword")!.Text = firstPassword;
+                    second.FindControl<TextBox>("VaultPath")!.Text = secondPath;
+                    second.FindControl<TextBox>("MasterPassword")!.Text = secondPassword;
+                    await first.OpenVaultAsync();
+                    await second.OpenVaultAsync();
+                    File.Move(replacementPath, firstPath, overwrite: true);
+                    TextBlock status = first.FindControl<TextBlock>("StatusText")!;
+                    while (status.Text != "The vault file at this path was replaced while it was open. This session was locked. Reopen the current file before continuing.")
+                        await Task.Delay(20, timeout.Token);
+                    Assert.False(first.FindControl<Grid>("VaultPanel")!.IsVisible);
+                    Assert.True(second.FindControl<Grid>("VaultPanel")!.IsVisible);
+                    Assert.Equal("second lease entry", Assert.Single(second.FindControl<ListBox>("Entries")!.Items.OfType<EntryRow>()).Title);
+                }
+                finally
+                {
+                    await first.LockVaultAsync();
+                    await second.LockVaultAsync();
+                    await CloseWindowAsync(first, timeout.Token);
+                    await CloseWindowAsync(second, timeout.Token);
+                }
+            }, timeout.Token);
+        }
+        finally
+        {
+            await DeleteTemporaryVaultDirectoryAsync(directory, "SQLitePass-replaced-vault-");
+        }
+    }
+
+    [Fact]
+    public async Task ExternalVaultChangePromptIsBoundToItsWindowAndReloadsOnlyThatSession()
+    {
+        string directory = Directory.CreateTempSubdirectory("SQLitePass-external-change-").FullName;
+        string firstPath = Path.Combine(directory, "first.kpd");
+        string secondPath = Path.Combine(directory, "second.kpd");
+        const string firstPassword = "Synthetic-external-first-key";
+        const string secondPassword = "Synthetic-external-second-key";
+        var settings = new AppSettings { Language = "en", EnableDualFileBackup = false };
+        using var firstMaster = new MasterKey(firstPassword);
+        using var secondMaster = new MasterKey(secondPassword);
+        Guid firstEntryId;
+        try
+        {
+            await using (var seed = await VaultSession.CreateAsync(firstPath, firstMaster, settings, "General", "Recycle bin"))
+            {
+                Guid group = (await seed.Storage.LoadAllGroupsAsync(seed.Crypto)).Single(item => item.Name == "General").Id;
+                var entry = new PwEntry { GroupId = group, Title = "first baseline", Password = "synthetic-first-value" };
+                await seed.Storage.SaveEntryAsync(entry, seed.Crypto);
+                firstEntryId = entry.Id;
+            }
+            await using (var seed = await VaultSession.CreateAsync(secondPath, secondMaster, settings, "General", "Recycle bin"))
+            {
+                Guid group = (await seed.Storage.LoadAllGroupsAsync(seed.Crypto)).Single(item => item.Name == "General").Id;
+                await seed.Storage.SaveEntryAsync(new PwEntry { GroupId = group, Title = "second baseline" }, seed.Crypto);
+            }
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+            await desktop.Dispatch(async () =>
+            {
+                var first = new VaultWindow(settings, useNativeSession: false);
+                var second = new VaultWindow(settings, useNativeSession: false);
+                first.Show();
+                second.Show();
+                try
+                {
+                    first.FindControl<TextBox>("VaultPath")!.Text = firstPath;
+                    first.FindControl<TextBox>("MasterPassword")!.Text = firstPassword;
+                    second.FindControl<TextBox>("VaultPath")!.Text = secondPath;
+                    second.FindControl<TextBox>("MasterPassword")!.Text = secondPassword;
+                    await first.OpenVaultAsync();
+                    await second.OpenVaultAsync();
+                    File.SetLastWriteTimeUtc(firstPath, DateTime.UtcNow.AddMinutes(-2));
+                    await Task.Delay(TimeSpan.FromMilliseconds(900), timeout.Token);
+                    Assert.Empty(first.OwnedWindows);
+                    Assert.Empty(second.OwnedWindows);
+
+                    using var metadataProbe = new SqliteStorageProvider(firstPath, false);
+                    var metadata = (await metadataProbe.LoadVaultMetadataAsync())!;
+                    using var writer = new SqliteStorageProvider(firstPath, false);
+                    using var writerCrypto = CryptoEngine.FromMasterKey(firstMaster,
+                        Convert.FromBase64String(metadata.SaltBase64), metadata.KdfIterations, metadata.KdfMemoryKb, metadata.KdfParallelism);
+                    await writer.AuthenticateAsync(writerCrypto);
+                    var changed = await writer.LoadEntryAsync(firstEntryId, writerCrypto);
+                    changed.Title = "first external revision";
+                    try { await writer.SaveEntryAsync(changed, writerCrypto); }
+                    finally { changed.ClearSecrets(); }
+                    var writerCheck = await writer.LoadEntryAsync(firstEntryId, writerCrypto);
+                    try { Assert.Equal("first external revision", writerCheck.Title); }
+                    finally { writerCheck.ClearSecrets(); }
+
+                    var wait = Task.Delay(Timeout.Infinite, timeout.Token);
+                    var dialog = await FindDialogAsync<Window>(first, wait, timeout.Token);
+                    await Task.Delay(TimeSpan.FromMilliseconds(900), timeout.Token);
+                    Assert.Single(first.OwnedWindows);
+                    Assert.Empty(second.OwnedWindows);
+                    Assert.Equal("second baseline", Assert.Single(second.FindControl<ListBox>("Entries")!.Items.OfType<EntryRow>()).Title);
+
+                    await first.LockVaultAsync();
+                    Assert.Empty(first.OwnedWindows);
+                    first.FindControl<TextBox>("MasterPassword")!.Text = firstPassword;
+                    await first.OpenVaultAsync();
+                    ListBox firstEntries = first.FindControl<ListBox>("Entries")!;
+                    while (firstEntries.Items.OfType<EntryRow>().SingleOrDefault()?.Title != "first external revision")
+                        await Task.Delay(10, timeout.Token);
+                    Assert.Equal("first external revision", Assert.Single(firstEntries.Items.OfType<EntryRow>()).Title);
+                    Assert.Equal("second baseline", Assert.Single(second.FindControl<ListBox>("Entries")!.Items.OfType<EntryRow>()).Title);
+
+                    var secondChange = await writer.LoadEntryAsync(firstEntryId, writerCrypto);
+                    secondChange.Title = "second external revision";
+                    try { await writer.SaveEntryAsync(secondChange, writerCrypto); }
+                    finally { secondChange.ClearSecrets(); }
+                    dialog = await FindDialogAsync<Window>(first, wait, timeout.Token);
+                    Assert.Empty(second.OwnedWindows);
+                    var keep = dialog.GetLogicalDescendants().OfType<Button>().Single(button => Equals(button.Content, "Keep current view"));
+                    keep.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert.Equal("first external revision", Assert.Single(firstEntries.Items.OfType<EntryRow>()).Title);
+                    await first.SearchAsync();
+                    while (firstEntries.Items.OfType<EntryRow>().SingleOrDefault()?.Title != "second external revision")
+                        await Task.Delay(10, timeout.Token);
+                    Assert.Equal("second external revision", Assert.Single(firstEntries.Items.OfType<EntryRow>()).Title);
+                }
+                finally
+                {
+                    await first.LockVaultAsync();
+                    await second.LockVaultAsync();
+                    await using (var afterLock = await VaultSession.OpenAsync(firstPath, firstMaster, settings, () => Task.FromResult(false)))
+                    {
+                        Assert.NotNull(afterLock);
+                        var afterLockEntry = await afterLock.Storage.LoadEntryAsync(firstEntryId, afterLock.Crypto);
+                        try { Assert.Equal("first external revision", afterLockEntry.Title); }
+                        finally { afterLockEntry.ClearSecrets(); }
+                    }
+                    await CloseWindowAsync(first, timeout.Token);
+                    await CloseWindowAsync(second, timeout.Token);
+                }
+            }, timeout.Token);
+        }
+        finally
+        {
+            await DeleteTemporaryVaultDirectoryAsync(directory, "SQLitePass-external-change-");
+        }
+    }
+
+    [Fact]
+    public async Task StaleEditorOffersReloadOrKeepsTheDraftWithoutOverwritingExternalChanges()
+    {
+        string directory = Directory.CreateTempSubdirectory("SQLitePass-stale-editor-").FullName;
+        string path = Path.Combine(directory, "vault.kpd");
+        const string password = "Synthetic-stale-editor-key";
+        var settings = new AppSettings { Language = "en", EnableDualFileBackup = false };
+        using var master = new MasterKey(password);
+        Guid entryId;
+        try
+        {
+            await using (var seed = await VaultSession.CreateAsync(path, master, settings, "General", "Recycle bin"))
+            {
+                Guid group = (await seed.Storage.LoadAllGroupsAsync(seed.Crypto)).Single(item => item.Name == "General").Id;
+                var entry = new PwEntry { GroupId = group, Title = "editor baseline", Password = "synthetic-editor-value" };
+                await seed.Storage.SaveEntryAsync(entry, seed.Crypto);
+                entryId = entry.Id;
+            }
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+            await desktop.Dispatch(async () =>
+            {
+                var window = new VaultWindow(settings, useNativeSession: false);
+                window.Show();
+                try
+                {
+                    window.FindControl<TextBox>("VaultPath")!.Text = path;
+                    window.FindControl<TextBox>("MasterPassword")!.Text = password;
+                    await window.OpenVaultAsync();
+                    var row = Assert.Single(window.FindControl<ListBox>("Entries")!.Items.OfType<EntryRow>());
+                    var editing = window.OpenEditorAsync(row);
+                    var editor = await FindDialogAsync<EntryEditor>(window, editing, timeout.Token);
+                    editor.FindControl<TextBox>("EntryTitle")!.Text = "local unsaved draft";
+
+                    using var metadataProbe = new SqliteStorageProvider(path, false);
+                    var metadata = (await metadataProbe.LoadVaultMetadataAsync())!;
+                    using var writer = new SqliteStorageProvider(path, false);
+                    using var writerCrypto = CryptoEngine.FromMasterKey(master,
+                        Convert.FromBase64String(metadata.SaltBase64), metadata.KdfIterations, metadata.KdfMemoryKb, metadata.KdfParallelism);
+                    await writer.AuthenticateAsync(writerCrypto);
+                    var external = await writer.LoadEntryAsync(entryId, writerCrypto);
+                    external.Title = "external latest revision";
+                    external.Notes = "external note";
+                    try { await writer.SaveEntryAsync(external, writerCrypto); }
+                    finally { external.ClearSecrets(); }
+
+                    editor.Save_Click(null, new RoutedEventArgs());
+                    var conflict = await FindDialogAsync<Window>(window, editing, timeout.Token);
+                    var keep = conflict.GetLogicalDescendants().OfType<Button>().Single(button => Equals(button.Content, "Keep editing"));
+                    keep.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    editor = await FindDialogAsync<EntryEditor>(window, editing, timeout.Token);
+                    Assert.Equal("local unsaved draft", editor.FindControl<TextBox>("EntryTitle")!.Text);
+
+                    var newerExternal = await writer.LoadEntryAsync(entryId, writerCrypto);
+                    newerExternal.Title = "second external latest revision";
+                    try { await writer.SaveEntryAsync(newerExternal, writerCrypto); }
+                    finally { newerExternal.ClearSecrets(); }
+
+                    editor.Save_Click(null, new RoutedEventArgs());
+                    conflict = await FindDialogAsync<Window>(window, editing, timeout.Token);
+                    var reload = conflict.GetLogicalDescendants().OfType<Button>().Single(button => Equals(button.Content, "Reload"));
+                    reload.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    await editing.WaitAsync(timeout.Token);
+
+                    var latestRow = Assert.Single(window.FindControl<ListBox>("Entries")!.Items.OfType<EntryRow>());
+                    Assert.Equal("second external latest revision", latestRow.Title);
+                    Assert.NotEqual("local unsaved draft", latestRow.Title);
+                }
+                finally
+                {
+                    await window.LockVaultAsync();
+                    await CloseWindowAsync(window, timeout.Token);
+                }
+            }, timeout.Token);
+        }
+        finally
+        {
+            await DeleteTemporaryVaultDirectoryAsync(directory, "SQLitePass-stale-editor-");
+        }
+    }
+
+    [Fact]
     public async Task TwoWindowsKeepSameVaultAndEntryIdentifiersBoundToTheirOwnFiles()
     {
         string directory = Directory.CreateTempSubdirectory("SQLitePass-multi-vault-").FullName;
