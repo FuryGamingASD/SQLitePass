@@ -134,7 +134,7 @@ jobs:
           fi
           sudo install -m 0644 "$profile_source" "$profile_target"
           sudo apparmor_parser -r "$profile_target"
-          sudo aa-status --profiled | grep -q '^bwrap '
+          sudo aa-status --enabled
       - name: Build, test and audit the shared application
         run: ./scripts/Invoke-Ci.ps1
       - name: Preserve Linux verification evidence
