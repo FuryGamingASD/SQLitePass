@@ -1,6 +1,6 @@
 # SQLitePass — handoff
 
-**Per Luna · Revisione del 29 dicembre 2026 su `87cb644`** — Dopo il merge della PR #275, la [revisione indipendente della Fase 5](docs/audit/KEEPASS_PHASE_5_REVIEW.md) ha rilevato quattro problemi. Prima della Fase 6 verificare policy e attesa di input della CLI, trigger concorrenti e chiusura del client di estensione su Windows. Il rapporto include i casi riproducibili, la prova WPF da aggiungere e le discrepanze della matrice 5.4.
+**Per Luna · Correzioni alla revisione indipendente del 29 dicembre 2026** — Il [rapporto della Fase 5](docs/audit/KEEPASS_PHASE_5_REVIEW.md) ha riprodotto quattro problemi su `87cb644`. Le correzioni e le regressioni permanenti sono nella PR #277, commit `cea7bdf`. I casi coprono policy e timeout CLI, trigger concorrenti e attesa Windows del client dopo ACK. La copertura WPF delle regole trigger è nel verifier UI; la matrice 5.4 e le guide interessate sono state riconciliate. Debug e Release passano **1.123/1.123**, entrambe le build Release passano senza warning/errori, il verifier UI rende **1.680** layout e il verifier completo dell’estensione Windows passa. I check CI sono tracciati nella [PR #277](https://github.com/FuryGamingASD/SQLitePass/pull/277); la nuova revisione indipendente resta il gate prima della Fase 6. L’audit con un server WebDAV reale resta separato.
 
 ## Prossimo intervento per Luna · Fase 5
 
@@ -8,12 +8,12 @@
 
 | Casella | Stato | Condizione per passare alla successiva |
 | --- | --- | --- |
-| 5.1 · API per estensioni | Integrata in PR #273, `ab49f38` | Contratto v1, consenso per richiesta, sample client, dinieghi/copie e sandbox Windows/Linux; suite 1.092/1.092 |
-| 5.2 · Trigger | Integrata in PR #274, `f9d2fa0` | Regole locali disattivate per default, azione allow-listed, audit redatto, session isolation; suite 1.105/1.105, UI 1.680 e CI richiesto pass |
-| 5.3 · CLI/API | Implementata in `c4b1319`, SIGINT `d0dade4`, poll input `7b2f917`, inclusa in PR #275 | Autenticazione esplicita, sola lettura, output redatto, apphost di processo; Debug/Release 1.117/1.117, build Release senza warning, UI 1.680. Test SIGINT e publish self-contained Linux/Windows passano nel CI sorgente; verificare i check richiesti sull’head aggiornato |
-| 5.4 · Compatibilità d’uso | Matrice inclusa in PR #275 | [Matrice](docs/audit/KEEPASS_AUTOMATION_COMPATIBILITY.md) basata su KeePass 2.62 ufficiale; nessuna compatibilità binaria promessa per plugin di terzi |
+| 5.1 · API per estensioni | Integrata in PR #273, `ab49f38`; timeout post-ACK corretto in PR #277, `cea7bdf` | Verifier Windows con sample lento di 9 secondi, limite di 5 secondi, risposte autorizzate e negate e pulizia staged; suite completa 1.123/1.123 |
+| 5.2 · Trigger | Integrata in PR #274, `f9d2fa0`; dispatch concorrente corretto in PR #277, `cea7bdf` | Gate indipendenti per scope e VaultId, deduplicazione dopo acquisizione, revoca isolata; 14 casi Core e verifier WPF con nomi accessibili, CRUD, anteprima, reopen e audit |
+| 5.3 · CLI/API | Implementata in `c4b1319`, SIGINT `d0dade4`, poll input `7b2f917`; policy e timeout corretti in PR #277, `cea7bdf` | 15 casi `CliProcessTests`; policy assente/valida/non valida; timeout con pipe Windows inattiva; suite Debug/Release 1.123/1.123 |
+| 5.4 · Compatibilità d’uso | Matrice inclusa in PR #275 e riconciliata in PR #277, `cea7bdf` | [Matrice](docs/audit/KEEPASS_AUTOMATION_COMPATIBILITY.md) basata su KeePass 2.62 ufficiale; nessuna compatibilità binaria promessa per plugin di terzi; server WebDAV reale ancora da verificare |
 
-Aggiorna questa tabella e il registro nel piano con requisito residuo, PR, SHA, test, vincoli esterni e prossima dipendenza. Mantieni le undici righe permanenti e il registro 4.1–4.5. Le priorità delle note storiche valgono per i rispettivi commit.
+Mantieni questa tabella e il registro nel piano aggiornati con requisito residuo, PR, SHA, test, vincoli esterni e prossima dipendenza. Mantieni le undici righe permanenti e il registro 4.1–4.5. Le priorità delle note storiche valgono per i rispettivi commit.
 
 ## Chiusura della Fase 4 · 29 dicembre 2026
 
@@ -136,7 +136,7 @@ Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentan
 
 La distinta atomica separata “Impostazioni specifiche del database” resta parziale per: UI/configurazione di `MaintenanceHistoryDays` e uso come default nella manutenzione per età; esposizione/modifica del colore database `Color`; configurazione dei cinque flag `MemoryProtection` come default dei nuovi elementi; scelta e documentazione del KDF nativo oltre Argon2id. SQLitePass usa AES-256-GCM e SQLite; cipher e compressione KeePass appartengono al boundary KDBX. I flag `MemoryProtection` d’interchange non equivalgono a proteggere le stringhe nella memoria gestita.
 
-Mantenere questa tabella permanente a ogni intervento. Le note successive sono storiche. Dopo la revisione finale di #271 proseguire con [5.0 e 5.1](docs/audit/KEEPASS_PHASE_5_PLAN.md).
+Mantenere questa tabella permanente a ogni intervento. Le note successive sono storiche. Prima della Fase 6 serve la nuova revisione indipendente della Fase 5. Il server WebDAV reale resta un audit separato.
 
 ### Batch Fase 4.1 · PR #263 · sessioni indipendenti e lease fisici
 

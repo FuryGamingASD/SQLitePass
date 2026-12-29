@@ -12,6 +12,8 @@ SQLitePass.Cli.exe vault summary --file <percorso-vault> [--key-file <percorso-f
 
 Su Linux il nome del programma è `SQLitePass.Cli`. `vault summary` autentica il vault e restituisce soltanto il conteggio aggregato delle voci attive, con lo stesso percorso Core autenticato usato dal contratto per estensioni. Non legge titoli, nomi utente, URL o password per costruire la risposta. Non modifica il vault. La verifica d’integrità rifiuta file non SQLitePass e formati che richiedono la migrazione interattiva dell’app desktop.
 
+Ogni comando `vault` legge la policy amministrativa di sistema. Una policy presente ma non valida o non leggibile impedisce l’apertura prima di accedere al vault o chiedere la credenziale e restituisce `policy_restricted` con codice 10. `--help` e `--version` non aprono vault e restano disponibili senza autenticazione.
+
 Esempio di risposta riuscita:
 
 ```json
@@ -26,7 +28,7 @@ Quando stdin è un terminale, il programma chiede la password su stderr e legge 
 
 Per un processo automatizzato, passare `--credential-stdin` e fornire la password UTF-8 su stdin, terminata da newline o EOF. Il parametro abilita solo questo canale e non include la password. Il chiamante dovrebbe collegare al processo una pipe privata e scriverla direttamente dal proprio archivio di segreti. Non inserirla nella riga di comando, nell’ambiente, nella cronologia della shell o in un file temporaneo. Evitare comandi shell che espandono il valore del segreto.
 
-Il canale redirected attende al massimo 30 secondi e accetta fino a 4.096 caratteri. Il limite `--timeout-ms` controlla autenticazione e lettura dopo l’inserimento della credenziale, da 1 a 120.000 millisecondi, con default di 120 secondi. `Ctrl+C` interrompe l’operazione. Su Unix il processo registra esplicitamente `SIGINT`, anche quando stdin è una pipe e non è presente un terminale. Su Linux la disponibilità della pipe viene controllata con `poll` ogni 100 ms, così l’annullamento interrompe anche un’attesa senza dati. Le credenziali non vengono scritte su stdout, stderr, log o file del vault. Buffer temporanei di byte e caratteri vengono azzerati dopo l’uso.
+Il canale redirected accetta fino a 4.096 caratteri e attende fino al primo tra il timeout di 30 secondi del canale e `--timeout-ms`. Il limite `--timeout-ms` controlla quindi anche l’attesa di input, oltre ad autenticazione e lettura del vault, da 1 a 120.000 millisecondi con default di 120 secondi. `Ctrl+C` interrompe l’operazione. Su Unix il processo registra esplicitamente `SIGINT`, anche quando stdin è una pipe e non è presente un terminale. Linux usa `poll` e Windows usa `PeekNamedPipe` con intervalli di 100 ms, così il timeout interrompe anche una pipe senza dati. Le credenziali non vengono scritte su stdout, stderr, log o file del vault. Buffer temporanei di byte e caratteri vengono azzerati dopo l’uso.
 
 L’apertura di un vault già acquisito da una UI o da un altro processo SQLitePass viene rifiutata. Per i vault Format 1 che richiedono migrazione, il CLI esce con errore. La migrazione va avviata esplicitamente dall’app desktop. I file KeePass KDBX/XML vanno prima importati attraverso i confini d’importazione dell’applicazione.
 
@@ -45,6 +47,7 @@ Gli errori sono oggetti JSON redatti su stderr con `schemaVersion`, `error` e `e
 | 7 | `operation_timed_out` | Scaduto il limite dell’operazione |
 | 8 | `operation_cancelled` | Operazione annullata dall’utente |
 | 9 | `internal_error` | Errore interno redatto |
+| 10 | `policy_restricted` | Policy amministrativa presente ma non valida o non leggibile |
 
 ## Pubblicazione separata
 
@@ -59,6 +62,6 @@ I pacchetti CI sono evidenza di verifica. La pubblicazione su store o release è
 
 ## Verifica
 
-`CliProcessTests` avvia l’apphost realmente compilato sui runner Windows e Linux. Verifica help/versione, JSON, autenticazione ripetuta, password e file chiave, file chiave senza password, argomenti con segreti rifiutati, pipe chiuse, file occupato, database invalido, timeout, annullamento SIGINT in Linux senza terminale e redazione dei marker sintetici nei risultati e nei temporanei. `MasterKeySpanTests` controlla che l’input in buffer derivi la stessa chiave del percorso stringa e possa essere cancellato. `Invoke-Ci.ps1` pubblica inoltre il pacchetto self-contained della piattaforma e ne verifica la versione.
+`CliProcessTests` contiene 15 casi, incluso l’apphost realmente compilato sui runner Windows e Linux. Verifica help/versione, JSON, autenticazione ripetuta, password e file chiave, file chiave senza password, argomenti con segreti rifiutati, pipe chiuse, file occupato, database invalido, stati di policy assente/valida/non valida, timeout con stdin inattivo, annullamento SIGINT in Linux senza terminale e redazione dei marker sintetici nei risultati e nei temporanei. `MasterKeySpanTests` controlla che l’input in buffer derivi la stessa chiave del percorso stringa e possa essere cancellato. `Invoke-Ci.ps1` pubblica inoltre il pacchetto self-contained della piattaforma e ne verifica la versione.
 
 La Fase 5.3 non cambia SQLite Format 2, i payload cifrati, KDBX/XML o l’autorizzazione per richiesta delle estensioni. La CLI richiede un’autenticazione locale nuova e non usa l’autorità di una finestra aperta.
