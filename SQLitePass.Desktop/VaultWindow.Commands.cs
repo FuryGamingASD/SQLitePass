@@ -18,7 +18,9 @@ public sealed partial class VaultWindow
         TemplateEntryCommand.Header = Text("TemplateNewEntry");
         NewFolderCommand.Header = Text("MenuAddGroup");
         LockCommand.Header = Text("MenuLockVault");
+        LockAllVaultsCommand.Header = Text("MenuLockAllVaults");
         SwitchVaultCommand.Header = Text("MenuSwitchVault");
+        OpenAnotherVaultCommand.Header = Text("OpenVaultInNewWindow");
         EditEntryCommand.Header = Text("MenuEditEntry");
         BatchEditEntriesCommand.Header = Text("BatchEditEntries");
         ChangeCredential.Header = Text("MenuChangeMasterPassword");

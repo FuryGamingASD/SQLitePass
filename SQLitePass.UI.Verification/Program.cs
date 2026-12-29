@@ -26,6 +26,18 @@ internal static class Program
     {
         if (args.Length == 4 && args[0] == "--verify-feed")
             return FeedVerification.RunAsync(args[1], args[2], args[3]).GetAwaiter().GetResult();
+        if (args.Length == 2 && args[0] == "--probe-vault-lease")
+        {
+            try
+            {
+                using var lease = VaultFileSessionLease.Acquire(args[1]);
+                return 0;
+            }
+            catch (VaultAlreadyOpenException)
+            {
+                return 73;
+            }
+        }
         int result = 1;
         var dispatcher = Dispatcher.CurrentDispatcher;
         dispatcher.BeginInvoke(async () =>
@@ -53,6 +65,7 @@ internal static class Program
             var app = new App(); app.InitializeComponent(); app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             WindowPresentationService.Register();
             File.WriteAllText(Path.Combine(output, "session-lock-results.json"), JsonSerializer.Serialize(await SessionVerification.VerifyAsync(temporary), new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(Path.Combine(output, "multi-vault-results.json"), JsonSerializer.Serialize(await MultiVaultVerification.VerifyAsync(temporary), new JsonSerializerOptions { WriteIndented = true }));
             File.WriteAllText(Path.Combine(output, "editor-results.json"), JsonSerializer.Serialize(await EditingVerification.VerifyAsync(), new JsonSerializerOptions { WriteIndented = true }));
             File.WriteAllText(Path.Combine(output, "generator-results.json"), JsonSerializer.Serialize(await GeneratorVerification.VerifyAsync(), new JsonSerializerOptions { WriteIndented = true }));
             if (args.Length == 2) return 0;

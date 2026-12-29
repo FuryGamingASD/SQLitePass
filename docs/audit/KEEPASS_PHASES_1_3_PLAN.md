@@ -4,7 +4,7 @@
 
 **Le undici righe originarie hanno copertura automatica nel perimetro concordato.** Le caselle spuntate in [KEEPASS_PARITY.md](KEEPASS_PARITY.md) sono 4/4, 8/8 e 12/12. Delle 24 caselle, 13 erano già chiuse a `dd9681e`. Le altre undici sono quelle del registro permanente in [HANDOFF.md](../../HANDOFF.md). Per la riga 11 la chiusura riguarda solo l’autorizzazione Core #254. Il riempimento diretto #258 resta una capacità distinta e parziale.
 
-Il [catalogo](KEEPASS_FEATURE_CATALOG.md) ha 27 voci complete, 16 parziali, 4 mancanti e 1 fuori ambito. Non sommare i due sistemi di conteggio. Le capacità che richiedono codice oltre i contratti verificati, per esempio la parità del generatore WPF, i default globali non esposti nelle UI e il backend Wayland nativo, restano tracciate. Il [controllo 4.0](KEEPASS_PHASE_4_PLAN.md) distingue regressioni bloccanti, limiti già espliciti e verifiche esterne.
+Il [catalogo](KEEPASS_FEATURE_CATALOG.md) ha 28 voci complete, 15 parziali, 4 mancanti e 1 fuori ambito dopo la chiusura del catalogo per le sessioni simultanee in 4.1. Non sommare i due sistemi di conteggio. Le capacità che richiedono codice oltre i contratti verificati, per esempio la parità del generatore WPF, i default globali non esposti nelle UI e il backend Wayland nativo, restano tracciate. Il [controllo 4.0](KEEPASS_PHASE_4_PLAN.md) distingue regressioni bloccanti, limiti già espliciti e verifiche esterne.
 
 ### Evidenza indipendente di questa revisione
 
@@ -102,7 +102,7 @@ Per ripetere seguire i comandi in [AGENTS.md](../../AGENTS.md). Per i profili us
 - **Prove** — `AutoTypeTests`, `AutoTypeAssociationStorageTests`, `AutoTypeCandidateChoiceTests`, `WindowsAutoTypeClipboardFormatTests` e verifica desktop nativa in `NativeAutoTypeVerification`.
 - **Esito** — Contratti Windows e X11/XWayland coperti dal gate nativo. Il verificatore conta i trasferimenti reali, verifica il testo ricevuto e la pulizia, sostituisce la clipboard prima e durante l’incolla e controlla fallback, interruzione e conservazione della sostituzione. Windows verifica il ripristino del testo precedente.
 - **Definition of Done** — Test unitari e gate desktop Windows, X11 e XWayland superati, inclusi focus, associazioni e ambiguità. I formati non testuali restano rifiutati. Le limitazioni di policy CMD restano attive.
-- **Dipendenze** — Sessioni grafiche isolate. Wayland nativo richiede un backend separato verificabile e resta tracciato nel catalogo. L’invocazione tra vault resta sospesa con la Fase 4.
+- **Dipendenze** — Sessioni grafiche isolate. Wayland nativo richiede un backend separato verificabile e resta tracciato nel catalogo. Al checkpoint della Fase 3 l’invocazione tra vault era sospesa con la Fase 4; il batch 4.1 la implementa e verifica per le sessioni sbloccate.
 
 ### 10. OTP e scostamento temporale (#253)
 

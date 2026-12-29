@@ -20,6 +20,31 @@ namespace SQLitePass.Tests;
 public sealed partial class AvaloniaVaultTests
 {
     [Fact]
+    public async Task ClipboardLeaseOwnershipMovesBetweenVaultWindowsWithoutClearingNewerText()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            var state = new SharedClipboardState();
+            var firstBackend = new TestSharedClipboard(state, "first-window");
+            var secondBackend = new TestSharedClipboard(state, "second-window");
+            using var first = new SessionClipboard(firstBackend);
+            using var second = new SessionClipboard(secondBackend);
+
+            Assert.True(await first.CopyAsync("synthetic first value", TimeSpan.FromSeconds(10), timeout.Token));
+            Assert.True(await second.CopyAsync("synthetic second value", TimeSpan.FromSeconds(10), timeout.Token));
+            Assert.Equal("synthetic second value", state.Text);
+
+            Assert.Equal(ClipboardClearResult.Replaced, await first.ClearAsync());
+            Assert.Equal(0, firstBackend.ClearCount);
+            Assert.Equal("synthetic second value", state.Text);
+            Assert.Equal(ClipboardClearResult.Cleared, await second.ClearAsync());
+            Assert.Null(state.Text);
+        }, timeout.Token);
+    }
+
+    [Fact]
     public async Task WorkspaceThemeTextMeetsContrastInAllSupportedVariants()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -442,5 +467,35 @@ public sealed partial class AvaloniaVaultTests
         }
 
         public void Dispose() { }
+    }
+
+    private sealed class SharedClipboardState
+    {
+        public string? Text { get; set; }
+        public string? Owner { get; set; }
+    }
+
+    private sealed class TestSharedClipboard(SharedClipboardState state, string owner) : ISensitiveClipboard
+    {
+        public int ClearCount { get; private set; }
+        public ValueTask<IClipboardLease?> TryCopyAsync(string text)
+        {
+            state.Text = text;
+            state.Owner = owner;
+            return ValueTask.FromResult<IClipboardLease?>(new TestLease(this, state, owner));
+        }
+        public void Dispose() { }
+
+        private sealed class TestLease(TestSharedClipboard backend, SharedClipboardState state, string owner) : IClipboardLease
+        {
+            public ValueTask<ClipboardClearResult> TryClearAsync()
+            {
+                backend.ClearCount++;
+                if (!string.Equals(state.Owner, owner, StringComparison.Ordinal)) return ValueTask.FromResult(ClipboardClearResult.Replaced);
+                state.Text = null;
+                state.Owner = null;
+                return ValueTask.FromResult(ClipboardClearResult.Cleared);
+            }
+        }
     }
 }

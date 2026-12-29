@@ -168,7 +168,8 @@ public sealed partial class AvaloniaVaultTests
                 {
                     window.FindControl<TextBox>("MasterPassword")!.Text = password;
                     await window.OpenVaultAsync();
-                    Assert.True(window.FindControl<Grid>("VaultPanel")!.IsVisible);
+                    Assert.True(window.FindControl<Grid>("VaultPanel")!.IsVisible,
+                        window.FindControl<TextBlock>("StatusText")?.Text);
 
                     bool pickerCalled = false;
                     await window.ExportVaultFileAsync(() =>

@@ -246,7 +246,9 @@
                             <MenuItem x:Name="TemplateEntryCommand" Click="AddFromTemplate_Click" />
                             <MenuItem x:Name="NewFolderCommand" Click="CreateFolder_Click" InputGesture="Ctrl+G" />
                             <MenuItem x:Name="LockCommand" Click="LockVault_Click" InputGesture="Ctrl+L" />
+                            <MenuItem x:Name="LockAllVaultsCommand" Click="LockAllVaults_Click" />
                             <MenuItem x:Name="SwitchVaultCommand" Click="SwitchVault_Click" />
+                            <MenuItem x:Name="OpenAnotherVaultCommand" Click="OpenAnotherVaultWindow_Click" />
                             <Separator />
                             <MenuItem x:Name="ChangeCredential" Click="ChangeCredential_Click" />
                             <Separator />

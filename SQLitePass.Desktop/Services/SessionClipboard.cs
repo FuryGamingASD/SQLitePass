@@ -21,6 +21,8 @@ internal interface ISensitiveClipboard : IDisposable
 
 internal sealed class SessionClipboard : IDisposable
 {
+    private static readonly SemaphoreSlim CopyGate = new(1, 1);
+    private static SessionClipboard? _activeOwner;
     private readonly ISensitiveClipboard _backend;
     private readonly SemaphoreSlim _operations = new(1, 1);
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(200) };
@@ -56,24 +58,27 @@ internal sealed class SessionClipboard : IDisposable
 
     internal async Task<bool> CopyAsync(string text, TimeSpan timeout, CancellationToken token = default)
     {
-        await _operations.WaitAsync(token);
+        await CopyGate.WaitAsync(token);
         try
         {
-            if (_disposed || text.Length == 0) return false;
-            token.ThrowIfCancellationRequested();
-            var lease = await _backend.TryCopyAsync(text);
-            if (lease == null) return false;
-            _lease = lease;
-            _copiedAt = Stopwatch.GetTimestamp();
-            _timeout = timeout;
-            _timer.Start();
-            return true;
+            await _operations.WaitAsync(token);
+            try
+            {
+                if (_disposed || text.Length == 0) return false;
+                token.ThrowIfCancellationRequested();
+                var lease = await _backend.TryCopyAsync(text);
+                if (lease == null) return false;
+                SessionClipboard? previous = Interlocked.Exchange(ref _activeOwner, this);
+                if (previous != null && !ReferenceEquals(previous, this)) await previous.DetachReplacedLeaseAsync();
+                _lease = lease;
+                _copiedAt = Stopwatch.GetTimestamp();
+                _timeout = timeout;
+                _timer.Start();
+                return true;
+            }
+            finally { _operations.Release(); }
         }
-        finally
-        {
-            text = string.Empty;
-            _operations.Release();
-        }
+        finally { text = string.Empty; CopyGate.Release(); }
     }
 
     internal Task<ClipboardClearResult> ClearAsync() => ClearAsync(expected: null);
@@ -96,6 +101,7 @@ internal sealed class SessionClipboard : IDisposable
                 if (result != ClipboardClearResult.Busy)
                 {
                     _lease = null;
+                    Interlocked.CompareExchange(ref _activeOwner, null, this);
                     return result;
                 }
                 if (attempt < 5) await Task.Delay(80);
@@ -106,6 +112,19 @@ internal sealed class SessionClipboard : IDisposable
         {
             AppLogger.LogError("Unable to clear the session clipboard", error);
             return ClipboardClearResult.Busy;
+        }
+        finally { _operations.Release(); }
+    }
+
+    private async Task DetachReplacedLeaseAsync()
+    {
+        await _operations.WaitAsync();
+        try
+        {
+            if (_lease == null) return;
+            _lease = null;
+            _timer.Stop();
+            Interlocked.CompareExchange(ref _activeOwner, null, this);
         }
         finally { _operations.Release(); }
     }

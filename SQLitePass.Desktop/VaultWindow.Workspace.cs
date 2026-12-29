@@ -179,7 +179,8 @@ public sealed partial class VaultWindow
             string name = parentPath == null ? group.Name : parentPath + " / " + group.Name;
             var path = $"{vaultId:N}/{group.Id:N}";
             bool expanded = previous.TryGetValue(group.Id, out bool current) ? current :
-                _settings.GroupExpansion.GetValueOrDefault(path, group.IsRoot || group.IsExpanded);
+                _settings.GroupExpansion.GetValueOrDefault(path,
+                    _settings.GroupExpansion.GetValueOrDefault($"{_session?.Metadata.VaultId:N}/{group.Id:N}", group.IsRoot || group.IsExpanded));
             var choice = new GroupChoice(group, name)
             {
                 Expanded = expanded,
@@ -194,7 +195,7 @@ public sealed partial class VaultWindow
 
     private void QueueExpansion(Guid vault, Guid group, bool expanded)
     {
-        if (_session?.Metadata.VaultId != vault || _closing) return;
+        if ((_sessionLease?.LocalPreferenceId ?? _session?.Metadata.VaultId) != vault || _closing) return;
         string key = $"{vault:N}/{group:N}";
         _settings.GroupExpansion[key] = expanded;
         if (!_saveWorkspacePreferences) return;

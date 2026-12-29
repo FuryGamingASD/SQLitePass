@@ -1,6 +1,8 @@
 # Parità KeePass e scaletta di SQLitePass
 
-**Verifica di `main` a [#261](https://github.com/FuryGamingASD/SQLitePass/pull/261) · `0902c51`.** Le Fasi 1, 2 e 3 hanno rispettivamente 4/4, 8/8 e 12/12 caselle completate nel perimetro documentato. Il [riesame delle undici voci](KEEPASS_PHASES_1_3_PLAN.md) registra prove ripetute e limiti. Per procedere usare [4.0 e piano della Fase 4](KEEPASS_PHASE_4_PLAN.md). Il catalogo conta ancora 16 voci parziali e 4 mancanti. I paragrafi datati sono storici.
+**Checkpoint Fase 4 · PR #263.** 4.0 è passato senza regressioni o requisiti implementabili aperti nei contratti Fasi 1–3. 4.1 implementa finestre indipendenti in Avalonia e WPF, lock singolo/globale, lease del file fisico e ownership univoca di hotkey e pipe browser. Auto-Type aggrega candidati dalle sessioni sbloccate e richiede una scelta non ambigua, con ricontrollo target/sessione/revisione. Debug e Release passano 1.031/1.031; entrambe le build Release passano senza warning e UI verifier 1.620. La [prova multi-vault](KEEPASS_PHASE_4_PLAN.md) usa identificatori coincidenti e verifica la finestra scelta. I due run Verify di PR #263 hanno superato Linux x64, Windows e la verifica XWayland. L’identità Linux usa birth time e mount ID, mantenendo un handle solo dove birth time non è disponibile. La voce catalogo per sessioni simultanee è completa. Il prossimo sottosistema è 4.2 dopo il merge.
+
+**29 dicembre 2026 · Fase 4.1 · Sessioni indipendenti.** WPF e Avalonia supportano due vault simultanei, distinguono file fisico, percorso e `VaultId`, impediscono il doppio writer anche attraverso alias e isolano lock e preferenze. I test usano vault sintetici con stesso `VaultId`, UUID e revisione e dati differenti. Un verifier separato conferma il rifiuto cross-process sullo stesso file. Una finestra sbloccata possiede hotkey e pipe. Auto-Type aggrega i candidati delle sessioni sbloccate e richiede selezione non ambigua; il browser non cerca tra vault. Format 2 rimane compatibile. Le verifiche complete sono nel [registro 4.1](KEEPASS_PHASE_4_PLAN.md).
 
 **29 dicembre 2026 · Chiusura dei contratti interoperabilità Fase 2.** KDBX supporta Argon2 v1.0 e v1.3 per Argon2d e Argon2id mantenendo i limiti di import/export; quattro round-trip sintetici passano e KeePass 2.61.1.0 apre un export v1.0. Il verifier KeePass conferma tutti i 45 profili file e i due profili XML, mentre il verifier UIA Windows sintetico passa. Le tre voci residue di Fase 2 sono complete per i contratti implementabili e documentati. Proprietà non rappresentabili, verifiche con prodotti originali e ulteriori ambienti sono separate nella nota dopo le fasi. [KDBX](../KDBX_INTEROPERABILITY.md) · [XML](../KEEPASS_XML_INTEROPERABILITY.md) · [inventario](../KEEPASS_IMPORT_INVENTORY.md).
 
@@ -393,9 +395,9 @@ SQLitePass possiede già fondamenta solide per sicurezza, recupero, sessione, gr
 | Sicurezza del vault e recupero | Ampia copertura, con limiti documentati | Interfaccia per KDF e impostazioni database più estese |
 | Voci, gruppi e cronologia | Gruppi e gerarchie eliminate, icone anche nello storico, modelli e default verificati. | Mantenere queste proprietà durante reload, trasferimenti e merge. |
 | Ricerca e trasferimento credenziali | Ricerca avanzata e selezione verificate entro i limiti di proiezione. Copia a tempo e trascinamento presenti. | Differenze XPath/regex, azioni clipboard e toolkit indicati nel catalogo. |
-| Generatore e Auto-Type | Generatore, OTP con confronto UTC e Auto-Type verificati nei client supportati. | Differenze WPF, Wayland nativo e instradamento fra più sessioni. |
+| Generatore e Auto-Type | Generatore, OTP con confronto UTC e Auto-Type verificati nei client supportati. L’Auto-Type globale distingue le sessioni sbloccate. | Differenze WPF e backend Wayland nativo. |
 | Interoperabilità | KDBX 3.1/4.0/4.1, XML 1.x/2.x, inventario import, HTML/TXT e stampa automatizzata. | Prove con prodotti originali e stampanti, limiti dei formati, voce CSV separata. |
-| Database e più postazioni | Una sessione per volta, backup SQLite e reload esplicito. | Vedi le cinque caselle della Fase 4. |
+| Database e più postazioni | Sessioni WPF/Avalonia indipendenti, lease per file fisico, backup SQLite e reload esplicito. | Modifiche esterne, merge e trasporti nelle caselle successive della Fase 4. |
 | Estensioni e automazione | Non implementate | Plugin API, trigger, scripting e CLI pubblica |
 | Desktop | Windows x64 e Linux x64, cinque lingue | Accessibilità e verifica piattaforma più ampie, protezione cattura Linux |
 
@@ -405,11 +407,11 @@ Conteggio delle voci atomiche del catalogo, senza pesi per complessità o impatt
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Database e protezione | 4 | 4 | 1 | 0 | 9 |
 | Voci, gruppi e organizzazione | 8 | 1 | 0 | 0 | 9 |
-| Navigazione e uso quotidiano | 4 | 3 | 0 | 0 | 7 |
+| Navigazione e uso quotidiano | 5 | 2 | 0 | 0 | 7 |
 | Password, codici e Auto-Type | 2 | 6 | 0 | 0 | 8 |
 | Importazione, esportazione e portabilità | 7 | 1 | 0 | 0 | 8 |
 | Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
-| **Totale** | **27** | **16** | **4** | **1** | **48** |
+| **Totale** | **28** | **15** | **4** | **1** | **48** |
 
 ## Matrice tecnica
 
@@ -458,7 +460,7 @@ I conteggi derivano dalle caselle di ciascuna fase. Le undici righe dell’hando
 | 1 — Modello di dominio e produttività | **4/4 automatiche** | Gruppi, modelli, ricerca e accessibilità automatizzata. | NVDA/Narrator, Orca, contrasto e DPI nativi da verificare separatamente. |
 | 2 — Interoperabilità bidirezionale | **8/8 nel perimetro documentato** | Profili KDBX, XML atomico, import e report. | Verifiche fisiche di stampa, prodotti originali e produttori ulteriori. |
 | 3 — Generatore e automazioni di accesso | **12/12 nel perimetro documentato** | Generatore, TCATO Windows e X11/XWayland, OTP offline e broker #254. | Direct fill #258 parziale. I test su browser installati restano aperti. Wayland nativo non è supportato. |
-| 4 — Database multipli e sincronizzazione SQLite | **0/5 chiuse, una parziale** | Presente rilevamento cambi esterni con reload esplicito. | Partire da [4.0](KEEPASS_PHASE_4_PLAN.md), poi 4.1. Nessuna sessione simultanea introdotta qui. |
+| 4 — Database multipli e sincronizzazione SQLite | **1/5 chiuse, una parziale** | 4.1 sessioni simultanee indipendenti, lease fisico, lock, Auto-Type aggregato e ownership condivisa, con test locali e CI Linux/Windows/XWayland verdi. | Proseguire con 4.2 dopo il merge di PR #263, poi 4.3–4.5 nell’ordine del [registro](KEEPASS_PHASE_4_PLAN.md). |
 | 5 — Estensioni, trigger e CLI | **Non avviata** | Non sono presenti plugin caricabili, trigger configurabili o API/CLI pubbliche; il threat model mantiene queste superfici fuori dal percorso attuale. | Definire API versionata, permessi, isolamento, audit e policy dei segreti prima di aggiungere esecuzione esterna. |
 | 6 — Parità di release e verifica | **In corso** | SDK 10.0.404, 1.024/1.024 Debug e Release, due build Release senza avvisi e 1.620 casi UI in memoria. | Restano la matrice nativa, i test di recupero, la revisione indipendente e il gate finale dopo il completamento del catalogo. |
 

@@ -12,6 +12,17 @@ public partial class MainWindow
 {
     private bool _switchingVault;
 
+    private void OpenAnotherVaultWindow_Click(object sender, RoutedEventArgs e)
+    {
+        if (Application.Current is App app) app.OpenAdditionalVaultWindow(this);
+    }
+
+    private async void LockAllVaults_Click(object sender, RoutedEventArgs e)
+    {
+        if (Application.Current is App app) await app.LockAllVaultWindowsAsync();
+        else await LockForApplicationAsync();
+    }
+
     private async void SwitchVault_Click(object sender, RoutedEventArgs e)
     {
         if (_isLocked || _isLocking || _switchingVault) return;
@@ -46,7 +57,11 @@ public partial class MainWindow
     private bool IsInTrash(PwEntry entry) => FlattenGroups(_rootGroups).Any(item => item.Group.Id == entry.GroupId && item.Group.IsRecycleBin);
     private void StorageBackupStatusChanged(object? sender, EventArgs e)
     {
-        if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(UpdateBackupStatus);
+        int generation = _sessionGeneration;
+        if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(() =>
+        {
+            if (!_isLocked && generation == _sessionGeneration) UpdateBackupStatus();
+        });
     }
     private void UpdateBackupStatus()
     {

@@ -10,6 +10,7 @@ namespace SQLitePass.UI;
 
 public partial class MainWindow
 {
+    private Guid LocalPreferencesId => _sessionLease?.LocalPreferenceId ?? _metadata.VaultId;
     private readonly Dictionary<string, bool> _groupExpansion = new();
     private readonly Dictionary<string, bool> _pendingGroupExpansion = new();
     private readonly DispatcherTimer _groupExpansionTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
@@ -34,8 +35,11 @@ public partial class MainWindow
     private void LoadEntryColumnWidths(object? sender, RoutedEventArgs e)
     {
         DgEntries.Loaded -= LoadEntryColumnWidths;
-        string key = _metadata.VaultId.ToString("N");
-        if (AppSettingsManager.Load().EntryColumnWidths.TryGetValue(key, out var saved) && saved is { Length: 6 })
+        string key = LocalPreferencesId.ToString("N");
+        var storedWidths = AppSettingsManager.Load().EntryColumnWidths;
+        if ((!storedWidths.TryGetValue(key, out var saved) || saved is not { Length: 6 }) && key != _metadata.VaultId.ToString("N"))
+            storedWidths.TryGetValue(_metadata.VaultId.ToString("N"), out saved);
+        if (saved is { Length: 6 })
             _entryColumnWidths = NormalizeEntryColumnWidths(saved);
         else _entryColumnWidths = NormalizeEntryColumnWidths(_entryColumnWidths);
 
@@ -86,7 +90,7 @@ public partial class MainWindow
         _entryColumnWidthTimer.Stop();
         if (_viewPreferencesClosing || _pendingEntryColumnWidths is not { } pending) return;
         if (!_entryColumnWidthSave.IsCompleted) { _entryColumnWidthTimer.Start(); return; }
-        string key = _metadata.VaultId.ToString("N");
+        string key = LocalPreferencesId.ToString("N");
         double[] values = (double[])pending.Clone();
         try
         {
@@ -105,13 +109,19 @@ public partial class MainWindow
     private void ApplyGroupExpansion(IEnumerable<PwGroup> groups, Guid vaultId)
     {
         foreach (var group in groups)
-            if (_groupExpansion.TryGetValue($"{vaultId:N}/{group.Id:N}", out bool expanded)) group.IsExpanded = expanded;
+        {
+            string key = $"{vaultId:N}/{group.Id:N}";
+            if (!_groupExpansion.TryGetValue(key, out bool expanded) && vaultId != _metadata.VaultId)
+                _groupExpansion.TryGetValue($"{_metadata.VaultId:N}/{group.Id:N}", out expanded);
+            if (_groupExpansion.ContainsKey(key) || vaultId != _metadata.VaultId && _groupExpansion.ContainsKey($"{_metadata.VaultId:N}/{group.Id:N}"))
+                group.IsExpanded = expanded;
+        }
     }
 
     private void GroupExpansionChanged(object sender, RoutedEventArgs e)
     {
         if (_isLocked || _refreshing || _viewPreferencesClosing || e.OriginalSource is not TreeViewItem item || item.DataContext is not PwGroup group) return;
-        string key = $"{_metadata.VaultId:N}/{group.Id:N}";
+        string key = $"{LocalPreferencesId:N}/{group.Id:N}";
         _groupExpansion[key] = item.IsExpanded; _pendingGroupExpansion[key] = item.IsExpanded;
         _groupExpansionTimer.Stop(); _groupExpansionTimer.Start();
     }
@@ -161,7 +171,7 @@ public partial class MainWindow
             _entryColumnWidthSave.GetAwaiter().GetResult();
             if (_pendingEntryColumnWidths is { } pending)
             {
-                string key = _metadata.VaultId.ToString("N");
+                string key = LocalPreferencesId.ToString("N");
                 AppSettingsManager.Update(settings => settings.EntryColumnWidths[key] = (double[])pending.Clone());
                 _pendingEntryColumnWidths = null;
             }

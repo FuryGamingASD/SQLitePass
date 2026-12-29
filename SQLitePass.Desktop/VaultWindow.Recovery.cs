@@ -2,6 +2,7 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using SQLitePass.Core.Database;
+using SQLitePass.Core.Services;
 
 namespace SQLitePass.Desktop;
 
@@ -58,7 +59,15 @@ public sealed partial class VaultWindow
         return file == null ? null : RequireLocalFile(file);
     }
 
-    private void OnBackupStatusChanged(object? sender, EventArgs e) => Dispatcher.UIThread.Post(UpdateBackupStatus);
+    private void OnBackupStatusChanged(object? sender, EventArgs e)
+    {
+        VaultSession? session = _session;
+        int generation = _sessionGeneration;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (ReferenceEquals(_session, session) && generation == _sessionGeneration) UpdateBackupStatus();
+        });
+    }
 
     private void UpdateBackupStatus()
     {

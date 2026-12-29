@@ -267,6 +267,7 @@ public sealed partial class AvaloniaVaultTests
                     window.Close();
                     await closed.Task.WaitAsync(timeout.Token);
                 }
+                AssertVaultFileReleased("closing the desktop window after credential rejection");
                 }, timeout.Token);
             }
             await AssertVaultFileEventuallyReleasedAsync("disposing the headless application session");
@@ -1491,7 +1492,11 @@ public sealed partial class AvaloniaVaultTests
         while (true)
         {
             if (owner.OwnedWindows.OfType<T>().SingleOrDefault() is { } dialog) return dialog;
-            if (operation.IsCompleted) throw new InvalidOperationException("The operation ended before opening its dialog.");
+            if (operation.IsCompleted)
+            {
+                string status = owner.FindControl<TextBlock>("StatusText")?.Text ?? string.Empty;
+                throw new InvalidOperationException($"The operation ended before opening its dialog. Owner status: {status}");
+            }
             await Task.Delay(10, token);
         }
     }

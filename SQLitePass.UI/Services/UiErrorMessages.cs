@@ -28,6 +28,7 @@ internal static class UiErrorMessages
             InvalidDataException or FormatException or JsonException => "ErrorIntegrity",
             SettingsConflictException => "ErrorConflict",
             VaultConflictException => "ErrorConflict",
+            VaultAlreadyOpenException => "VaultAlreadyOpen",
             InvalidOperationException => "ErrorConflict",
             SqliteException or IOException => "ErrorStorage",
             ArgumentException => "ErrorInvalidInput",

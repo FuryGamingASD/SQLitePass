@@ -5,6 +5,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using SQLitePass.Core.Database;
+using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
 using SQLitePass.Desktop.Services;
 using SQLitePass.UI.Services;
@@ -13,6 +14,7 @@ namespace SQLitePass.Desktop;
 
 public sealed partial class VaultWindow
 {
+    private sealed record AutoTypeVaultSession(VaultWindow Window, VaultSession Session);
     private bool _autoTypeAvailable;
     private bool _autoTypeInProgress;
     private IDisposable? _autoTypeHotkey;
@@ -44,10 +46,18 @@ public sealed partial class VaultWindow
     private void RegisterGlobalAutoType()
     {
         if (_machinePolicy.DisableAutoType || _desktopSession == null) return;
+        if (ReferenceEquals(AutoTypeHotkeyOwner, this) && _autoTypeHotkey != null) return;
+        if (AutoTypeHotkeyOwner is { } previous && !ReferenceEquals(previous, this))
+        {
+            previous._autoTypeHotkey?.Dispose();
+            previous._autoTypeHotkey = null;
+            AutoTypeHotkeyOwner = null;
+        }
         _autoTypeHotkey = OperatingSystem.IsWindows()
             ? WindowsAutoTypeHotkey.TryRegister(this, GlobalAutoTypePressed)
             : OperatingSystem.IsLinux() ? X11GlobalAutoTypeHotkey.TryRegister(GlobalAutoTypePressed) : null;
         if (_autoTypeHotkey == null) StatusText.Text = Text("HotkeyUnavailableStatus");
+        else AutoTypeHotkeyOwner = this;
     }
 
     private void GlobalAutoTypePressed()
@@ -62,13 +72,89 @@ public sealed partial class VaultWindow
         Dispatcher.UIThread.Post(async () =>
         {
             if (!ReferenceEquals(_session, session)) return;
-            await RunOperationAsync(token => AutoTypeEntryAsync(null, token, target), canCancel: true);
+            await RunOperationAsync(token => AutoTypeAcrossOpenVaultsAsync(session, target, token), canCancel: true);
         });
+    }
+
+    private async Task AutoTypeAcrossOpenVaultsAsync(VaultSession ownerSession, AutoTypeTarget target, CancellationToken token)
+    {
+        if (!ReferenceEquals(_session, ownerSession)) return;
+        using var linuxInput = OperatingSystem.IsLinux() ? X11AutoTypeInput.TryCreate(Clipboard) : null;
+        IAutoTypeInput? input = OperatingSystem.IsWindows()
+            ? new WindowsAutoTypeInput(allowActivation: false, clipboardOwner: TryGetPlatformHandle()?.Handle ?? IntPtr.Zero)
+            : linuxInput;
+        if (input == null || ReadAutoTypeTarget(input) != target) return;
+
+        if (Avalonia.Application.Current?.ApplicationLifetime is not Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            await AutoTypeEntryAsync(null, token, target);
+            return;
+        }
+
+        var sources = new List<(AutoTypeVaultSession Session, string VaultLabel, AutoTypeCandidateChoices Choices)>();
+        foreach (VaultWindow window in desktop.Windows.OfType<VaultWindow>())
+        {
+            token.ThrowIfCancellationRequested();
+            if (window._session is not { } session || window._closing || window._systemLocked) continue;
+            string vaultLabel = VisibleAutoTypeTitle(Path.GetFullPath(session.Storage.FilePath));
+            var choices = await session.Storage.FindAutoTypeChoicesAsync(session.Crypto, target.Title, cancellationToken: token);
+            if (!ReferenceEquals(window._session, session) || window._closing || window._systemLocked) continue;
+            sources.Add((new(window, session), vaultLabel, choices));
+        }
+
+        if (ReadAutoTypeTarget(input) != target || !ReferenceEquals(_session, ownerSession)) return;
+        AutoTypeCandidateAggregation<AutoTypeVaultSession> aggregate = AutoTypeCandidateAggregator.Combine(sources);
+        if (aggregate.TooMany)
+        {
+            StatusText.Text = Text("AutoTypeTooManyMatches");
+            return;
+        }
+        var matches = aggregate.Candidates;
+        if (matches.Count == 0)
+        {
+            StatusText.Text = Text("AutoTypeGlobalNoUniqueMatch");
+            return;
+        }
+
+        AutoTypeSessionCandidate<AutoTypeVaultSession> selected = matches[0];
+        if (matches.Count > 1)
+        {
+            var candidates = matches.Select(match => match.Candidate).ToArray();
+            string FormatCandidate(AutoTypeCandidate candidate)
+            {
+                var match = matches.First(item => ReferenceEquals(item.Candidate, candidate));
+                return $"{match.VaultLabel} · {AutoTypeCandidatePresentation.Label(candidate)}";
+            }
+            var picker = new AutoTypeCandidateDialog(candidates, key => Text(key), formatCandidate: FormatCandidate);
+            if (!await ShowOwnedAsync(picker) || picker.Result is not { } choice) return;
+            AutoTypeSessionCandidate<AutoTypeVaultSession>? match = matches.FirstOrDefault(item => ReferenceEquals(item.Candidate, choice));
+            if (match == null) return;
+            selected = match;
+        }
+
+        if (!ReferenceEquals(selected.Session.Window._session, selected.Session.Session) ||
+            selected.Session.Window._closing || selected.Session.Window._systemLocked)
+        {
+            StatusText.Text = Text("AutoTypeEntryUnavailable");
+            return;
+        }
+        if (ReferenceEquals(selected.Session.Window, this))
+        {
+            await AutoTypeEntryAsync(null, token, target, selected.Candidate, selected.VaultLabel);
+            return;
+        }
+
+        await selected.Session.Window.RunOperationAsync(operationToken =>
+        {
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, operationToken);
+            return selected.Session.Window.AutoTypeEntryAsync(null, linked.Token, target, selected.Candidate, selected.VaultLabel);
+        }, canCancel: true);
     }
 
     internal Task AutoTypeEntryAsync(EntryRow? row, CancellationToken token) => AutoTypeEntryAsync(row, token, capturedTarget: null);
 
-    private async Task AutoTypeEntryAsync(EntryRow? row, CancellationToken token, AutoTypeTarget? capturedTarget)
+    private async Task AutoTypeEntryAsync(EntryRow? row, CancellationToken token, AutoTypeTarget? capturedTarget,
+        AutoTypeCandidate? preselectedCandidate = null, string? vaultContext = null)
     {
         if (_machinePolicy.DisableAutoType)
         {
@@ -100,17 +186,27 @@ public sealed partial class VaultWindow
             }
 
             token.ThrowIfCancellationRequested();
-            if (ReadAutoTypeTarget(input) != target) throw new OperationCanceledException();
-            var entry = choices.Candidates[0];
+            if (preselectedCandidate == null && ReadAutoTypeTarget(input) != target) throw new OperationCanceledException();
+            AutoTypeCandidate? selectedCandidate = preselectedCandidate == null
+                ? choices.Candidates[0]
+                : choices.Candidates.FirstOrDefault(candidate => candidate.Id == preselectedCandidate.Id &&
+                    candidate.Revision == preselectedCandidate.Revision);
+            if (selectedCandidate == null)
+            {
+                StatusText.Text = Text("AutoTypeEntryUnavailable");
+                return;
+            }
+            var entry = selectedCandidate;
             string process = $"{AutoTypeService.GetWindowProcessName(target.ProcessId)} ({target.ProcessId})";
             ShowFromTray();
-            if (choices.Candidates.Count > 1)
+            if (preselectedCandidate == null && choices.Candidates.Count > 1)
             {
                 var picker = new AutoTypeCandidateDialog(choices.Candidates, key => Text(key));
                 if (!await ShowOwnedAsync(picker) || picker.Result is not { } choice || _session != session) return;
                 entry = choice;
             }
             string entryLabel = choices.Candidates.Count > 1 ? AutoTypeCandidatePresentation.Label(entry) : VisibleAutoTypeTitle(entry.Title);
+            if (!string.IsNullOrWhiteSpace(vaultContext)) entryLabel = $"{vaultContext} · {entryLabel}";
             bool accepted = await ConfirmAsync(Text("AutoTypeConfirmTitle"),
                 Text("AutoTypeConfirmText", entryLabel, VisibleAutoTypeTitle(target.Title), process)
                 + "\n\n" + Text("AutoTypeReturnToDestination"), acceptLabel: Text("AutoTypeConfirmAction"));

@@ -117,12 +117,18 @@ public sealed partial class VaultWindow : Window
 {
     private const int MaximumBatchSelection = 100_000;
     private static readonly FilePickerFileType VaultFileType = new("SQLitePass") { Patterns = ["*.kpd", "*.db"] };
+    private static readonly SemaphoreSlim BrowserPipeGate = new(1, 1);
+    private static BrowserDirectFillPipeServer? SharedBrowserFillPipeServer;
+    private static VaultWindow? SharedBrowserFillPipeOwner;
+    private static VaultWindow? AutoTypeHotkeyOwner;
     private AppSettings _settings;
     private readonly string _language;
     private readonly DispatcherTimer _idleTimer;
     private readonly IDesktopSession? _desktopSession;
     private readonly Func<IReadOnlyList<PasswordGeneratorProfile>> _loadPasswordGeneratorProfiles;
     private VaultSession? _session;
+    private VaultFileSessionLease? _sessionLease;
+    private int _sessionGeneration;
     private CancellationTokenSource? _operation;
     private TaskCompletionSource? _operationFinished;
     private Window? _ownedDialog;
@@ -204,15 +210,12 @@ public sealed partial class VaultWindow : Window
         Closed += (_, _) =>
         {
             _idleTimer.Stop();
-            if (_browserFillPipeServer is { } browserFillServer)
-            {
-                _browserFillPipeServer = null;
-                _ = browserFillServer.DisposeAsync();
-            }
+            _ = ReleaseDesktopIntegrationOwnershipAsync();
             _desktopSession?.Dispose();
             _clipboard?.Dispose();
             _tray?.Dispose();
         };
+        Activated += (_, _) => OnVaultWindowActivated();
     }
 
     internal void ProtectDialog(Window window)
@@ -280,6 +283,16 @@ public sealed partial class VaultWindow : Window
 
     private async void Unlock_Click(object? sender, RoutedEventArgs e) => await OpenVaultAsync();
 
+    private void OpenAnotherVaultWindow_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Avalonia.Application.Current is App app) app.OpenAdditionalVaultWindow();
+    }
+
+    internal static async Task LockVaultSessionsAsync(IEnumerable<VaultWindow> windows)
+    {
+        foreach (VaultWindow window in windows.ToArray()) await window.LockVaultAsync();
+    }
+
     internal Task OpenVaultAsync() => RunOperationAsync(async token =>
     {
         if (!_machinePolicy.CanOpenVault)
@@ -295,9 +308,19 @@ public sealed partial class VaultWindow : Window
         }
 
         using var master = await ReadCredentialAsync(token);
-        var session = await VaultSession.OpenAsync(path, master, _settings,
-            () => ConfirmAsync(Text("UpgradeFormatTitle"), Text("UpgradeFormatConfirm")), token);
-        if (session != null) await PresentSessionAsync(session, token);
+        VaultFileSessionLease? lease = VaultFileSessionLease.Acquire(path);
+        try
+        {
+            var session = await VaultSession.OpenAsync(path, master, _settings,
+                () => ConfirmAsync(Text("UpgradeFormatTitle"), Text("UpgradeFormatConfirm")), token);
+            if (session != null)
+            {
+                _sessionLease = lease;
+                lease = null;
+                await PresentSessionAsync(session, token);
+            }
+        }
+        finally { lease?.Dispose(); }
     });
 
     private async void NewVault_Click(object? sender, RoutedEventArgs e) => await RunOperationAsync(async token =>
@@ -323,10 +346,18 @@ public sealed partial class VaultWindow : Window
         var kdfDialog = new KdfSettingsWindow(master, Text);
         if (!await ShowOwnedAsync(kdfDialog)) return;
         token.ThrowIfCancellationRequested();
-        var session = await VaultSession.CreateAsync(path, master, _settings, Text("DefaultGeneralGroup"),
-            Text("RecycleBin"), token, kdfDialog.Parameters);
-        VaultPath.Text = path;
-        await PresentSessionAsync(session, token);
+        VaultFileSessionLease? lease = VaultFileSessionLease.Acquire(path);
+        try
+        {
+            var session = await VaultSession.CreateAsync(path, master, _settings, Text("DefaultGeneralGroup"),
+                Text("RecycleBin"), token, kdfDialog.Parameters);
+            lease.RefreshPhysicalIdentity();
+            _sessionLease = lease;
+            lease = null;
+            VaultPath.Text = path;
+            await PresentSessionAsync(session, token);
+        }
+        finally { lease?.Dispose(); }
     });
 
     private Task<MasterKey> ReadCredentialAsync(CancellationToken token)
@@ -342,6 +373,7 @@ public sealed partial class VaultWindow : Window
     {
         try
         {
+            _sessionLease ??= VaultFileSessionLease.Acquire(session.Storage.FilePath);
             token.ThrowIfCancellationRequested();
             var keyChangeState = KeePassMasterKeyChangePolicy.Evaluate(
                 session.Metadata.KeePassMasterKeyChangeRec,
@@ -368,6 +400,7 @@ public sealed partial class VaultWindow : Window
             await LoadPageAsync(session, _query, null, token);
             token.ThrowIfCancellationRequested();
             _session = session;
+            _sessionGeneration++;
             await StartBrowserFillPipeServerAsync();
             UpdateVaultPresentation(session.Metadata.VaultName);
             LoadEntryColumnWidths(session.Metadata.VaultId);
@@ -385,7 +418,11 @@ public sealed partial class VaultWindow : Window
         }
         finally
         {
-            if (!ReferenceEquals(_session, session)) await session.DisposeAsync();
+            if (!ReferenceEquals(_session, session))
+            {
+                if (_sessionLease is { } unusedLease) { _sessionLease = null; unusedLease.Dispose(); }
+                await session.DisposeAsync();
+            }
         }
     }
 
@@ -477,7 +514,7 @@ public sealed partial class VaultWindow : Window
                 _batchSelection.Clear();
             _selectionQuery = query;
             _selectionSnapshotStamp = page.SnapshotStamp;
-            SetGroupChoices(page.Groups, query.GroupId, session.Metadata.VaultId);
+            SetGroupChoices(page.Groups, query.GroupId, _sessionLease?.LocalPreferenceId ?? session.Metadata.VaultId);
             groupsTransferred = true;
             HideColumnPasswords();
             var rows = page.Entries.Select(entry => new EntryRow(entry.Id, entry.Revision, entry.Title, entry.UserName,
@@ -644,6 +681,12 @@ public sealed partial class VaultWindow : Window
 
     private async void LockVault_Click(object? sender, RoutedEventArgs e) => await LockVaultAsync();
 
+    private async void LockAllVaults_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Avalonia.Application.Current is App app) await app.LockAllVaultWindowsAsync();
+        else await LockVaultAsync();
+    }
+
     private bool _switchingVault;
     private async void SwitchVault_Click(object? sender, RoutedEventArgs e) => await SwitchVaultAsync();
 
@@ -687,8 +730,7 @@ public sealed partial class VaultWindow : Window
         else _ownedDialog?.Close(false);
         var session = _session;
         _session = null;
-        var browserFillServer = _browserFillPipeServer;
-        _browserFillPipeServer = null;
+        _sessionGeneration++;
         UpdateVaultPresentation(Text("AppTitle"));
         _batchSelection.Clear();
         _selectionQuery = null;
@@ -714,12 +756,13 @@ public sealed partial class VaultWindow : Window
         _shownPageStamp = null;
         _previous = _next = null;
         var clipboardClear = _clipboard?.ClearAsync();
-        if (browserFillServer != null) await browserFillServer.DisposeAsync();
         if (session != null)
         {
             session.Storage.BackupStatusChanged -= OnBackupStatusChanged;
             await session.DisposeAsync();
         }
+        if (_sessionLease is { } sessionLease) { _sessionLease = null; sessionLease.Dispose(); }
+        await ReleaseDesktopIntegrationOwnershipAsync();
         if (finished != null) await finished;
         var clipboardResult = clipboardClear == null ? ClipboardClearResult.Replaced : await clipboardClear;
         UnlockPanel.IsVisible = true;
@@ -796,6 +839,7 @@ public sealed partial class VaultWindow : Window
                 FileNotFoundException or DirectoryNotFoundException => "ErrorMissingFile",
                 InvalidDataException or FormatException => "ErrorIntegrity",
                 VaultConflictException => "ErrorConflict",
+                VaultAlreadyOpenException => "VaultAlreadyOpen",
                 SqliteException or IOException => "ErrorStorage",
                 ArgumentException => "ErrorInvalidInput",
                 _ => "ErrorUnexpected"

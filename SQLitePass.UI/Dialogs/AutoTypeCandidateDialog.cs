@@ -15,14 +15,15 @@ internal sealed class AutoTypeCandidateDialog : Window
 
     public AutoTypeCandidate? Result { get; private set; }
 
-    public AutoTypeCandidateDialog(IReadOnlyList<AutoTypeCandidate> candidates, bool templates = false)
+    public AutoTypeCandidateDialog(IReadOnlyList<AutoTypeCandidate> candidates, bool templates = false,
+        Func<AutoTypeCandidate, string>? formatCandidate = null)
     {
         string T(string key) => LocalizationManager.GetString(key);
         Title = T(templates ? "TemplateChooseEntry" : "AutoTypeChooseEntry"); Width = 620; Height = 440; MinWidth = 420; MinHeight = 300;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         SetResourceReference(BackgroundProperty, "AppBg");
         WindowSecurityService.ApplyProtection(this, AppSettingsManager.Load().ProtectScreenCapture);
-        var all = candidates.Select(c => new Item(c, AutoTypeCandidatePresentation.Label(c))).ToArray();
+        var all = candidates.Select(c => new Item(c, formatCandidate?.Invoke(c) ?? AutoTypeCandidatePresentation.Label(c))).ToArray();
         var filter = new TextBox { Name = "CandidateFilter", MaxLength = 256, IsUndoEnabled = false };
         var list = new ListBox { Name = "CandidateList", ItemsSource = all };
         var accept = new Button { Content = T(templates ? "TemplateChooseAction" : "AutoTypeChooseAction"), IsEnabled = false, IsDefault = true };
