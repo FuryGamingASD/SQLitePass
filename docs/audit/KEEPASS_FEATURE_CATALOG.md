@@ -1,8 +1,8 @@
 # Catalogo di compatibilità KeePass
 
-**29 dicembre 2026 · Fase 4 verificata su `8f7cd5e`.** Tutte e cinque le regressioni sono superate dopo le PR #268, #269 e #271. [Registro e prove](KEEPASS_PHASE_4_PLAN.md) · [Merge](../MULTI_VAULT_MERGE.md) · [WebDAV](../WEBDAV_REMOTE_VAULTS.md). Resta aperto l’audit con server reale. Il [piano Fase 5](KEEPASS_PHASE_5_PLAN.md) riguarda le tre voci mancanti. La valutazione della compatibilità d’uso è separata e lascia invariata l’esclusione dei plugin specifici.
+**29 dicembre 2026 · Fase 5.1 integrata e 5.2 pronta per CI.** La PR #273 è integrata in `ab49f38`, con sandbox verificati su Windows e Linux. Il trigger locale è implementato e passa i gate locali; il catalogo non marca la voce completa finché la PR non è integrata. [API estensioni](../EXTENSION_API.md) · [trigger](../TRIGGER_AUTOMATION.md) · [piano Fase 5](KEEPASS_PHASE_5_PLAN.md). L’audit con server WebDAV reale resta aperto.
 
-**Fase 5.1 · implementazione verificata, integrazione pendente.** Il branch `codex/phase5-extension-contract` contiene un contratto v1 read-only, il client sample e sandbox OS fail-closed. Debug/Release passano **1.092/1.092**, il verifier UI rende **1.680** layout e i sandbox verifier Windows/Linux passano nel run [52541656874](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52541656874). Il job Ubuntu 24.04 carica il profilo Bubblewrap AppArmor del pacchetto, senza disattivare la restrizione globale dei namespace utente. L’architettura pubblica per plugin rimane marcata mancante e il totale non cambia fino all’integrazione della PR. [Guida API](../EXTENSION_API.md).
+**Fase 5.1 · integrata nella PR #273.** Il contratto v1 read-only, il client sample e i sandbox OS fail-closed sono in `ab49f38`. I sandbox verifier Windows/Linux passano nel run [52541656874](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52541656874). Il job Ubuntu 24.04 carica il profilo Bubblewrap AppArmor del pacchetto, senza disattivare la restrizione globale dei namespace utente. L’architettura pubblica per estensioni è completa nel catalogo. [Guida API](../EXTENSION_API.md).
 
 **Fase 4.5 · affidabilità provider WebDAV introdotta nella PR #267 e corretta nella PR #269.** WPF e Avalonia aprono una copia autenticata scaricata da un URL HTTPS, poi caricano una copia locale. Gli upload verificano staging e SHA-256, usano ETag forti e lock WebDAV class 2, conservano la versione precedente in una recovery copy e pubblicano con precondizioni. Un controllo ETag successivo al GET finale rifiuta una versione concorrente non verificata. `WebDavVaultProviderTests` passa **13/13**; le suite Debug/Release complete passano **1.082/1.082**. Format 2 e `user_version=2` restano invariati. Non sono dichiarate sessioni SQLite remote o sync in background; l’interoperabilità con server reali resta un controllo manuale. [Guida WebDAV](../WEBDAV_REMOTE_VAULTS.md) · [Registro Fase 4](KEEPASS_PHASE_4_PLAN.md). Il broker Core #254 e il direct fill #258 restano distinti.
 
@@ -388,7 +388,7 @@ La verifica è stata fatta su sorgenti, test, documentazione e release notes. I 
 
 ## Riepilogo dell’audit
 
-Le 48 unità tracciate si distribuiscono in **30 complete, 14 parziali, 3 mancanti e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
+Le 48 unità tracciate si distribuiscono in **31 complete, 14 parziali, 2 mancanti e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
 
 | Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -397,8 +397,8 @@ Le 48 unità tracciate si distribuiscono in **30 complete, 14 parziali, 3 mancan
 | Navigazione e uso quotidiano | 4 | 3 | 0 | 0 | 7 |
 | Password, codici e Auto-Type | 2 | 6 | 0 | 0 | 8 |
 | Importazione, esportazione e portabilità | 7 | 1 | 0 | 0 | 8 |
-| Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
-| **Totale** | **30** | **14** | **3** | **1** | **48** |
+| Configurazione, automazione ed estensioni | 3 | 1 | 2 | 1 | 7 |
+| **Totale** | **31** | **14** | **2** | **1** | **48** |
 
 ## Database e protezione
 
@@ -458,12 +458,12 @@ Le 48 unità tracciate si distribuiscono in **30 complete, 14 parziali, 3 mancan
 
 ## Configurazione, automazione ed estensioni
 
-Il [registro Fase 5](KEEPASS_PHASE_5_PLAN.md) associa nell’ordine 5.1, 5.2 e 5.3 alle tre righe mancanti. 5.1 resta mancante fino alla verifica automatica su entrambi i sistemi operativi e al merge. Aggiornare le marcature dopo le prove di ogni lotto. 5.4 documenta le equivalenze e i limiti.
+Il [registro Fase 5](KEEPASS_PHASE_5_PLAN.md) associa 5.1, 5.2 e 5.3 alle righe originariamente mancanti. Dopo l’integrazione di #273, l’architettura pubblica per estensioni è completa. Il trigger è in attesa di CI/merge, mentre la CLI/API resta mancante. 5.4 documenta le equivalenze e i limiti.
 
 - [x] **Completa** — Preferenze persistenti per sessione e interfaccia, con temi e impostazioni per vault.
 - [x] **Completa** — Auto-lock, lock della sessione e impostazioni amministrative facoltative per limitare export e Auto-Type.
 - [~] **Parziale** — Protezione dalla cattura dello schermo. È implementata come protezione best-effort su Windows e non ha un equivalente Linux.
-- [ ] **Mancante** — Architettura pubblica per plugin.
+- [x] **Completa** — Architettura pubblica per estensioni v1 in processo separato. Contratto read-only versionato, identità SHA-256 del client, consenso per richiesta, scadenza, replay rejection, revoca e risposta aggregata dal Core. Windows AppContainer e Linux Bubblewrap fail-closed verificati su CI; il client sample usa il protocollo pubblicato. Le estensioni non caricano assembly KeePass e non leggono direttamente il vault. [Contratto](../EXTENSION_API.md) · [threat model](../THREAT_MODEL.md#phase-5-extension-api).
 - [ ] **Mancante** — Sistema di trigger evento-condizione-azione e automazioni configurabili.
 - [ ] **Mancante** — API o interfaccia a riga di comando documentata per automazioni esterne.
 - [—] **Fuori ambito** — Compatibilità con ogni plugin di terze parti KeePass e con i servizi specifici offerti da quei plugin. Non è un obiettivo misurabile del pacchetto base.
