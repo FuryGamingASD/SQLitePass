@@ -11,4 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="..\SQLitePass.Core\SQLitePass.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SQLitePass.Tests" />
+  </ItemGroup>
 </Project>

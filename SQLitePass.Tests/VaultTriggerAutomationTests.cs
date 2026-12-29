@@ -130,6 +130,91 @@ public sealed class VaultTriggerAutomationTests
     }
 
     [Fact]
+    public async Task ConcurrentVaultOpenTriggersDoNotBlockOrConsumeEachOthersEvents()
+    {
+        using var fixture = new SettingsFixture();
+        var service = new VaultTriggerAutomationService(fixture.Store);
+        Guid scopeA = Guid.NewGuid();
+        Guid scopeB = Guid.NewGuid();
+        Guid vault = Guid.NewGuid();
+        Guid sessionA = Guid.NewGuid();
+        Guid sessionB = Guid.NewGuid();
+        VaultTriggerRule ruleA = service.CreateRule(scopeA, vault, minimumActiveEntries: 0);
+        VaultTriggerRule ruleB = service.CreateRule(scopeB, vault, minimumActiveEntries: 0);
+        Assert.True(service.SetEnabled(scopeA, vault, ruleA.Id, true));
+        Assert.True(service.SetEnabled(scopeB, vault, ruleB.Id, true));
+        var firstCountStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseFirstCount = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int noticesA = 0;
+        int noticesB = 0;
+
+        Task<VaultTriggerDispatchResult> first = service.DispatchVaultOpenedAsync(scopeA, vault, sessionA,
+            async cancellationToken =>
+            {
+                firstCountStarted.TrySetResult();
+                await releaseFirstCount.Task.WaitAsync(cancellationToken);
+                return 1;
+            }, () => true, () => noticesA++);
+        await firstCountStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        VaultTriggerDispatchResult second = await service.DispatchVaultOpenedAsync(scopeB, vault, sessionB,
+            _ => Task.FromResult(1), () => true, () => noticesB++);
+        VaultTriggerDispatchResult duplicate = await service.DispatchVaultOpenedAsync(scopeB, vault, sessionB,
+            _ => Task.FromResult(1), () => true, () => noticesB++);
+        releaseFirstCount.TrySetResult();
+        VaultTriggerDispatchResult firstResult = await first;
+
+        Assert.Equal(VaultTriggerDispatchStatus.Completed, firstResult.Status);
+        Assert.Equal(VaultTriggerDispatchStatus.Completed, second.Status);
+        Assert.Equal(VaultTriggerDispatchStatus.Duplicate, duplicate.Status);
+        Assert.Equal(1, noticesA);
+        Assert.Equal(1, noticesB);
+        Assert.Equal(VaultTriggerAuditOutcome.ActionDispatched, Assert.Single(service.GetRecentAudit(scopeA, vault)).Outcome);
+        Assert.Equal(VaultTriggerAuditOutcome.ActionDispatched, Assert.Single(service.GetRecentAudit(scopeB, vault)).Outcome);
+    }
+
+    [Fact]
+    public async Task LockingOneConcurrentVaultSessionDoesNotCancelAnotherScopesTrigger()
+    {
+        using var fixture = new SettingsFixture();
+        var service = new VaultTriggerAutomationService(fixture.Store);
+        Guid scopeA = Guid.NewGuid();
+        Guid scopeB = Guid.NewGuid();
+        Guid vault = Guid.NewGuid();
+        VaultTriggerRule ruleA = service.CreateRule(scopeA, vault, minimumActiveEntries: 0);
+        VaultTriggerRule ruleB = service.CreateRule(scopeB, vault, minimumActiveEntries: 0);
+        Assert.True(service.SetEnabled(scopeA, vault, ruleA.Id, true));
+        Assert.True(service.SetEnabled(scopeB, vault, ruleB.Id, true));
+        var countStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseCount = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool sessionACurrent = true;
+        int noticesA = 0;
+        int noticesB = 0;
+
+        Task<VaultTriggerDispatchResult> first = service.DispatchVaultOpenedAsync(scopeA, vault, Guid.NewGuid(),
+            async cancellationToken =>
+            {
+                countStarted.TrySetResult();
+                await releaseCount.Task.WaitAsync(cancellationToken);
+                return 1;
+            }, () => sessionACurrent, () => noticesA++);
+        await countStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        VaultTriggerDispatchResult second = await service.DispatchVaultOpenedAsync(scopeB, vault, Guid.NewGuid(),
+            _ => Task.FromResult(1), () => true, () => noticesB++);
+
+        sessionACurrent = false;
+        releaseCount.TrySetResult();
+        VaultTriggerDispatchResult firstResult = await first;
+
+        Assert.Equal(VaultTriggerDispatchStatus.SessionChanged, firstResult.Status);
+        Assert.Equal(VaultTriggerDispatchStatus.Completed, second.Status);
+        Assert.Equal(0, noticesA);
+        Assert.Equal(1, noticesB);
+        Assert.Equal(VaultTriggerAuditOutcome.SessionChanged, Assert.Single(service.GetRecentAudit(scopeA, vault)).Outcome);
+        Assert.Equal(VaultTriggerAuditOutcome.ActionDispatched, Assert.Single(service.GetRecentAudit(scopeB, vault)).Outcome);
+    }
+
+    [Fact]
     public async Task SessionLockAfterCountPreventsActionAndRecordsCancellation()
     {
         using var fixture = new SettingsFixture();

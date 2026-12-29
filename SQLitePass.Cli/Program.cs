@@ -42,7 +42,8 @@ internal static class Program
         VaultInvalid = 6,
         OperationTimedOut = 7,
         OperationCancelled = 8,
-        InternalError = 9
+        InternalError = 9,
+        PolicyRestricted = 10
     }
 
     private sealed record SummaryOutput(int SchemaVersion, int ActiveEntryCount);
@@ -87,7 +88,8 @@ internal static class Program
         }
     }
 
-    private static async Task<int> RunAsync(string[] args, CancellationToken userCancellation)
+    internal static async Task<int> RunAsync(string[] args, CancellationToken userCancellation,
+        MachinePolicyState? policyOverride = null)
     {
         if (args is ["--help"] or ["-h"])
         {
@@ -112,6 +114,13 @@ internal static class Program
         if (!TryParseCommand(args, out CommandOptions? options) || options is null)
             return WriteError(ExitCode.UsageError, "usage_error");
 
+        MachinePolicyState machinePolicy = policyOverride ?? MachinePolicyManager.LoadSystemPolicy();
+        if (!machinePolicy.CanOpenVault)
+            return WriteError(ExitCode.PolicyRestricted, "policy_restricted");
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(options.TimeoutMilliseconds));
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, userCancellation);
+
         bool redirected = Console.IsInputRedirected;
         if (redirected != options.CredentialFromStandardInput)
             return WriteError(ExitCode.CredentialInputRequired, "credential_input_required");
@@ -123,20 +132,24 @@ internal static class Program
 
         CredentialBuffer password;
         using (var credentialTimeout = new CancellationTokenSource())
-        using (var credentialCancellation = CancellationTokenSource.CreateLinkedTokenSource(credentialTimeout.Token, userCancellation))
+        using (var credentialCancellation = CancellationTokenSource.CreateLinkedTokenSource(
+                   credentialTimeout.Token, cancellation.Token))
         {
             if (redirected) credentialTimeout.CancelAfter(RedirectedCredentialTimeout);
             try
             {
+                cancellation.Token.ThrowIfCancellationRequested();
                 password = redirected
                     ? await ReadRedirectedCredentialAsync(credentialCancellation.Token).ConfigureAwait(false)
                     : ReadInteractiveCredential(credentialCancellation.Token);
             }
             catch (OperationCanceledException)
             {
-                return userCancellation.IsCancellationRequested
-                    ? WriteError(ExitCode.OperationCancelled, "operation_cancelled")
-                    : WriteError(ExitCode.CredentialInputRequired, "credential_input_required");
+                if (userCancellation.IsCancellationRequested)
+                    return WriteError(ExitCode.OperationCancelled, "operation_cancelled");
+                if (timeout.IsCancellationRequested)
+                    return WriteError(ExitCode.OperationTimedOut, "operation_timed_out");
+                return WriteError(ExitCode.CredentialInputRequired, "credential_input_required");
             }
             catch (CredentialInputException)
             {
@@ -148,9 +161,6 @@ internal static class Program
         {
             if (password.Password.IsEmpty && options.KeyFilePath is null)
                 return WriteError(ExitCode.CredentialInputRequired, "credential_input_required");
-
-            using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(options.TimeoutMilliseconds));
-            using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, userCancellation);
 
             try
             {
@@ -291,13 +301,18 @@ internal static class Program
         int byteLength = 0;
         try
         {
-            Stream input = Console.OpenStandardInput();
+            using Stream input = Console.OpenStandardInput();
             while (true)
             {
                 int read;
                 if (OperatingSystem.IsLinux())
                 {
                     WaitForStandardInput(cancellationToken);
+                    read = input.Read(inputChunk, 0, inputChunk.Length);
+                }
+                else if (OperatingSystem.IsWindows())
+                {
+                    WaitForWindowsStandardInput(cancellationToken);
                     read = input.Read(inputChunk, 0, inputChunk.Length);
                 }
                 else
@@ -365,9 +380,45 @@ internal static class Program
         }
     }
 
+    private static void WaitForWindowsStandardInput(CancellationToken cancellationToken)
+    {
+        const int errorInvalidHandle = 6;
+        const int errorBrokenPipe = 109;
+        const int standardInput = -10;
+        IntPtr handle = GetStdHandle(standardInput);
+        if (handle == IntPtr.Zero || handle == new IntPtr(-1))
+            throw new IOException("Standard input is no longer available.");
+
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (PeekNamedPipe(handle, IntPtr.Zero, 0, out _, out uint available, out _))
+            {
+                if (available > 0) return;
+            }
+            else
+            {
+                int error = Marshal.GetLastPInvokeError();
+                if (error == errorBrokenPipe) return;
+                // Regular files are not pipes and are immediately readable without a polling wait.
+                if (error == errorInvalidHandle) return;
+                throw new IOException($"Standard input could not be inspected (Win32 error {error}).");
+            }
+            cancellationToken.WaitHandle.WaitOne(100);
+        }
+    }
+
     [DllImport("libc", EntryPoint = "poll", SetLastError = true)]
     private static extern int Poll(ref PollFileDescriptor fileDescriptor, nuint descriptorCount,
         int timeoutMilliseconds);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr GetStdHandle(int standardHandle);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool PeekNamedPipe(IntPtr pipe, IntPtr buffer, uint bufferSize,
+        out uint bytesRead, out uint totalBytesAvailable, out uint bytesLeftThisMessage);
 
     private static CredentialBuffer ReadInteractiveCredential(CancellationToken cancellationToken)
     {

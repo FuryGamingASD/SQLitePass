@@ -99,10 +99,19 @@ public sealed class VaultTriggerAutomationService(IAppSettingsProvider settingsP
     private const int MaximumRememberedSessions = 128;
     private const int MaximumMinimumActiveEntries = 100_000;
     private static readonly TimeSpan EventTimeout = TimeSpan.FromSeconds(2);
+    private readonly object _dispatchGatesGate = new();
+    private readonly Dictionary<DispatchKey, DispatchGateEntry> _dispatchGates = [];
     private readonly object _deduplicationGate = new();
-    private readonly HashSet<Guid> _processedSessionIds = [];
-    private readonly Queue<Guid> _processedSessionOrder = new();
-    private readonly SemaphoreSlim _dispatchGate = new(1, 1);
+    private readonly HashSet<DispatchKey> _processedSessionIds = [];
+    private readonly Queue<DispatchKey> _processedSessionOrder = new();
+
+    private readonly record struct DispatchKey(Guid LocalScopeId, Guid VaultId, Guid SessionId);
+
+    private sealed class DispatchGateEntry
+    {
+        internal readonly SemaphoreSlim Semaphore = new(1, 1);
+        internal int References;
+    }
 
     public VaultTriggerRule CreateRule(Guid localScopeId, Guid vaultId, int minimumActiveEntries)
     {
@@ -200,12 +209,16 @@ public sealed class VaultTriggerAutomationService(IAppSettingsProvider settingsP
         ArgumentNullException.ThrowIfNull(countActiveEntries);
         ArgumentNullException.ThrowIfNull(isSessionCurrent);
         ArgumentNullException.ThrowIfNull(showGenericNotice);
-        if (!TryRememberSession(sessionId)) return new(VaultTriggerDispatchStatus.Duplicate);
-        if (!await _dispatchGate.WaitAsync(0, cancellationToken).ConfigureAwait(true))
-            return new(VaultTriggerDispatchStatus.Busy);
+        DispatchKey dispatchKey = new(localScopeId, vaultId, sessionId);
+        DispatchGateEntry gate = AcquireDispatchGate(dispatchKey with { SessionId = Guid.Empty });
+        bool acquired = false;
 
         try
         {
+            if (!await gate.Semaphore.WaitAsync(0, cancellationToken).ConfigureAwait(true))
+                return new(VaultTriggerDispatchStatus.Busy);
+            acquired = true;
+            if (!TryRememberSession(dispatchKey)) return new(VaultTriggerDispatchStatus.Duplicate);
             if (!isSessionCurrent()) return new(VaultTriggerDispatchStatus.SessionChanged);
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(EventTimeout);
@@ -301,7 +314,11 @@ public sealed class VaultTriggerAutomationService(IAppSettingsProvider settingsP
             }
             return new(VaultTriggerDispatchStatus.Completed, dispatched);
         }
-        finally { _dispatchGate.Release(); }
+        finally
+        {
+            if (acquired) gate.Semaphore.Release();
+            ReleaseDispatchGate(dispatchKey with { SessionId = Guid.Empty }, gate);
+        }
     }
 
     private VaultTriggerDispatchResult RecordForRules(Guid scope, Guid vault, Guid session,
@@ -374,12 +391,40 @@ public sealed class VaultTriggerAutomationService(IAppSettingsProvider settingsP
         catch (Exception exception) when (IsSettingsFailure(exception)) { return false; }
     }
 
-    private bool TryRememberSession(Guid sessionId)
+    private DispatchGateEntry AcquireDispatchGate(DispatchKey key)
+    {
+        lock (_dispatchGatesGate)
+        {
+            if (!_dispatchGates.TryGetValue(key, out DispatchGateEntry? gate))
+            {
+                gate = new DispatchGateEntry();
+                _dispatchGates.Add(key, gate);
+            }
+            gate.References++;
+            return gate;
+        }
+    }
+
+    private void ReleaseDispatchGate(DispatchKey key, DispatchGateEntry gate)
+    {
+        lock (_dispatchGatesGate)
+        {
+            gate.References--;
+            if (gate.References == 0 && _dispatchGates.TryGetValue(key, out DispatchGateEntry? current) &&
+                ReferenceEquals(current, gate))
+            {
+                _dispatchGates.Remove(key);
+                gate.Semaphore.Dispose();
+            }
+        }
+    }
+
+    private bool TryRememberSession(DispatchKey sessionKey)
     {
         lock (_deduplicationGate)
         {
-            if (!_processedSessionIds.Add(sessionId)) return false;
-            _processedSessionOrder.Enqueue(sessionId);
+            if (!_processedSessionIds.Add(sessionKey)) return false;
+            _processedSessionOrder.Enqueue(sessionKey);
             while (_processedSessionOrder.Count > MaximumRememberedSessions)
                 _processedSessionIds.Remove(_processedSessionOrder.Dequeue());
             return true;

@@ -68,6 +68,7 @@ internal static class Program
             File.WriteAllText(Path.Combine(output, "multi-vault-results.json"), JsonSerializer.Serialize(await MultiVaultVerification.VerifyAsync(temporary), new JsonSerializerOptions { WriteIndented = true }));
             File.WriteAllText(Path.Combine(output, "editor-results.json"), JsonSerializer.Serialize(await EditingVerification.VerifyAsync(), new JsonSerializerOptions { WriteIndented = true }));
             File.WriteAllText(Path.Combine(output, "generator-results.json"), JsonSerializer.Serialize(await GeneratorVerification.VerifyAsync(), new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(Path.Combine(output, "trigger-rules-results.json"), JsonSerializer.Serialize(await TriggerRulesVerification.VerifyAsync(temporary), new JsonSerializerOptions { WriteIndented = true }));
             if (args.Length == 2) return 0;
             if (Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") == "github-hosted")
                 File.WriteAllText(Path.Combine(output, "native-clipboard-results.json"), JsonSerializer.Serialize(await ClipboardVerification.VerifyAsync(), new JsonSerializerOptions { WriteIndented = true }));

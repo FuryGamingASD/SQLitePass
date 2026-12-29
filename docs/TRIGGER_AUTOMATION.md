@@ -16,7 +16,7 @@ The Tools menu in WPF and Avalonia provides creation, threshold editing, enable/
 
 - At most 16 rules per local vault scope and 512 rules in the local settings store.
 - At most 256 recent audit records are retained across local scopes.
-- The authenticated count operation has a two-second deadline. There is no trigger queue. A repeated event for the same in-process session is deduplicated.
+- The authenticated count operation has a two-second deadline. Dispatch gates are scoped to the local path identity and VaultId, so two copies of the same VaultId in distinct local scopes can dispatch independently. There is no trigger queue within one scope. A repeated event is deduplicated only after that event acquires its scope gate, so a busy result does not consume a later retry.
 - Only VaultOpened, ActiveEntryCountAtLeast and ShowGenericNotice are accepted. Unknown enum values or malformed rules fail closed.
 - The action does not invoke a shell or process, access a network, open a document, use the clipboard or Auto-Type, or interpolate any record data.
 - The session, file identity and enabled rule are checked again before the action. Locking or replacing the vault cancels the pending count and prevents a stale session from showing the notice.
@@ -29,6 +29,6 @@ An audit record is written as ActionPending before the notice. If that required 
 
 ## Verification
 
-VaultTriggerAutomationTests covers local scope, disabled-by-default rules, authenticated count, true and false conditions, preview, malformed and disabled rules, duplicate events, session lock, revocation after count, timeout, audit failure, action failure and persistence across a new settings-store instance. AvaloniaTriggerRulesWindowTests checks accessible names and explicit create/edit/enable actions. The full Debug and Release suite count is recorded in scripts/Verify-ReleaseArtifacts.ps1 and the Phase 5 plan.
+VaultTriggerAutomationTests covers local scope, disabled-by-default rules, authenticated count, true and false conditions, preview, malformed and disabled rules, duplicate events, concurrent copies sharing a VaultId, isolation when one session locks during another dispatch, timeout, audit failure, action failure and persistence across a new settings-store instance. AvaloniaTriggerRulesWindowTests checks accessible names and explicit create/edit/enable actions. The WPF UI verifier checks accessible names, invalid threshold rejection, create/update/toggle/preview/delete, persistence after settings reopen and audit retention after rule deletion. The full Debug and Release suite count is recorded in scripts/Verify-ReleaseArtifacts.ps1 and the Phase 5 plan.
 
 This feature does not alter SQLite Format 2, the vault schema, KDBX/XML boundaries, merge history or WebDAV behavior.

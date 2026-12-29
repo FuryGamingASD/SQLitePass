@@ -224,6 +224,72 @@ public sealed class CliProcessTests
     }
 
     [Fact]
+    public async Task InvalidAdministrativePolicyFailsClosedForCli()
+    {
+        var invalid = new MachinePolicyState(true, null, "synthetic invalid policy");
+        int exitCode = await SQLitePass.Cli.Program.RunAsync(
+            ["vault", "summary", "--file", "missing-policy-test.kpd", "--credential-stdin"],
+            CancellationToken.None, invalid);
+
+        Assert.Equal(10, exitCode);
+    }
+
+    [Theory]
+    [MemberData(nameof(PoliciesThatAllowTheCli))]
+    public async Task AbsentOrValidAdministrativePolicyAllowsNormalCliValidation(MachinePolicyState policy)
+    {
+        int exitCode = await SQLitePass.Cli.Program.RunAsync(
+            ["vault", "summary", "--file", "missing-policy-test.kpd", "--credential-stdin"],
+            CancellationToken.None, policy);
+
+        Assert.Equal(5, exitCode);
+    }
+
+    public static IEnumerable<object[]> PoliciesThatAllowTheCli =>
+    [
+        [MachinePolicyState.Unmanaged],
+        [new MachinePolicyState(true, new MachinePolicyOptions { DisableExport = true }, null)]
+    ];
+
+    [Fact]
+    public async Task TimeoutCoversAnIdleRedirectedCredentialPipe()
+    {
+        using var directory = new TemporaryCliDirectory();
+        string vaultPath = System.IO.Path.Combine(directory.Path, "synthetic-placeholder.kpd");
+        await File.WriteAllTextAsync(vaultPath, "synthetic placeholder until credential authentication");
+        string cliExecutable = System.IO.Path.Combine(AppContext.BaseDirectory,
+            OperatingSystem.IsWindows() ? "SQLitePass.Cli.exe" : "SQLitePass.Cli");
+        var startInfo = new ProcessStartInfo(cliExecutable)
+        {
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            WorkingDirectory = Path.GetTempPath()
+        };
+        foreach (string argument in new[] { "vault", "summary", "--file", vaultPath,
+                     "--credential-stdin", "--timeout-ms", "100" })
+            startInfo.ArgumentList.Add(argument);
+
+        using Process process = Process.Start(startInfo) ?? throw new InvalidOperationException("Could not start the CLI test process.");
+        Task<string> stdout = process.StandardOutput.ReadToEndAsync();
+        Task<string> stderr = process.StandardError.ReadToEndAsync();
+        using var bound = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+        try { await process.WaitForExitAsync(bound.Token); }
+        catch (OperationCanceledException)
+        {
+            process.Kill(entireProcessTree: true);
+            await process.WaitForExitAsync();
+            throw new TimeoutException("The CLI ignored --timeout-ms while waiting for redirected credentials.");
+        }
+
+        Assert.Equal(7, process.ExitCode);
+        Assert.Contains("operation_timed_out", await stderr, StringComparison.Ordinal);
+        Assert.Empty(await stdout);
+    }
+
+    [Fact]
     public async Task OversizedCredentialIsRejectedWithoutEcho()
     {
         await using CliVault vault = await CliVault.CreateAsync();

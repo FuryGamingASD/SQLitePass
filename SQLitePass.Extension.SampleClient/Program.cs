@@ -17,7 +17,12 @@ internal static class Program
             Console.Error.WriteLine("Synthetic extension crash probe.");
             return 93;
         }
-        if (args.Length != 0) return 2;
+        int delayedExitMilliseconds = 0;
+        if (args.Length == 2 && args[0] == "--sandbox-delay-after-ack" &&
+            int.TryParse(args[1], System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out int requestedDelay) && requestedDelay is > 0 and <= 30_000)
+            delayedExitMilliseconds = requestedDelay;
+        else if (args.Length != 0) return 2;
         using var lifetime = new CancellationTokenSource(ExtensionApiRequest.MaximumAge);
         Stream input = Console.OpenStandardInput();
         Stream output = Console.OpenStandardOutput();
@@ -44,6 +49,8 @@ internal static class Program
             ExtensionApiRequest.CurrentProtocolVersion, requestId, result.Code, result.ActiveEntryCount));
         try { await ExtensionApiProtocol.WriteFrameAsync(output, acknowledgement, lifetime.Token).ConfigureAwait(false); }
         finally { CryptographicOperations.ZeroMemory(acknowledgement); }
+        if (delayedExitMilliseconds > 0)
+            await Task.Delay(delayedExitMilliseconds, lifetime.Token).ConfigureAwait(false);
         return result.IsAuthorized && result.ActiveEntryCount.HasValue ? 0 : 3;
     }
 
