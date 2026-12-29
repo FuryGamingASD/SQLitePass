@@ -1,13 +1,13 @@
 # SQLitePass — handoff
 
-## Ripresa autonoma · Fase 4.5
+## Revisione indipendente post-merge · affidabilità Fase 4
 
-**Controllo di ingresso 4.0 superato sul commit [`d7252f0`](https://github.com/FuryGamingASD/SQLitePass/commit/d7252f0), dopo la revisione indipendente integrata con PR #262.** Non sono emersi regressioni né requisiti implementabili incompleti nei contratti delle Fasi 1–3. Le PR #263–#266 sono squash-mergiate con i check richiesti verdi. La Fase 4.5 WebDAV è implementata nel branch `codex/phase4-webdav-remote-provider` e raccolta nella [PR #267](https://github.com/FuryGamingASD/SQLitePass/pull/267). Debug e Release passano **1.074/1.074** test, entrambe le build Release hanno zero warning, il UI verifier ha completato **1.680** layout in `artifacts/verification/phase4-4_5-webdav-final-20261229-0439` e Format 2 con `user_version=2` resta invariato. Gli stash preesistenti sono preservati. La PR #267 contiene il commit sorgente e il commit documentale finale del batch.
+**Revisione del commit `8934310` dopo le PR #263–#267.** I test-first hanno riprodotto difetti in 4.4 e 4.5. La correzione 4.4 è nella [PR #268](https://github.com/FuryGamingASD/SQLitePass/pull/268), sul branch `codex/phase4-4_4-merge-reliability`. La traccia autenticata del merge sopravvive al rekey e alla riapertura, il conflitto Cestino copre sorgente/destinazione e discendenti annidati, e una seconda scelta `UseSource` è applicata dopo un nuovo cambio destinazione. `VaultMergeTests` passa **24/24** in Debug e Release; la suite Debug completa passa **1.081/1.081**. Format 2 resta invariato. Il fix WebDAV è conservato separatamente per il secondo batch.
 
-1. Conservare il flusso #244 per cambio vault e gli stash esistenti. Non applicare, riscrivere o eliminare gli stash e non modificare gli altri worktree. I check CI e lo stato di merge della PR #267 sono registrati direttamente sulla PR associata al batch Fase 4.5.
-2. Procedere **4.1 → 4.2 → 4.3 → 4.4 → 4.5**. Il [registro della Fase 4](docs/audit/KEEPASS_PHASE_4_PLAN.md) contiene stato, prove e dipendenze. Chiudere e verificare ogni sottosistema prima del successivo, aggiornando i documenti e questo handoff nel commit finale di ciascun batch.
-3. Mantenere invariati SQLite Format 2 e la distinzione tra broker Core #254 e riempimento diretto #258. Non iniziare le Fasi 5 e 6.
-4. Conservare tutte le undici righe permanenti e il registro della Fase 4. A ogni batch registrare PR, SHA, test, gate esterni, residui e una sola prossima azione.
+1. Completare, verificare e unire prima la correzione 4.4. Poi svolgere in un branch e PR separati la correzione WebDAV 4.5. Attendere i check per ciascuna PR.
+2. Preservare il flusso #244, gli stash esistenti e gli altri worktree. Non applicare, riscrivere o eliminare gli stash.
+3. Mantenere SQLite Format 2 e la distinzione fra broker Core #254 e direct fill #258. Conservare separata l’interoperabilità manuale con server WebDAV reali.
+4. Conservare tutte le undici righe permanenti e il registro Fase 4. Aggiornare PR, SHA, test, gate esterni e residui. Fermarsi dopo le due PR per la revisione indipendente. Non iniziare la Fase 5.
 
 ## Esito del controllo di ingresso 4.0
 
@@ -166,6 +166,14 @@ Mantenere questa tabella permanente a ogni intervento. Le note successive sono s
 - Prova esterna ancora aperta: non è disponibile un server WebDAV reale per test di interoperabilità. Il manuale deve registrare implementazione/versione server, apertura, upload, lock, recovery copy e conflitto con vault e credenziali sintetici. Il supporto resta limitato al profilo documentato in `docs/WEBDAV_REMOTE_VAULTS.md`.
 - Il catalogo diventa **30 complete, 14 parziali, 3 mancanti e 1 fuori ambito**. Il test atteso è **1.074**. I browser Chrome/Edge installati e il direct fill #258 restano separati. La Fase 4.5 è l’ultima casella del registro; nessun lavoro delle Fasi 5 o 6 è iniziato.
 - Esito: PR #267 è il riferimento di review, CI e merge del batch completo. I check richiesti sono consultabili sulla PR. Il controllo con server reale resta manuale perché in questo ambiente non è installato o configurato un server WebDAV. Nessuna ulteriore PR Fase 4 è prevista.
+
+### Correzione Fase 4.4 · affidabilità del merge dopo la revisione di `8934310`
+
+- PR #268, branch `codex/phase4-4_4-merge-reliability`, base `8934310`. Le regressioni sono state aggiunte prima del codice e confermate rosse: audit non leggibile dopo rekey, transizioni source/destination con due direzioni mancanti e conflitti duplicati su gruppi annidati, decisione `UseSource` ripetuta non applicata, race dopo GET finale WebDAV accettata come successo.
+- I sette nuovi casi 4.4 verificano rekey con chiusura/riapertura, spostamento e ripristino in entrambi i rami con entry annidata, nuova scelta dopo modifica destinazione, idempotenza senza cambiamenti e conservazione della scelta del Cestino quando viene selezionata la destinazione. `VaultMergeTests` passa 24/24 in Debug e Release. La suite Debug completa passa 1.081/1.081.
+- Le tracce d’audit che si autenticano con la chiave corrente vengono decifrate e ricifrate durante la rotazione nella stessa transazione. Una traccia già non autenticabile resta opaca e invariata. Il rilevatore usa il lato che ha cambiato l’ascendenza e applica il sottalbero del lato scelto. L’impronta include gli snapshot base/sorgente/destinazione.
+- Format 2, schema e `user_version=2` invariati. I test WebDAV e il relativo codice sono esclusi da questo branch e conservati per la PR 4.5 separata. Il server reale non è disponibile e resta un gate manuale aperto.
+- Il catalogo resta **30 complete, 14 parziali, 3 mancanti e 1 fuori ambito**. `ExpectedTests` è ora **1.081**. CI PR #268 è passato sui runner Windows e Linux, Semgrep e analisi C#. CodeQL e attestazione release sono saltati secondo il flusso previsto. Prossima azione: marcare pronta e unire #268, poi creare la PR 4.5 separata.
 
 ### Batch precedente — Chiusura interoperabilità Fase 2
 

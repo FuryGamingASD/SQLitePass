@@ -16,6 +16,8 @@ Le modifiche non conflittuali della sorgente vengono applicate. Una modifica con
 
 Una voce o un gruppo nel Cestino è riconosciuto tramite l’ascendenza autenticata dei gruppi. Lo spostamento di un gruppo con discendenti preserva la struttura. Un edit nei discendenti contrapposto allo spostamento del gruppo nel o fuori dal Cestino richiede una decisione esplicita. Le voci eliminate e i discendenti restano esclusi da ricerca ordinaria, riferimenti, Auto-Type e OTP.
 
+La verifica di conflitto è simmetrica fra sorgente e destinazione. Copre spostamento nel Cestino e ripristino, anche quando il record modificato è dentro gruppi annidati. La scelta applica il gruppo e i discendenti coinvolti dal lato selezionato. `KeepDestination` conserva la gerarchia e i dati della destinazione senza applicare le modifiche della sorgente coinvolte nel conflitto.
+
 ## Revisione e applicazione
 
 La revisione mostra conteggi, tipo di record e identificatori abbreviati. Non mostra titoli, nomi utente, password, URL, note, campi personalizzati, allegati o contenuto della cronologia. Prima dell’applicazione una finestra di conferma spiega l’ambito della scrittura e la sostituzione completa dei record scelti.
@@ -24,7 +26,9 @@ Dopo la conferma, il Core riautentica gli snapshot di base e sorgente. Controlla
 
 Non esiste un commit atomico distribuito sui tre file. Base e sorgente non vengono scritte. Una modifica successiva alla sorgente può richiedere un altro confronto. Un conflitto tardivo, un annullamento o un errore prima del commit lascia la transazione di destinazione non applicata.
 
-La traccia protetta contiene identificatori, tipi di conflitto, scelte, conteggio delle modifiche automatiche e gli identificatori di snapshot. È cifrata nel campo `CustomData` già esistente del gruppo radice e non contiene valori dei record. È limitata a 64 record recenti. Il campo usa la struttura autenticata già presente nel Format 2, quindi non sono introdotti schema, manifest o migrazioni nuovi. Nello scambio KDBX/XML la coppia `CustomData` può essere trasportata insieme agli altri dati del gruppo.
+La traccia protetta contiene identificatori, tipi di conflitto, scelte, conteggio delle modifiche automatiche e gli identificatori di snapshot. È cifrata nel campo `CustomData` già esistente del gruppo radice e non contiene valori dei record. È limitata a 64 record recenti. Durante la rotazione della master key, le tracce che si autenticano con la chiave corrente vengono decifrate e cifrate con la chiave sostitutiva nella stessa transazione del rekey. Restano leggibili dopo la chiusura e la riapertura del vault. Dati di audit già non autenticabili restano opachi e non vengono ricostruiti. Il campo usa la struttura autenticata già presente nel Format 2, quindi non sono introdotti schema, manifest o migrazioni nuovi. Nello scambio KDBX/XML la coppia `CustomData` può essere trasportata insieme agli altri dati del gruppo.
+
+La chiave d’idempotenza include gli snapshot di base, sorgente e destinazione con le scelte. Ripetere un merge quando le copie non sono cambiate non crea un nuovo risultato. Una modifica successiva della destinazione produce una nuova chiave, così una decisione `UseSource` deliberata di nuovo può essere applicata.
 
 La chiusura del dialogo annulla un confronto in corso e rilascia gli snapshot in memoria. Durante la transazione di scrittura il dialogo non può essere chiuso fino alla conclusione. Dopo un merge riuscito la finestra di destinazione ricarica la vista; base e sorgente restano invariate.
 
