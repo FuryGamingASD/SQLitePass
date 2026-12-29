@@ -255,6 +255,52 @@ public partial class VaultSecurityTests
         finally { Directory.Delete(unrelatedStage, recursive: true); }
     }
 
+    [Fact]
+    public async Task AbruptProcessExitAfterRecoveryValidationNeverPublishesTheDestination()
+    {
+        using var vault = await TestVault.Create(backup: true);
+        byte[] sourceBackup = await File.ReadAllBytesAsync(vault.Storage.BackupFilePath);
+        string destination = Path.Combine(vault.DirectoryPath, "interrupted.kpd");
+        string signal = Path.Combine(vault.DirectoryPath, "recovery-paused.txt");
+        string testAssembly = typeof(VaultSecurityTests).Assembly.Location;
+        var start = new System.Diagnostics.ProcessStartInfo("dotnet") { UseShellExecute = false, CreateNoWindow = true };
+        foreach (string argument in new[] { "exec", "--runtimeconfig", Path.ChangeExtension(testAssembly, ".runtimeconfig.json"),
+            "--depsfile", Path.ChangeExtension(testAssembly, ".deps.json"), typeof(SQLitePass.TestHost.Marker).Assembly.Location,
+            "--recover-copy-pause", vault.Storage.BackupFilePath, destination, signal }) start.ArgumentList.Add(argument);
+        using var child = System.Diagnostics.Process.Start(start)!;
+        string? ownedStage = null;
+        try
+        {
+            var timeout = System.Diagnostics.Stopwatch.StartNew();
+            while (!File.Exists(signal) && !child.HasExited && timeout.Elapsed < TimeSpan.FromSeconds(20))
+                await Task.Delay(25);
+            Assert.True(File.Exists(signal), child.HasExited
+                ? $"Recovery child exited before the publication checkpoint with code {child.ExitCode}."
+                : "Recovery child did not reach the publication checkpoint.");
+
+            ownedStage = Assert.Single(Directory.GetDirectories(vault.DirectoryPath, ".sqlitepass-recovery-*"));
+            Assert.True(File.Exists(Path.Combine(ownedStage, "candidate.kpd")));
+            Assert.False(File.Exists(destination));
+            child.Kill(entireProcessTree: true);
+            await child.WaitForExitAsync();
+
+            Assert.False(File.Exists(destination));
+            Assert.Equal(sourceBackup, await File.ReadAllBytesAsync(vault.Storage.BackupFilePath));
+        }
+        finally
+        {
+            if (!child.HasExited) { child.Kill(entireProcessTree: true); await child.WaitForExitAsync(); }
+            if (ownedStage is not null)
+            {
+                string resolved = Path.GetFullPath(ownedStage);
+                if (Path.GetDirectoryName(resolved) != Path.GetFullPath(vault.DirectoryPath) ||
+                    !Path.GetFileName(resolved).StartsWith(".sqlitepass-recovery-", StringComparison.Ordinal))
+                    throw new InvalidOperationException("Refusing to remove a recovery stage not owned by this test.");
+                Directory.Delete(resolved, recursive: true);
+            }
+        }
+    }
+
     private static int ReadUserVersion(string path)
     {
         using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
