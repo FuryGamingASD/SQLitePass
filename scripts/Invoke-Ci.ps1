@@ -17,6 +17,18 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Shared application build failed.' }
     & (Join-Path $PSScriptRoot 'Invoke-CoreTests.ps1')
 
+    $cliRuntime = if ($IsWindows) { 'win-x64' } else { 'linux-x64' }
+    $cliOutput = Join-Path $root "artifacts/verification/cli-package-$cliRuntime"
+    dotnet publish 'SQLitePass.Cli/SQLitePass.Cli.csproj' -c Release -r $cliRuntime `
+        --self-contained true --no-restore -o $cliOutput -warnaserror
+    if ($LASTEXITCODE -ne 0) { throw 'The self-contained CLI could not be published.' }
+    $cliExecutable = Join-Path $cliOutput $(if ($IsWindows) { 'SQLitePass.Cli.exe' } else { 'SQLitePass.Cli' })
+    if (-not (Test-Path -LiteralPath $cliExecutable -PathType Leaf)) { throw 'The published CLI apphost is missing.' }
+    $cliVersionOutput = & $cliExecutable --version
+    if ($LASTEXITCODE -ne 0) { throw 'The published CLI could not report its version.' }
+    $cliVersion = $cliVersionOutput | ConvertFrom-Json
+    if ($cliVersion.version -cne $sharedVersion) { throw 'The published CLI version differs from the shared application.' }
+
     $extensionRuntime = if ($IsWindows) { 'win-x64' } else { 'linux-x64' }
     $extensionOutput = Join-Path $root "artifacts/verification/extension-sandbox-$extensionRuntime"
     dotnet publish 'SQLitePass.Extension.SampleClient/SQLitePass.Extension.SampleClient.csproj' -c Release `
@@ -61,5 +73,5 @@ try {
     $expected = @($solution.SelectNodes('//Project[@Path]') | ForEach-Object { [IO.Path]::GetFullPath($_.Path, $root) })
     $scanned = @($audit.projects | ForEach-Object { [IO.Path]::GetFullPath($_.path, $root) })
     if (@(Compare-Object $expected $scanned).Count -ne 0) { throw 'NuGet audit did not cover every shared solution project.' }
-    Write-Output "Verified the shared Avalonia application $sharedVersion. Native packaging runs in each platform job."
+    Write-Output "Verified the shared Avalonia application $sharedVersion and the self-contained CLI package for $cliRuntime. Desktop native packaging runs in each platform job."
 } finally { Pop-Location }
