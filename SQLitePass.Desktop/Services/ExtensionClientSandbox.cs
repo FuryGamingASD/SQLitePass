@@ -182,13 +182,21 @@ internal sealed class ExtensionSandboxClient : IAsyncDisposable
             return _linuxProcess.ExitCode;
         }
         if (_windowsProcess == null) throw new InvalidOperationException("The extension process is not running.");
-        return await Task.Run(() =>
+        while (true)
         {
-            uint wait = WindowsAppContainer.WaitForSingleObject(_windowsProcess, uint.MaxValue);
-            if (wait != 0 || !WindowsAppContainer.GetExitCodeProcess(_windowsProcess, out uint exitCode))
+            cancellationToken.ThrowIfCancellationRequested();
+            uint wait = WindowsAppContainer.WaitForSingleObject(_windowsProcess, 0);
+            if (wait == 0)
+            {
+                if (!WindowsAppContainer.GetExitCodeProcess(_windowsProcess, out uint exitCode))
+                    throw new ExtensionSandboxUnavailableException("The sandboxed extension process did not exit cleanly.");
+                StandardErrorDiagnostic = await _stderrDrain.ConfigureAwait(false);
+                return unchecked((int)exitCode);
+            }
+            if (wait != 0x00000102)
                 throw new ExtensionSandboxUnavailableException("The sandboxed extension process did not exit cleanly.");
-            return unchecked((int)exitCode);
-        }, cancellationToken).ConfigureAwait(false);
+            await Task.Delay(100, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     public async ValueTask DisposeAsync()

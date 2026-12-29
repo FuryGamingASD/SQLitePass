@@ -16,19 +16,23 @@ internal sealed class VaultTriggerRulesWindow : Window
     private readonly Guid _vaultId;
     private readonly Func<string, string> _text;
     private readonly Func<CancellationToken, Task<int>> _countActiveEntries;
+    private readonly Func<bool> _confirmDelete;
     private readonly TextBox _threshold = new() { Name = "TriggerThreshold", Text = "1", MinWidth = 100, MaxLength = 6 };
     private readonly ListBox _rules = new() { Name = "TriggerRulesList", MinHeight = 120 };
     private readonly ListBox _audit = new() { Name = "TriggerAuditList", MinHeight = 140 };
     private readonly TextBlock _status = new() { Name = "TriggerRulesStatus", TextWrapping = TextWrapping.Wrap, MinHeight = 24 };
 
     public VaultTriggerRulesWindow(VaultTriggerAutomationService service, Guid scopeId, Guid vaultId,
-        Func<string, string> text, Func<CancellationToken, Task<int>> countActiveEntries)
+        Func<string, string> text, Func<CancellationToken, Task<int>> countActiveEntries,
+        Func<bool>? confirmDelete = null)
     {
         _service = service;
         _scopeId = scopeId;
         _vaultId = vaultId;
         _text = text;
         _countActiveEntries = countActiveEntries;
+        _confirmDelete = confirmDelete ?? (() => MessageBox.Show(this, _text("TriggerRulesDeleteConfirm"), Title,
+            MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes);
         Title = _text("TriggerRulesTitle");
         AutomationProperties.SetName(this, Title);
         Width = 760;
@@ -147,7 +151,7 @@ internal sealed class VaultTriggerRulesWindow : Window
     private void DeleteRule_Click(object sender, RoutedEventArgs e)
     {
         if (SelectedRule() is not { } rule) { _status.Text = _text("TriggerRulesNoSelection"); return; }
-        if (MessageBox.Show(this, _text("TriggerRulesDeleteConfirm"), Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        if (!_confirmDelete()) return;
         try { _service.DeleteRule(_scopeId, _vaultId, rule.Id); _status.Text = ""; RefreshLists(); }
         catch (Exception exception) when (IsSettingsFailure(exception) || exception is InvalidOperationException or ArgumentException)
         { _status.Text = _text("TriggerRulesSaveFailed"); }

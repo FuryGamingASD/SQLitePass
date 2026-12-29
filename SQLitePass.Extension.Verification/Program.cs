@@ -13,6 +13,21 @@ internal static class Program
 {
     private static async Task<int> Main(string[] args)
     {
+        if (args.Length == 2 && args[0] == "--timeouts" && File.Exists(args[1]))
+        {
+            try
+            {
+                await VerifyWindowsTimeoutsAsync(args[1]);
+                Console.WriteLine("extension-timeouts=pass");
+                return 0;
+            }
+            catch (Exception error) when (error is IOException or InvalidOperationException or InvalidDataException or
+                TimeoutException or System.ComponentModel.Win32Exception)
+            {
+                Console.Error.WriteLine($"Extension timeout verification failed ({error.GetType().Name}): {error.Message}");
+                return 1;
+            }
+        }
         if (args.Length != 1 || !File.Exists(args[0]))
         {
             Console.Error.WriteLine("Pass a published single-file sample client executable.");
@@ -28,8 +43,9 @@ internal static class Program
             await VerifySandboxRestrictionsAsync(args[0], markerPath, workDirectory);
             await VerifyChangedPackageIsRejectedAsync(args[0], workDirectory);
             await VerifyCrashCleanupAsync(args[0]);
+            await VerifyWindowsTimeoutsAsync(args[0]);
             await VerifyAuthorizedAndDeniedProtocolAsync(args[0], vaultPath);
-            Console.WriteLine("extension-api=pass sandbox=pass identity-change=pass crash-cleanup=pass authorized=pass denied=pass");
+            Console.WriteLine("extension-api=pass sandbox=pass identity-change=pass crash-cleanup=pass timeout=pass authorized=pass denied=pass");
             return 0;
         }
         catch (Exception error) when (error is IOException or InvalidOperationException or InvalidDataException or
@@ -43,6 +59,68 @@ internal static class Program
             try { if (Directory.Exists(workDirectory)) Directory.Delete(workDirectory, recursive: true); }
             catch (IOException) { }
         }
+    }
+
+    private static async Task VerifyWindowsTimeoutsAsync(string samplePath)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        ExtensionClientIdentity identity = await ExtensionSandboxClient.IdentifyAsync(samplePath);
+        await VerifyDelayedExitTimeoutAsync(samplePath, identity,
+            new ExtensionApiResult(ExtensionApiResultCode.Authorized, 1), expectedExitCode: 0);
+        await VerifyDelayedExitTimeoutAsync(samplePath, identity,
+            new ExtensionApiResult(ExtensionApiResultCode.ClientNotInstalled), expectedExitCode: 3);
+    }
+
+    private static async Task VerifyDelayedExitTimeoutAsync(string samplePath, ExtensionClientIdentity identity,
+        ExtensionApiResult result, int expectedExitCode)
+    {
+        await using var child = await ExtensionSandboxClient.StartAsync(samplePath, identity,
+            ["--sandbox-delay-after-ack", "9000"]);
+        string stagedDirectory = child.WorkingDirectory;
+        using var protocolTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        byte[] requestFrame = await ExtensionApiProtocol.ReadFrameAsync(child.Output, protocolTimeout.Token).ConfigureAwait(false);
+        string requestId;
+        try
+        {
+            ExtensionApiRequest request = ExtensionApiProtocol.ParseRequest(requestFrame);
+            if (request.Operation != ExtensionApiOperations.CountActiveEntries)
+                throw new InvalidDataException("The delayed client sent an unexpected request.");
+            requestId = request.RequestId;
+        }
+        finally { CryptographicOperations.ZeroMemory(requestFrame); }
+
+        byte[] response = ExtensionApiProtocol.CreateResult(requestId, result);
+        try { await ExtensionApiProtocol.WriteFrameAsync(child.Input, response, protocolTimeout.Token).ConfigureAwait(false); }
+        finally { CryptographicOperations.ZeroMemory(response); }
+        byte[] acknowledgementFrame = await ExtensionApiProtocol.ReadFrameAsync(child.Output, protocolTimeout.Token).ConfigureAwait(false);
+        try
+        {
+            ExtensionApiAcknowledgement acknowledgement = ExtensionApiProtocol.ParseAcknowledgement(acknowledgementFrame);
+            if (acknowledgement.RequestId != requestId || acknowledgement.ResultCode != result.Code ||
+                acknowledgement.ActiveEntryCount != result.ActiveEntryCount)
+                throw new InvalidDataException("The delayed client acknowledgement did not match the test result.");
+        }
+        finally { CryptographicOperations.ZeroMemory(acknowledgementFrame); }
+
+        using var exitTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            int exitCode = await child.WaitForExitAsync(exitTimeout.Token)
+                .WaitAsync(TimeSpan.FromSeconds(6.5)).ConfigureAwait(false);
+            if (exitCode == expectedExitCode)
+                throw new InvalidDataException("The delayed extension exited before the five-second host deadline.");
+            throw new InvalidDataException("The delayed extension returned an unexpected process status.");
+        }
+        catch (OperationCanceledException) when (exitTimeout.IsCancellationRequested) { }
+        catch (TimeoutException)
+        { throw new InvalidDataException("A delayed Windows extension ignored the five-second host deadline."); }
+
+        if (elapsed.Elapsed > TimeSpan.FromSeconds(6.5))
+            throw new InvalidDataException("The delayed Windows extension exceeded the bounded cancellation grace period.");
+        await child.DisposeAsync().ConfigureAwait(false);
+        if (Directory.Exists(stagedDirectory))
+            throw new InvalidDataException("The staged extension files remained after timeout cleanup.");
     }
 
     private static async Task VerifyChangedPackageIsRejectedAsync(string samplePath, string workDirectory)
