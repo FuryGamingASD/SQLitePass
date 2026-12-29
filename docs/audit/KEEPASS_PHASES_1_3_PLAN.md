@@ -4,7 +4,7 @@
 
 **Le undici righe originarie hanno copertura automatica nel perimetro concordato.** Le caselle spuntate in [KEEPASS_PARITY.md](KEEPASS_PARITY.md) sono 4/4, 8/8 e 12/12. Delle 24 caselle, 13 erano già chiuse a `dd9681e`. Le altre undici sono quelle del registro permanente in [HANDOFF.md](../../HANDOFF.md). Per la riga 11 la chiusura riguarda solo l’autorizzazione Core #254. Il riempimento diretto #258 resta una capacità distinta e parziale.
 
-Il [catalogo](KEEPASS_FEATURE_CATALOG.md) ha 27 voci complete, 16 parziali, 4 mancanti e 1 fuori ambito. Non sommare i due sistemi di conteggio. Le capacità che richiedono codice oltre i contratti verificati, per esempio la parità del generatore WPF, i default globali non esposti nelle UI e il backend Wayland nativo, restano tracciate. Il [controllo 4.0](KEEPASS_PHASE_4_PLAN.md) distingue regressioni bloccanti, limiti già espliciti e verifiche esterne.
+Il [catalogo](KEEPASS_FEATURE_CATALOG.md) ha 28 voci complete, 15 parziali, 4 mancanti e 1 fuori ambito dopo la chiusura del catalogo per le sessioni simultanee in 4.1. Non sommare i due sistemi di conteggio. Le capacità che richiedono codice oltre i contratti verificati, per esempio la parità del generatore WPF, i default globali non esposti nelle UI e il backend Wayland nativo, restano tracciate. Il [controllo 4.0](KEEPASS_PHASE_4_PLAN.md) distingue regressioni bloccanti, limiti già espliciti e verifiche esterne.
 
 ### Evidenza indipendente di questa revisione
 
