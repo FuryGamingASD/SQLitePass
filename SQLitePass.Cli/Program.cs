@@ -18,6 +18,19 @@ internal static class Program
     private static readonly TimeSpan RedirectedCredentialTimeout = TimeSpan.FromSeconds(30);
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    private const short PollInput = 0x0001;
+    private const short PollError = 0x0008;
+    private const short PollHangup = 0x0010;
+    private const short PollInvalid = 0x0020;
+    private const int InterruptedSystemCall = 4;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PollFileDescriptor
+    {
+        internal int FileDescriptor;
+        internal short Events;
+        internal short ReturnedEvents;
+    }
 
     private enum ExitCode
     {
@@ -281,7 +294,16 @@ internal static class Program
             Stream input = Console.OpenStandardInput();
             while (true)
             {
-                int read = await input.ReadAsync(inputChunk.AsMemory(), cancellationToken).ConfigureAwait(false);
+                int read;
+                if (OperatingSystem.IsLinux())
+                {
+                    WaitForStandardInput(cancellationToken);
+                    read = input.Read(inputChunk, 0, inputChunk.Length);
+                }
+                else
+                {
+                    read = await input.ReadAsync(inputChunk.AsMemory(), cancellationToken).ConfigureAwait(false);
+                }
                 if (read == 0) break;
                 bool lineEnded = false;
                 for (int index = 0; index < read; index++)
@@ -305,6 +327,8 @@ internal static class Program
         catch (IOException)
         {
             Array.Clear(buffer);
+            if (cancellationToken.IsCancellationRequested)
+                throw new OperationCanceledException(cancellationToken);
             throw new CredentialInputException("Credential input could not be read.");
         }
         catch
@@ -318,6 +342,32 @@ internal static class Program
             CryptographicOperations.ZeroMemory(inputChunk);
         }
     }
+
+    private static void WaitForStandardInput(CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var descriptor = new PollFileDescriptor { FileDescriptor = 0, Events = PollInput };
+            int result = Poll(ref descriptor, 1, 100);
+            if (result > 0)
+            {
+                if ((descriptor.ReturnedEvents & PollInvalid) != 0)
+                    throw new IOException("Standard input is no longer available.");
+                if ((descriptor.ReturnedEvents & (PollInput | PollError | PollHangup)) != 0) return;
+                continue;
+            }
+
+            if (result == 0) continue;
+            int error = Marshal.GetLastPInvokeError();
+            if (error == InterruptedSystemCall) continue;
+            throw new IOException($"Standard input could not be polled (errno {error}).");
+        }
+    }
+
+    [DllImport("libc", EntryPoint = "poll", SetLastError = true)]
+    private static extern int Poll(ref PollFileDescriptor fileDescriptor, nuint descriptorCount,
+        int timeoutMilliseconds);
 
     private static CredentialBuffer ReadInteractiveCredential(CancellationToken cancellationToken)
     {
