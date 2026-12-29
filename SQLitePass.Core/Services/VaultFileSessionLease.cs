@@ -32,19 +32,29 @@ public sealed class VaultFileSessionLease : IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string identity = VaultFileIdentity.GetCanonicalPath(path);
         string lockDirectory = GetLockDirectory();
-        SafeFileHandle? vaultFileHandle = VaultFileIdentity.TryOpen(path);
-        string[] identities;
-        try
+        var identityList = new List<string> { "path:" + identity };
+        SafeFileHandle? vaultFileHandle = null;
+        if (File.Exists(path))
         {
-            identities = VaultFileIdentity.GetLockIdentities(path, identity, vaultFileHandle)
-                .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)
-                .ToArray();
+            if (OperatingSystem.IsLinux())
+            {
+                SafeFileHandle fileHandle = VaultFileIdentity.Open(path);
+                try
+                {
+                    string physicalIdentity = VaultFileIdentity.GetPhysicalIdentity(fileHandle, identity, out bool hasBirthTime);
+                    identityList.Add("file:" + physicalIdentity);
+                    if (hasBirthTime) fileHandle.Dispose();
+                    else vaultFileHandle = fileHandle;
+                }
+                catch
+                {
+                    fileHandle.Dispose();
+                    throw;
+                }
+            }
+            else identityList.Add("file:" + VaultFileIdentity.GetPhysicalIdentity(path));
         }
-        catch
-        {
-            vaultFileHandle?.Dispose();
-            throw;
-        }
+        string[] identities = identityList.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
         var acquired = new List<FileStream>(identities.Length);
         lock (LeaseGate)
         {
@@ -85,13 +95,26 @@ public sealed class VaultFileSessionLease : IDisposable
     /// <summary>Adds the physical file identity after a newly-created vault file appears.</summary>
     public void RefreshPhysicalIdentity()
     {
-        SafeFileHandle? vaultFileHandle = OperatingSystem.IsLinux() ? VaultFileIdentity.Open(Identity) : null;
+        SafeFileHandle? vaultFileHandle = null;
         string physicalIdentity;
         try
         {
-            physicalIdentity = "file:" + (vaultFileHandle is null
-                ? VaultFileIdentity.GetPhysicalIdentity(Identity)
-                : VaultFileIdentity.GetPhysicalIdentity(vaultFileHandle, Identity));
+            if (OperatingSystem.IsLinux())
+            {
+                SafeFileHandle fileHandle = VaultFileIdentity.Open(Identity);
+                try
+                {
+                    physicalIdentity = "file:" + VaultFileIdentity.GetPhysicalIdentity(fileHandle, Identity, out bool hasBirthTime);
+                    if (hasBirthTime) fileHandle.Dispose();
+                    else vaultFileHandle = fileHandle;
+                }
+                catch
+                {
+                    fileHandle.Dispose();
+                    throw;
+                }
+            }
+            else physicalIdentity = "file:" + VaultFileIdentity.GetPhysicalIdentity(Identity);
         }
         catch
         {
@@ -185,32 +208,18 @@ public sealed class VaultFileSessionLease : IDisposable
             return OperatingSystem.IsWindows() ? canonicalPath.ToUpperInvariant() : canonicalPath;
         }
 
-        internal static IEnumerable<string> GetLockIdentities(string path, string canonicalPath, SafeFileHandle? vaultFileHandle)
-        {
-            yield return "path:" + canonicalPath;
-            if (vaultFileHandle is not null)
-                yield return "file:" + GetPhysicalIdentity(vaultFileHandle, canonicalPath);
-            else if (File.Exists(path))
-                yield return "file:" + GetPhysicalIdentity(path);
-        }
-
-        internal static SafeFileHandle? TryOpen(string path)
-        {
-            if (!OperatingSystem.IsLinux() || !File.Exists(path)) return null;
-            return Open(path);
-        }
-
         internal static SafeFileHandle Open(string path) =>
             File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 
         internal static string GetPhysicalIdentity(string path)
         {
             using SafeFileHandle handle = Open(path);
-            return GetPhysicalIdentity(handle, path);
+            return GetPhysicalIdentity(handle, path, out _);
         }
 
-        internal static string GetPhysicalIdentity(SafeFileHandle handle, string fallbackPath)
+        internal static string GetPhysicalIdentity(SafeFileHandle handle, string fallbackPath, out bool hasBirthTime)
         {
+            hasBirthTime = false;
             if (OperatingSystem.IsWindows())
             {
                 if (GetFileInformationByHandle(handle, out ByHandleFileInformation info))
@@ -231,8 +240,9 @@ public sealed class VaultFileSessionLease : IDisposable
                     Statx(-100, fallbackPath, 0, physicalIdentityMask, out result) != 0)
                     return "canonical:" + ResolveRealPath(fallbackPath);
 
+                hasBirthTime = (result.Mask & 0x800) != 0;
                 string mountId = (result.Mask & 0x1000) != 0 ? result.MountId.ToString("x16") : "unknown";
-                string creationTime = (result.Mask & 0x800) != 0
+                string creationTime = hasBirthTime
                     ? $"{result.BirthTime.Seconds:x16}:{result.BirthTime.Nanoseconds:x8}"
                     : "unknown";
                 return $"linux:{result.DeviceMajor:x8}:{result.DeviceMinor:x8}:{mountId}:{result.Inode:x16}:{creationTime}";
