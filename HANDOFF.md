@@ -1,10 +1,10 @@
 # SQLitePass — handoff
 
-## Ripresa autonoma · Fase 4.3
+## Ripresa autonoma · Fase 4.4
 
-**Controllo di ingresso 4.0 superato sul commit [`d7252f0`](https://github.com/FuryGamingASD/SQLitePass/commit/d7252f0), dopo la revisione indipendente integrata con PR #262.** Non sono emersi regressioni né requisiti implementabili incompleti nei contratti delle Fasi 1–3. La PR #263 è squash-mergiata in `1b8d2bc06b46998d80070ad5039c853a52f7b0c3` e la #264 in `4f26fa45c081f3876a5084f03e3d86b38299dbda`. La Fase 4.3 è implementata nella [PR #265](https://github.com/FuryGamingASD/SQLitePass/pull/265), con commit di codice e test `16f7c78` e `95190f2`. Debug e Release passano **1.044/1.044** test, entrambe le build Release hanno zero warning, il UI verifier ha completato 1.620 layout e `git diff --check` passa. Format 2 resta invariato. La prossima riga obbligatoria è 4.4 dopo i check e il merge di #265.
+**Controllo di ingresso 4.0 superato sul commit [`d7252f0`](https://github.com/FuryGamingASD/SQLitePass/commit/d7252f0), dopo la revisione indipendente integrata con PR #262.** Non sono emersi regressioni né requisiti implementabili incompleti nei contratti delle Fasi 1–3. Le PR #263, #264 e #265 sono squash-mergiate con i check richiesti verdi; #265 è integrata in `e02912e1540163e1bdfe268724074644b260f632`. La Fase 4.4 è implementata e verificata localmente nel draft [PR #266](https://github.com/FuryGamingASD/SQLitePass/pull/266). Debug e Release passano **1.061/1.061** test, entrambe le build Release hanno zero warning, il UI verifier ha completato 1.620 layout e `git diff --check` passa. Format 2 e `user_version=2` restano invariati. Sono conservati gli stash preesistenti. La prossima riga obbligatoria è 4.5 dopo check CI e merge di #266.
 
-1. Completare i check CI della PR #265 sul commit documentale finale, segnare pronta e squash-mergiare solo dopo i check richiesti verdi. Conservare il flusso #244 per cambio vault e gli stash `3ca52ce` (browser) e `d4f4f13` (workflow). Non modificare gli altri worktree.
+1. Completare i check CI della PR #266 sul commit documentale finale, segnare pronta e squash-mergiare solo dopo i check richiesti verdi. Conservare il flusso #244 per cambio vault e gli stash esistenti. Non applicare, riscrivere o eliminare gli stash e non modificare gli altri worktree.
 2. Procedere **4.1 → 4.2 → 4.3 → 4.4 → 4.5**. Il [registro della Fase 4](docs/audit/KEEPASS_PHASE_4_PLAN.md) contiene stato, prove e dipendenze. Chiudere e verificare ogni sottosistema prima del successivo, aggiornando i documenti e questo handoff nel commit finale di ciascun batch.
 3. Mantenere invariati SQLite Format 2 e la distinzione tra broker Core #254 e riempimento diretto #258. Non iniziare le Fasi 5 e 6.
 4. Conservare tutte le undici righe permanenti e il registro della Fase 4. A ogni batch registrare PR, SHA, test, gate esterni, residui e una sola prossima azione.
@@ -93,11 +93,11 @@ Esiti locali: browser .NET **77/77**, Node **8/8**, Debug **1.020/1.020**, Relea
 
 ## Known Issues, Risks & Open Questions
 
-Stato aggiornato per 4.3: il catalogo conta **29 complete, 14 parziali, 4 mancanti e 1 fuori ambito**. Restano esterne le sessioni native screen reader/contrasto/DPI, stampanti reali, PassKeeper e Steganos originali, ulteriori produttori KDBX/XML e ambienti browser/Wayland non verificati. Browser E2E non completato: il selettore nativo cartelle ha impedito il caricamento dell’estensione; le registrazioni temporanee sono state ripristinate e il server sintetico è stato fermato. La pagina web approvata può leggere le credenziali inserite e software eseguito dallo stesso utente OS può collegarsi al pipe. Nessun browser o artefatto è stato pubblicato. L’interruzione forzata della recovery può lasciare il candidato cifrato nello staging univoco senza pubblicare la destinazione. Il prossimo batch è 4.4, merge tra copie dopo PR #265.
+Stato aggiornato per 4.4: il catalogo conta **29 complete, 14 parziali, 4 mancanti e 1 fuori ambito**. Restano esterne le sessioni native screen reader/contrasto/DPI, stampanti reali, PassKeeper e Steganos originali, ulteriori produttori KDBX/XML e ambienti browser/Wayland non verificati. Browser E2E non completato: il selettore nativo cartelle ha impedito il caricamento dell’estensione; le registrazioni temporanee sono state ripristinate e il server sintetico è stato fermato. La pagina web approvata può leggere le credenziali inserite e software eseguito dallo stesso utente OS può collegarsi al pipe. Nessun browser o artefatto è stato pubblicato. Un arresto forzato della recovery può lasciare il candidato cifrato nello staging univoco senza pubblicare la destinazione. La PR #266 è in attesa dei check CI; il prossimo batch è 4.5, trasporti remoti.
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
 
-Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentano i requisiti residui originari. Per la riga 11 distinguere sempre Core e riempimento diretto. Le altre tredici caselle della scaletta erano già completate alla base `dd9681e`. Il controllo 4.0 è passato e 4.1 e 4.2 sono integrate. La riga 4.3 copre copia e recupero verificati. La prossima riga obbligatoria è 4.4 dopo CI e merge di #265.
+Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentano i requisiti residui originari. Per la riga 11 distinguere sempre Core e riempimento diretto. Le altre tredici caselle della scaletta erano già completate alla base `dd9681e`. Il controllo 4.0 è passato; 4.1, 4.2 e 4.3 sono integrate. La 4.4 è implementata nella PR #266 con suite Debug/Release 1.061/1.061 e Format 2 invariato. La prossima riga obbligatoria è 4.5 dopo CI e merge di #266.
 
 | Voce | Stato e requisiti esatti | Prove, PR e dipendenze esterne |
 | --- | --- | --- |
@@ -115,7 +115,7 @@ Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentan
 
 La distinta atomica separata “Impostazioni specifiche del database” resta parziale per: UI/configurazione di `MaintenanceHistoryDays` e uso come default nella manutenzione per età; esposizione/modifica del colore database `Color`; configurazione dei cinque flag `MemoryProtection` come default dei nuovi elementi; scelta e documentazione del KDF nativo oltre Argon2id. SQLitePass usa AES-256-GCM e SQLite; cipher e compressione KeePass appartengono al boundary KDBX. I flag `MemoryProtection` d’interchange non equivalgono a proteggere le stringhe nella memoria gestita.
 
-Mantenere questa tabella permanente a ogni intervento. Le note successive sono storiche. La prossima azione dopo #265 è completare 4.4, merge tra copie.
+Mantenere questa tabella permanente a ogni intervento. Le note successive sono storiche. La prossima azione dopo #266 è completare 4.5, trasporti remoti, solo dopo i check richiesti e il merge.
 
 ### Batch Fase 4.1 · PR #263 · sessioni indipendenti e lease fisici
 
@@ -144,7 +144,16 @@ Mantenere questa tabella permanente a ogni intervento. Le note successive sono s
 - Prove: 1.044/1.044 in Debug e Release; build Release shared e Legacy WPF a zero warning/errori; UI verifier 1.620 layout in `artifacts/verification/phase4-4_3-final-20261229-0218`; `git diff --check`. Test su WAL committato con lettore precedente, gruppi e Cestino, voci, allegati, campi, cronologia, revisioni, secondaria corrotta, errore, annullamento, destinazione occupata e processo terminato al checkpoint.
 - Limite osservato: un arresto forzato bypassa la pulizia `finally` e lascia il candidato cifrato nella directory temporanea univoca. La destinazione non viene pubblicata. Il test elimina solo lo staging identificato come creato dall’operazione; il prodotto non esegue una pulizia automatica che potrebbe interferire con un recupero ancora attivo.
 - Prove esterne: nessun test di perdita alimentazione, rimozione fisica del supporto o guasto hardware dichiarato. Il comportamento software è verificato su file sintetici locali.
-- Prossima azione obbligatoria: completare i check CI di #265, segnare pronta e squash-merge solo dopo i check richiesti verdi. Procedere poi con 4.4. Nessuna attività Fase 5 o 6.
+- Esito: PR #265 ha superato i check richiesti ed è squash-mergiata in `e02912e1540163e1bdfe268724074644b260f632`. La prossima riga era 4.4, ora implementata nel batch seguente.
+
+### Batch Fase 4.4 · PR #266 · merge autenticato tra copie
+
+- Commit di codice e test `01db2b6` su `codex/phase4-conflict-aware-merge`. La PR #266 è in draft mentre vengono chiusi i documenti del batch e i check CI. `docs/MULTI_VAULT_MERGE.md` descrive il flusso e i limiti.
+- `VaultMergeService` confronta base, sorgente e destinazione distinte e autenticate, con lo stesso `VaultId` e identità dei gruppi di sistema. La base è scelta dall’utente e l’app non ne può provare l’ascendenza. Le identità native `Id`, `KeePassUuid`, revisioni locali e tombstone d’interchange restano separate. Assenze non significano cancellazioni; ambiguità, edit concorrenti, conflitti Cestino, icone e gerarchie richiedono risoluzione esplicita.
+- La revisione UI WPF/Avalonia non mostra i campi delle voci. Il Core rivalida gli snapshot, controlla la destinazione nel writer transaction, crea una recovery copy autenticata e verificata e applica le scelte alla sola destinazione. Un audit cifrato e bounded usa il `CustomData` già esistente del gruppo radice. Format 2 e `user_version=2` non cambiano.
+- Verifica: suite Debug e Release **1.061/1.061**; `VaultMergeTests` **17/17** in entrambe; build Release shared e Legacy WPF a zero warning/errori; UI verifier **1.620** layout in `artifacts/verification/phase4-4_4-final-20261229-043045`; `git diff --check`. Sono coperti indipendenza, concorrenza, idempotenza, assenza, Cestino/restore, UUID/icona/tombstone ambigui, cicli, stale stamps, annullamento/rollback e esclusione dei discendenti eliminati da ricerca, riferimenti, Auto-Type e OTP.
+- Limite: non esiste atomicità distribuita fra tre file. Non è stato aggiunto un test interattivo per i modal UI; dialoghi e localizzazioni sono coperti dalle build, dagli snapshot/verifier sintetici e dal test Core. Nessun provider remoto è dichiarato supportato.
+- Prossima azione obbligatoria: chiudere i check CI, segnare pronta e squash-merge #266 solo quando tutti i check richiesti sono verdi. Procedere poi con 4.5, senza iniziare Fase 5 o 6.
 
 ### Batch precedente — Chiusura interoperabilità Fase 2
 

@@ -68,6 +68,10 @@ namespace SQLitePass.UI
 
         private readonly bool _ownsSession;
         private VaultFileSessionLease? _sessionLease;
+        internal SqliteStorageProvider MergeStorage => _storage;
+        internal CryptoEngine MergeCrypto => _crypto;
+        internal Guid? MergeVaultId => _isLocked ? null : _metadata.VaultId;
+        internal string MergePath => _storage.FilePath;
         public MainWindow(SqliteStorageProvider storage, CryptoEngine crypto, VaultMetadata metadata) : this(storage, crypto, metadata, true, null) { }
         internal MainWindow(SqliteStorageProvider storage, CryptoEngine crypto, VaultMetadata metadata, bool enableDesktopIntegration)
             : this(storage, crypto, metadata, enableDesktopIntegration, null) { }

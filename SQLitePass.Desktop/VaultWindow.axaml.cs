@@ -148,6 +148,9 @@ public sealed partial class VaultWindow : Window
     private readonly MachinePolicyState _machinePolicy;
     private long _lastInput = Stopwatch.GetTimestamp();
 
+    internal VaultSession? CurrentSession => _session;
+    internal string MergeText(string key) => Text(key);
+
     public VaultWindow() : this(new AppSettings()) { }
 
     public VaultWindow(AppSettings settings, bool useNativeSession = false) : this(settings, useNativeSession, null, null, null) { }
@@ -286,6 +289,23 @@ public sealed partial class VaultWindow : Window
     private void OpenAnotherVaultWindow_Click(object? sender, RoutedEventArgs e)
     {
         if (Avalonia.Application.Current is App app) app.OpenAdditionalVaultWindow();
+    }
+
+    private async void MergeVaultCopies_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_session is null || Avalonia.Application.Current is not App app) return;
+        VaultWindow[] sameVault = app.GetOpenVaultWindows()
+            .Where(window => window.CurrentSession?.Metadata.VaultId == _session.Metadata.VaultId).ToArray();
+        if (sameVault.Length < 3)
+        {
+            StatusText.Text = Text("VaultMergeNeedThreeOpen");
+            return;
+        }
+
+        var dialog = new VaultMergeDialog(this, sameVault, MergeText);
+        bool? merged = await dialog.ShowDialog<bool>(this);
+        if (merged == true && _session is { } session)
+            await RunOperationAsync(token => LoadPageAsync(session, _query, null, token));
     }
 
     internal static async Task LockVaultSessionsAsync(IEnumerable<VaultWindow> windows)

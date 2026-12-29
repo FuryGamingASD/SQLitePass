@@ -119,6 +119,11 @@ public sealed partial class App : Application
         window.Show();
     }
 
+    internal IReadOnlyList<VaultWindow> GetOpenVaultWindows() =>
+        ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
+            ? desktop.Windows.OfType<VaultWindow>().Where(window => window.CurrentSession is not null).ToArray()
+            : [];
+
     internal async Task LockAllVaultWindowsAsync()
     {
         if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;

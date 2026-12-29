@@ -4,6 +4,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
+using SQLitePass.UI.Dialogs;
 using SQLitePass.UI.Services;
 
 namespace SQLitePass.UI;
@@ -15,6 +16,22 @@ public partial class MainWindow
     private void OpenAnotherVaultWindow_Click(object sender, RoutedEventArgs e)
     {
         if (Application.Current is App app) app.OpenAdditionalVaultWindow(this);
+    }
+
+    private async void MergeVaultCopies_Click(object sender, RoutedEventArgs e)
+    {
+        if (MergeVaultId is not Guid vaultId) return;
+        MainWindow[] sameVault = Application.Current.Windows.OfType<MainWindow>()
+            .Where(window => window.MergeVaultId == vaultId).ToArray();
+        if (sameVault.Length < 3)
+        {
+            MessageBox.Show(this, LocalizationManager.GetString("VaultMergeNeedThreeOpen"),
+                LocalizationManager.GetString("VaultMergeTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var dialog = new VaultMergeWindow(this, sameVault, key => LocalizationManager.GetString(key)) { Owner = this };
+        if (dialog.ShowDialog() == true) await RefreshDataAsync();
     }
 
     private async void LockAllVaults_Click(object sender, RoutedEventArgs e)
