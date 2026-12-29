@@ -175,8 +175,11 @@ public sealed class WebDavVaultProvider : IDisposable
                     expectedVersion, cancellationToken).ConfigureAwait(false);
                 await ReleaseLockAsync(lockUri, lockToken, CancellationToken.None).ConfigureAwait(false);
                 lockToken = null;
-                (long finalLength, byte[] finalHash) = await HashRemoteFileAsync(resource,
-                    await ReadVersionAsync(resource, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+                RemoteVaultVersion verifiedVersion = await ReadVersionAsync(resource, cancellationToken).ConfigureAwait(false);
+                if (verifiedVersion.IsMissing)
+                    throw new InvalidDataException("Il vault remoto non è presente dopo la pubblicazione.");
+                (long finalLength, byte[] finalHash) = await HashRemoteFileAsync(resource, verifiedVersion,
+                    cancellationToken).ConfigureAwait(false);
                 try
                 {
                     if (finalLength != snapshotLength || !CryptographicOperations.FixedTimeEquals(finalHash, snapshotHash))
@@ -185,6 +188,8 @@ public sealed class WebDavVaultProvider : IDisposable
                 finally { CryptographicOperations.ZeroMemory(finalHash); }
                 RemoteVaultVersion committed = await ReadVersionAsync(resource, cancellationToken).ConfigureAwait(false);
                 if (committed.IsMissing) throw new InvalidDataException("Il vault remoto non è presente dopo la pubblicazione.");
+                EnsureSameVersion(verifiedVersion, committed,
+                    "Il vault remoto è cambiato dopo la verifica dei byte pubblicati. Scaricare la versione corrente e ripetere il confronto.");
                 replacementVerified = true;
                 return new WebDavVaultUploadResult(committed, recoveryUri, LockReleased: true, snapshotLength);
             }
