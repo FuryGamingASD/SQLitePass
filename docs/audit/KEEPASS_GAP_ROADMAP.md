@@ -1,6 +1,15 @@
 # SQLitePass hardening and KeePass migration history
 
-**Current handoff · final Phase 4 merge-idempotence follow-up.** The fixes for the independent review are integrated in [PR #268](https://github.com/FuryGamingASD/SQLitePass/pull/268) and [PR #269](https://github.com/FuryGamingASD/SQLitePass/pull/269), squash-merged as `699588139f95470710fe5d84305fb1cc7b24307e` and `60f90be27457790b968cc6084050614a46146d02`. The additional `KeepDestination` idempotence correction is in [PR #271](https://github.com/FuryGamingASD/SQLitePass/pull/271). It preserves the authenticated destination snapshot and one audit record after retry and reopen, while retaining a second `UseSource` application after a real destination edit. `VaultMergeTests` pass **25/25**, `WebDavVaultProviderTests` **13/13**, and full Debug/Release suites pass **1,083/1,083**. Phase 4 Release builds and the 1,680-layout UI verification passed earlier; the final follow-up checks are associated with PR #271. Format 2 is unchanged. The real-server interoperability audit remains manual and is not reported as passed. Phase 5 remains suspended until the final independent review. See the [Phase 4 register](KEEPASS_PHASE_4_PLAN.md), [WebDAV guide](../WEBDAV_REMOTE_VAULTS.md), [merge guide](../MULTI_VAULT_MERGE.md) and [verified Phase 1–3 scope](KEEPASS_PHASES_1_3_PLAN.md).
+**Current handoff · 29 December 2026.** [Phase 4](KEEPASS_PHASE_4_PLAN.md) passed independent review at `8f7cd5e` after [#268](https://github.com/FuryGamingASD/SQLitePass/pull/268), [#269](https://github.com/FuryGamingASD/SQLitePass/pull/269) and [#271](https://github.com/FuryGamingASD/SQLitePass/pull/271). The [live WebDAV audit](../WEBDAV_REMOTE_VAULTS.md) remains open. Use the [Phase 5 plan](KEEPASS_PHASE_5_PLAN.md) and [permanent handoff](../../HANDOFF.md) for the next batch.
+
+| Order | Work | Condition for advancing |
+| --- | --- | --- |
+| 5.0 → 5.1 | Check main, then define and exercise the extension contract | Versioned public API, default-deny permissions, revocation and verified isolation |
+| 5.2 | Configurable triggers | Bounded actions, visible redacted audit and session isolation |
+| 5.3 | Authenticated CLI/API | Process tests on Windows and Linux, documented output, no secrets in logs |
+| 5.4 | Assess KeePass workflows | Publish the comparison and remaining gaps without claiming binary compatibility |
+
+## Historical milestones
 
 **29 dicembre 2026 · Fase 4.5 corretta dopo revisione indipendente.** WPF e Avalonia aprono una copia WebDAV autenticata dopo verifica di ETag, integrità e Format 2, poi aprono il file locale. L’upload verifica staging e versione remota prima della sostituzione condizionale, autentica i byte finali e rifiuta un cambio fra GET e HEAD successivo. `WebDavVaultProviderTests` passa **13/13** e le suite complete Debug/Release **1.082/1.082**. Le build Release shared e Legacy WPF passano con `--warnaserror`; UI verifier **1.680** in `artifacts/verification/phase4-reliability-20261229-081239`. Format 2 invariato. La prova manuale con server reale resta esterna.
 
@@ -44,7 +53,7 @@
 
 ## Historical work order · Phase 4 before the reliability follow-ups
 
-This work order was completed and superseded by the current handoff at the start of this file. PR #267 introduced WebDAV and PR #269 fixed the final GET/HEAD race. PRs #268 and #269 are integrated, all required CI checks passed, and the current action is an independent Phase 4 review. Keep real-server interoperability separate and do not start Phase 5.
+PR #267 introduced WebDAV and #269 fixed the final GET/HEAD race. The [Phase 4 register](KEEPASS_PHASE_4_PLAN.md) records the subsequent merge corrections and independent review. The work order below is historical.
 
 **28 dicembre 2026 · Direct browser-fill MVP.** Il branch `codex/phase3-direct-browser-fill` integra una estensione Chromium MV3, host di messaggistica, pipe locale e dialogo Avalonia con scelta voce e conferma locale. L’origine è ridotta prima del forwarding, la lettura credenziali ricontrolla tab/origine/voce/revisione, il vault locked termina il pipe e la DOM injection non invia il modulo. Test browser .NET **77/77**, Node **8/8**, suite Debug e Release **1.020/1.020**. Nessuna sessione Chrome/Edge installata è stata eseguita; la voce resta parziale fino alle verifiche esterne elencate nella guida.
 

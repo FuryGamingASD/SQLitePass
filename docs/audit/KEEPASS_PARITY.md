@@ -1,6 +1,6 @@
 # Parità KeePass e scaletta di SQLitePass
 
-**Revisione indipendente Fase 4 sul commit `8934310` e correzione finale d’idempotenza.** Le PR #268 e #269 sono integrate, con #269 in `60f90be27457790b968cc6084050614a46146d02`. Il follow-up #271 conserva il no-op ripetuto `KeepDestination` dopo riapertura e consente ancora di applicare `UseSource` dopo una modifica reale della destinazione. `VaultMergeTests` passa **25/25**, `WebDavVaultProviderTests` **13/13** e le suite complete Debug/Release **1.083/1.083**. La PR #271 raccoglie i check finali del follow-up. Le build Release shared e Legacy WPF della chiusura Fase 4 passano con `--warnaserror`; UI verifier **1.680** in `artifacts/verification/phase4-reliability-20261229-081239`. Format 2 resta invariato. Il controllo con server reale resta manuale e non è dichiarato superato. La Fase 5 è sospesa fino al merge e alla revisione indipendente finale. [Guida merge](../MULTI_VAULT_MERGE.md) · [Guida WebDAV](../WEBDAV_REMOTE_VAULTS.md) · [Registro](KEEPASS_PHASE_4_PLAN.md).
+**29 dicembre 2026 · Fase 4 chiusa nel perimetro automatico su `8f7cd5e`.** Dopo le PR #268, #269 e #271 le cinque prove indipendenti sono passate. Il [registro Fase 4](KEEPASS_PHASE_4_PLAN.md) distingue i test permanenti dalle prove locali e dall’audit WebDAV reale ancora aperto. Il [piano Fase 5](KEEPASS_PHASE_5_PLAN.md) prevede il controllo 5.0 e poi l’API versionata con permessi e isolamento.
 
 **29 dicembre 2026 · Fase 4.4 · Merge tra copie, integrata in PR #266.** Il Core distingue `Id`, `KeePassUuid`, revisioni locali e `KeePassDeletedObjects`; la base comune è una scelta dell’utente e l’app non può provare l’ascendenza dei file. Test automatizzati coprono modifiche indipendenti e concorrenti, edit contro Cestino, restore, assenze, UUID ambigui, icone, tombstone, cicli, gerarchie non valide, stale stamps, idempotenza, conflitto e annullamento al commit. Un test post-merge conferma che i discendenti del Cestino restano esclusi da ricerca, riferimenti, Auto-Type e OTP. Le UI WPF/Avalonia non mostrano campi o segreti e richiedono conferma.
 
@@ -396,7 +396,7 @@ Trentanovesimo incremento del 21 dicembre 2026: Auto-Type espande `{GROUP}` e `{
 
 Trentottesimo incremento del 21 dicembre 2026: la ricerca avanzata in WPF e Avalonia include un campo opt-in per le note del gruppo direttamente contenitore della voce, in linea con l’esempio KeePass `//Group[contains(Notes, ...)]/Entry`. Auto-Type supporta `{GROUP_NOTES}` e carica le note del gruppo insieme alla voce confermata dallo stesso snapshot autenticato. Il contesto pulisce le note e i segreti della voce al termine. Rimane il limite di 4.096 unità UTF-16 sul testo espanso di Auto-Type, inferiore al massimo di 1.048.576 delle note archiviate. Il vault e lo schema SQLite non cambiano. Il controllo degli artefatti di release è stato riallineato alla suite da 454 test. Le build Release condivisa e legacy WPF passano senza avvisi o errori, la suite completa supera **454 test su 454** e il verificatore WPF renderizza **1.380 casi di layout**. CI completa e produce 110 report, mentre Coverlet segnala il carattere U+0001 non valido per Cobertura. [Note dei gruppi](../GROUP_NOTES.md) · [ricerca avanzata](../ADVANCED_SEARCH.md) · [guida Auto-Type KeePass](https://keepass.info/help/base/placeholders.html).
 
-SQLitePass possiede già fondamenta solide per sicurezza, recupero, sessione, gruppi, allegati, campi personalizzati, ricerca di base e migrazione KDBX 3/4. Le lacune che impediscono la parità sono principalmente trasferimento completo e bidirezionale, automazioni KeePass avanzate, funzioni di produttività e accesso multiplo ai database.
+Le cinque caselle della Fase 4 sono coperte da test automatici. Restano le tre funzioni mancanti del catalogo, la valutazione di compatibilità d’uso e le differenze documentate nelle voci parziali.
 
 | Area | Stato osservato | Principali lacune |
 | --- | --- | --- |
@@ -405,8 +405,8 @@ SQLitePass possiede già fondamenta solide per sicurezza, recupero, sessione, gr
 | Ricerca e trasferimento credenziali | Ricerca avanzata e selezione verificate entro i limiti di proiezione. Copia a tempo e trascinamento presenti. | Differenze XPath/regex, azioni clipboard e toolkit indicati nel catalogo. |
 | Generatore e Auto-Type | Generatore, OTP con confronto UTC e Auto-Type verificati nei client supportati. L’Auto-Type globale distingue le sessioni sbloccate. | Differenze WPF e backend Wayland nativo. |
 | Interoperabilità | KDBX 3.1/4.0/4.1, XML 1.x/2.x, inventario import, HTML/TXT e stampa automatizzata. | Prove con prodotti originali e stampanti, limiti dei formati, voce CSV separata. |
-| Database e più postazioni | Sessioni WPF/Avalonia indipendenti, lease per file fisico, snapshot esterni autenticati e reload esplicito. | Copia verificata e recupero, merge e trasporti nelle caselle successive della Fase 4. |
-| Estensioni e automazione | Non implementate | Plugin API, trigger, scripting e CLI pubblica |
+| Database e più postazioni | Sessioni WPF/Avalonia indipendenti, lease fisico, reload, copia e recupero verificati, merge e WebDAV HTTPS. | Verificare l’interoperabilità su server reale. SQLite opera sulla copia locale. |
+| Estensioni e automazione | [Piano 5.0–5.4](KEEPASS_PHASE_5_PLAN.md) pronto. Nessuna casella chiusa. | API con isolamento, trigger e CLI. Valutazione separata dei flussi KeePass. |
 | Desktop | Windows x64 e Linux x64, cinque lingue | Accessibilità e verifica piattaforma più ampie, protezione cattura Linux |
 
 Conteggio delle voci atomiche del catalogo, senza pesi per complessità o impatto.
@@ -415,7 +415,7 @@ Conteggio delle voci atomiche del catalogo, senza pesi per complessità o impatt
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Database e protezione | 7 | 2 | 0 | 0 | 9 |
 | Voci, gruppi e organizzazione | 8 | 1 | 0 | 0 | 9 |
-| Navigazione e uso quotidiano | 5 | 2 | 0 | 0 | 7 |
+| Navigazione e uso quotidiano | 4 | 3 | 0 | 0 | 7 |
 | Password, codici e Auto-Type | 2 | 6 | 0 | 0 | 8 |
 | Importazione, esportazione e portabilità | 7 | 1 | 0 | 0 | 8 |
 | Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
@@ -426,9 +426,9 @@ Conteggio delle voci atomiche del catalogo, senza pesi per complessità o impatt
 | Funzione KeePass | Implementazione SQLitePass | Divario e criterio per dichiarare la parità |
 | --- | --- | --- |
 | Database cifrato, master key e file chiave | Vault Format 2, AES-256-GCM, Argon2id, chiave composta e manifest autenticato. Creazione e rotazione credenziali configurano iterazioni, memoria e parallelismo e possono calibrare le iterazioni su un tempo obiettivo. Il rekey atomico conserva una copia preventiva e i metadata del KDF. | Supportare altri KDF KeePass. Ampliare verifiche con vault e backup di ulteriori versioni, comprese impostazioni, recupero, annullamento e limiti di risorse. |
-| Più file aperti, accesso remoto e sincronizzazione | Cambio con blocco #244, watcher DB/WAL/SHM e snapshot autenticati. | [Piano 4.0–4.5](KEEPASS_PHASE_4_PLAN.md). Provare isolamento, reload, copia coerente e recupero prima di applicare un merge. |
+| Più file aperti, accesso remoto e sincronizzazione | #263–#267 e correzioni #268, #269 e #271. [Prove 4.1–4.5](KEEPASS_PHASE_4_PLAN.md). | Trasferimento WebDAV esplicito, nessuna sincronizzazione automatica. [Limiti e verifica esterna](../WEBDAV_REMOTE_VAULTS.md). |
 | Voci e gruppi | Voci, gruppi annidati, modifica, copia, spostamento, ordinamento, cestino, scadenza e note di gruppo cifrate. | Verificare antenati e profondità prima di spostamenti, ripristini o merge. Nessun campo importato deve essere perso in silenzio. |
-| Campi personalizzati, allegati e storico | Campi personalizzati, protezione selezionabile dei campi personalizzati e dei cinque campi standard KeePass, allegati cifrati, cronologia e ripristino sono presenti con caricamento differito. | Cronologia, soglie e round-trip verificati sulle tre fixture KDBX. Restano la protezione degli altri oggetti e la gestione dei conflitti fra copie. |
+| Campi personalizzati, allegati e storico | Campi personalizzati, protezione selezionabile dei campi personalizzati e dei cinque campi standard KeePass, allegati cifrati, cronologia e ripristino sono presenti con caricamento differito. | Cronologia, soglie e round-trip verificati sulle tre fixture KDBX. Resta la protezione degli altri oggetti. Le scelte di [merge](../MULTI_VAULT_MERGE.md) sostituiscono il record completo. |
 | Modelli, tag, icone e colori | #237, #238 e #245 coprono navigazione, modelli e icone storiche. | I default globali di manutenzione, colore e protezione sono nella [guida del vault](../VAULT_DEFAULTS.md). |
 | Elenco, filtri e ricerca | Profili, XPath per voce con antenati, ricerca opzionale in storico e allegati, selezione multipagina e conflitti verificati. | Rispettare i [limiti](../ADVANCED_SEARCH.md) e provare vault grandi in Fase 6. |
 | Generatore password | Classi, pattern, profili e valutazione KeePass in Core. Anteprima multipla e profilo derivato disponibili in Avalonia. | WPF legacy presenta un risultato singolo. [Differenze fra client](../PASSWORD_GENERATOR.md). Le passphrase dei plugin rimangono fuori ambito. |
@@ -458,7 +458,7 @@ Le fasi sono incrementali. L’ordine può essere riordinato in base alla priori
 
 Incremento del 23 dicembre 2026: il batch editor WPF/Avalonia consente di rinominare esplicitamente i gruppi non di sistema selezionati. Il Core elimina gli spazi esterni e rifiuta nomi vuoti, troppo lunghi o con caratteri di controllo prima del salvataggio atomico con controllo delle revisioni. La suite Debug resta **591/591** e SQLite Format 2 resta invariato.
 
-### Checkpoint operativo delle fasi · `0902c51`
+### Checkpoint operativo delle fasi · `8f7cd5e`
 
 I conteggi derivano dalle caselle di ciascuna fase. Le undici righe dell’handoff seguono le voci che erano residue a `dd9681e`. I test dei singoli interventi non vanno sommati alla suite completa.
 
@@ -468,11 +468,11 @@ I conteggi derivano dalle caselle di ciascuna fase. Le undici righe dell’hando
 | 1 — Modello di dominio e produttività | **4/4 automatiche** | Gruppi, modelli, ricerca e accessibilità automatizzata. | NVDA/Narrator, Orca, contrasto e DPI nativi da verificare separatamente. |
 | 2 — Interoperabilità bidirezionale | **8/8 nel perimetro documentato** | Profili KDBX, XML atomico, import e report. | Verifiche fisiche di stampa, prodotti originali e produttori ulteriori. |
 | 3 — Generatore e automazioni di accesso | **12/12 nel perimetro documentato** | Generatore, TCATO Windows e X11/XWayland, OTP offline e broker #254. | Direct fill #258 parziale. I test su browser installati restano aperti. Wayland nativo non è supportato. |
-| 4 — Database multipli e sincronizzazione SQLite | **5/5 integrate; follow-up d’idempotenza in PR #271** | 4.1 sessioni e lease, 4.2 cambi esterni per sessione, 4.3 trasferimento/recupero, 4.4 merge locale compare-first e 4.5 WebDAV HTTPS con upload verificato e recupero della versione sostituita sono implementate. | PR #268 e #269 integrate. PR #271 verifica la ripetizione KeepDestination, snapshot/audit invariati dopo riapertura e nuova applicazione UseSource dopo modifica destinazione. Debug/Release 1.083/1.083 e VaultMergeTests 25/25. Audit WebDAV reale ancora aperto. Dopo il merge, fermarsi per la revisione indipendente finale e non avviare Fase 5. |
-| 5 — Estensioni, trigger e CLI | **Non avviata** | Non sono presenti plugin caricabili, trigger configurabili o API/CLI pubbliche; il threat model mantiene queste superfici fuori dal percorso attuale. | Definire API versionata, permessi, isolamento, audit e policy dei segreti prima di aggiungere esecuzione esterna. |
-| 6 — Parità di release e verifica | **In corso** | SDK 10.0.404, 1.083/1.083 Debug e Release, due build Release senza avvisi nella chiusura Fase 4 e 1.680 casi UI in memoria. | Restano prove native ed esterne, l’audit WebDAV reale e il gate finale dopo il completamento di tutti gli item implementabili del catalogo. Dopo il merge #271 è richiesta la revisione indipendente finale della Fase 4 prima di ogni avvio della Fase 5. |
+| 4 — Database multipli e sincronizzazione SQLite | **5/5 verificate** | Sessioni, modifiche esterne, copia e recupero, merge, trasferimento WebDAV HTTPS. | Cinque regressioni superate su #271. [Prove e limiti](KEEPASS_PHASE_4_PLAN.md). Resta la prova WebDAV reale. |
+| 5 — Estensioni, trigger e CLI | **0/4, pianificata** | Tre funzioni mancanti e una valutazione di compatibilità d’uso. | [Controllo 5.0 e lotto 5.1](KEEPASS_PHASE_5_PLAN.md) con API versionata, permessi e isolamento. |
+| 6 — Parità di release e verifica | **In corso** | SDK 10.0.404, 1.083/1.083 Debug e Release, due build Release senza avvisi nella chiusura Fase 4 e 1.680 casi UI in memoria. | Restano prove native ed esterne, l’audit WebDAV reale e il gate finale dopo il completamento di tutti gli item implementabili del catalogo. |
 
-Per la prossima decisione usare il [registro di ingresso](KEEPASS_PHASE_4_PLAN.md) e la tabella permanente in [HANDOFF.md](../../HANDOFF.md). Le verifiche esterne restano pendenti finché non vengono eseguite.
+Per la prossima decisione usare il [registro di ingresso](KEEPASS_PHASE_5_PLAN.md) e la tabella permanente in [HANDOFF.md](../../HANDOFF.md). Le verifiche esterne restano pendenti finché non vengono eseguite.
 
 ### Fase 0 — Inventario e contratti dati
 
@@ -528,15 +528,17 @@ Il percorso XML conserva inoltre lo stato espanso/collassato del gruppo (`IsExpa
 
 ### Fase 4 — Database multipli e sincronizzazione SQLite
 
-[Ordine operativo e prove per Luna](KEEPASS_PHASE_4_PLAN.md). Eseguire prima il controllo 4.0. Per la sicurezza del merge, verificare staging e recupero prima di applicare modifiche fra copie.
+Il [registro conclusivo](KEEPASS_PHASE_4_PLAN.md) documenta il controllo 4.0, l’ordine seguito e le verifiche di ogni casella.
 
 - [x] Supportare più vault aperti con lock e UI per vault indipendenti. PR #263 è integrata. Sessioni, lease fisico, lock locale/globale e ownership condivisa hanno test multi-finestra e CI Linux/Windows/XWayland.
 - [x] Rilevare modifiche esterne e offrire reload senza sovrascrittura silenziosa. PR #264 verifica l’attribuzione per sessione, lettura autenticata, scelta di reload o conservazione della bozza, rifiuto della revisione stale, percorso d’integrità in sola lettura e lock alla sostituzione fisica. La copia verificata è chiusa separatamente in 4.3; il merge fra copie resta in 4.4.
-- [x] Merge locale compare-first delle copie autenticate. Le PR #266/#268 usano ID nativi separati da UUID KeePass, revisioni locali e tombstone `DeletedObjects`; non deducono cancellazioni dall’assenza. Il rilevamento dei conflitti include spostamento e ripristino nel Cestino in entrambi i rami e discendenti annidati. La scelta applica la gerarchia e i dati dal lato selezionato. L’audit cifrato viene re-cifrato durante la rotazione della master key. `VaultMergeTests` passa **25/25** in Debug e Release, inclusi rekey e riapertura, quattro casi di conflitto gerarchico, conservazione della scelta Cestino, nuova decisione `UseSource` dopo cambio destinazione, idempotenza `KeepDestination` dopo riapertura, stale stamps, rollback, recupero e percorsi protetti. La correzione finale è nella PR #271. Format 2 invariato.
+- [x] Merge locale compare-first delle copie autenticate. Le PR #266/#268 usano ID nativi separati da UUID KeePass, revisioni locali e tombstone `DeletedObjects`; non deducono cancellazioni dall’assenza. Il rilevamento dei conflitti include spostamento e ripristino nel Cestino in entrambi i rami e discendenti annidati. La scelta applica la gerarchia e i dati dal lato selezionato. L’audit cifrato viene re-cifrato durante la rotazione della master key. `VaultMergeTests` passa **25/25** in Debug e Release, inclusi rekey e riapertura, quattro casi di conflitto gerarchico, conservazione della scelta Cestino, nuova decisione `UseSource` dopo cambio destinazione, idempotenza `KeepDestination` dopo riapertura, stale stamps, rollback, recupero e percorsi protetti. La PR #271 è integrata in `8f7cd5e`. Format 2 invariato.
 - [x] Usare SQLite Online Backup, checkpoint e staging per trasferimenti. PR #265 verifica WAL committato con lettore precedente, contenuti completi, copia secondaria autenticata, percorso di recupero non occupato, annullamento, errore e processo terminato prima della pubblicazione. Un arresto forzato può lasciare il candidato cifrato nello staging univoco. Format 2 invariato.
-- [ ] Definire protocolli e file system supportati, quindi aggiungere e verificare almeno un provider remoto con staging, lock, integrità, sostituzione, offline, timeout, revoca e upload parziale. Il merge locale 4.4 non dichiara supporto a URL o file system remoti.
+- [x] Definire protocolli e file system supportati, quindi aggiungere e verificare almeno un provider remoto. Le PR #267 e #269 coprono [WebDAV HTTPS class 2](../WEBDAV_REMOTE_VAULTS.md) con staging, lock, integrità, sostituzione condizionata, timeout, revoca e upload parziale. Test provider 13/13, più verifica indipendente offline. Apertura SQLite solo sulla copia locale. Audit esterno sotto.
 
 ### Fase 5 — Estensioni, trigger e CLI
+
+[Registro 5.0–5.4, dipendenze e criteri per Luna](KEEPASS_PHASE_5_PLAN.md). Le quattro caselle restano aperte.
 
 - [ ] Definire API versionata con permessi e isolamento prima di caricare estensioni.
 - [ ] Implementare trigger evento-condizione-azione con allowlist di azioni e audit visibile.
@@ -559,6 +561,7 @@ Questi controlli richiedono hardware, software o condizioni esterne non disponib
 - **KDBX non rappresentabile:** campi e attributi di plug-in sconosciuti sono contati senza valori; i timestamp su `Group/CustomData` e `Entry/CustomData` non sono campi standard KeePass KDBX; le date individuali degli allegati non esistono nel contratto; KDBX 3.1 non ha `PublicCustomData` e l’export rifiuta la perdita. I produttori KDBX oltre le fixture KeePass 2.62 e i client reali verificati restano audit ulteriori. [KDBX](../KDBX_INTEROPERABILITY.md).
 - **XML e prodotti sorgente:** XML 1.x omette per contratto gruppi vuoti/impostazioni, Cestino e campi KeePass 2.x come tag, allegati, Auto-Type e cronologia. XML 2.x segnala i campi non rappresentati e i limiti di retention. PassKeeper 1.2 e Steganos 2007 originali non sono installati per il controllo UIA assistito; gli adapter superano fixture sintetiche e test nativi. KeePass 2.61.1.0 è la versione usata per gli scambi verificati. [XML](../KEEPASS_XML_INTEROPERABILITY.md) · [import](../KEEPASS_IMPORT_INVENTORY.md).
 - **Verifiche fisiche e sessioni browser:** prove con stampanti reali Windows/Linux; end-to-end con Chrome/Edge installati, lifecycle host/estensione e ulteriori browser/client; Wayland nativo. Questi controlli richiedono ambienti o dispositivi dedicati. Nessun risultato è presunto. [Stampa](../PRINT_REPORTS.md) · [browser](../BROWSER_FORM_FILL.md).
+- **WebDAV reale** — Registrare server, versione, profilo class 2, ETag, lock, conflitto e recupero con dati sintetici. Seguire la [guida](../WEBDAV_REMOTE_VAULTS.md).
 
 ## Gate di completamento
 

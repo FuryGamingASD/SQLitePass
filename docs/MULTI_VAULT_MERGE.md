@@ -30,6 +30,8 @@ La traccia protetta contiene identificatori, tipi di conflitto, scelte, conteggi
 
 La chiave d’idempotenza include gli snapshot di base, sorgente e destinazione con le scelte. Il record di audit conserva anche un fingerprint del contenuto autenticato risultante, normalizzato per la traccia di merge e i metadati temporali di transazione. L’hash viene calcolato a parti e i buffer temporanei vengono cancellati. Così una seconda applicazione della stessa decisione `KeepDestination` riconosce il risultato dopo chiusura e riapertura senza cambiare lo snapshot o duplicare l’audit. Una modifica reale a un record cambia il fingerprint; una nuova scelta `UseSource` può quindi essere applicata alla destinazione aggiornata. I test sintetici coprono entrambe le sequenze e il riepilogo è registrato nel [piano Fase 4](audit/KEEPASS_PHASE_4_PLAN.md).
 
+La [PR #271](https://github.com/FuryGamingASD/SQLitePass/pull/271) è integrata in `8f7cd5e`. Per verificare una ripetizione, ricreare il piano sulle stesse copie e scegliere di nuovo la destinazione. Il risultato atteso è `AlreadyApplied=true`, con snapshot identico e un solo record di audit. Il Core ricontrolla lo snapshot prima di restituire questo esito. Se la destinazione cambia dopo il confronto occorre ricreare il piano. I vecchi record senza fingerprint restano leggibili e non forniscono la prova del contenuto risultante.
+
 La chiusura del dialogo annulla un confronto in corso e rilascia gli snapshot in memoria. Durante la transazione di scrittura il dialogo non può essere chiuso fino alla conclusione. Dopo un merge riuscito la finestra di destinazione ricarica la vista; base e sorgente restano invariate.
 
 ## Compatibilità e limiti

@@ -1,6 +1,6 @@
 # Catalogo di compatibilità KeePass
 
-**Revisione Fase 4 · affidabilità merge e WebDAV verificata, con follow-up idempotenza in PR #271.** Le correzioni 4.4 e 4.5 sono integrate nelle PR #268 e #269; #269 è squash-mergiata in `60f90be27457790b968cc6084050614a46146d02`. Il follow-up mantiene idempotente `KeepDestination` dopo riapertura e rende nuovamente applicabile `UseSource` quando la destinazione cambia davvero. `VaultMergeTests` passa **25/25**, `WebDavVaultProviderTests` **13/13** e le suite complete Debug/Release **1.083/1.083**. Il verifier UI della chiusura Fase 4 ha reso **1.680** layout. Format 2 e `user_version=2` restano invariati. Il catalogo conta **30 complete, 14 parziali, 3 mancanti e 1 fuori ambito**. L’audit con server WebDAV reale resta aperto. Dopo il merge #271 fermarsi per la revisione indipendente finale. [Guida merge](../MULTI_VAULT_MERGE.md) · [Guida WebDAV](../WEBDAV_REMOTE_VAULTS.md) · [Registro Fase 4](KEEPASS_PHASE_4_PLAN.md).
+**29 dicembre 2026 · Fase 4 verificata su `8f7cd5e`.** Tutte e cinque le regressioni sono superate dopo le PR #268, #269 e #271. [Registro e prove](KEEPASS_PHASE_4_PLAN.md) · [Merge](../MULTI_VAULT_MERGE.md) · [WebDAV](../WEBDAV_REMOTE_VAULTS.md). Resta aperto l’audit con server reale. Il [piano Fase 5](KEEPASS_PHASE_5_PLAN.md) riguarda le tre voci mancanti. La valutazione della compatibilità d’uso è separata e lascia invariata l’esclusione dei plugin specifici.
 
 **Fase 4.5 · affidabilità provider WebDAV introdotta nella PR #267 e corretta nella PR #269.** WPF e Avalonia aprono una copia autenticata scaricata da un URL HTTPS, poi caricano una copia locale. Gli upload verificano staging e SHA-256, usano ETag forti e lock WebDAV class 2, conservano la versione precedente in una recovery copy e pubblicano con precondizioni. Un controllo ETag successivo al GET finale rifiuta una versione concorrente non verificata. `WebDavVaultProviderTests` passa **13/13**; le suite Debug/Release complete passano **1.082/1.082**. Format 2 e `user_version=2` restano invariati. Non sono dichiarate sessioni SQLite remote o sync in background; l’interoperabilità con server reali resta un controllo manuale. [Guida WebDAV](../WEBDAV_REMOTE_VAULTS.md) · [Registro Fase 4](KEEPASS_PHASE_4_PLAN.md). Il broker Core #254 e il direct fill #258 restano distinti.
 
@@ -382,7 +382,7 @@ La verifica è stata fatta su sorgenti, test, documentazione e release notes. I 
 - Il contratto di ricerca usa proiezioni per voce e limiti documentati. Il generatore Avalonia offre profilo derivato e anteprima multipla. WPF produce un risultato singolo. Le impostazioni del database ancora assenti dalle UI sono elencate nella [guida](../VAULT_DEFAULTS.md).
 - TCATO è verificato su Windows e X11/XWayland. Wayland nativo richiede altro supporto. L’invocazione tra vault sbloccati è implementata e verificata nel batch 4.1. Rispettare i limiti di Auto-Type, URL, clipboard e trascinamento. Non riaprire opzioni vietate dalla policy per aumentare il conteggio.
 - Il broker Core #254 e il riempimento diretto #258 sono separati. Il secondo resta parziale. Le prove installate e di aggiornamento sono descritte nella [guida browser](../BROWSER_FORM_FILL.md).
-- Conservare le altre differenze atomiche, incluse protezioni, KDF, CSV, cattura schermo, sincronizzazione e automazione. Una prova fisica pendente e una funzione assente richiedono azioni diverse. Le note datate sotto il titolo descrivono gli interventi storici.
+- Conservare le altre differenze atomiche, incluse protezioni, KDF, CSV, cattura schermo e automazione. Una prova fisica pendente e una funzione assente richiedono azioni diverse. Le note datate sotto il titolo descrivono gli interventi storici.
 
 ## Riepilogo dell’audit
 
@@ -455,6 +455,8 @@ Le 48 unità tracciate si distribuiscono in **30 complete, 14 parziali, 3 mancan
 - [x] **Completa** — Trasferimento del vault ad applicazione chiusa tra installazioni Windows/Linux. Le copie a caldo e la sincronizzazione hanno requisiti aggiuntivi per WAL, checkpoint, backup e lock.
 
 ## Configurazione, automazione ed estensioni
+
+Il [registro Fase 5](KEEPASS_PHASE_5_PLAN.md) associa nell’ordine 5.1, 5.2 e 5.3 alle tre righe mancanti. Aggiornare le marcature dopo le prove di ogni lotto. 5.4 documenta le equivalenze e i limiti.
 
 - [x] **Completa** — Preferenze persistenti per sessione e interfaccia, con temi e impostazioni per vault.
 - [x] **Completa** — Auto-lock, lock della sessione e impostazioni amministrative facoltative per limitare export e Auto-Type.

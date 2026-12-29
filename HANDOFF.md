@@ -1,17 +1,32 @@
 # SQLitePass — handoff
 
-## Revisione indipendente finale · idempotenza delle decisioni di merge
+## Prossimo intervento per Luna · Fase 5
 
-**Follow-up post-review della PR #268.** Il nuovo test di `KeepDestination` è stato scritto e confermato rosso prima della correzione. Dopo l’applicazione e la riapertura del vault, la stessa scelta ora restituisce `AlreadyApplied=true`, lascia invariato lo snapshot autenticato e conserva un solo audit. Il controllo usa il fingerprint del contenuto risultante, normalizzato per la traccia protetta e i metadati temporali di transazione. La prova `UseSource` riapre il vault, modifica davvero la destinazione e conferma che la decisione viene applicata una seconda volta; il no-op successivo lascia snapshot e due decisioni audit invariati. `VaultMergeTests` passa **25/25** e le suite complete Debug/Release passano **1.083/1.083**. Format 2, schema e `user_version=2` restano invariati. [PR correttiva #271](https://github.com/FuryGamingASD/SQLitePass/pull/271) contiene il follow-up conclusivo. Dopo la sua integrazione fermarsi per la revisione indipendente finale. Non iniziare la Fase 5.
+**Esegui il controllo 5.0 su main aggiornato e prosegui con 5.1 su un branch dedicato.** Segui il [piano operativo](docs/audit/KEEPASS_PHASE_5_PLAN.md). Verifica branch e PR esistenti, preserva stash e altri worktree. Se non c’è un lavoro equivalente, crea `codex/phase5-extension-contract`. Parti da un test di diniego per un client privo di autorizzazione, poi verifica un’operazione autorizzata su due copie con identificatori coincidenti. Definisci il modello di sicurezza prima di caricare codice esterno.
 
-## Revisione indipendente post-merge · affidabilità Fase 4
+| Casella | Stato | Condizione per passare alla successiva |
+| --- | --- | --- |
+| 5.1 · API per estensioni | Prossima | Contratto pubblico versionato, consenso revocabile, isolamento verificato ed esempio funzionante |
+| 5.2 · Trigger | Attende 5.1 | Regole configurabili, azioni consentite, limiti, audit visibile e test di isolamento |
+| 5.3 · CLI/API | Attende 5.2 | Autenticazione esplicita, operazione senza UI, output sicuro, test di processo Windows/Linux |
+| 5.4 · Compatibilità d’uso | Raccogliere prove durante 5.1–5.3 | Pubblicare la matrice di equivalenze e limiti. Nessuna promessa di compatibilità binaria |
 
-**Revisione del commit `8934310` dopo le PR #263–#269.** I test-first hanno riprodotto difetti in 4.4 e 4.5. La correzione merge #268 è squash-mergiata in `699588139f95470710fe5d84305fb1cc7b24307e`; il follow-up WebDAV #269 è squash-mergiato in `60f90be27457790b968cc6084050614a46146d02`. Il provider restituisce una versione solo quando il GET autenticato e il successivo HEAD corrispondono allo stesso ETag. `VaultMergeTests` passa **24/24**, `WebDavVaultProviderTests` **13/13** e le suite complete Debug/Release **1.082/1.082**. Le build Release shared e Legacy WPF passano con `--warnaserror`; UI verifier **1.680** layout in `artifacts/verification/phase4-reliability-20261229-081239`. I check Windows/Linux, Analyze C# e Semgrep di #269 sono passati; CodeQL e attestazione release sono saltati secondo il flusso previsto. Format 2 resta invariato. L’audit manuale WebDAV reale resta aperto. La Fase 5 è sospesa in attesa di una nuova revisione indipendente.
+Aggiorna questa tabella e il registro nel piano con requisito residuo, PR, SHA, test, vincoli esterni e prossima dipendenza. Mantieni le undici righe permanenti e il registro 4.1–4.5. Le priorità delle note storiche valgono per i rispettivi commit.
 
-1. Le correzioni iniziali 4.4 e 4.5 sono integrate nelle PR #268 e #269. Il follow-up d’idempotenza `KeepDestination` è nella PR #271. Attendere tutti i check, completare il merge e fermarsi per la revisione indipendente finale della Fase 4.
+## Chiusura della Fase 4 · 29 dicembre 2026
+
+La [PR #271](https://github.com/FuryGamingASD/SQLitePass/pull/271) è integrata in `8f7cd5eac86e6ca79af3be14858d03988957cd72` dopo #268, #269 e la riconciliazione #270. [Revisione indipendente](docs/audit/KEEPASS_PHASE_4_PLAN.md) superata **5/5**. Verificati audit dopo rekey, conflitti tra Cestino e modifiche ai discendenti, nuova scelta `UseSource` su destinazione modificata, ETag WebDAV e ripetizione `KeepDestination` con snapshot invariato e una sola decisione. La suite permanente prova anche la riapertura.
+
+- Copia pulita del commit, SDK 10.0.404, restore locked e build Release shared e Legacy WPF con `--warnaserror` senza errori o avvisi. Debug e Release **1.083/1.083** ciascuna. Verifier UI **1.680** layout e **10/10** controlli multi-vault. Check richiesti superati e workflow Verify, CodeQL e Semgrep verdi su main.
+- Copia isolata per le prove aggiuntive, **43/43** inclusi 25 test merge, 13 WebDAV e cinque indipendenti in variante estesa. Simulazione offline separata superata. `ExpectedTests=1083` resta corretto. La prova su server WebDAV reale resta aperta.
+- Aggiornati solo README, CHANGELOG, HANDOFF, guide `MULTI_VAULT_MERGE.md` e `WEBDAV_REMOTE_VAULTS.md`, `THREAT_MODEL.md`, matrice dati, catalogo, roadmap, scaletta, registro Fase 4 e nuovo piano Fase 5. Corrette la marcatura 4.5 e la ripartizione Navigazione (4 complete e 3 parziali). Nessuna nuova funzione di Fase 5, nessun cambio a Format 2.
+
+## Vincoli da conservare
+
+1. Verificare su ogni nuovo main le dipendenze in [5.0](docs/audit/KEEPASS_PHASE_5_PLAN.md). Nessuna ulteriore PR di ricognizione della Fase 4 se non emerge una regressione.
 2. Preservare il flusso #244, gli stash esistenti e gli altri worktree. Non applicare, riscrivere o eliminare gli stash.
 3. Mantenere SQLite Format 2 e la distinzione fra broker Core #254 e direct fill #258. Conservare separata l’interoperabilità manuale con server WebDAV reali.
-4. Conservare tutte le undici righe permanenti e il registro Fase 4. PR, SHA, test e gate esterni sono riconciliati sotto. Non iniziare la Fase 5.
+4. Eseguire i lotti in ordine e rispettare [AGENTS.md](AGENTS.md) per sicurezza, test, documentazione e merge. Non spuntare voci sulla sola base del piano.
 
 ## Esito del controllo di ingresso 4.0
 
@@ -97,11 +112,11 @@ Esiti locali: browser .NET **77/77**, Node **8/8**, Debug **1.020/1.020**, Relea
 
 ## Known Issues, Risks & Open Questions
 
-Stato aggiornato per il follow-up finale di 4.4: il catalogo conta **30 complete, 14 parziali, 3 mancanti e 1 fuori ambito**. Restano esterne le sessioni native screen reader/contrasto/DPI, stampanti reali, PassKeeper e Steganos originali, ulteriori produttori KDBX/XML, ambienti browser/Wayland non verificati e l’interoperabilità con server WebDAV reali. Browser E2E non completato: il selettore nativo cartelle ha impedito il caricamento dell’estensione; le registrazioni temporanee sono state ripristinate e il server sintetico è stato fermato. La pagina web approvata può leggere le credenziali inserite e software eseguito dallo stesso utente OS può collegarsi al pipe. Nessun browser o artefatto è stato pubblicato. Un arresto forzato della recovery può lasciare il candidato cifrato nello staging univoco senza pubblicare la destinazione. Le PR #268 e #269 sono integrate. La PR #271 raccoglie la correzione d’idempotenza e i relativi check. Dopo il merge fermarsi per la revisione indipendente finale. Fase 5 sospesa.
+Dopo la revisione di #271 il catalogo conta **30 complete, 14 parziali, 3 mancanti e 1 fuori ambito**. Restano esterne le sessioni native screen reader/contrasto/DPI, stampanti reali, PassKeeper e Steganos originali, ulteriori produttori KDBX/XML, ambienti browser/Wayland non verificati e l’interoperabilità con server WebDAV reali. Browser E2E non completato: il selettore nativo cartelle ha impedito il caricamento dell’estensione; le registrazioni temporanee sono state ripristinate e il server sintetico è stato fermato. La pagina web approvata può leggere le credenziali inserite e software eseguito dallo stesso utente OS può collegarsi al pipe. Nessun browser o artefatto è stato pubblicato. Un arresto forzato della recovery può lasciare il candidato cifrato nello staging univoco senza pubblicare la destinazione.
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
 
-Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentano i requisiti residui originari. Per la riga 11 distinguere sempre Core e riempimento diretto. Le altre tredici caselle della scaletta erano già completate alla base `dd9681e`. Il controllo 4.0 è passato; 4.1–4.5 sono integrate. La 4.5 è stata introdotta nella PR #267 e corretta nella PR #269, integrata in `60f90be27457790b968cc6084050614a46146d02`. Il follow-up d’idempotenza della PR #271 mantiene 25/25 test di merge e porta le suite complete Debug/Release a **1.083/1.083**. Le due build Release precedenti passano senza warning e il UI verifier della chiusura Fase 4 ha reso 1.680 layout. Format 2 è invariato. I controlli manuali con un server WebDAV reale restano separati e sono descritti nel registro 4.5.
+Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentano i requisiti residui originari. Per la riga 11 distinguere sempre Core e riempimento diretto. Le altre tredici caselle della scaletta erano già completate alla base `dd9681e`. Il controllo 4.0 è passato; 4.1–4.5 sono integrate. La 4.5 è stata introdotta nella PR #267 e corretta nella PR #269, integrata in `60f90be27457790b968cc6084050614a46146d02`. Il follow-up d’idempotenza della PR #271 mantiene 25/25 test di merge e porta le suite complete Debug/Release a **1.083/1.083**. Le due build Release su `8f7cd5e` passano senza avvisi e il verifier UI ha reso 1.680 layout. Format 2 è invariato. I controlli manuali con un server WebDAV reale restano separati e sono descritti nel registro 4.5.
 
 | Voce | Stato e requisiti esatti | Prove, PR e dipendenze esterne |
 | --- | --- | --- |
@@ -119,7 +134,7 @@ Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentan
 
 La distinta atomica separata “Impostazioni specifiche del database” resta parziale per: UI/configurazione di `MaintenanceHistoryDays` e uso come default nella manutenzione per età; esposizione/modifica del colore database `Color`; configurazione dei cinque flag `MemoryProtection` come default dei nuovi elementi; scelta e documentazione del KDF nativo oltre Argon2id. SQLitePass usa AES-256-GCM e SQLite; cipher e compressione KeePass appartengono al boundary KDBX. I flag `MemoryProtection` d’interchange non equivalgono a proteggere le stringhe nella memoria gestita.
 
-Mantenere questa tabella permanente a ogni intervento. Le note successive sono storiche. Le PR #268 e #269 sono integrate e i check richiesti sono conclusi. La prossima azione è una revisione indipendente della Fase 4. Nessuna attività delle Fasi 5 e 6 è stata anticipata.
+Mantenere questa tabella permanente a ogni intervento. Le note successive sono storiche. Dopo la revisione finale di #271 proseguire con [5.0 e 5.1](docs/audit/KEEPASS_PHASE_5_PLAN.md).
 
 ### Batch Fase 4.1 · PR #263 · sessioni indipendenti e lease fisici
 
@@ -157,7 +172,7 @@ Mantenere questa tabella permanente a ogni intervento. Le note successive sono s
 - La revisione UI WPF/Avalonia non mostra i campi delle voci. Il Core rivalida gli snapshot, controlla la destinazione nel writer transaction, crea una recovery copy autenticata e verificata e applica le scelte alla sola destinazione. Un audit cifrato e bounded usa il `CustomData` già esistente del gruppo radice. Format 2 e `user_version=2` non cambiano.
 - Verifica: suite Debug e Release **1.061/1.061**; `VaultMergeTests` **17/17** in entrambe; build Release shared e Legacy WPF a zero warning/errori; UI verifier **1.620** layout in `artifacts/verification/phase4-4_4-final-20261229-043045`; `git diff --check`. Sono coperti indipendenza, concorrenza, idempotenza, assenza, Cestino/restore, UUID/icona/tombstone ambigui, cicli, stale stamps, annullamento/rollback e esclusione dei discendenti eliminati da ricerca, riferimenti, Auto-Type e OTP.
 - Limite: non esiste atomicità distribuita fra tre file. Non è stato aggiunto un test interattivo per i modal UI; dialoghi e localizzazioni sono coperti dalle build, dagli snapshot/verifier sintetici e dal test Core. Nessun provider remoto è dichiarato supportato.
-- Esito: PR #266 ha superato i check richiesti ed è squash-mergiata in `4f6407b60f070b5da6b76c4851a465a33f73a6c0`. La prossima riga 4.5 è completata nella draft PR #267.
+- Esito: PR #266 ha superato i check richiesti ed è squash-mergiata in `4f6407b60f070b5da6b76c4851a465a33f73a6c0`. La riga successiva 4.5 è integrata in #267 e corretta in #269.
 
 ### Batch Fase 4.5 · PR #267 · apertura e trasferimento remoto WebDAV
 
@@ -169,7 +184,7 @@ Mantenere questa tabella permanente a ogni intervento. Le note successive sono s
 - Formato preservato: nessuna modifica a schema SQLite, payload o `user_version=2`. Gli stash `3ca52ce6cc9370a204abe2b872de6178b6f2fd9f` e `d4f4f13671a42a6d354edd8548a9375cb3ae4d74` restano invariati. Gli artefatti verifier sono locali e non fanno parte del batch sorgente.
 - Prova esterna ancora aperta: non è disponibile un server WebDAV reale per test di interoperabilità. Il manuale deve registrare implementazione/versione server, apertura, upload, lock, recovery copy e conflitto con vault e credenziali sintetici. Il supporto resta limitato al profilo documentato in `docs/WEBDAV_REMOTE_VAULTS.md`.
 - Il catalogo diventa **30 complete, 14 parziali, 3 mancanti e 1 fuori ambito**. Il conteggio del merge Fase 4 era **1.082** test in Debug e Release. I browser Chrome/Edge installati e il direct fill #258 restano separati. La Fase 4.5 è l’ultima casella del registro; nessun lavoro delle Fasi 5 o 6 è iniziato.
-- Esito: la funzionalità iniziale della PR #267 e la correzione affidabilità della PR #269 sono integrate; #269 è squash-mergiata in `60f90be27457790b968cc6084050614a46146d02`. I check richiesti sono passati. Il controllo con server reale resta manuale perché in questo ambiente non è installato o configurato un server WebDAV. Fermarsi per la nuova revisione indipendente.
+- Esito: la funzionalità iniziale della PR #267 e la correzione affidabilità della PR #269 sono integrate; #269 è squash-mergiata in `60f90be27457790b968cc6084050614a46146d02`. I check richiesti sono passati. Il controllo con server reale resta manuale perché in questo ambiente non è installato o configurato un server WebDAV.
 
 ### Correzione Fase 4.4 · affidabilità del merge dopo la revisione di `8934310`
 
@@ -184,7 +199,7 @@ Mantenere questa tabella permanente a ogni intervento. Le note successive sono s
 - Sul codice integrato di #268 il test di ripetizione `KeepDestination`, dopo chiusura e riapertura, falliva perché la seconda applicazione restituiva `AlreadyApplied=false`. L’audit della prima scelta modifica l’autenticazione della destinazione e rende differente lo stamp usato dalla chiave precedente.
 - Il record protetto conserva ora un fingerprint del contenuto autenticato risultante. La normalizzazione esclude i record di audit e la revisione del gruppo radice incrementata per salvarli. La ripetizione con le stesse scelte e lo stesso risultato restituisce `AlreadyApplied=true`, non cambia lo snapshot e non duplica il record.
 - `KeepDestinationDecisionIsIdempotentAfterReopenWithoutRecordChanges` verifica una traccia; `ASecondUseSourceDecisionAppliesAfterDestinationChangesAndRemainsIdempotentWhenUnchanged` riapre la destinazione, modifica una voce, applica nuovamente `UseSource` e verifica che la ripetizione senza nuove modifiche non cambi snapshot o numero di tracce.
-- `VaultMergeTests` passa **25/25**. Le suite Debug e Release passano **1.083/1.083**. `scripts/Verify-ReleaseArtifacts.ps1` attende 1.083 test. Format 2, schema e `user_version=2` invariati. I check CI sono associati alla PR #271.
+- `VaultMergeTests` passa **25/25**. Le suite Debug e Release passano **1.083/1.083**. `scripts/Verify-ReleaseArtifacts.ps1` attende 1.083 test. Format 2, schema e `user_version=2` invariati. PR #271 integrata in `8f7cd5e` e verificata indipendentemente.
 
 ### Correzione Fase 4.5 · PR #269 · versione WebDAV legata ai byte verificati
 
@@ -192,7 +207,7 @@ Mantenere questa tabella permanente a ogni intervento. Le note successive sono s
 - Dopo MOVE, il provider acquisisce un ETag forte, verifica con GET condizionale e SHA-256 che i byte coincidano con lo snapshot, poi richiede HEAD e confronta l’ETag. Se la risorsa cambia fra GET e HEAD, l’upload segnala `WebDavRemoteConflictException` e non restituisce la versione concorrente.
 - `WebDavVaultProviderTests` passa **13/13** in Debug e Release. La suite completa passa **1.082/1.082** in Debug e Release. Le build Release shared e Legacy WPF con `--warnaserror` passano a zero warning/errori. UI verifier **1.680** layout in `artifacts/verification/phase4-reliability-20261229-081239`; `git diff --check` passato.
 - Format 2, schema e `user_version=2` invariati. Sono conservati i 29 test originari di merge e WebDAV, più i sette nuovi casi 4.4 e il singolo caso 4.5. Gli stash `3ca52ce6cc9370a204abe2b872de6178b6f2fd9f` e `d4f4f13671a42a6d354edd8548a9375cb3ae4d74` restano intatti.
-- I check Windows/Linux, Analyze C# e Semgrep di PR #269 sono passati. Il server WebDAV reale non è disponibile. L’interoperabilità resta un audit manuale aperto e non è dichiarata superata. La correzione successiva di idempotenza è tracciata nella PR #271. Dopo il merge di #271, fermarsi per la revisione indipendente della Fase 4. Non iniziare la Fase 5.
+- I check Windows/Linux, Analyze C# e Semgrep di PR #269 sono passati. Il server WebDAV reale non è disponibile. L’interoperabilità resta un audit manuale aperto e non è dichiarata superata. La correzione successiva di idempotenza è tracciata nella PR #271.
 
 ### Batch precedente — Chiusura interoperabilità Fase 2
 
