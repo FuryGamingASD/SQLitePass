@@ -29,6 +29,18 @@ public sealed partial class SqliteStorageProvider
         if (File.Exists(destination + ".1")) File.Move(destination + ".1", destination + ".2", overwrite: true);
         File.Replace(temporary, destination, destination + ".1");
     }
+
+    private void VerifyBackupCandidate(string path)
+    {
+        using var check = Open(true, path);
+        using var tx = check.BeginTransaction(deferred: true);
+        if (!CheckIntegrity(check)) throw new InvalidDataException("Il candidato backup non è integro.");
+        var metadata = ReadMetadata(check, tx) ?? throw new InvalidDataException("Header del backup mancante.");
+        if (_metadata is not null && metadata.VaultId != _metadata.VaultId)
+            throw new InvalidDataException("L’identità del backup non corrisponde al vault sorgente.");
+        Verify(check, tx, metadata, _crypto ?? throw new InvalidOperationException("Vault bloccato durante la verifica del backup."));
+    }
+
     private FileStream AcquireBackupLease()
     {
         var timer = System.Diagnostics.Stopwatch.StartNew();
@@ -55,13 +67,7 @@ public sealed partial class SqliteStorageProvider
                 RequireSession(current, currentTransaction);
                 CreateSnapshot(temporary);
                 SimulateIoFailure?.Invoke(VaultIoStage.BackupCopied);
-                using (var check = Open(true, temporary))
-                using (var tx = check.BeginTransaction(deferred: true))
-                {
-                    if (!CheckIntegrity(check)) throw new InvalidDataException("Il candidato backup non è integro.");
-                    var metadata = ReadMetadata(check, tx) ?? throw new InvalidDataException("Header del backup mancante.");
-                    Verify(check, tx, metadata, _crypto!);
-                }
+                VerifyBackupCandidate(temporary);
                 SimulateIoFailure?.Invoke(VaultIoStage.BeforeBackupReplacement);
                 ReplaceBackup(temporary, BackupFilePath);
                 currentTransaction.Commit();
@@ -76,6 +82,9 @@ public sealed partial class SqliteStorageProvider
                 {
                     File.Copy(BackupFilePath, secondaryTemp);
                     using (var flush = new FileStream(secondaryTemp, FileMode.Open, FileAccess.ReadWrite, FileShare.Read)) flush.Flush(true);
+                    SimulateIoFailure?.Invoke(VaultIoStage.SecondaryBackupCopied);
+                    VerifyBackupCandidate(secondaryTemp);
+                    SimulateIoFailure?.Invoke(VaultIoStage.BeforeSecondaryBackupReplacement);
                     ReplaceBackup(secondaryTemp, destination);
                 }
                 finally { if (File.Exists(secondaryTemp)) File.Delete(secondaryTemp); }
@@ -148,7 +157,11 @@ public sealed partial class SqliteStorageProvider
     });
 
     public static Task RecoverBackupCopyAsync(string backupPath, string destination, MasterKey masterKey,
-        CancellationToken cancellationToken = default) => Task.Run(async () =>
+        CancellationToken cancellationToken = default) =>
+        RecoverBackupCopyAsync(backupPath, destination, masterKey, cancellationToken, simulateIoFailure: null);
+
+    internal static Task RecoverBackupCopyAsync(string backupPath, string destination, MasterKey masterKey,
+        CancellationToken cancellationToken, Action<VaultIoStage>? simulateIoFailure) => Task.Run(async () =>
     {
         string final = Path.GetFullPath(destination);
         if (!Directory.Exists(Path.GetDirectoryName(final))) throw new DirectoryNotFoundException("The recovery directory does not exist.");
@@ -159,6 +172,10 @@ public sealed partial class SqliteStorageProvider
         try
         {
             await storage.AuthenticateRecoveryCopyAsync(storage.FilePath, candidate, masterKey, cancellationToken).ConfigureAwait(false);
+            simulateIoFailure?.Invoke(VaultIoStage.RecoveryCopyValidated);
+            cancellationToken.ThrowIfCancellationRequested();
+            RequireUnusedRecoveryPath(final);
+            simulateIoFailure?.Invoke(VaultIoStage.BeforeRecoveryCopyPublication);
             cancellationToken.ThrowIfCancellationRequested();
             RequireUnusedRecoveryPath(final);
             File.Move(candidate, final, overwrite: false);
