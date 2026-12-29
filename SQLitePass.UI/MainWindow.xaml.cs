@@ -174,7 +174,7 @@ namespace SQLitePass.UI
             StopExternalChangeMonitoring();
             _isLocked = true; _sessionGeneration++; _refreshAgain = false; ResetEntryBrowsing();
             HideRevealedSecrets(); CloseSensitiveDialogs();
-            _autoTypeCancellation.Cancel(); _importCancellation?.Cancel(); _historyMaintenanceCancellation?.Cancel(); _refreshCancellation?.Cancel(); _entryDetailsCancellation?.Cancel(); _exportCancellation?.Cancel(); FlushViewPreferences();
+            _autoTypeCancellation.Cancel(); _importCancellation?.Cancel(); _historyMaintenanceCancellation?.Cancel(); _refreshCancellation?.Cancel(); _entryDetailsCancellation?.Cancel(); _exportCancellation?.Cancel(); _remoteTransferCancellation?.Cancel(); FlushViewPreferences();
             _storage.BackupStatusChanged -= StorageBackupStatusChanged;
             _storage.SessionFileReplaced -= StorageSessionFileReplaced;
             foreach (var entry in _visibleEntries) entry.ClearSecrets();
@@ -1428,7 +1428,7 @@ namespace SQLitePass.UI
         private async void MenuChangeMasterPassword_Click(object sender, RoutedEventArgs e)
         {
             int generation = _sessionGeneration;
-            if (_isLocked) return;
+            if (_isLocked || _isLocking || _remoteTransferCancellation is not null) return;
             await ChangeMasterPasswordAsync(generation, refreshAfterChange: true);
         }
 
@@ -1489,7 +1489,7 @@ namespace SQLitePass.UI
 
         private async Task<bool> ChangeMasterPasswordAsync(int generation, bool refreshAfterChange)
         {
-            if (_isLocked || _isLocking) return false;
+            if (_isLocked || _isLocking || _remoteTransferCancellation is not null) return false;
             var dlg = new ChangeMasterPasswordDialog(_crypto, _metadata) { Owner = this };
             if (dlg.ShowDialog() == true && dlg.NewCrypto != null)
             {
@@ -1634,7 +1634,7 @@ namespace SQLitePass.UI
             _isLocking = true; _isLocked = true; _sessionGeneration++; ResetEntryBrowsing();
             Title = LocalizationManager.GetString("AppTitle");
             HideRevealedSecrets();
-            _autoTypeCancellation.Cancel(); _importCancellation?.Cancel(); _historyMaintenanceCancellation?.Cancel(); _refreshCancellation?.Cancel(); _entryDetailsCancellation?.Cancel(); _exportCancellation?.Cancel();
+            _autoTypeCancellation.Cancel(); _importCancellation?.Cancel(); _historyMaintenanceCancellation?.Cancel(); _refreshCancellation?.Cancel(); _entryDetailsCancellation?.Cancel(); _exportCancellation?.Cancel(); _remoteTransferCancellation?.Cancel();
             _pendingAutoTypeEntry = null; _entryToSelectAfterRefresh = null; _refreshAgain = false;
             try
             {

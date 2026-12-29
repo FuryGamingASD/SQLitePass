@@ -168,6 +168,7 @@ public sealed partial class VaultWindow : Window
         Topmost = settings.AlwaysOnTop;
 
         VaultPathLabel.Text = Text("LoginDatabaseFile");
+        WebDavOpenVault.Content = Text("WebDavVaultTransfer");
         VaultPath.Text = settings.LastOpenedVaultPath ?? settings.RecentVaults.FirstOrDefault();
         BrowseVault.Content = BrowseKeyFile.Content = Text("Browse");
         PasswordLabel.Text = Text("LoginMasterPassword");
@@ -208,7 +209,7 @@ public sealed partial class VaultWindow : Window
         if (!_machinePolicy.IsValid)
         {
             StatusText.Text = Text("MachinePolicyInvalid");
-            Unlock.IsEnabled = NewVault.IsEnabled = RestoreBackup.IsEnabled = false;
+            Unlock.IsEnabled = NewVault.IsEnabled = RestoreBackup.IsEnabled = WebDavOpenVault.IsEnabled = false;
         }
         Closed += (_, _) =>
         {
@@ -328,6 +329,16 @@ public sealed partial class VaultWindow : Window
         }
 
         using var master = await ReadCredentialAsync(token);
+        await OpenVaultPathAsync(path, master, token);
+    });
+
+    private async Task OpenVaultPathAsync(string path, MasterKey master, CancellationToken token)
+    {
+        if (!File.Exists(path))
+        {
+            StatusText.Text = Text("SelectExistingVault");
+            return;
+        }
         VaultFileSessionLease? lease = VaultFileSessionLease.Acquire(path);
         try
         {
@@ -337,11 +348,12 @@ public sealed partial class VaultWindow : Window
             {
                 _sessionLease = lease;
                 lease = null;
+                VaultPath.Text = path;
                 await PresentSessionAsync(session, token);
             }
         }
         finally { lease?.Dispose(); }
-    });
+    }
 
     private async void NewVault_Click(object? sender, RoutedEventArgs e) => await RunOperationAsync(async token =>
     {

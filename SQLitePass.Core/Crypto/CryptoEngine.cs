@@ -26,6 +26,12 @@ namespace SQLitePass.Core.Crypto
         // Null denotes a raw imported symmetric key, whose credential factors are unknown.
         public bool? DerivedWithKeyFile { get; private set; }
 
+        internal CryptoEngine Clone()
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            return new CryptoEngine(_symmetricKey) { DerivedWithKeyFile = DerivedWithKeyFile };
+        }
+
         public static CryptoEngine FromMasterKey(MasterKey masterKey, byte[] salt, int iterations = 3, int memoryKb = 65536, int parallelism = 2)
         {
             byte[] key = DeriveKeyArgon2(masterKey, salt, iterations, memoryKb, parallelism);

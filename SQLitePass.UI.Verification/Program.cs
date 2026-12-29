@@ -99,6 +99,8 @@ internal static class Program
                     if (switchLogin.FindName("CmbRecentVaults") is not ComboBox recentPaths ||
                         recentPaths.Text != "synthetic-second.kpd")
                         throw new InvalidDataException("The WPF switch login did not select the alternative vault.");
+                    if (switchLogin.FindName("BtnOpenWebDavVault") is not Button)
+                        throw new InvalidDataException("The WPF login does not expose authenticated WebDAV vault opening.");
                 }
                 finally { switchLogin.Close(); }
             }
@@ -200,6 +202,28 @@ internal static class Program
                 var autoTypeAssociations = new AutoTypeAssociationsDialog([
                     new AutoTypeWindowAssociation { Window = "Synthetic login*", Sequence = "{USERNAME}{ENTER}" }],
                     values => AutoTypeService.ValidateWindowAssociations(entry, values));
+                var webDavTransfer = new WebDavVaultTransferWindow(key => LocalizationManager.GetString(key));
+                var webDavControls = LogicalDescendants(webDavTransfer).OfType<FrameworkElement>()
+                    .Where(control => !string.IsNullOrEmpty(control.Name)).ToDictionary(control => control.Name);
+                if (webDavControls.GetValueOrDefault("WebDavResourceUrl") is not TextBox webDavUrl ||
+                    webDavControls.GetValueOrDefault("WebDavUsername") is not TextBox webDavUser ||
+                    webDavControls.GetValueOrDefault("WebDavPassword") is not PasswordBox webDavPassword ||
+                    webDavControls.GetValueOrDefault("WebDavUploadCurrent") is not Button webDavUpload ||
+                    webDavControls.GetValueOrDefault("WebDavTransferValidation") is not TextBlock webDavValidation)
+                    throw new InvalidDataException("The WPF WebDAV dialog is missing its HTTPS or credential controls.");
+                webDavUrl.Text = "https://user:secret@dav.invalid/vault.kpd";
+                webDavUser.Text = "synthetic-user";
+                webDavPassword.Password = "synthetic-webdav-dialog-password";
+                webDavUpload.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if (webDavValidation.Visibility != Visibility.Visible || webDavTransfer.TryPrepareRequest(WebDavTransferAction.UploadCurrentVault))
+                    throw new InvalidDataException("The WPF WebDAV dialog accepted an URL that exposed credentials.");
+                webDavUrl.Text = "https://dav.invalid/vault.kpd";
+                if (!webDavTransfer.TryPrepareRequest(WebDavTransferAction.UploadCurrentVault) ||
+                    webDavPassword.Password.Length != 0 || webDavTransfer.Request is not { } webDavRequest ||
+                    webDavRequest.Password != "synthetic-webdav-dialog-password" ||
+                    webDavRequest.Action != WebDavTransferAction.UploadCurrentVault)
+                    throw new InvalidDataException("The WPF WebDAV dialog did not clear its password control or prepare the upload request.");
+                webDavTransfer.TakeRequest();
                 var recentVaults = new RecentVaultsDialog(["synthetic-first.kpd", "synthetic-second.kpd"]);
                 var recentControls = LogicalDescendants(recentVaults).OfType<FrameworkElement>()
                     .Where(control => !string.IsNullOrEmpty(control.Name)).ToDictionary(control => control.Name);
@@ -219,7 +243,7 @@ internal static class Program
                 if (((ListBox)probeControls["Paths"]).Items.Count != 0 || !((Button)probeControls["Save"]).IsEnabled || recentProbe.Changes != null)
                     throw new InvalidDataException("The recent-vault dialog did not stage its changes.");
                 recentProbe.Close();
-                Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, historyEditor, invalid, invalidAutoType, fields, attachments, new SettingsDialog(), changeMaster, new PasswordGeneratorDialog(), new BatchEntryEditDialog(2), new GroupEditDialog("Synthetic group", groupNotes: "Synthetic group notes for layout verification"), vaultDefaults, new HistoryMaintenanceDialog(), customIconMaintenance, groupBatchEdit, autoTypeAssociations, existingKdf, new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id), new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"), new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false), populated, recentVaults];
+                Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, historyEditor, invalid, invalidAutoType, fields, attachments, new SettingsDialog(), changeMaster, new PasswordGeneratorDialog(), new BatchEntryEditDialog(2), new GroupEditDialog("Synthetic group", groupNotes: "Synthetic group notes for layout verification"), vaultDefaults, new HistoryMaintenanceDialog(), customIconMaintenance, groupBatchEdit, autoTypeAssociations, webDavTransfer, existingKdf, new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id), new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"), new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false), populated, recentVaults];
                 GroupEditDialog groupEditor = windows.OfType<GroupEditDialog>().Single();
                 var settingsDialog = windows.OfType<SettingsDialog>().Single();
                 if (settingsDialog.FindName("TxtUrlOverrides") is not TextBox urlOverrides ||

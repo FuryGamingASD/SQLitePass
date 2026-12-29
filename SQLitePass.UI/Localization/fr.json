@@ -979,5 +979,21 @@
   "AssistedImportReadFailed": "La source a changé ou les champs sont illisibles. Actualisez ou saisissez les valeurs.",
   "AssistedImportInvalidRecord": "Saisissez un titre et respectez la limite des champs.",
   "AssistedImportNext": "Fiche préparée. Ouvrez la suivante ou terminez.",
-  "ImportSourceDatabaseSettingsNotApplied": "Les paramètres de la base source (utilisateur par défaut ou couleur) ne seront pas appliqués à ce coffre."
+  "ImportSourceDatabaseSettingsNotApplied": "Les paramètres de la base source (utilisateur par défaut ou couleur) ne seront pas appliqués à ce coffre.",
+  "WebDavVaultTransfer": "Transférer le coffre via WebDAV...",
+  "WebDavTransferTitle": "Transfert de coffre WebDAV",
+  "WebDavTransferIntro": "Utilisez l’URL HTTPS d’un fichier WebDAV. Le serveur doit prendre en charge les verrous WebDAV de classe 2 et les ETags forts. Les transferts sont des copies chiffrées Format 2 vérifiées. La base n’est pas ouverte directement sur le réseau.",
+  "WebDavTransferUrl": "URL HTTPS du fichier WebDAV",
+  "WebDavTransferInvalidUrl": "Utilisez une URL HTTPS absolue de fichier WebDAV sans identifiants, requête ni fragment.",
+  "WebDavTransferUsername": "Nom d’utilisateur (facultatif)",
+  "WebDavTransferPassword": "Mot de passe (facultatif)",
+  "WebDavTransferUpload": "Envoyer le coffre actuel",
+  "WebDavTransferDownload": "Télécharger une copie vérifiée...",
+  "WebDavTransferWorking": "Transfert et vérification de la copie WebDAV...",
+  "WebDavTransferCancel": "Annuler",
+  "WebDavTransferUploadConfirm": "Remplacer le coffre distant à l’adresse {0} ? SQLitePass vérifiera d’abord un envoi temporaire et conservera la version distante précédente comme copie de récupération.",
+  "WebDavTransferCreateConfirm": "Envoyer une nouvelle copie chiffrée du coffre à l’adresse {0} ? SQLitePass vérifiera la copie temporaire avant sa publication.",
+  "WebDavTransferUploadComplete": "Coffre distant mis à jour. Une copie de récupération vérifiée a été conservée à l’adresse {0}.",
+  "WebDavTransferUploadCreated": "Coffre distant créé et vérifié.",
+  "WebDavTransferDownloadComplete": "Copie distante vérifiée enregistrée dans {0}."
 }

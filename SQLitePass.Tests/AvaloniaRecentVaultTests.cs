@@ -7,11 +7,53 @@ using SQLitePass.Core.Database;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
 using SQLitePass.Desktop;
+using SQLitePass.UI.Services;
 
 namespace SQLitePass.Tests;
 
 public sealed partial class AvaloniaVaultTests
 {
+    [Fact]
+    public async Task WebDavTransferDialogValidatesHttpsAndClearsPasswordControl()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            var owner = new VaultWindow(new AppSettings { Language = "en" }, useNativeSession: false);
+            owner.Show();
+            try
+            {
+                MenuItem transfer = owner.FindControl<MenuItem>("WebDavVaultTransferCommand")!;
+                Assert.Equal("WebDAV vault transfer...", transfer.Header);
+                Assert.Equal("WebDAV vault transfer...", owner.FindControl<Button>("WebDavOpenVault")!.Content);
+                var dialog = new WebDavVaultTransferDialog(key => key);
+                Task<bool> dialogResult = dialog.ShowDialog<bool>(owner);
+                await Task.Yield();
+                TextBox url = dialog.FindControl<TextBox>("WebDavResourceUrl")!;
+                TextBox password = dialog.FindControl<TextBox>("WebDavPassword")!;
+                url.Text = "https://user:secret@dav.invalid/vault.kpd";
+                password.Text = "synthetic-webdav-dialog-password";
+                dialog.FindControl<Button>("WebDavUploadCurrent")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.True(dialog.FindControl<TextBlock>("WebDavTransferValidation")!.IsVisible);
+
+                url.Text = "https://dav.invalid/vault.kpd";
+                dialog.FindControl<Button>("WebDavUploadCurrent")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.True(await dialogResult.WaitAsync(timeout.Token));
+                Assert.Equal(string.Empty, password.Text);
+                WebDavTransferRequest request = dialog.TakeRequest()!;
+                Assert.Equal(WebDavTransferAction.UploadCurrentVault, request.Action);
+                Assert.Equal("https://dav.invalid/vault.kpd", request.ResourceUrl);
+                Assert.Equal("synthetic-webdav-dialog-password", request.Password);
+
+                var loginDialog = new WebDavVaultTransferDialog(key => key, allowUpload: false);
+                Assert.Null(loginDialog.FindControl<Button>("WebDavUploadCurrent"));
+                Assert.NotNull(loginDialog.FindControl<Button>("WebDavDownloadCopy"));
+            }
+            finally { await CloseWindowAsync(owner, timeout.Token); }
+        }, timeout.Token);
+    }
+
     [Fact]
     public async Task ExternalIntegrityFailureKeepsTheAffectedSessionReadOnly()
     {

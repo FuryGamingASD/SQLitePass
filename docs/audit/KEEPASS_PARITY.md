@@ -1,8 +1,8 @@
 # Parità KeePass e scaletta di SQLitePass
 
-**Checkpoint Fase 4.4 · merge tra copie nel draft PR #266.** Tre copie autenticate Format 2 vengono confrontate senza scritture usando una base comune selezionata dall’utente. Il merge non tratta assenze come cancellazioni e non sceglie in base a timestamp o revisioni locali. Conflitti, modifiche del Cestino, UUID ambigui e gerarchie non valide sono espliciti. Dopo la conferma il Core ricontrolla gli snapshot, verifica una copia di recupero e applica alla sola destinazione in una transazione autenticata. L’audit è cifrato nel `CustomData` già esistente del gruppo radice. Debug/Release passano **1.061/1.061**, entrambi i build Release sono senza warning e il verifier UI ha reso **1.620** layout. Format 2 e `user_version=2` restano invariati. Il catalogo conta **29 complete, 14 parziali, 4 mancanti e 1 fuori ambito**. La prossima casella è 4.5 dopo i check e il merge di #266.
+**Checkpoint Fase 4.5 · provider WebDAV verificato.** WPF e Avalonia aprono una copia locale scaricata da un URL HTTPS dopo controlli di ETag, integrità, Format 2, `user_version=2`, credenziale e contenuto autenticato. L’upload verifica uno snapshot SQLite in staging, usa ETag forti e lock class 2, conserva una recovery copy e pubblica con precondizioni. Debug e Release passano **1.074/1.074**; entrambe le build Release hanno zero warning e il verifier UI ha reso **1.680** layout in `artifacts/verification/phase4-4_5-webdav-final-20261229-0439`. Format 2 resta invariato. Il catalogo conta **30 complete, 14 parziali, 3 mancanti e 1 fuori ambito**. Resta manuale l’interoperabilità con server reali. Il trasporto non apre SQLite in diretta e non sincronizza in background. [Guida WebDAV](../WEBDAV_REMOTE_VAULTS.md) · [Registro](KEEPASS_PHASE_4_PLAN.md).
 
-**29 dicembre 2026 · Fase 4.4 · Merge tra copie.** Il Core distingue `Id`, `KeePassUuid`, revisioni locali e `KeePassDeletedObjects`; la base comune è una scelta dell’utente e l’app non può provare l’ascendenza dei file. Test automatizzati coprono modifiche indipendenti e concorrenti, edit contro Cestino, restore, assenze, UUID ambigui, icone, tombstone, cicli, gerarchie non valide, stale stamps, idempotenza, conflitto e annullamento al commit. Un test post-merge conferma che i discendenti del Cestino restano esclusi da ricerca, riferimenti, Auto-Type e OTP. Le UI WPF/Avalonia non mostrano campi o segreti e richiedono conferma. La decisione è in draft PR #266; i check CI sono da completare.
+**29 dicembre 2026 · Fase 4.4 · Merge tra copie, integrata in PR #266.** Il Core distingue `Id`, `KeePassUuid`, revisioni locali e `KeePassDeletedObjects`; la base comune è una scelta dell’utente e l’app non può provare l’ascendenza dei file. Test automatizzati coprono modifiche indipendenti e concorrenti, edit contro Cestino, restore, assenze, UUID ambigui, icone, tombstone, cicli, gerarchie non valide, stale stamps, idempotenza, conflitto e annullamento al commit. Un test post-merge conferma che i discendenti del Cestino restano esclusi da ricerca, riferimenti, Auto-Type e OTP. Le UI WPF/Avalonia non mostrano campi o segreti e richiedono conferma.
 
 **Checkpoint Fase 4 · copia e recupero verificati in PR #265 (codice `16f7c78`, `95190f2`).** Il controllo 4.0 e 4.1 sono integrati, e #264 ha chiuso 4.2. Il recupero verifica un candidato autenticato prima della pubblicazione atomica e include scritture committate ancora nel WAL anche mentre un lettore mantiene una vista precedente. Copie di backup secondarie vengono validate prima di sostituire la generazione precedente. Debug e Release passano **1.044/1.044**, entrambe le build Release passano senza warning e il verifier UI rende **1.620** layout. Test sintetici controllano gerarchia, Cestino, voci, allegati, campi, cronologia, revisioni, annullamento, fallimento e terminazione del processo prima della pubblicazione. Format 2 rimane invariato. Il catalogo conta **29 complete, 14 parziali, 4 mancanti e 1 fuori ambito**. La prossima casella è 4.4, merge tra copie, dopo il merge della PR #265.
 
@@ -413,13 +413,13 @@ Conteggio delle voci atomiche del catalogo, senza pesi per complessità o impatt
 
 | Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Database e protezione | 5 | 3 | 1 | 0 | 9 |
+| Database e protezione | 7 | 2 | 0 | 0 | 9 |
 | Voci, gruppi e organizzazione | 8 | 1 | 0 | 0 | 9 |
 | Navigazione e uso quotidiano | 5 | 2 | 0 | 0 | 7 |
 | Password, codici e Auto-Type | 2 | 6 | 0 | 0 | 8 |
 | Importazione, esportazione e portabilità | 7 | 1 | 0 | 0 | 8 |
 | Configurazione, automazione ed estensioni | 2 | 1 | 3 | 1 | 7 |
-| **Totale** | **29** | **14** | **4** | **1** | **48** |
+| **Totale** | **30** | **14** | **3** | **1** | **48** |
 
 ## Matrice tecnica
 

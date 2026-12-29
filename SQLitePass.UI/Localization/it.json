@@ -979,5 +979,21 @@
   "AssistedImportReadFailed": "La sorgente è cambiata o i campi non sono leggibili. Aggiorna o inserisci i valori manualmente.",
   "AssistedImportInvalidRecord": "Inserisci un titolo e rispetta il limite dei campi.",
   "AssistedImportNext": "Voce preparata. Apri la voce successiva o termina.",
-  "ImportSourceDatabaseSettingsNotApplied": "Le impostazioni del database sorgente (nome utente predefinito o colore) non saranno applicate a questo vault."
+  "ImportSourceDatabaseSettingsNotApplied": "Le impostazioni del database sorgente (nome utente predefinito o colore) non saranno applicate a questo vault.",
+  "WebDavVaultTransfer": "Trasferimento vault WebDAV...",
+  "WebDavTransferTitle": "Trasferimento vault WebDAV",
+  "WebDavTransferIntro": "Usa l’URL HTTPS di un file WebDAV. Il server deve supportare lock WebDAV class 2 ed ETag forti. I trasferimenti sono copie cifrate Format 2 verificate. Il database non viene aperto in diretta sulla rete.",
+  "WebDavTransferUrl": "URL HTTPS del file WebDAV",
+  "WebDavTransferInvalidUrl": "Usa un URL HTTPS assoluto di un file WebDAV, senza credenziali, query o frammento.",
+  "WebDavTransferUsername": "Nome utente (facoltativo)",
+  "WebDavTransferPassword": "Password (facoltativa)",
+  "WebDavTransferUpload": "Carica il vault corrente",
+  "WebDavTransferDownload": "Scarica una copia verificata...",
+  "WebDavTransferWorking": "Trasferimento e verifica della copia WebDAV in corso...",
+  "WebDavTransferCancel": "Annulla",
+  "WebDavTransferUploadConfirm": "Sostituire il vault remoto in {0}? SQLitePass verificherà prima un caricamento temporaneo e conserverà la versione remota precedente come copia di recupero.",
+  "WebDavTransferCreateConfirm": "Caricare una nuova copia cifrata del vault in {0}? SQLitePass verificherà la copia temporanea prima di pubblicarla.",
+  "WebDavTransferUploadComplete": "Vault remoto aggiornato. È stata conservata una copia di recupero verificata in {0}.",
+  "WebDavTransferUploadCreated": "Vault remoto creato e verificato.",
+  "WebDavTransferDownloadComplete": "Copia remota verificata salvata in {0}."
 }

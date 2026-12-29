@@ -979,5 +979,21 @@
   "AssistedImportReadFailed": "El origen cambió o los campos no se pueden leer. Actualice o introduzca los valores manualmente.",
   "AssistedImportInvalidRecord": "Introduzca un título y respete el límite de los campos.",
   "AssistedImportNext": "Entrada preparada. Abra la siguiente o finalice.",
-  "ImportSourceDatabaseSettingsNotApplied": "Los ajustes de la base de datos de origen (usuario predeterminado o color) no se aplicarán a esta bóveda."
+  "ImportSourceDatabaseSettingsNotApplied": "Los ajustes de la base de datos de origen (usuario predeterminado o color) no se aplicarán a esta bóveda.",
+  "WebDavVaultTransfer": "Transferir bóveda por WebDAV...",
+  "WebDavTransferTitle": "Transferencia de bóveda WebDAV",
+  "WebDavTransferIntro": "Usa una URL HTTPS de archivo WebDAV. El servidor debe admitir bloqueos WebDAV de clase 2 y ETags fuertes. Se transfieren copias cifradas Format 2 verificadas. La base de datos no se abre directamente por la red.",
+  "WebDavTransferUrl": "URL HTTPS del archivo WebDAV",
+  "WebDavTransferInvalidUrl": "Usa una URL HTTPS absoluta de un archivo WebDAV sin credenciales, consulta ni fragmento.",
+  "WebDavTransferUsername": "Usuario (opcional)",
+  "WebDavTransferPassword": "Contraseña (opcional)",
+  "WebDavTransferUpload": "Subir bóveda actual",
+  "WebDavTransferDownload": "Descargar copia verificada...",
+  "WebDavTransferWorking": "Transfiriendo y verificando la copia WebDAV...",
+  "WebDavTransferCancel": "Cancelar",
+  "WebDavTransferUploadConfirm": "¿Reemplazar la bóveda remota en {0}? SQLitePass verificará primero una carga temporal y conservará la versión remota anterior como copia de recuperación.",
+  "WebDavTransferCreateConfirm": "¿Subir una nueva copia cifrada de la bóveda a {0}? SQLitePass verificará la copia temporal antes de publicarla.",
+  "WebDavTransferUploadComplete": "Bóveda remota actualizada. Se conservó una copia de recuperación verificada en {0}.",
+  "WebDavTransferUploadCreated": "Bóveda remota creada y verificada.",
+  "WebDavTransferDownloadComplete": "Copia remota verificada guardada en {0}."
 }

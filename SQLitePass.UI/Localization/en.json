@@ -979,5 +979,21 @@
   "AssistedImportReadFailed": "The source changed or the selected fields cannot be read. Refresh or enter values manually.",
   "AssistedImportInvalidRecord": "Enter a title and keep each field within the size limit.",
   "AssistedImportNext": "Record staged. Open the next source record or finish.",
-  "ImportSourceDatabaseSettingsNotApplied": "Source database settings (default user name or color) will not be applied to this vault."
+  "ImportSourceDatabaseSettingsNotApplied": "Source database settings (default user name or color) will not be applied to this vault.",
+  "WebDavVaultTransfer": "WebDAV vault transfer...",
+  "WebDavTransferTitle": "WebDAV vault transfer",
+  "WebDavTransferIntro": "Use an HTTPS WebDAV file URL. The server must support WebDAV class 2 locks and strong ETags. Transfers are verified encrypted Format 2 copies. This does not open a live database over the network.",
+  "WebDavTransferUrl": "HTTPS WebDAV file URL",
+  "WebDavTransferInvalidUrl": "Use an absolute HTTPS WebDAV file URL without credentials, query, or fragment.",
+  "WebDavTransferUsername": "Username (optional)",
+  "WebDavTransferPassword": "Password (optional)",
+  "WebDavTransferUpload": "Upload current vault",
+  "WebDavTransferDownload": "Download verified copy...",
+  "WebDavTransferWorking": "Transferring and verifying the WebDAV copy...",
+  "WebDavTransferCancel": "Cancel",
+  "WebDavTransferUploadConfirm": "Replace the remote vault at {0}? SQLitePass will verify a staged upload and preserve the previous remote version as a recovery copy first.",
+  "WebDavTransferCreateConfirm": "Upload a new encrypted vault copy to {0}? SQLitePass will verify the staged copy before publishing it.",
+  "WebDavTransferUploadComplete": "Remote vault updated. A verified recovery copy was kept at {0}.",
+  "WebDavTransferUploadCreated": "Remote vault created and verified.",
+  "WebDavTransferDownloadComplete": "Verified remote copy saved to {0}."
 }

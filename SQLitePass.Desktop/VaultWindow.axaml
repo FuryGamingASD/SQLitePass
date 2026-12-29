@@ -156,6 +156,8 @@
                         </Grid>
                         <Button x:Name="ManageRecentVaultsButton" Classes="secondary-action" HorizontalAlignment="Left"
                                 Click="ManageRecentVaults_Click" />
+                        <Button x:Name="WebDavOpenVault" Classes="secondary-action" HorizontalAlignment="Left"
+                                Click="OpenWebDavVault_Click" />
                         <TextBlock x:Name="LoginBackupFound" FontSize="12" IsVisible="False"
                                    Foreground="{DynamicResource WorkspaceLink}" />
                     </StackPanel>
@@ -250,6 +252,7 @@
                             <MenuItem x:Name="SwitchVaultCommand" Click="SwitchVault_Click" />
                             <MenuItem x:Name="OpenAnotherVaultCommand" Click="OpenAnotherVaultWindow_Click" />
                             <MenuItem x:Name="MergeVaultCopiesCommand" Click="MergeVaultCopies_Click" />
+                            <MenuItem x:Name="WebDavVaultTransferCommand" Click="WebDavVaultTransfer_Click" />
                             <Separator />
                             <MenuItem x:Name="ChangeCredential" Click="ChangeCredential_Click" />
                             <Separator />
