@@ -7,6 +7,23 @@ namespace SQLitePass.Desktop;
 
 public sealed partial class VaultWindow
 {
+    private async void TriggerRules_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_session is not { } session) return;
+        Guid vaultId = session.Metadata.VaultId;
+        Guid scopeId = _sessionLease?.LocalPreferenceId ?? vaultId;
+        int generation = _sessionGeneration;
+        try
+        {
+            var dialog = new VaultTriggerRulesWindow(AppSettingsManager.CreateVaultTriggerAutomationService(),
+                scopeId, vaultId, key => Text(key),
+                cancellationToken => session.Storage.CountActiveEntriesForExtensionAsync(session.Crypto, cancellationToken));
+            if (!await ShowOwnedAsync(dialog) || generation != _sessionGeneration || !ReferenceEquals(_session, session)) return;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException or System.Text.Json.JsonException)
+        { StatusText.Text = Text("TriggerRulesSaveFailed"); }
+    }
+
     internal IReadOnlyList<GroupChoice> FolderChoices { get; private set; } = [];
     private PwGroup? SelectedFolder => (Groups.SelectedItem as GroupChoice)?.Folder;
     private Guid? RootFolderId => FolderChoices.FirstOrDefault(choice => choice.Folder?.IsRoot == true)?.Id;
@@ -65,6 +82,7 @@ public sealed partial class VaultWindow
         PasswordGeneratorCommand.Header = Text("MenuPasswordGenerator");
         HistoryMaintenanceCommand.Header = Text("HistoryMaintenanceTitle");
         CustomIconMaintenanceCommand.Header = Text("CustomIconMaintenanceTitle");
+        TriggerRulesCommand.Header = Text("TriggerRulesMenu");
         ExtensionClientCommand.Header = Text("ExtensionClientMenu");
         BrowserFillCommand.Header = Text("BrowserFillMenu");
         CheckUpdates.Header = Text("MenuCheckUpdates");
@@ -123,6 +141,7 @@ public sealed partial class VaultWindow
         ClearClipboard.IsEnabled = _clipboard != null;
         HistoryMaintenanceCommand.IsEnabled = writable;
         CustomIconMaintenanceCommand.IsEnabled = writable;
+        TriggerRulesCommand.IsEnabled = _session is not null;
         bool canCopy = _clipboard != null && oneEntry && !_query.OnlyRecycleBin;
         CopyUser.IsEnabled = ToolbarCopyUser.IsEnabled = canCopy && !string.IsNullOrEmpty(selected?.UserName);
         CopyPassword.IsEnabled = ToolbarCopyPassword.IsEnabled = PreviewCopyPassword.IsEnabled = canCopy && selected!.HasPassword;

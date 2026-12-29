@@ -8,7 +8,13 @@ namespace SQLitePass.Core.Services;
 public sealed class SettingsConflictException() : IOException(
     "Le stesse preferenze sono state modificate in un'altra finestra o istanza. Chiudere e riaprire le impostazioni prima di riprovare.");
 
-public sealed class AppSettingsStore(string directory)
+public interface IAppSettingsProvider
+{
+    AppSettings Load();
+    AppSettings Update(Action<AppSettings> change);
+}
+
+public sealed class AppSettingsStore(string directory) : IAppSettingsProvider
 {
     private static readonly TimeSpan LeaseTimeout = TimeSpan.FromSeconds(30);
     private readonly object _sync = new();
@@ -174,6 +180,10 @@ public sealed class AppSettingsStore(string directory)
                 searchProfiles.Add(profile);
         }
         settings.SearchProfiles = searchProfiles;
+        settings.VaultTriggerRules = (settings.VaultTriggerRules ?? []).Where(rule => rule != null)
+            .TakeLast(VaultTriggerAutomationService.MaximumStoredRules).Select(rule => rule.Copy()).ToList();
+        settings.VaultTriggerAudit = (settings.VaultTriggerAudit ?? []).Where(record => record != null)
+            .TakeLast(VaultTriggerAutomationService.MaximumAuditRecords).Select(record => record.Copy()).ToList();
         if (!new[] { "", "it", "en", "fr", "de", "es" }.Contains(settings.Language)) settings.Language = "";
         if (string.IsNullOrWhiteSpace(settings.SecondaryBackupDir)) settings.SecondaryBackupDir = null;
     }

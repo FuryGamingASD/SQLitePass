@@ -355,6 +355,7 @@
                 <MenuItem Header="{DynamicResource OtpClockTitle}" Click="OtpClock_Click"/>
                 <MenuItem Header="{DynamicResource HistoryMaintenanceTitle}" Click="MenuHistoryMaintenance_Click"/>
                 <MenuItem Header="{DynamicResource CustomIconMaintenanceTitle}" Click="MenuCustomIconMaintenance_Click"/>
+                <MenuItem x:Name="MenuTriggerRules" Header="{DynamicResource TriggerRulesMenu}" Click="MenuTriggerRules_Click"/>
                 <MenuItem x:Name="MenuAutoTypeCommand" Header="{DynamicResource MenuAutoType}" InputGestureText="Ctrl+V" Click="BtnAutoType_Click"
                           IsEnabled="{Binding SelectedItem, ElementName=DgEntries, Converter={StaticResource CanAutoTypeConverter}}"/>
                 <Separator Background="{DynamicResource BorderColor}"/>
