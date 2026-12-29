@@ -505,6 +505,7 @@ namespace SQLitePass.UI
 
             await RefreshDataAsync();
             StartExternalChangeMonitoring();
+            await DispatchVaultOpenedTriggerAsync();
 
             await Task.Delay(3000);
             if (!_isLocked) await UpdateService.CheckForUpdatesAsync(silent: true);
@@ -1632,6 +1633,7 @@ namespace SQLitePass.UI
             if (_isLocked || _isLocking) return;
             StopExternalChangeMonitoring();
             _isLocking = true; _isLocked = true; _sessionGeneration++; ResetEntryBrowsing();
+            CancelPendingTriggerDispatch();
             Title = LocalizationManager.GetString("AppTitle");
             HideRevealedSecrets();
             _autoTypeCancellation.Cancel(); _importCancellation?.Cancel(); _historyMaintenanceCancellation?.Cancel(); _refreshCancellation?.Cancel(); _entryDetailsCancellation?.Cancel(); _exportCancellation?.Cancel(); _remoteTransferCancellation?.Cancel();
@@ -1680,6 +1682,8 @@ namespace SQLitePass.UI
                 _storage = login.StorageProvider;
                 _crypto = login.AuthenticatedCrypto;
                 _metadata = login.Metadata;
+                _triggerSessionId = Guid.NewGuid();
+                int unlockedGeneration = _sessionGeneration;
                 _sessionLease = login.TakeSessionLease();
                 if (_sessionLease is { } lease)
                 {
@@ -1713,7 +1717,8 @@ namespace SQLitePass.UI
                 WindowState = WindowState.Normal;
                 Activate();
                 ActivateDesktopIntegrationOwnership();
-                _ = RefreshDataAsync();
+                await RefreshDataAsync();
+                if (!_isLocked && unlockedGeneration == _sessionGeneration) await DispatchVaultOpenedTriggerAsync();
             }
             else
             {

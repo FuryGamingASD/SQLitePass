@@ -1,19 +1,19 @@
 # Fase 5 · Estensioni, trigger e CLI
 
-**Stato corrente** — 5.0 è passato sul main `4d1b5b3`. 5.1 è implementata e verificata nel branch `codex/phase5-extension-contract` al commit `a73d778`. Debug/Release passano **1.092/1.092**, il verifier UI rende **1.680** layout e i sandbox verifier Windows/Linux passano nel run [52541656874](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52541656874). Il job Ubuntu 24.04 carica il profilo Bubblewrap AppArmor fornito dal sistema senza disattivare la restrizione globale. La differenza iniziale del package lock tra patch SDK è risolta dal sample con l’analizzatore single-file disabilitato, mentre il publish single-file e il test del binario pubblicato restano attivi. Attendi merge prima di chiudere la casella o aggiornare il conteggio del catalogo.
+**Stato corrente** — Il controllo 5.0 è stato ripetuto su main `ab49f38`. La 5.1 è integrata nella PR #273 a `ab49f38`; il run [52541656874](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52541656874) supera Windows/Linux, i due sandbox verifier e le suite **1.092/1.092**. La 5.2 è implementata nel commit `43fa02d` del branch `codex/phase5-configurable-triggers`. I gate locali passano **1.105/1.105** in Debug e Release, entrambe le build Release passano con `--warnaserror` e il verifier UI rende **1.680** layout in `artifacts/verification/phase5-2-trigger-20261229-162151-823392`. PR/CI 5.2 sono ancora pendenti. Il catalogo è aggiornato per la 5.1 e mantiene la voce trigger mancante finché la 5.2 non supera CI e merge.
 
 Leggi [AGENTS.md](../../AGENTS.md) e il registro permanente in [HANDOFF.md](../../HANDOFF.md). Usa [catalogo](KEEPASS_FEATURE_CATALOG.md), [roadmap](KEEPASS_GAP_ROADMAP.md) e [scaletta](KEEPASS_PARITY.md) in quest’ordine. Le istruzioni storiche sullo stop dopo #271 sono superate dalla [revisione finale della Fase 4](KEEPASS_PHASE_4_PLAN.md).
 
-## Registro · 0/4 chiuse
+## Registro · 1/4 chiuse
 
 | Ordine e dipendenza | Casella della scaletta | Voce del catalogo | Stato e prove richieste per la chiusura |
 | --- | --- | --- | --- |
-| 5.1 dopo 5.0 | API versionata, permessi, isolamento | Architettura pubblica per plugin | Implementata, CI verde, merge pendente. `ExtensionApiTests` 8 casi, test UI 1, Debug/Release 1.092/1.092, verifier UI 1.680 e sandbox Windows/Linux pass. Conservare il catalogo a 30/14/3/1 finché la PR non è integrata |
-| 5.2 dopo 5.1 | Evento, condizione, azione | Trigger configurabili | Aperta. Regole persistenti, esecuzione limitata e audit visibile |
+| 5.1 dopo 5.0 | API versionata, permessi, isolamento | Architettura pubblica per plugin | Integrata in PR #273, `ab49f38`. `ExtensionApiTests` 8 casi, test UI 1, Debug/Release 1.092/1.092, verifier UI 1.680 e sandbox Windows/Linux pass |
+| 5.2 dopo 5.1 | Evento, condizione, azione | Trigger configurabili | Implementata in `43fa02d`; test locali e gate UI superati, suite **1.105/1.105** e 1.680 layout. PR/CI pendenti. La voce catalogo resta mancante fino al merge |
 | 5.3 dopo 5.2 | Operazioni senza UI | API o CLI documentata | Aperta. Processo autonomo con autenticazione esplicita, output e codici stabili |
 | 5.4 alla chiusura di 5.3 | Compatibilità d’uso KeePass | Valutazione trasversale | Aperta. Matrice dei flussi verificati e limiti pubblicati |
 
-Le 48 voci del catalogo includono ancora tre mancanti finché 5.1 non è integrata. La quarta casella valuta la compatibilità d’uso e non aggiunge una voce. La compatibilità universale con plugin di terzi resta fuori ambito. Raccogli le prove per 5.4 durante i tre lotti e chiudi la valutazione nella PR di 5.3 se sono sufficienti. Evita una PR per ciascun test o riga della matrice.
+La 5.1 integrata porta il catalogo a **31 complete, 14 parziali, 2 mancanti e 1 fuori ambito**. La voce trigger è ancora mancante fino al merge della 5.2; CLI/API è la seconda lacuna implementabile. La quarta casella valuta la compatibilità d’uso e non aggiunge una voce. La compatibilità universale con plugin di terzi resta fuori ambito. Raccogli le prove per 5.4 durante i tre lotti e chiudi la valutazione nella PR di 5.3 se sono sufficienti. Evita una PR per ciascun test o riga della matrice.
 
 ## 5.0 · Controllo di ingresso nella stessa sessione di 5.1
 
@@ -25,6 +25,8 @@ Le 48 voci del catalogo includono ancora tre mancanti finché 5.1 non è integra
 dotnet restore SQLitePass.slnx --locked-mode
 dotnet test SQLitePass.Tests --no-restore --filter "FullyQualifiedName~VaultMergeTests|FullyQualifiedName~WebDavVaultProviderTests" --verbosity minimal
 ```
+
+**Esito 5.0** — origin/main era `ab49f38`, con `8f7cd5e` antenato. Non c’erano PR aperte. Gli stash e i worktree elencati sono stati conservati. Restore locked superato e regressioni merge/WebDAV **38/38**. Non sono emerse regressioni delle Fasi 1–4 o modifiche a Format 2. Il lavoro 5.2 già presente è stato mantenuto sul branch corrente.
 
 ## 5.1 · API per estensioni e isolamento
 
@@ -39,6 +41,10 @@ dotnet test SQLitePass.Tests --no-restore --filter "FullyQualifiedName~VaultMerg
 **Chiusura** — Il client di esempio usa il contratto pubblicato e riceve solo il risultato consentito. Dimostra dinieghi ed isolamento con test di integrazione. Se esiste solo un’interfaccia interna, la casella resta aperta. Il broker browser #254 e il riempimento diretto #258 conservano ambiti distinti.
 
 ## 5.2 · Trigger configurabili e audit
+
+**Implementazione in verifica** — La prima tabella finita contiene solo l’apertura autenticata del vault, la condizione “conteggio di voci attive almeno pari alla soglia” e la notifica locale generica. Le regole e l’audit sono in preferenze locali, non nel vault; sono legati al path locale e al VaultId, persistenti, con creazione disattivata per default e gestione completa in WPF/Avalonia. Il conteggio usa la lettura autenticata Core. Le azioni e le letture ricontrollano sessione, identità fisica e regola attiva. Non c’è coda, il count è limitato a due secondi, l’evento per sessione è deduplicato e lock/revoca annullano l’azione. Gli audit mostrano ID opachi, outcome localizzato e timestamp, senza percorsi o dati dei record. L’audit iniziale deve persistere prima della notifica; se non riesce, l’azione non parte. Un errore nel completamento può lasciare visibile ActionPending.
+
+**Prove locali** — `VaultTriggerAutomationTests` 12 casi e `AvaloniaTriggerRulesWindowTests` 1 caso. Le suite complete Debug e Release passano **1.105/1.105**. Build Release shared e Legacy WPF passano con zero warning/errori. Il verifier UI produce **1.680** layout. Test coprono scope, regole off, count autenticato, anteprima senza effetti, condizioni vere/false, regole malformate/disattivate, duplicati, lock, revoca, timeout, fallimento audit/azione, audit senza stringhe sensibili e persistenza dopo reopen settings. L’evento è read-only e viene emesso solo dopo lettura autenticata riuscita, quindi non esiste un commit vault da rendere triggerabile. Restano draft PR, CI, merge e riconciliazione post-merge del catalogo.
 
 - Definisci una tabella finita di eventi, condizioni e azioni con autorizzazioni e dati ammessi. Un primo flusso verificabile è una notifica locale generica dopo apertura autenticata, subordinata a una condizione esplicita. Offri creazione, modifica, attivazione, disattivazione, eliminazione e anteprima senza effetti nelle UI supportate. Documenta ambito e persistenza delle regole. Nessuna regola importata o copiata si attiva implicitamente.
 - Emetti eventi dopo il commit. Associa ogni esecuzione alla sessione origine, applica la policy anche al momento dell’azione, limita coda, durata e ricorsione, definisci deduplicazione e annullamento. Escludi shell, comandi liberi, rete arbitraria, apertura di documenti, interpolazione di segreti, clipboard e Auto-Type impliciti.

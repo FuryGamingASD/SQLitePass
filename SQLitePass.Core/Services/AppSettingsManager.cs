@@ -18,6 +18,8 @@ namespace SQLitePass.Core.Services
         public Dictionary<string, double[]> EntryColumnWidths { get; set; } = new();
         public List<PasswordGeneratorProfile> PasswordGeneratorProfiles { get; set; } = new();
         public List<SearchProfile> SearchProfiles { get; set; } = new();
+        public List<VaultTriggerRule> VaultTriggerRules { get; set; } = new();
+        public List<VaultTriggerAuditRecord> VaultTriggerAudit { get; set; } = new();
         public string UrlSchemeOverrides { get; set; } = string.Empty;
         public List<string> AutoTypeCommandAllowlist { get; set; } = new();
         public bool EnableDiagnosticLogging { get; set; }
@@ -59,8 +61,10 @@ namespace SQLitePass.Core.Services
         private const string AppRegistryName = "SQLitePass";
 
         private static readonly AppSettingsStore Store = new(AppDataFolder);
+        private static readonly VaultTriggerAutomationService TriggerAutomation = new(Store);
         public static AppSettings Load() => Store.Load();
         public static AppSettings Update(Action<AppSettings> change) => Store.Update(change);
+        public static VaultTriggerAutomationService CreateVaultTriggerAutomationService() => TriggerAutomation;
 
         public static IReadOnlyList<PasswordGeneratorProfile> GetPasswordGeneratorProfiles() =>
             Store.Load().PasswordGeneratorProfiles.Select(profile => profile.Copy()).ToArray();

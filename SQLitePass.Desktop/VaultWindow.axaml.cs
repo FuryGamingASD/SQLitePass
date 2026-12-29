@@ -129,6 +129,8 @@ public sealed partial class VaultWindow : Window
     private VaultSession? _session;
     private VaultFileSessionLease? _sessionLease;
     private int _sessionGeneration;
+    private Guid _triggerSessionId;
+    private CancellationTokenSource? _triggerDispatchCancellation;
     private CancellationTokenSource? _operation;
     private TaskCompletionSource? _operationFinished;
     private Window? _ownedDialog;
@@ -434,6 +436,7 @@ public sealed partial class VaultWindow : Window
             await LoadPageAsync(session, _query, null, token);
             token.ThrowIfCancellationRequested();
             _session = session;
+            _triggerSessionId = Guid.NewGuid();
             _sessionGeneration++;
             await StartBrowserFillPipeServerAsync();
             UpdateVaultPresentation(session.Metadata.VaultName);
@@ -449,6 +452,7 @@ public sealed partial class VaultWindow : Window
             SearchBox.Focus();
             if (_settings.ShowPasswordColumnDefault) await RevealPasswordColumnPageAsync(token);
             StartExternalChangeMonitoring(session);
+            _ = DispatchVaultOpenedTriggerAsync(session);
         }
         finally
         {
@@ -766,6 +770,7 @@ public sealed partial class VaultWindow : Window
     internal async Task LockVaultAsync()
     {
         StopExternalChangeMonitoring();
+        _triggerDispatchCancellation?.Cancel();
         _pendingWorkspaceDrag = null;
         SetDropIndicator(null, null);
         HidePasswordReveals();
@@ -779,6 +784,7 @@ public sealed partial class VaultWindow : Window
         else _ownedDialog?.Close(false);
         var session = _session;
         _session = null;
+        _triggerSessionId = Guid.Empty;
         _sessionGeneration++;
         UpdateControls();
         UpdateVaultPresentation(Text("AppTitle"));
@@ -822,6 +828,41 @@ public sealed partial class VaultWindow : Window
         {
             await LeaveVaultLayoutAsync();
             MasterPassword.Focus();
+        }
+    }
+
+    private async Task DispatchVaultOpenedTriggerAsync(VaultSession session)
+    {
+        _triggerDispatchCancellation?.Cancel();
+        var cancellation = new CancellationTokenSource();
+        _triggerDispatchCancellation = cancellation;
+        int generation = _sessionGeneration;
+        Guid vaultId = session.Metadata.VaultId;
+        Guid scopeId = _sessionLease?.LocalPreferenceId ?? vaultId;
+        bool IsCurrent() => !_closing && _session != null && ReferenceEquals(_session, session) &&
+            generation == _sessionGeneration && _session.Metadata.VaultId == vaultId &&
+            (_sessionLease?.IsCurrentFileIdentity ?? true);
+        try
+        {
+            VaultTriggerDispatchResult result = await AppSettingsManager.CreateVaultTriggerAutomationService()
+                .DispatchVaultOpenedAsync(scopeId, vaultId, _triggerSessionId,
+                    token => session.Storage.CountActiveEntriesForExtensionAsync(session.Crypto, token),
+                    IsCurrent,
+                    () => { if (IsCurrent()) StatusText.Text = Text("TriggerGenericNotice"); },
+                    cancellation.Token);
+            if (result.Status == VaultTriggerDispatchStatus.AuditUnavailable && IsCurrent())
+                StatusText.Text = Text(result.ActionsDispatched == 0
+                    ? "TriggerRulesAuditUnavailable" : "TriggerRulesAuditIncomplete");
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception exception) when (exception is IOException or InvalidOperationException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
+        {
+            if (IsCurrent()) StatusText.Text = Text("TriggerRulesAuditUnavailable");
+        }
+        finally
+        {
+            if (ReferenceEquals(_triggerDispatchCancellation, cancellation)) _triggerDispatchCancellation = null;
+            cancellation.Dispose();
         }
     }
 

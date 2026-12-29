@@ -328,6 +328,7 @@
                             <MenuItem x:Name="OtpClockCommand" Click="OtpClock_Click" />
                             <MenuItem x:Name="HistoryMaintenanceCommand" Click="HistoryMaintenance_Click" />
                             <MenuItem x:Name="CustomIconMaintenanceCommand" Click="CustomIconMaintenance_Click" />
+                            <MenuItem x:Name="TriggerRulesCommand" Click="TriggerRules_Click" />
                             <MenuItem x:Name="ExtensionClientCommand" Click="ExtensionClient_Click" IsEnabled="False" />
                             <MenuItem x:Name="BrowserFillCommand" Click="BrowserFill_Click" />
                             <MenuItem x:Name="ClearClipboard" Click="ClearClipboard_Click" />
