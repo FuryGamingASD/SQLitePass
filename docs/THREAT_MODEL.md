@@ -366,6 +366,16 @@ The extension uses temporary `activeTab`, `scripting` and `nativeMessaging` perm
 
 Real Chrome/Edge interoperability and host installation/upgrade behavior, the legacy WPF client, Firefox/Safari and browser-store distribution remain open. No automatic submit, remote listener, credential logging or persistent extension storage is implemented. Do not treat automated protocol/DOM tests as evidence of real-browser interoperability. See [Chrome `activeTab`](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab), [Chrome native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) and [scripting API](https://developer.chrome.com/docs/extensions/reference/api/scripting).
 
+## Phase 5 extension API
+
+The v1 extension API is a separate, local, read-only contract. The Avalonia desktop flow asks the user to select a package, shows its SHA-256 digest and launches the exact staged copy. Registration and consent last only for that launch. The package digest is checked before and after staging, then checked against the selected identity immediately before launch. A process ID, executable name, manifest field or protocol claim is never treated as identity. SHA-256 identifies the selected bytes and does not authenticate a publisher. Users must independently trust the package source. This check does not defend against an attacker who already controls the same OS account and can inspect or replace per-user application data.
+
+The client communicates over bounded, versioned standard-input and standard-output frames inherited for that launch. SQLitePass does not listen for arbitrary extension clients. Only the launched process receives the protocol handles. Host authorization and authenticated storage reads remain inside Core. The v1 example can request protocol information or a generic aggregate entry count. It receives no entry IDs, titles, URLs, custom fields, credentials, OTP values, database handles, keys or vault paths. Local consent is required for each operation and bound to the exact package digest, open vault session and operation. It expires promptly. Cancellation, lock, close, session replacement, credential change, physical-file replacement and application shutdown prevent a pending result from being returned. Unsupported versions, operations and permissions are denied by default.
+
+The Windows backend uses an AppContainer without network capabilities, an explicit inherited-handle allowlist and a job object limited to one process with kill-on-close. The Linux backend uses Bubblewrap with private user, mount, PID, IPC, UTS and network namespaces, a read-only runtime and client view, a bounded private temporary filesystem and no home or vault mount. The Linux PID namespace hides host processes, while a client may still create a child inside its isolated namespace. The launcher fails closed if the operating system, AppContainer setup, Bubblewrap executable or namespace policy cannot enforce the required restrictions. An ordinary unsandboxed process is not a supported fallback. The sample is synthetic and does not provide KeePass plugin compatibility.
+
+Windows local integration evidence verifies denial of a synthetic vault marker, host environment marker, parent-process access and loopback access, plus identity-change rejection and cleanup after a crash. Linux evidence must be recorded separately from Windows and requires the Bubblewrap verifier in CI. Neither platform claim implies a physical KeePass plugin audit. This boundary does not defend against a compromised desktop process, kernel, administrator/root or another process with the same user's ability to debug and inject into the desktop or modify its per-user installation. User consent can disclose the approved aggregate to the selected client. The browser broker and browser credential filling keep their existing separate contracts and permissions.
+
 ---
 
 # A7 – Malicious Local User
@@ -656,7 +666,7 @@ Components not trusted:
 - Removable storage
 - Network services
 
-The [Phase 5 plan](audit/KEEPASS_PHASE_5_PLAN.md) keeps extension clients, automation inputs and CLI callers outside the trust boundary. Before enabling execution, document the identity check, OS restrictions, per-session permissions, revocation and tests for each supported platform. A matching vault identifier or an open desktop window grants no authority. The plan introduces no new runtime access.
+The [Phase 5 plan](audit/KEEPASS_PHASE_5_PLAN.md) keeps extension clients, automation inputs and CLI callers outside the trust boundary. The first extension client is launched from the Avalonia UI only after package selection and local confirmation. It has no standing permission, no persisted installation registration and no access to the vault file. Each operation has an explicit local consent step and returns only its bounded, non-secret result. A matching vault identifier or an open desktop window grants no authority. Triggers and CLI callers remain unimplemented until their later Phase 5 gates pass.
 
 ---
 

@@ -17,6 +17,19 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Shared application build failed.' }
     & (Join-Path $PSScriptRoot 'Invoke-CoreTests.ps1')
 
+    $extensionRuntime = if ($IsWindows) { 'win-x64' } else { 'linux-x64' }
+    $extensionOutput = Join-Path $root "artifacts/verification/extension-sandbox-$extensionRuntime"
+    dotnet publish 'SQLitePass.Extension.SampleClient/SQLitePass.Extension.SampleClient.csproj' -c Release `
+        -r $extensionRuntime --self-contained true --no-restore -o $extensionOutput -warnaserror
+    if ($LASTEXITCODE -ne 0) { throw 'The self-contained extension sample could not be published.' }
+    $extensionClient = Join-Path $extensionOutput $(if ($IsWindows) { 'SQLitePass.Extension.SampleClient.exe' } else { 'SQLitePass.Extension.SampleClient' })
+    $extensionVerifier = Join-Path $root 'SQLitePass.Extension.Verification/bin/Release/net10.0/SQLitePass.Extension.Verification.dll'
+    if (-not (Test-Path -LiteralPath $extensionClient -PathType Leaf) -or -not (Test-Path -LiteralPath $extensionVerifier -PathType Leaf)) {
+        throw 'The extension sandbox verifier or published sample was not produced.'
+    }
+    dotnet $extensionVerifier $extensionClient
+    if ($LASTEXITCODE -ne 0) { throw 'The extension client sandbox verification failed.' }
+
     $nodeVersion = & node --version
     if ($LASTEXITCODE -ne 0 -or $nodeVersion -notmatch '^v(?<major>\d+)\.' -or [int]$Matches.major -lt 18) {
         throw 'Node.js 18 or later is required for browser-extension tests.'

@@ -64,6 +64,7 @@ public sealed partial class VaultWindow
             (LoginGenerator, "GeneratorTitle"), (LoginCheckUpdates, "MenuCheckUpdates"),
             (LoginReveal, "ShowPassword"), (PreviewReveal, "ShowPassword"), (PreviewCopyPassword, "TbCopyPassword"),
             (PreviewEstimateQuality, "EstimatePasswordQuality"),
+            (ExtensionClientCommand, "ExtensionClientMenu"),
             (LockVault, "TbLock"), (AddEntry, "TbNewEntry"), (EditEntry, "TbEdit"), (ToolbarDelete, "TbDelete"),
             (ToolbarCopyUser, "TbCopyUser"), (ToolbarCopyPassword, "TbCopyPassword"), (ToolbarOpenUrl, "TbOpenUrl"),
             (ToolbarAutoType, "TbAutoType"), (ToolbarGenerator, "TbGenerator"), (SidebarAddFolder, "NewGroup"),

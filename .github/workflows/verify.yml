@@ -121,6 +121,11 @@ jobs:
           global-json-file: global.json
           cache: true
           cache-dependency-path: '**/packages.lock.json'
+      - name: Install Linux extension sandbox backend
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bubblewrap
       - name: Build, test and audit the shared application
         run: ./scripts/Invoke-Ci.ps1
       - name: Preserve Linux verification evidence
