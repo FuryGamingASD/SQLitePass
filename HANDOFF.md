@@ -1,10 +1,10 @@
 # SQLitePass — handoff
 
-## Ripresa autonoma · Fase 4.4
+## Ripresa autonoma · Fase 4.5
 
-**Controllo di ingresso 4.0 superato sul commit [`d7252f0`](https://github.com/FuryGamingASD/SQLitePass/commit/d7252f0), dopo la revisione indipendente integrata con PR #262.** Non sono emersi regressioni né requisiti implementabili incompleti nei contratti delle Fasi 1–3. Le PR #263, #264 e #265 sono squash-mergiate con i check richiesti verdi; #265 è integrata in `e02912e1540163e1bdfe268724074644b260f632`. La Fase 4.4 è implementata e verificata localmente nel draft [PR #266](https://github.com/FuryGamingASD/SQLitePass/pull/266). Debug e Release passano **1.061/1.061** test, entrambe le build Release hanno zero warning, il UI verifier ha completato 1.620 layout e `git diff --check` passa. Format 2 e `user_version=2` restano invariati. Sono conservati gli stash preesistenti. La prossima riga obbligatoria è 4.5 dopo check CI e merge di #266.
+**Controllo di ingresso 4.0 superato sul commit [`d7252f0`](https://github.com/FuryGamingASD/SQLitePass/commit/d7252f0), dopo la revisione indipendente integrata con PR #262.** Non sono emersi regressioni né requisiti implementabili incompleti nei contratti delle Fasi 1–3. Le PR #263–#266 sono squash-mergiate con i check richiesti verdi. La Fase 4.5 WebDAV è implementata nel branch `codex/phase4-webdav-remote-provider` e raccolta nella [PR #267](https://github.com/FuryGamingASD/SQLitePass/pull/267). Debug e Release passano **1.074/1.074** test, entrambe le build Release hanno zero warning, il UI verifier ha completato **1.680** layout in `artifacts/verification/phase4-4_5-webdav-final-20261229-0439` e Format 2 con `user_version=2` resta invariato. Gli stash preesistenti sono preservati. La PR #267 contiene il commit sorgente e il commit documentale finale del batch.
 
-1. Completare i check CI della PR #266 sul commit documentale finale, segnare pronta e squash-mergiare solo dopo i check richiesti verdi. Conservare il flusso #244 per cambio vault e gli stash esistenti. Non applicare, riscrivere o eliminare gli stash e non modificare gli altri worktree.
+1. Conservare il flusso #244 per cambio vault e gli stash esistenti. Non applicare, riscrivere o eliminare gli stash e non modificare gli altri worktree. I check CI e lo stato di merge della PR #267 sono registrati direttamente sulla PR associata al batch Fase 4.5.
 2. Procedere **4.1 → 4.2 → 4.3 → 4.4 → 4.5**. Il [registro della Fase 4](docs/audit/KEEPASS_PHASE_4_PLAN.md) contiene stato, prove e dipendenze. Chiudere e verificare ogni sottosistema prima del successivo, aggiornando i documenti e questo handoff nel commit finale di ciascun batch.
 3. Mantenere invariati SQLite Format 2 e la distinzione tra broker Core #254 e riempimento diretto #258. Non iniziare le Fasi 5 e 6.
 4. Conservare tutte le undici righe permanenti e il registro della Fase 4. A ogni batch registrare PR, SHA, test, gate esterni, residui e una sola prossima azione.
@@ -97,7 +97,7 @@ Stato aggiornato per 4.4: il catalogo conta **29 complete, 14 parziali, 4 mancan
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
 
-Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentano i requisiti residui originari. Per la riga 11 distinguere sempre Core e riempimento diretto. Le altre tredici caselle della scaletta erano già completate alla base `dd9681e`. Il controllo 4.0 è passato; 4.1, 4.2 e 4.3 sono integrate. La 4.4 è implementata nella PR #266 con suite Debug/Release 1.061/1.061 e Format 2 invariato. La prossima riga obbligatoria è 4.5 dopo CI e merge di #266.
+Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentano i requisiti residui originari. Per la riga 11 distinguere sempre Core e riempimento diretto. Le altre tredici caselle della scaletta erano già completate alla base `dd9681e`. Il controllo 4.0 è passato; 4.1–4.4 sono integrate. La 4.5 è implementata e verificata nella PR #267 con suite Debug/Release 1.074/1.074, due build Release senza warning e UI verifier 1.680. Format 2 è invariato. I controlli manuali con un server WebDAV reale restano separati e sono descritti nel registro 4.5.
 
 | Voce | Stato e requisiti esatti | Prove, PR e dipendenze esterne |
 | --- | --- | --- |
@@ -115,7 +115,7 @@ Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentan
 
 La distinta atomica separata “Impostazioni specifiche del database” resta parziale per: UI/configurazione di `MaintenanceHistoryDays` e uso come default nella manutenzione per età; esposizione/modifica del colore database `Color`; configurazione dei cinque flag `MemoryProtection` come default dei nuovi elementi; scelta e documentazione del KDF nativo oltre Argon2id. SQLitePass usa AES-256-GCM e SQLite; cipher e compressione KeePass appartengono al boundary KDBX. I flag `MemoryProtection` d’interchange non equivalgono a proteggere le stringhe nella memoria gestita.
 
-Mantenere questa tabella permanente a ogni intervento. Le note successive sono storiche. La prossima azione dopo #266 è completare 4.5, trasporti remoti, solo dopo i check richiesti e il merge.
+Mantenere questa tabella permanente a ogni intervento. Le note successive sono storiche. La prossima azione è completare i check richiesti e il merge di #267. Nessuna attività delle Fasi 5 e 6 è stata anticipata.
 
 ### Batch Fase 4.1 · PR #263 · sessioni indipendenti e lease fisici
 
@@ -153,7 +153,19 @@ Mantenere questa tabella permanente a ogni intervento. Le note successive sono s
 - La revisione UI WPF/Avalonia non mostra i campi delle voci. Il Core rivalida gli snapshot, controlla la destinazione nel writer transaction, crea una recovery copy autenticata e verificata e applica le scelte alla sola destinazione. Un audit cifrato e bounded usa il `CustomData` già esistente del gruppo radice. Format 2 e `user_version=2` non cambiano.
 - Verifica: suite Debug e Release **1.061/1.061**; `VaultMergeTests` **17/17** in entrambe; build Release shared e Legacy WPF a zero warning/errori; UI verifier **1.620** layout in `artifacts/verification/phase4-4_4-final-20261229-043045`; `git diff --check`. Sono coperti indipendenza, concorrenza, idempotenza, assenza, Cestino/restore, UUID/icona/tombstone ambigui, cicli, stale stamps, annullamento/rollback e esclusione dei discendenti eliminati da ricerca, riferimenti, Auto-Type e OTP.
 - Limite: non esiste atomicità distribuita fra tre file. Non è stato aggiunto un test interattivo per i modal UI; dialoghi e localizzazioni sono coperti dalle build, dagli snapshot/verifier sintetici e dal test Core. Nessun provider remoto è dichiarato supportato.
-- Prossima azione obbligatoria: chiudere i check CI, segnare pronta e squash-merge #266 solo quando tutti i check richiesti sono verdi. Procedere poi con 4.5, senza iniziare Fase 5 o 6.
+- Esito: PR #266 ha superato i check richiesti ed è squash-mergiata in `4f6407b60f070b5da6b76c4851a465a33f73a6c0`. La prossima riga 4.5 è completata nella draft PR #267.
+
+### Batch Fase 4.5 · PR #267 · apertura e trasferimento remoto WebDAV
+
+- Commit codice e test `08ee842` e commit documentale `ce4991f` sul branch `codex/phase4-webdav-remote-provider`; la PR #267 raccoglie l’intero batch.
+- Il controllo d’ingresso 4.0 resta superato sul commit `d7252f0`, dopo PR #262. Il confronto delle undici righe con la matrice delle Fasi 1–3 non ha trovato difetti riproducibili nei contratti implementabili. Le evidenze esterne documentate, incluse sessioni browser installate, rimangono distinte e non sono state presentate come implementazioni mancanti della 4.0.
+- `WebDavVaultProvider` supporta solo URL HTTPS a risorsa WebDAV, class 2 e ETag forti. Non segue redirect, non conserva cookie e non usa credenziali predefinite. Limite 4 GiB; timeout di 30 secondi per richiesta e 30 minuti per trasferimento. Le credenziali WebDAV restano nel flusso corrente e non vengono salvate in URL, settings o log.
+- Il login WPF/Avalonia scarica verso un percorso locale nuovo, verifica ETag prima/dopo, integrità, `FormatVersion=2`, `user_version=2`, credenziale e contenuto autenticato, poi apre il file locale. L’upload usa SQLite Online Backup, PUT di staging con nome nuovo e `If-None-Match: *`, verifica SHA-256 per rilettura, autenticazione della versione remota e del `VaultId`, lock esclusivo, recovery copy remota verificata, controllo ETag e MOVE condizionale. Il client non apre SQLite in diretta sulla rete e non sincronizza in background.
+- Prove locali: `WebDavVaultProviderTests` **12/12**, dialogo Avalonia con URL HTTPS e pulizia del campo password, suite Debug/Release **1.074/1.074**, build Release shared e Legacy WPF a zero warning, UI verifier **1.680** layout in `artifacts/verification/phase4-4_5-webdav-final-20261229-0439`, `git diff --check`. I test coprono upload parziale, mismatch hash, revoca, timeout, class 1, ETag debole, lock e cambi remoti concorrenti, autenticazione e Format 2.
+- Formato preservato: nessuna modifica a schema SQLite, payload o `user_version=2`. Gli stash `3ca52ce6cc9370a204abe2b872de6178b6f2fd9f` e `d4f4f13671a42a6d354edd8548a9375cb3ae4d74` restano invariati. Gli artefatti verifier sono locali e non fanno parte del batch sorgente.
+- Prova esterna ancora aperta: non è disponibile un server WebDAV reale per test di interoperabilità. Il manuale deve registrare implementazione/versione server, apertura, upload, lock, recovery copy e conflitto con vault e credenziali sintetici. Il supporto resta limitato al profilo documentato in `docs/WEBDAV_REMOTE_VAULTS.md`.
+- Il catalogo diventa **30 complete, 14 parziali, 3 mancanti e 1 fuori ambito**. Il test atteso è **1.074**. I browser Chrome/Edge installati e il direct fill #258 restano separati. La Fase 4.5 è l’ultima casella del registro; nessun lavoro delle Fasi 5 o 6 è iniziato.
+- Esito: PR #267 è il riferimento di review, CI e merge del batch completo. I check richiesti sono consultabili sulla PR. Il controllo con server reale resta manuale perché in questo ambiente non è installato o configurato un server WebDAV. Nessuna ulteriore PR Fase 4 è prevista.
 
 ### Batch precedente — Chiusura interoperabilità Fase 2
 
