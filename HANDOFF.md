@@ -1,5 +1,7 @@
 # SQLitePass — handoff
 
+**Per Luna · Revisione del 29 dicembre 2026 su `87cb644`** — Dopo il merge della PR #275, la [revisione indipendente della Fase 5](docs/audit/KEEPASS_PHASE_5_REVIEW.md) ha rilevato quattro problemi. Prima della Fase 6 verificare policy e attesa di input della CLI, trigger concorrenti e chiusura del client di estensione su Windows. Il rapporto include i casi riproducibili, la prova WPF da aggiungere e le discrepanze della matrice 5.4.
+
 ## Prossimo intervento per Luna · Fase 5
 
 **5.0 è passato su main `ab49f38`; le 5.1 e 5.2 sono integrate nelle PR #273 e #274.** La #273 è a `ab49f38`, con Windows/Linux e sandbox verifier nel run [52541656874](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52541656874). La #274 è a `f9d2fa0`; Windows/Linux, Analyze C#, Semgrep e Assemble passano nel run [52554082024](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52554082024). Il codice 5.3 è in `c4b1319`, con SIGINT POSIX in `d0dade4` e poll input Linux in `7b2f917`, nel batch PR #275 su `codex/phase5-cli`. Debug e Release passano **1.117/1.117**, build Release shared/Legacy senza warning e verifier UI **1.680** layout. Windows, Linux, Analyze C#, Semgrep, Semgrep OSS e Assemble sono passati nel run [52595556507](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52595556507) e nei relativi check. La documentazione riconcilia l’evidenza; i check richiesti includono il rerun sul commit documentale. Il catalogo del batch conta **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**.
