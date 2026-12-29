@@ -90,7 +90,7 @@ internal static class Program
             ExtensionClientIdentity identity = await ExtensionSandboxClient.IdentifyAsync(samplePath);
             await using var child = await ExtensionSandboxClient.StartAsync(samplePath, identity,
                 ["--sandbox-probe", markerPath, Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    port.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
+                    port.ToString(System.Globalization.CultureInfo.InvariantCulture)], captureSyntheticDiagnostics: true);
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             using var reader = new StreamReader(child.Output, leaveOpen: true);
             Task<string?> outputTask = reader.ReadLineAsync(timeout.Token).AsTask();
@@ -98,7 +98,8 @@ internal static class Program
             if (reportText == null)
             {
                 int missingReportExitCode = await child.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
-                throw new InvalidDataException($"The sandbox probe returned no report (exit {missingReportExitCode}).");
+                string diagnostic = child.StandardErrorDiagnostic is { Length: > 0 } value ? $" stderr: {value}" : string.Empty;
+                throw new InvalidDataException($"The sandbox probe returned no report (exit {missingReportExitCode}).{diagnostic}");
             }
             int exitCode = await child.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
             if (exitCode != 0) throw new InvalidDataException("The sandbox probe failed.");

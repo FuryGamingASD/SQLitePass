@@ -14,17 +14,18 @@ internal sealed class ExtensionSandboxUnavailableException(string message) : Inv
 internal sealed class ExtensionSandboxClient : IAsyncDisposable
 {
     private const long MaximumClientBytes = 256L * 1024 * 1024;
+    private const int MaximumSyntheticDiagnosticBytes = 2048;
     private readonly string _workingDirectory;
     private readonly Process? _linuxProcess;
     private readonly SafeFileHandle? _windowsProcess;
     private readonly SafeFileHandle? _windowsJob;
     private readonly string? _appContainerName;
-    private readonly Task _stderrDrain;
+    private readonly Task<string?> _stderrDrain;
     private bool _disposed;
 
     private ExtensionSandboxClient(ExtensionClientIdentity identity, Stream input, Stream output,
         string workingDirectory, Process? linuxProcess, SafeFileHandle? windowsProcess,
-        SafeFileHandle? windowsJob, string? appContainerName, Task stderrDrain)
+        SafeFileHandle? windowsJob, string? appContainerName, Task<string?> stderrDrain)
     {
         Identity = identity;
         Input = input;
@@ -41,6 +42,7 @@ internal sealed class ExtensionSandboxClient : IAsyncDisposable
     internal string WorkingDirectory => _workingDirectory;
     internal Stream Input { get; }
     internal Stream Output { get; }
+    internal string? StandardErrorDiagnostic { get; private set; }
 
     internal static async Task<ExtensionClientIdentity> IdentifyAsync(string executablePath,
         CancellationToken cancellationToken = default)
@@ -68,7 +70,7 @@ internal sealed class ExtensionSandboxClient : IAsyncDisposable
 
     internal static async Task<ExtensionSandboxClient> StartAsync(string executablePath,
         ExtensionClientIdentity expectedIdentity, IReadOnlyList<string>? arguments = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, bool captureSyntheticDiagnostics = false)
     {
         if (!expectedIdentity.IsValid) throw new ArgumentException("The extension identity is invalid.", nameof(expectedIdentity));
         string fullPath = Path.GetFullPath(executablePath);
@@ -81,7 +83,7 @@ internal sealed class ExtensionSandboxClient : IAsyncDisposable
             if (OperatingSystem.IsWindows())
                 return WindowsAppContainer.Start(stagedPath, expectedIdentity, workingDirectory, arguments ?? []);
             if (OperatingSystem.IsLinux())
-                return StartLinux(stagedPath, expectedIdentity, workingDirectory, arguments ?? []);
+                return StartLinux(stagedPath, expectedIdentity, workingDirectory, arguments ?? [], captureSyntheticDiagnostics);
             throw new ExtensionSandboxUnavailableException("No verified extension sandbox is available on this operating system.");
         }
         catch
@@ -132,7 +134,7 @@ internal sealed class ExtensionSandboxClient : IAsyncDisposable
     }
 
     private static ExtensionSandboxClient StartLinux(string stagedPath, ExtensionClientIdentity identity,
-        string workingDirectory, IReadOnlyList<string> extensionArguments)
+        string workingDirectory, IReadOnlyList<string> extensionArguments, bool captureSyntheticDiagnostics)
     {
         string? bubblewrap = new[] { "/usr/bin/bwrap", "/bin/bwrap", "/usr/local/bin/bwrap" }
             .FirstOrDefault(File.Exists);
@@ -164,7 +166,9 @@ internal sealed class ExtensionSandboxClient : IAsyncDisposable
         try { process = Process.Start(start) ?? throw new ExtensionSandboxUnavailableException("Bubblewrap did not start the extension sandbox."); }
         catch (Exception error) when (error is Win32Exception or InvalidOperationException or IOException)
         { throw new ExtensionSandboxUnavailableException("Bubblewrap could not establish the required extension sandbox."); }
-        Task drain = DrainAndDiscardAsync(process.StandardError.BaseStream);
+        Task<string?> drain = captureSyntheticDiagnostics
+            ? DrainSyntheticDiagnosticAsync(process.StandardError.BaseStream)
+            : DrainAndDiscardAsync(process.StandardError.BaseStream);
         return new ExtensionSandboxClient(identity, process.StandardInput.BaseStream, process.StandardOutput.BaseStream,
             workingDirectory, process, null, null, null, drain);
     }
@@ -174,7 +178,7 @@ internal sealed class ExtensionSandboxClient : IAsyncDisposable
         if (_linuxProcess != null)
         {
             await _linuxProcess.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-            await _stderrDrain.ConfigureAwait(false);
+            StandardErrorDiagnostic = await _stderrDrain.ConfigureAwait(false);
             return _linuxProcess.ExitCode;
         }
         if (_windowsProcess == null) throw new InvalidOperationException("The extension process is not running.");
@@ -200,7 +204,7 @@ internal sealed class ExtensionSandboxClient : IAsyncDisposable
                 if (!_linuxProcess.HasExited) _linuxProcess.Kill(entireProcessTree: true);
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
                 await _linuxProcess.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
-                await _stderrDrain.ConfigureAwait(false);
+                _ = await _stderrDrain.ConfigureAwait(false);
             }
             catch (Exception error) when (error is InvalidOperationException or OperationCanceledException or Win32Exception) { }
             _linuxProcess.Dispose();
@@ -216,7 +220,7 @@ internal sealed class ExtensionSandboxClient : IAsyncDisposable
         TryDeleteDirectory(_workingDirectory);
     }
 
-    private static async Task DrainAndDiscardAsync(Stream stream)
+    private static async Task<string?> DrainAndDiscardAsync(Stream stream)
     {
         byte[] buffer = new byte[4096];
         try
@@ -227,6 +231,43 @@ internal sealed class ExtensionSandboxClient : IAsyncDisposable
         }
         catch (IOException) { }
         finally { CryptographicOperations.ZeroMemory(buffer); }
+        return null;
+    }
+
+    private static async Task<string?> DrainSyntheticDiagnosticAsync(Stream stream)
+    {
+        byte[] buffer = new byte[1024];
+        byte[] captured = new byte[MaximumSyntheticDiagnosticBytes];
+        int capturedLength = 0;
+        try
+        {
+            int read;
+            while ((read = await stream.ReadAsync(buffer).ConfigureAwait(false)) != 0)
+            {
+                int copyLength = Math.Min(read, captured.Length - capturedLength);
+                if (copyLength > 0)
+                {
+                    buffer.AsSpan(0, copyLength).CopyTo(captured.AsSpan(capturedLength));
+                    capturedLength += copyLength;
+                }
+                CryptographicOperations.ZeroMemory(buffer.AsSpan(0, read));
+            }
+            if (capturedLength == 0) return null;
+            string text = Encoding.UTF8.GetString(captured, 0, capturedLength);
+            var safe = new StringBuilder(Math.Min(text.Length, 512));
+            foreach (char character in text)
+            {
+                if (safe.Length >= 512) break;
+                safe.Append(char.IsControl(character) ? ' ' : character);
+            }
+            return safe.ToString().Trim();
+        }
+        catch (IOException) { return null; }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(buffer);
+            CryptographicOperations.ZeroMemory(captured);
+        }
     }
 
     private static void TryDeleteDirectory(string path)
@@ -428,7 +469,7 @@ internal sealed class ExtensionSandboxClient : IAsyncDisposable
                 nullOutput.Dispose(); nullOutput = null;
                 threadHandle.Dispose(); threadHandle = null;
                 return new ExtensionSandboxClient(identity, hostInput, hostOutput, workingDirectory,
-                    null, processHandle, job, profile, Task.CompletedTask);
+                    null, processHandle, job, profile, Task.FromResult<string?>(null));
             }
             catch
             {
