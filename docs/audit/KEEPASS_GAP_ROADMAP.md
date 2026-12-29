@@ -1,10 +1,10 @@
 # SQLitePass hardening and KeePass migration history
 
-**Current handoff · 29 December 2026.** [Phase 4](KEEPASS_PHASE_4_PLAN.md) passed independent review at `8f7cd5e` after [#268](https://github.com/FuryGamingASD/SQLitePass/pull/268), [#269](https://github.com/FuryGamingASD/SQLitePass/pull/269) and [#271](https://github.com/FuryGamingASD/SQLitePass/pull/271). The [live WebDAV audit](../WEBDAV_REMOTE_VAULTS.md) remains open. Use the [Phase 5 plan](KEEPASS_PHASE_5_PLAN.md) and [permanent handoff](../../HANDOFF.md) for the next batch.
+**Current handoff · 29 December 2026.** [Phase 4](KEEPASS_PHASE_4_PLAN.md) passed independent review at `8f7cd5e`. Phase 5.1 is implemented on `codex/phase5-extension-contract` at `a73d778`; local Debug/Release, UI rendering and Windows sandbox checks pass. Windows/Linux CI, including the Linux Bubblewrap verifier, passed in [run 52541656874](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52541656874). The catalog remains unchanged until the PR is integrated. The [live WebDAV audit](../WEBDAV_REMOTE_VAULTS.md) remains open. Use the [Phase 5 plan](KEEPASS_PHASE_5_PLAN.md) and [permanent handoff](../../HANDOFF.md) for the next batch.
 
 | Order | Work | Condition for advancing |
 | --- | --- | --- |
-| 5.0 → 5.1 | Check main, then define and exercise the extension contract | Versioned public API, default-deny permissions, revocation and verified isolation |
+| 5.0 → 5.1 | Check main, then define and exercise the extension contract | Implemented at `a73d778`; Windows/Linux CI verifies default-deny permissions, revocation and isolation. Merge is pending |
 | 5.2 | Configurable triggers | Bounded actions, visible redacted audit and session isolation |
 | 5.3 | Authenticated CLI/API | Process tests on Windows and Linux, documented output, no secrets in logs |
 | 5.4 | Assess KeePass workflows | Publish the comparison and remaining gaps without claiming binary compatibility |
