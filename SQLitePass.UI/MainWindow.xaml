@@ -290,6 +290,7 @@
                 <MenuItem x:Name="MenuSwitchVault" Header="{DynamicResource MenuSwitchVault}" Click="SwitchVault_Click"/>
                 <MenuItem Header="{DynamicResource OpenVaultInNewWindow}" Click="OpenAnotherVaultWindow_Click"/>
                 <MenuItem Header="{DynamicResource VaultMergeCopies}" Click="MergeVaultCopies_Click"/>
+                <MenuItem Header="{DynamicResource WebDavVaultTransfer}" Click="WebDavVaultTransfer_Click"/>
                 <MenuItem Header="{DynamicResource MenuChangeMasterPassword}" InputGestureText="Ctrl+M" Click="MenuChangeMasterPassword_Click"/>
                 <Separator Background="{DynamicResource BorderColor}"/>
                 <MenuItem Header="{DynamicResource MenuImportCsv}" Click="MenuImportCsv_Click"/>

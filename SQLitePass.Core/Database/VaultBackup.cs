@@ -41,6 +41,36 @@ public sealed partial class SqliteStorageProvider
         Verify(check, tx, metadata, _crypto ?? throw new InvalidOperationException("Vault bloccato durante la verifica del backup."));
     }
 
+    internal async Task<string> CreateVerifiedRemoteTransferSnapshotAsync(CancellationToken cancellationToken)
+    {
+        string directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "SQLitePass", "remote-transfer");
+        Directory.CreateDirectory(directory);
+        string snapshot = Path.Combine(directory, "snapshot-" + Guid.NewGuid().ToString("N") + ".kpd");
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            VerifySessionFileIdentity();
+            using (var current = Open())
+            using (var transaction = current.BeginTransaction())
+            {
+                RequireSession(current, transaction, cancellationToken);
+                CreateSnapshot(snapshot);
+                cancellationToken.ThrowIfCancellationRequested();
+                VerifyBackupCandidate(snapshot);
+                transaction.Commit();
+            }
+            return snapshot;
+        }
+        catch
+        {
+            DeleteTemporary(snapshot);
+            throw;
+        }
+        finally { _gate.Release(); }
+    }
+
     private FileStream AcquireBackupLease()
     {
         var timer = System.Diagnostics.Stopwatch.StartNew();
@@ -160,6 +190,94 @@ public sealed partial class SqliteStorageProvider
         CancellationToken cancellationToken = default) =>
         RecoverBackupCopyAsync(backupPath, destination, masterKey, cancellationToken, simulateIoFailure: null);
 
+    internal static Task RecoverAuthenticatedRemoteCopyAsync(string backupPath, string destination, CryptoEngine crypto,
+        Guid expectedVaultId, CancellationToken cancellationToken = default) => Task.Run(async () =>
+    {
+        ArgumentNullException.ThrowIfNull(crypto);
+        string final = Path.GetFullPath(destination);
+        if (!Directory.Exists(Path.GetDirectoryName(final))) throw new DirectoryNotFoundException("La cartella di destinazione non esiste.");
+        RequireUnusedRecoveryPath(final);
+        string stagingDirectory = CreateRecoveryDirectory(final);
+        string candidate = Path.Combine(stagingDirectory, "candidate.kpd");
+        try
+        {
+            using var sourceStorage = new SqliteStorageProvider(backupPath, enableBackup: false);
+            using (var source = sourceStorage.Open(true))
+            using (var target = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = candidate, Pooling = false }.ToString()))
+            {
+                target.Open();
+                source.BackupDatabase(target);
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            using (var probe = new SqliteStorageProvider(candidate, enableBackup: false))
+            {
+                if (!await probe.CheckDatabaseIntegrityAsync().ConfigureAwait(false)) throw new InvalidDataException("La copia remota non è integra.");
+                VaultMetadata metadata = await probe.LoadVaultMetadataAsync().ConfigureAwait(false)
+                    ?? throw new InvalidDataException("La copia remota non contiene metadata.");
+                if (metadata.FormatVersion != 2 || metadata.VaultId != expectedVaultId)
+                    throw new InvalidDataException("La copia remota non è Format 2 o appartiene a un altro vault.");
+                CryptoEngine validationCrypto = crypto.Clone();
+                try { await probe.AuthenticateAsync(validationCrypto).ConfigureAwait(false); }
+                catch { validationCrypto.Dispose(); throw; }
+                probe.VerifyBackupCandidate(candidate);
+            }
+            using (var flush = new FileStream(candidate, FileMode.Open, FileAccess.ReadWrite, FileShare.Read)) flush.Flush(true);
+            cancellationToken.ThrowIfCancellationRequested();
+            RequireUnusedRecoveryPath(final);
+            File.Move(candidate, final, overwrite: false);
+        }
+        finally { RemoveRecoveryDirectory(stagingDirectory); }
+    }, cancellationToken);
+
+    internal static Task RecoverFormatTwoRemoteCopyAsync(string backupPath, string destination, MasterKey masterKey,
+        CancellationToken cancellationToken = default) => Task.Run(async () =>
+    {
+        ArgumentNullException.ThrowIfNull(masterKey);
+        string final = Path.GetFullPath(destination);
+        if (!Directory.Exists(Path.GetDirectoryName(final))) throw new DirectoryNotFoundException("La cartella di destinazione non esiste.");
+        RequireUnusedRecoveryPath(final);
+        string stagingDirectory = CreateRecoveryDirectory(final);
+        string candidate = Path.Combine(stagingDirectory, "candidate.kpd");
+        try
+        {
+            using (var sourceStorage = new SqliteStorageProvider(backupPath, enableBackup: false))
+            using (var source = sourceStorage.Open(true))
+            using (var target = new SqliteConnection(new SqliteConnectionStringBuilder
+                { DataSource = candidate, Mode = SqliteOpenMode.ReadWriteCreate, Pooling = false }.ToString()))
+            {
+                target.Open();
+                source.BackupDatabase(target);
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            using (var probe = new SqliteStorageProvider(candidate, enableBackup: false))
+            {
+                if (!await probe.CheckDatabaseIntegrityAsync().ConfigureAwait(false))
+                    throw new InvalidDataException("La copia remota non è integra.");
+                VaultMetadata metadata = await probe.LoadVaultMetadataAsync().ConfigureAwait(false)
+                    ?? throw new InvalidDataException("La copia remota non contiene metadata.");
+                if (metadata.FormatVersion != 2)
+                    throw new InvalidDataException("È supportato solo un vault remoto Format 2.");
+                using (var connection = probe.Open(true))
+                using (var command = connection.CreateCommand())
+                {
+                    command.CommandText = "PRAGMA user_version";
+                    if (Convert.ToInt32(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) != 2)
+                        throw new InvalidDataException("La copia remota non usa user_version 2.");
+                }
+                using var crypto = CryptoEngine.FromMasterKey(masterKey, Convert.FromBase64String(metadata.SaltBase64),
+                    metadata.KdfIterations, metadata.KdfMemoryKb, metadata.KdfParallelism);
+                await probe.AuthenticateAsync(crypto, allowLegacyMigration: false).ConfigureAwait(false);
+                await probe.ValidateContentsAsync(crypto, cancellationToken).ConfigureAwait(false);
+                probe.VerifyBackupCandidate(candidate);
+            }
+            using (var flush = new FileStream(candidate, FileMode.Open, FileAccess.ReadWrite, FileShare.Read)) flush.Flush(true);
+            cancellationToken.ThrowIfCancellationRequested();
+            RequireUnusedRecoveryPath(final);
+            File.Move(candidate, final, overwrite: false);
+        }
+        finally { RemoveRecoveryDirectory(stagingDirectory); }
+    }, cancellationToken);
+
     internal static Task RecoverBackupCopyAsync(string backupPath, string destination, MasterKey masterKey,
         CancellationToken cancellationToken, Action<VaultIoStage>? simulateIoFailure) => Task.Run(async () =>
     {
@@ -227,7 +345,7 @@ public sealed partial class SqliteStorageProvider
         flush.Flush(flushToDisk: true);
     }
 
-    private static void DeleteTemporary(string path)
+    internal static void DeleteTemporary(string path)
     {
         foreach (string suffix in new[] { "", "-wal", "-shm", ".lock" })
             if (File.Exists(path + suffix)) File.Delete(path + suffix);

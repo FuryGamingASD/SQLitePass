@@ -40,6 +40,7 @@
     <Compile Include="../SQLitePass.UI/Services/SingleInstanceCoordinator.cs" Link="Services/WindowsSingleInstanceCoordinator.cs" />
     <Compile Include="../SQLitePass.UI/Services/WindowsPasswordEncryption.cs" Link="Services/WindowsPasswordEncryption.cs" />
     <Compile Include="../SQLitePass.UI/Services/AutoTypeCommandRunner.cs" Link="Services/AutoTypeCommandRunner.cs" />
+    <Compile Include="../SQLitePass.UI/Services/WebDavTransferRequest.cs" Link="Services/WebDavTransferRequest.cs" />
     <EmbeddedResource Include="../SQLitePass.UI/Localization/*.json" LogicalName="SQLitePass.Localization.%(Filename)%(Extension)" WithCulture="false" />
     <AvaloniaResource Include="../SQLitePass.UI/Resources/app.ico" Link="Resources/app.ico" />
     <AvaloniaResource Include="../SQLitePass.UI/Resources/app_icon.png" Link="Resources/app_icon.png" />

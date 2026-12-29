@@ -22,6 +22,7 @@ public sealed partial class VaultWindow
         SwitchVaultCommand.Header = Text("MenuSwitchVault");
         OpenAnotherVaultCommand.Header = Text("OpenVaultInNewWindow");
         MergeVaultCopiesCommand.Header = Text("VaultMergeCopies");
+        WebDavVaultTransferCommand.Header = Text("WebDavVaultTransfer");
         EditEntryCommand.Header = Text("MenuEditEntry");
         BatchEditEntriesCommand.Header = Text("BatchEditEntries");
         ChangeCredential.Header = Text("MenuChangeMasterPassword");
@@ -116,6 +117,7 @@ public sealed partial class VaultWindow
         bool oneEntry = selectedRows.Length == 1 && selected != null && selectedCount == 1;
         bool multipleEntries = selectedCount > 1;
         ChangeCredential.IsEnabled = writable;
+        WebDavVaultTransferCommand.IsEnabled = _session is not null;
         ClearClipboard.IsEnabled = _clipboard != null;
         HistoryMaintenanceCommand.IsEnabled = writable;
         CustomIconMaintenanceCommand.IsEnabled = writable;

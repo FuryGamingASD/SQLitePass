@@ -1,4 +1,5 @@
 using System.IO;
+using System.Net;
 using System.Security.Cryptography;
 using System.Windows;
 using System.Windows.Controls;
@@ -187,13 +188,26 @@ public partial class LoginWindow : Window
         int generation = _credentialGeneration;
         if (_busy) return;
         SetBusy(true);
-        SqliteStorageProvider? provider = null; CryptoEngine? crypto = null; VaultFileSessionLease? lease = null;
         try
         {
             string path = CmbRecentVaults.Text.Trim();
-            if (!File.Exists(path)) throw new UserInputException("SelectExistingVault");
+            using var master = await ReadMasterKeyAsync();
+            await OpenVaultPathAsync(path, master, generation);
+        }
+        catch (Exception ex) { MessageBox.Show(this, SQLitePass.UI.Services.UiErrorMessages.GetText(ex), LocalizationManager.GetString("UnlockFailed"), MessageBoxButton.OK, MessageBoxImage.Error); }
+        finally { SetBusy(false); }
+    }
+
+    private async Task OpenVaultPathAsync(string path, MasterKey master, int generation)
+    {
+        if (!File.Exists(path)) throw new UserInputException("SelectExistingVault");
+        SqliteStorageProvider? provider = null;
+        CryptoEngine? crypto = null;
+        VaultFileSessionLease? lease = null;
+        try
+        {
             lease = VaultFileSessionLease.Acquire(path);
-            using var master = await ReadMasterKeyAsync(); SetBusy(true); provider = Provider(path);
+            provider = Provider(path);
             RequireCurrentCredential(generation);
             if (!await provider.CheckDatabaseIntegrityAsync()) throw new InvalidDataException(LocalizationManager.GetString("VaultNotIntact"));
             var metadata = await provider.LoadVaultMetadataAsync() ?? throw new InvalidDataException(LocalizationManager.GetString("VaultIncomplete"));
@@ -207,10 +221,50 @@ public partial class LoginWindow : Window
             Metadata = await LoadAuthenticatedMetadataAsync(provider);
             if (_sessionLocked || generation != _credentialGeneration) throw new OperationCanceledException(LocalizationManager.GetString("WindowsLockCancelled"));
             StorageProvider = provider; AuthenticatedCrypto = crypto; _sessionLease = lease; lease = null; provider = null; crypto = null;
-            RememberVault(path); SetBusy(false); DialogResult = true;
+            RememberVault(path); DialogResult = true;
+        }
+        finally { crypto?.Dispose(); provider?.Dispose(); lease?.Dispose(); }
+    }
+
+    private async void BtnOpenWebDavVault_Click(object sender, RoutedEventArgs e)
+    {
+        int generation = _credentialGeneration;
+        if (_busy || _sessionLocked) return;
+        SetBusy(true);
+        try
+        {
+            var dialog = new WebDavVaultTransferWindow(key => LocalizationManager.GetString(key), allowUpload: false) { Owner = this };
+            if (dialog.ShowDialog() != true) return;
+            WebDavTransferRequest? request = dialog.TakeRequest();
+            if (request is null || request.Action != WebDavTransferAction.DownloadRemoteCopy) return;
+            if (!Uri.TryCreate(request.ResourceUrl, UriKind.Absolute, out Uri? resource))
+                throw new UserInputException("WebDavTransferInvalidUrl");
+            using var master = await ReadMasterKeyAsync();
+            RequireCurrentCredential(generation);
+            var file = new SaveFileDialog
+            {
+                Title = LocalizationManager.GetString("WebDavTransferDownload"),
+                Filter = "SQLitePass vault (*.kpd)|*.kpd|SQLite database (*.db)|*.db",
+                DefaultExt = ".kpd",
+                AddExtension = true,
+                FileName = Path.GetFileName(resource.LocalPath) is { Length: > 0 } name ? name : "remote-vault.kpd"
+            };
+            if (file.ShowDialog(this) != true) return;
+            string destination = Path.GetFullPath(file.FileName);
+            NetworkCredential? credential = request.Username.Length == 0 && request.Password.Length == 0
+                ? null
+                : new NetworkCredential(request.Username, request.Password);
+            using var remote = new WebDavVaultProvider(WebDavVaultProvider.CreateSecureClient(credential), ownsClient: true);
+            RemoteVaultVersion version = await remote.InspectAsync(resource);
+            if (version.IsMissing) throw new FileNotFoundException(LocalizationManager.GetString("ErrorMissingFile"));
+            await remote.DownloadVaultCopyAsync(resource, destination, master, version);
+            RequireCurrentCredential(generation);
+            CmbRecentVaults.Text = destination;
+            UpdateBackupBadge();
+            await OpenVaultPathAsync(destination, master, generation);
         }
         catch (Exception ex) { MessageBox.Show(this, SQLitePass.UI.Services.UiErrorMessages.GetText(ex), LocalizationManager.GetString("UnlockFailed"), MessageBoxButton.OK, MessageBoxImage.Error); }
-        finally { crypto?.Dispose(); provider?.Dispose(); lease?.Dispose(); SetBusy(false); }
+        finally { SetBusy(false); }
     }
     private async void BtnCreateVault_Click(object sender, RoutedEventArgs e)
     {

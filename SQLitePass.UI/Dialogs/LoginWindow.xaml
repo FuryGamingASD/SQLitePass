@@ -180,6 +180,9 @@
                 <StackPanel Grid.Row="2" Margin="0,16,0,0">
                     <Button Content="{DynamicResource LoginUnlock}" Click="BtnOpenVault_Click" IsDefault="True"
                             Style="{StaticResource ModernPrimaryButton}"/>
+                    <Button x:Name="BtnOpenWebDavVault" Content="{DynamicResource WebDavVaultTransfer}"
+                            Click="BtnOpenWebDavVault_Click" Style="{StaticResource ModernSubtleButton}"
+                            Margin="0,8,0,0" HorizontalAlignment="Stretch"/>
 
                     <!-- Secondary Footer Links -->
                     <Grid Margin="0,14,0,0">

@@ -979,5 +979,21 @@
   "AssistedImportReadFailed": "Die Quelle wurde geändert oder Felder sind nicht lesbar. Aktualisieren Sie oder geben Sie Werte manuell ein.",
   "AssistedImportInvalidRecord": "Geben Sie einen Titel ein und beachten Sie die Feldgrenzen.",
   "AssistedImportNext": "Datensatz vorgemerkt. Öffnen Sie den nächsten oder schließen Sie ab.",
-  "ImportSourceDatabaseSettingsNotApplied": "Die Einstellungen der Quelldatenbank (Standardbenutzername oder Farbe) werden nicht auf diesen Tresor angewendet."
+  "ImportSourceDatabaseSettingsNotApplied": "Die Einstellungen der Quelldatenbank (Standardbenutzername oder Farbe) werden nicht auf diesen Tresor angewendet.",
+  "WebDavVaultTransfer": "WebDAV-Tresor übertragen...",
+  "WebDavTransferTitle": "WebDAV-Tresorübertragung",
+  "WebDavTransferIntro": "Verwenden Sie eine HTTPS-Datei-URL für WebDAV. Der Server muss WebDAV-Klasse-2-Sperren und starke ETags unterstützen. Übertragen werden geprüfte, verschlüsselte Format-2-Kopien. Die Datenbank wird nicht direkt über das Netzwerk geöffnet.",
+  "WebDavTransferUrl": "HTTPS-Datei-URL für WebDAV",
+  "WebDavTransferInvalidUrl": "Verwenden Sie eine absolute HTTPS-Datei-URL für WebDAV ohne Zugangsdaten, Abfrage oder Fragment.",
+  "WebDavTransferUsername": "Benutzername (optional)",
+  "WebDavTransferPassword": "Passwort (optional)",
+  "WebDavTransferUpload": "Aktuellen Tresor hochladen",
+  "WebDavTransferDownload": "Geprüfte Kopie herunterladen...",
+  "WebDavTransferWorking": "WebDAV-Kopie wird übertragen und geprüft...",
+  "WebDavTransferCancel": "Abbrechen",
+  "WebDavTransferUploadConfirm": "Den WebDAV-Tresor unter {0} ersetzen? SQLitePass prüft zuerst einen Upload im Staging und bewahrt die vorherige Remote-Version als Wiederherstellungskopie auf.",
+  "WebDavTransferCreateConfirm": "Eine neue verschlüsselte Tresorkopie nach {0} hochladen? SQLitePass prüft die Staging-Kopie vor der Veröffentlichung.",
+  "WebDavTransferUploadComplete": "Remote-Tresor aktualisiert. Eine geprüfte Wiederherstellungskopie wurde unter {0} gespeichert.",
+  "WebDavTransferUploadCreated": "Remote-Tresor erstellt und geprüft.",
+  "WebDavTransferDownloadComplete": "Geprüfte Remote-Kopie unter {0} gespeichert."
 }
