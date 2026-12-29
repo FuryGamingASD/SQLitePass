@@ -1401,6 +1401,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
             var groups = ReadGroups(c, tx, key, m); var entries = EntryIdentities(c, tx);
             var originalMetadata = JsonSerializer.Deserialize<VaultMetadata>(JsonSerializer.Serialize(m))!;
             CreateSnapshot(PreservedBackupPath("pre-rekey"));
+            PwGroup rootGroup = groups.Single(group => group.Id == m.RootGroupId);
+            ReencryptMergeAuditRecords(rootGroup, m, key, newCrypto);
             m.SaltBase64 = salt; m.KdfIterations = iterations; m.KdfMemoryKb = memoryKb; m.KdfParallelism = parallelism;
             m.KeePassMasterKeyChanged = DateTime.UtcNow;
             m.KeePassMasterKeyChangeForceOnce = false;
