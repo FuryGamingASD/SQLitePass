@@ -222,11 +222,21 @@ public sealed class VaultFileSessionLease : IDisposable
                 throw new IOException("Could not identify the vault file.", Marshal.GetExceptionForHR(Marshal.GetHRForLastWin32Error()));
             }
 
-            // Hold the vault handle for the entire lease. Linux may reuse an inode as soon as its last
-            // directory entry disappears, so querying only by path can leave a stale identity that
-            // blocks an unrelated vault created later with the recycled inode number.
-            if (OperatingSystem.IsLinux() && Statx(handle.DangerousGetHandle().ToInt32(), "", 0x1000, 0x7ff, out StatxResult result) == 0)
-                return $"linux:{result.DeviceMajor:x8}:{result.DeviceMinor:x8}:{result.Inode:x16}";
+            // Hold the vault handle for the entire lease. Include birth time and mount ID as well
+            // as inode because Linux may recycle an inode after an unlinked file is closed.
+            if (OperatingSystem.IsLinux())
+            {
+                const uint physicalIdentityMask = 0x1fff;
+                if (Statx(handle.DangerousGetHandle().ToInt32(), "", 0x1000, physicalIdentityMask, out StatxResult result) != 0 &&
+                    Statx(-100, fallbackPath, 0, physicalIdentityMask, out result) != 0)
+                    return "canonical:" + ResolveRealPath(fallbackPath);
+
+                string mountId = (result.Mask & 0x1000) != 0 ? result.MountId.ToString("x16") : "unknown";
+                string creationTime = (result.Mask & 0x800) != 0
+                    ? $"{result.BirthTime.Seconds:x16}:{result.BirthTime.Nanoseconds:x8}"
+                    : "unknown";
+                return $"linux:{result.DeviceMajor:x8}:{result.DeviceMinor:x8}:{mountId}:{result.Inode:x16}:{creationTime}";
+            }
 
             return "canonical:" + ResolveRealPath(fallbackPath);
         }
@@ -294,10 +304,10 @@ public sealed class VaultFileSessionLease : IDisposable
             public StatxTimestamp BirthTime;
             public StatxTimestamp ChangeTime;
             public StatxTimestamp ModifyTime;
-            public uint DeviceMajor;
-            public uint DeviceMinor;
             public uint RDeviceMajor;
             public uint RDeviceMinor;
+            public uint DeviceMajor;
+            public uint DeviceMinor;
             public ulong MountId;
             public uint DirectIoMemoryAlignment;
             public uint DirectIoOffsetAlignment;
