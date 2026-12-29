@@ -14,7 +14,7 @@ param(
       # Phase 4 reliability adds merge-audit rekey, bidirectional nested recycle conflicts, re-decisions and WebDAV GET/HEAD binding.
       # WebDAV adds 12 provider cases and one Avalonia login/transfer action test.
       # The external KeePass interop verifier is a manual boundary harness and is intentionally not part of this test count.
-    [ValidateRange(1, 100000)][int]$ExpectedTests = 1082,
+    [ValidateRange(1, 100000)][int]$ExpectedTests = 1083,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1680,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )

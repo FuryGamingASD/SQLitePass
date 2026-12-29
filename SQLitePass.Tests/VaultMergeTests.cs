@@ -307,6 +307,11 @@ public sealed class VaultMergeTests
             Assert.False((await first.ApplyAsync()).AlreadyApplied);
         }
 
+        string destinationPath = vaults.Destination.Storage.FilePath;
+        await vaults.Destination.DisposeAsync();
+        vaults.Destination = await VaultSession.OpenAsync(destinationPath, vaults.Master, vaults.Settings,
+            () => Task.FromResult(true)) ?? throw new InvalidOperationException("The synthetic destination did not reopen.");
+
         destinationEntry = await vaults.Destination.Storage.LoadEntryAsync(vaults.EntryId, vaults.Destination.Crypto);
         destinationEntry.Title = "Destination changed again";
         await vaults.Destination.Storage.SaveEntryAsync(destinationEntry, vaults.Destination.Crypto);
@@ -325,11 +330,58 @@ public sealed class VaultMergeTests
         Assert.Equal("Source selected title", merged.Title);
         Assert.Equal("synthetic-source-selected-secret", merged.Password);
         merged.ClearSecrets();
+        Assert.Equal(2, (await vaults.Destination.Storage.LoadMergeAuditAsync()).Count);
 
+        string appliedSnapshot = await vaults.Destination.Storage.LoadSnapshotStampAsync();
         using VaultMergePlan unchanged = await VaultMergeService.CompareAsync(vaults.Base, vaults.Source, vaults.Destination);
         Assert.Empty(unchanged.Changes);
         Assert.Empty(unchanged.Conflicts);
         Assert.True((await unchanged.ApplyAsync()).AlreadyApplied);
+        Assert.Equal(appliedSnapshot, await vaults.Destination.Storage.LoadSnapshotStampAsync());
+        Assert.Equal(2, (await vaults.Destination.Storage.LoadMergeAuditAsync()).Count);
+    }
+
+    [Fact]
+    public async Task KeepDestinationDecisionIsIdempotentAfterReopenWithoutRecordChanges()
+    {
+        await using MergeVaultSet vaults = await MergeVaultSet.CreateAsync();
+        PwEntry sourceEntry = await vaults.Source.Storage.LoadEntryAsync(vaults.EntryId, vaults.Source.Crypto);
+        sourceEntry.Title = "Source conflict title";
+        await vaults.Source.Storage.SaveEntryAsync(sourceEntry, vaults.Source.Crypto);
+        sourceEntry.ClearSecrets();
+        PwEntry destinationEntry = await vaults.Destination.Storage.LoadEntryAsync(vaults.EntryId,
+            vaults.Destination.Crypto);
+        destinationEntry.Title = "Destination conflict title";
+        await vaults.Destination.Storage.SaveEntryAsync(destinationEntry, vaults.Destination.Crypto);
+        destinationEntry.ClearSecrets();
+
+        using (VaultMergePlan first = await VaultMergeService.CompareAsync(vaults.Base, vaults.Source,
+            vaults.Destination))
+        {
+            VaultMergeConflict conflict = Assert.Single(first.Conflicts);
+            first.Resolve(conflict.Id, VaultMergeChoice.KeepDestination);
+            Assert.False((await first.ApplyAsync()).AlreadyApplied);
+        }
+
+        Assert.Single(await vaults.Destination.Storage.LoadMergeAuditAsync());
+        string appliedSnapshot = await vaults.Destination.Storage.LoadSnapshotStampAsync();
+        string destinationPath = vaults.Destination.Storage.FilePath;
+        await vaults.Destination.DisposeAsync();
+        vaults.Destination = await VaultSession.OpenAsync(destinationPath, vaults.Master, vaults.Settings,
+            () => Task.FromResult(true)) ?? throw new InvalidOperationException("The synthetic destination did not reopen.");
+
+        using VaultMergePlan repeated = await VaultMergeService.CompareAsync(vaults.Base, vaults.Source,
+            vaults.Destination);
+        VaultMergeConflict repeatedConflict = Assert.Single(repeated.Conflicts);
+        repeated.Resolve(repeatedConflict.Id, VaultMergeChoice.KeepDestination);
+        VaultMergeResult repeatedResult = await repeated.ApplyAsync();
+
+        Assert.True(repeatedResult.AlreadyApplied);
+        Assert.Equal(appliedSnapshot, await vaults.Destination.Storage.LoadSnapshotStampAsync());
+        Assert.Single(await vaults.Destination.Storage.LoadMergeAuditAsync());
+        PwEntry retained = await vaults.Destination.Storage.LoadEntryAsync(vaults.EntryId, vaults.Destination.Crypto);
+        Assert.Equal("Destination conflict title", retained.Title);
+        retained.ClearSecrets();
     }
 
     [Fact]
