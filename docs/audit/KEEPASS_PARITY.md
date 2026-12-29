@@ -1,6 +1,6 @@
 # Parità KeePass e scaletta di SQLitePass
 
-**29 dicembre 2026 · Fase 5.1 integrata, 5.2 in verifica.** La PR #273 aggiunge contratto estensioni read-only, consenso per richiesta e sandbox OS e si è integrata in `ab49f38`. Il branch trigger verifica regole locali persistenti e disattivate per default, conteggio autenticato, notifica generica e audit redatto nelle UI WPF/Avalonia. Debug/Release passano **1.105/1.105**, entrambe le build Release passano senza warning e il verifier UI rende **1.680** layout. Il CI e l’integrazione 5.2 sono ancora pendenti. Il catalogo, dopo #273, conta **31 complete, 14 parziali, 2 mancanti e 1 fuori ambito**. [Trigger automation](../TRIGGER_AUTOMATION.md) · [registro Fase 5](KEEPASS_PHASE_5_PLAN.md).
+**29 dicembre 2026 · Fase 5.1–5.4 implementate e verificate nella PR #275.** PR #273 (`ab49f38`) integra il contratto estensioni read-only e sandbox OS; PR #274 (`f9d2fa0`) integra trigger locali a scope limitato. La CLI separata e la matrice di compatibilità KeePass sono implementate sul branch `codex/phase5-cli` a `c4b1319`, con SIGINT POSIX in `d0dade4` e poll Linux cancellabile in `7b2f917`. Debug e Release passano **1.117/1.117**, entrambe le build Release passano senza warning e il verifier UI rende **1.680** layout. Windows/Linux, test SIGINT, package self-contained, Analyze C#, Semgrep, Semgrep OSS e Assemble sono passati nel run [52595556507](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52595556507) e nei check associati. Il catalogo aggiornato conta **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. La PR #275 contiene la riconciliazione documentale del batch e i check richiesti sul suo head. [Trigger](../TRIGGER_AUTOMATION.md) · [CLI](../CLI_AUTOMATION.md) · [matrice](KEEPASS_AUTOMATION_COMPATIBILITY.md) · [registro Fase 5](KEEPASS_PHASE_5_PLAN.md).
 
 **29 dicembre 2026 · Fase 4.4 · Merge tra copie, integrata in PR #266.** Il Core distingue `Id`, `KeePassUuid`, revisioni locali e `KeePassDeletedObjects`; la base comune è una scelta dell’utente e l’app non può provare l’ascendenza dei file. Test automatizzati coprono modifiche indipendenti e concorrenti, edit contro Cestino, restore, assenze, UUID ambigui, icone, tombstone, cicli, gerarchie non valide, stale stamps, idempotenza, conflitto e annullamento al commit. Un test post-merge conferma che i discendenti del Cestino restano esclusi da ricerca, riferimenti, Auto-Type e OTP. Le UI WPF/Avalonia non mostrano campi o segreti e richiedono conferma.
 
@@ -538,12 +538,12 @@ Il [registro conclusivo](KEEPASS_PHASE_4_PLAN.md) documenta il controllo 4.0, l�
 
 ### Fase 5 — Estensioni, trigger e CLI
 
-[Registro 5.0–5.4, dipendenze e criteri per Luna](KEEPASS_PHASE_5_PLAN.md). Il contratto 5.1 ha superato CI Windows/Linux e resta in attesa di merge.
+[Registro 5.0–5.4, dipendenze e criteri per Luna](KEEPASS_PHASE_5_PLAN.md). La PR #273 chiude l’API estensioni, #274 i trigger limitati e #275 CLI e matrice d’uso. I check Windows/Linux, Analyze C#, Semgrep e Assemble sono passati sulla revisione sorgente.
 
-- [ ] Definire API versionata con permessi e isolamento prima di caricare estensioni.
-- [ ] Implementare trigger evento-condizione-azione con allowlist di azioni e audit visibile.
-- [ ] Pubblicare CLI/API per operazioni senza UI con autenticazione esplicita, stdout sicuro e nessun segreto nei log.
-- [ ] Valutare un modello di compatibilità d’uso per estensioni KeePass senza promettere compatibilità binaria dei plugin.
+- [x] Definire API versionata con permessi e isolamento prima di caricare estensioni.
+- [x] Implementare trigger evento-condizione-azione con allowlist di azioni e audit visibile.
+- [x] Pubblicare CLI/API per operazioni senza UI con autenticazione esplicita, stdout sicuro e nessun segreto nei log.
+- [x] Valutare un modello di compatibilità d’uso per estensioni KeePass senza promettere compatibilità binaria dei plugin.
 
 ### Fase 6 — Parità di release e verifica
 

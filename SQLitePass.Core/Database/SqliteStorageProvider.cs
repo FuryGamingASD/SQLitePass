@@ -596,7 +596,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
             _lease = new FileStream(FilePath + ".lock", FileMode.OpenOrCreate, FileAccess.Read, FileShare.Read);
             using var c = Open(true); var m = ReadMetadata(c) ?? throw new InvalidDataException("Vault non inizializzato.");
             CryptoEngine.ValidateKdf(Convert.FromBase64String(m.SaltBase64), m.KdfIterations, m.KdfMemoryKb, m.KdfParallelism);
-            if (!crypto.VerifyCanaryToken(m.VerificationCanary)) throw new CryptographicException("Credenziale del vault non corretta.");
+            if (!crypto.VerifyCanaryToken(m.VerificationCanary)) throw VaultAuthenticationFailure.CreateException();
             if (m.FormatVersion == 1 && !allowLegacyMigration)
                 throw new VaultConflictException("The vault format changed during unlock. Reopen the vault.");
             _crypto = crypto; _metadata = m; _epoch = m.KeyEpoch; _locked = false;

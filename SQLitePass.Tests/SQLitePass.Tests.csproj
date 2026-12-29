@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SQLitePass.Core\SQLitePass.Core.csproj" />
+    <ProjectReference Include="..\SQLitePass.Cli\SQLitePass.Cli.csproj" />
     <ProjectReference Include="..\SQLitePass.Desktop\SQLitePass.Desktop.csproj" />
     <ProjectReference Include="..\SQLitePass.BrowserNativeHost\SQLitePass.BrowserNativeHost.csproj" />
     <ProjectReference Include="..\SQLitePass.TestHost\SQLitePass.TestHost.csproj" />

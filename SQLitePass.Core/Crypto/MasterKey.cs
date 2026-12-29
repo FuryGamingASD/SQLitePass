@@ -22,12 +22,23 @@ namespace SQLitePass.Core.Crypto
             }
 
             UsesKeyFile = keyFileBytes?.Length > 0;
-            _compositeKeyHash = ComputeCompositeKey(password, keyFileBytes);
+            _compositeKeyHash = ComputeCompositeKey(password.AsSpan(), keyFileBytes);
+        }
+
+        /// <summary>Creates a password-only key while allowing callers to clear their input buffer.</summary>
+        public MasterKey(ReadOnlySpan<char> password)
+        {
+            if (password.IsEmpty) throw new ArgumentException("A master password or a key file must be provided.");
+            _compositeKeyHash = ComputeCompositeKey(password, null);
         }
 
         private MasterKey(byte[] compositeHash) { _compositeKeyHash = compositeHash.ToArray(); UsesKeyFile = true; }
 
         public static MasterKey FromFile(string password, string filePath)
+            => FromFile(password.AsSpan(), filePath);
+
+        /// <summary>Creates a password plus key-file key without requiring a password string allocation.</summary>
+        public static MasterKey FromFile(ReadOnlySpan<char> password, string filePath)
         {
             byte[]? passwordBytes = null, passwordHash = null, fileHash = null, combined = null;
             try
@@ -35,8 +46,9 @@ namespace SQLitePass.Core.Crypto
                 using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
                 if (stream.Length == 0) throw new InvalidDataException("Il file chiave è vuoto.");
                 fileHash = SHA256.HashData(stream);
-                if (string.IsNullOrEmpty(password)) return new MasterKey(fileHash);
-                passwordBytes = Encoding.UTF8.GetBytes(password); passwordHash = SHA256.HashData(passwordBytes);
+                if (password.IsEmpty) return new MasterKey(fileHash);
+                passwordBytes = new byte[Encoding.UTF8.GetByteCount(password)];
+                Encoding.UTF8.GetBytes(password, passwordBytes); passwordHash = SHA256.HashData(passwordBytes);
                 combined = new byte[64]; passwordHash.CopyTo(combined, 0); fileHash.CopyTo(combined, 32);
                 byte[] result = SHA256.HashData(combined);
                 try { return new MasterKey(result); }
@@ -57,16 +69,20 @@ namespace SQLitePass.Core.Crypto
             return copy;
         }
 
-        private static byte[] ComputeCompositeKey(string password, byte[]? keyFileBytes)
+        private static byte[] ComputeCompositeKey(ReadOnlySpan<char> password, byte[]? keyFileBytes)
         {
             using var sha = SHA256.Create();
 
             byte[]? pwHash = null;
-            if (!string.IsNullOrEmpty(password))
+            if (!password.IsEmpty)
             {
-                byte[] pwBytes = Encoding.UTF8.GetBytes(password);
-                pwHash = sha.ComputeHash(pwBytes);
-                CryptographicOperations.ZeroMemory(pwBytes);
+                byte[] pwBytes = new byte[Encoding.UTF8.GetByteCount(password)];
+                try
+                {
+                    Encoding.UTF8.GetBytes(password, pwBytes);
+                    pwHash = sha.ComputeHash(pwBytes);
+                }
+                finally { CryptographicOperations.ZeroMemory(pwBytes); }
             }
 
             byte[]? kfHash = null;
@@ -80,13 +96,18 @@ namespace SQLitePass.Core.Crypto
             if (pwHash != null && kfHash != null)
             {
                 byte[] combined = new byte[pwHash.Length + kfHash.Length];
-                Buffer.BlockCopy(pwHash, 0, combined, 0, pwHash.Length);
-                Buffer.BlockCopy(kfHash, 0, combined, pwHash.Length, kfHash.Length);
-                byte[] result = sha.ComputeHash(combined);
-                CryptographicOperations.ZeroMemory(pwHash);
-                CryptographicOperations.ZeroMemory(kfHash);
-                CryptographicOperations.ZeroMemory(combined);
-                return result;
+                try
+                {
+                    Buffer.BlockCopy(pwHash, 0, combined, 0, pwHash.Length);
+                    Buffer.BlockCopy(kfHash, 0, combined, pwHash.Length, kfHash.Length);
+                    return sha.ComputeHash(combined);
+                }
+                finally
+                {
+                    CryptographicOperations.ZeroMemory(pwHash);
+                    CryptographicOperations.ZeroMemory(kfHash);
+                    CryptographicOperations.ZeroMemory(combined);
+                }
             }
             else if (pwHash != null)
             {
