@@ -86,8 +86,11 @@ namespace SQLitePass.UI.Dialogs
                 _passwordReveal.Dispose();
                 if (!_fileOperationBusy) DisposeLifetime();
                 TxtPasswordMasked.Clear(); TxtPasswordPlain.Clear(); TxtNotes.Clear(); TxtUserName.Clear(); TxtOverrideUrl.Clear();
-                _original.Title = _original.Password = _original.Notes = _original.UserName = _original.Url = _original.SnapshotJson = string.Empty;
-                if (DialogResult != true) _entry.ClearSecrets();
+                if (DialogResult != true)
+                {
+                    _original.Title = _original.Password = _original.Notes = _original.UserName = _original.Url = _original.SnapshotJson = string.Empty;
+                    _entry.ClearSecrets();
+                }
             };
         }
 

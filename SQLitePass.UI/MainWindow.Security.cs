@@ -63,6 +63,19 @@ public partial class MainWindow
             if (!_isLocked && generation == _sessionGeneration) UpdateBackupStatus();
         });
     }
+
+    private void StorageSessionFileReplaced(object? sender, EventArgs e)
+    {
+        if (Dispatcher.HasShutdownStarted) return;
+        int generation = _sessionGeneration;
+        Dispatcher.BeginInvoke(new Action(async () =>
+        {
+            if (_isLocked || generation != _sessionGeneration || !ReferenceEquals(sender, _storage)) return;
+            LockVault(userInitiated: false);
+            await _lockCompletion;
+            if (IsLoaded) TxtOperationStatus.Text = LocalizationManager.GetString("VaultFileReplaced");
+        }));
+    }
     private void UpdateBackupStatus()
     {
         string status = _storage.IsReadOnly ? SQLitePass.UI.Services.LocalizationManager.GetString("BackupReadOnly") :

@@ -374,6 +374,8 @@ public sealed partial class VaultWindow : Window
         try
         {
             _sessionLease ??= VaultFileSessionLease.Acquire(session.Storage.FilePath);
+            session.Storage.BindSessionLease(_sessionLease);
+            session.Storage.SessionFileReplaced += SessionFileReplaced;
             token.ThrowIfCancellationRequested();
             var keyChangeState = KeePassMasterKeyChangePolicy.Evaluate(
                 session.Metadata.KeePassMasterKeyChangeRec,
@@ -421,6 +423,7 @@ public sealed partial class VaultWindow : Window
             if (!ReferenceEquals(_session, session))
             {
                 if (_sessionLease is { } unusedLease) { _sessionLease = null; unusedLease.Dispose(); }
+                session.Storage.SessionFileReplaced -= SessionFileReplaced;
                 await session.DisposeAsync();
             }
         }
@@ -665,16 +668,30 @@ public sealed partial class VaultWindow : Window
             draft = await session.Storage.OpenEntryDraftAsync(row.Id, session.Crypto, row.Revision, token);
         using (draft)
         {
-            token.ThrowIfCancellationRequested();
-            var editor = new EntryEditor(draft, Text, session.Storage.FilePath,
-                previousPassword => CreatePasswordGenerator(token, allowUse: true, previousPassword), machinePolicy: _machinePolicy,
-                customIcons: session.Metadata.CustomIcons);
-            var saved = await ShowOwnedAsync(editor);
-            await editor.WaitForOperationsAsync();
-            token.ThrowIfCancellationRequested();
-            if (!saved || !await draft.PrepareForSaveAsync(token)) return;
-            token.ThrowIfCancellationRequested();
-            await session.Storage.SaveEntryAsync(draft.Current, session.Crypto);
+            while (true)
+            {
+                token.ThrowIfCancellationRequested();
+                var editor = new EntryEditor(draft, Text, session.Storage.FilePath,
+                    previousPassword => CreatePasswordGenerator(token, allowUse: true, previousPassword), machinePolicy: _machinePolicy,
+                    customIcons: session.Metadata.CustomIcons);
+                var saved = await ShowOwnedAsync(editor);
+                await editor.WaitForOperationsAsync();
+                token.ThrowIfCancellationRequested();
+                if (!saved) return;
+                try
+                {
+                    if (!await draft.PrepareForSaveAsync(token)) return;
+                    token.ThrowIfCancellationRequested();
+                    await session.Storage.SaveEntryAsync(draft.Current, session.Crypto);
+                    break;
+                }
+                catch (VaultConflictException)
+                {
+                    bool reload = await ConfirmAsync(Text("VaultChangedTitle"), Text("EntryChangedReloadOrKeep"),
+                        acceptLabel: Text("ReloadVault"), cancelLabel: Text("KeepEditing"));
+                    if (reload) break;
+                }
+            }
         }
         await LoadPageAsync(session, _query, null, token);
     });
@@ -759,6 +776,7 @@ public sealed partial class VaultWindow : Window
         if (session != null)
         {
             session.Storage.BackupStatusChanged -= OnBackupStatusChanged;
+            session.Storage.SessionFileReplaced -= SessionFileReplaced;
             await session.DisposeAsync();
         }
         if (_sessionLease is { } sessionLease) { _sessionLease = null; sessionLease.Dispose(); }
@@ -772,6 +790,19 @@ public sealed partial class VaultWindow : Window
             await LeaveVaultLayoutAsync();
             MasterPassword.Focus();
         }
+    }
+
+    private void SessionFileReplaced(object? sender, EventArgs e)
+    {
+        VaultSession? session = _session;
+        int generation = _sessionGeneration;
+        Dispatcher.UIThread.Post(async () =>
+        {
+            if (_closing || session == null || !ReferenceEquals(sender, session.Storage) ||
+                !ReferenceEquals(_session, session) || generation != _sessionGeneration) return;
+            await LockVaultAsync();
+            if (!_closing) StatusText.Text = Text("VaultFileReplaced");
+        });
     }
 
     protected override async void OnClosing(WindowClosingEventArgs e)
@@ -872,7 +903,8 @@ public sealed partial class VaultWindow : Window
         NextPage.IsEnabled = idle && _next != null;
     }
 
-    private async Task<bool> ConfirmAsync(string title, string message, string? password = null, string? acceptLabel = null)
+    private async Task<bool> ConfirmAsync(string title, string message, string? password = null, string? acceptLabel = null,
+        string? cancelLabel = null)
     {
         var label = new TextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
         var contents = new StackPanel { Margin = new Avalonia.Thickness(20), Spacing = 12, Children = { label } };
@@ -893,7 +925,7 @@ public sealed partial class VaultWindow : Window
         }
 
         var accept = new Button { Content = acceptLabel ?? Text("Ok"), IsDefault = password != null };
-        var cancel = new Button { Content = Text("Cancel"), IsCancel = true };
+        var cancel = new Button { Content = cancelLabel ?? Text("Cancel"), IsCancel = true };
         cancel.Click += (_, _) => dialog.Close(false);
         accept.Click += (_, _) =>
         {

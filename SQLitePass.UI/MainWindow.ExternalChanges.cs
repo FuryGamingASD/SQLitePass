@@ -94,23 +94,60 @@ public partial class MainWindow
         }
         try
         {
+            if (_sessionLease is { IsCurrentFileIdentity: false })
+            {
+                LockVault(userInitiated: false);
+                await _lockCompletion;
+                if (IsLoaded) TxtOperationStatus.Text = LocalizationManager.GetString("VaultFileReplaced");
+                return;
+            }
             string current = await storage.LoadSnapshotStampAsync();
-            if (_isLocked || generation != _sessionGeneration || !ReferenceEquals(storage, _storage) || current == known) return;
+            if (_isLocked || generation != _sessionGeneration || !ReferenceEquals(storage, _storage)) return;
+            if (_sessionLease is { IsCurrentFileIdentity: false })
+            {
+                LockVault(userInitiated: false);
+                await _lockCompletion;
+                if (IsLoaded) TxtOperationStatus.Text = LocalizationManager.GetString("VaultFileReplaced");
+                return;
+            }
+            if (current == known) return;
             _externalChangePending = true;
             TxtOperationStatus.Text = LocalizationManager.GetString("VaultChangedExternally");
+            UpdateEntrySelectionCommands();
             MessageBoxResult choice = MessageBox.Show(this,
-                LocalizationManager.GetString("VaultChangedConfirm"),
+                LocalizationManager.GetString("VaultChangedConfirm") + Environment.NewLine + Environment.NewLine +
+                    LocalizationManager.GetString("VaultChangedWpfChoice"),
                 LocalizationManager.GetString("VaultChangedTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (_isLocked || generation != _sessionGeneration || !ReferenceEquals(storage, _storage)) return;
+            if (_sessionLease is { IsCurrentFileIdentity: false })
+            {
+                LockVault(userInitiated: false);
+                await _lockCompletion;
+                if (IsLoaded) TxtOperationStatus.Text = LocalizationManager.GetString("VaultFileReplaced");
+                return;
+            }
             if (choice == MessageBoxResult.Yes && !_isLocked && generation == _sessionGeneration && ReferenceEquals(storage, _storage))
             {
                 _externalChangePending = false;
                 await RefreshDataAsync();
             }
         }
-        catch (Exception error)
+        catch (InvalidDataException error)
+        {
+            if (!_isLocked && generation == _sessionGeneration && ReferenceEquals(storage, _storage))
+            {
+                _externalChangePending = true;
+                TxtOperationStatus.Text = LocalizationManager.GetString("VaultIntegrityChanged");
+                UpdateEntrySelectionCommands();
+                UpdateBackupStatus();
+            }
+            AppLogger.LogError("Could not authenticate an externally changed vault", error);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
         {
             AppLogger.LogError("Could not inspect an externally changed vault", error);
-            UpdateBackupStatus();
+            if (!_isLocked && generation == _sessionGeneration && ReferenceEquals(storage, _storage))
+                TxtOperationStatus.Text = LocalizationManager.GetString("VaultChangeMonitoringUnavailable");
         }
     }
 }
