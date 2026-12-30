@@ -9,7 +9,7 @@ public sealed partial class VaultWindow
         await RunOperationAsync(async token =>
         {
             if (_session is not { Storage.IsReadOnly: false } session) return;
-            var dialog = new HistoryMaintenanceWindow(Text);
+            var dialog = new HistoryMaintenanceWindow(Text, session.Metadata.KeePassMaintenanceHistoryDays ?? 365);
             if (!await ShowOwnedAsync(dialog)) return;
             token.ThrowIfCancellationRequested();
             if (!ReferenceEquals(_session, session)) return;

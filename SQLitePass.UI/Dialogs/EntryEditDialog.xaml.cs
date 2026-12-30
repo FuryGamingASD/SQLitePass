@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.IO;
+using System.Windows.Automation;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
@@ -38,6 +39,9 @@ namespace SQLitePass.UI.Dialogs
         public EntryEditDialog(EntryEditDraft draft, IReadOnlyList<PwCustomIcon>? customIcons = null)
         {
             InitializeComponent();
+            ChkAttachmentProtected.Content = LocalizationManager.GetString("KeePassProtectAttachment");
+            AutomationProperties.SetName(ChkAttachmentProtected, ChkAttachmentProtected.Content?.ToString() ?? string.Empty);
+            TxtAttachmentProtectionHint.Text = LocalizationManager.GetString("AttachmentProtectionHint");
             ArgumentNullException.ThrowIfNull(draft);
             _original = draft.Original;
             _draft = draft;
@@ -86,6 +90,7 @@ namespace SQLitePass.UI.Dialogs
                 _passwordReveal.Dispose();
                 if (!_fileOperationBusy) DisposeLifetime();
                 TxtPasswordMasked.Clear(); TxtPasswordPlain.Clear(); TxtNotes.Clear(); TxtUserName.Clear(); TxtOverrideUrl.Clear();
+                ChkAttachmentProtected.IsChecked = false;
                 if (DialogResult != true)
                 {
                     _original.Title = _original.Password = _original.Notes = _original.UserName = _original.Url = _original.SnapshotJson = string.Empty;
@@ -284,6 +289,19 @@ namespace SQLitePass.UI.Dialogs
                 System.Security.Cryptography.CryptographicOperations.ZeroMemory(attach.Data);
                 _entry.Attachments.Remove(attach);
             }
+        }
+
+        private void LstAttachments_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            PwAttachment? selected = LstAttachments.SelectedItem as PwAttachment;
+            ChkAttachmentProtected.IsEnabled = selected is not null;
+            ChkAttachmentProtected.IsChecked = selected?.IsProtected == true;
+        }
+
+        private void AttachmentProtection_Changed(object sender, RoutedEventArgs e)
+        {
+            if (LstAttachments.SelectedItem is PwAttachment selected)
+                selected.IsProtected = ChkAttachmentProtected.IsChecked == true;
         }
 
         private async void BtnRestoreHistory_Click(object sender, RoutedEventArgs e)

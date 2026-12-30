@@ -698,7 +698,7 @@ public sealed partial class VaultWindow : Window
         {
             var groupId = _query.GroupId ?? RootFolderId ?? throw new VaultConflictException("A vault root is required.");
             draft = EntryDraftFactory.CreateNew(groupId, Text("NewEntryDefault"), session.Metadata.DefaultUserName,
-                _loadPasswordGeneratorProfiles());
+                _loadPasswordGeneratorProfiles(), session.Metadata.KeePassMemoryProtection ?? PwStandardFieldProtection.Password);
         }
         else
             draft = await session.Storage.OpenEntryDraftAsync(row.Id, session.Crypto, row.Revision, token);

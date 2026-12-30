@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · Phase 6.5 lot A
+
+- Add WPF/Avalonia controls for KeePass `MaintenanceHistoryDays`, database `Color` and the five global standard-field `MemoryProtection` defaults. History maintenance pre-fills its age from vault metadata, and new standard entry drafts apply the selected defaults without changing existing entries or template drafts. Add per-attachment KeePass protection-marker editing with an explicit explanation of its scope.
+- Load settings from a minimal authenticated snapshot and reject stale metadata/group updates in the same transaction. Preserve untouched provenance values during partial metadata writes, while KDBX import explicitly replaces the imported provenance set. Format 2 and its schema remain unchanged.
+- Add regression coverage for stale settings, metadata retention, entry defaults, template preservation, history age zero, rekey/reopen and attachment markers. Debug and Release pass **1,135/1,135**. Both Release solution builds pass with warnings as errors, and UI Verification renders **1,680** cases in Release. Coverlet JSON reports **22,430/30,954 lines (72.5%)** and **14,105/23,936 reachable branches (58.9%)**, with no exclusions or percentage gate. PR and CI are pending.
+
 - Prepare the Phase 6.5 inventory on `d8b0295`. Document the implementation, tests, remaining differences, format and security limits, external checks, completion criteria, decisions and complete subsystem batches for all 14 partial catalog items without changing their status. Verify the official KeePass 2.61.1 and 2.62 portable archives against published SHA-256 and size values. The UI tool rejects launching either binary, so all six desktop combinations remain pending. Switch `Invoke-CoreTests.ps1` to Coverlet JSON, validate new reports and summarize line and reachable-branch coverage without exclusions or a percentage gate. The suite count and `ExpectedTests=1130` remain unchanged. [Inventory](docs/audit/KEEPASS_PHASE_6_PARTIALS_INVENTORY.md) · [Phase 6 plan](docs/audit/KEEPASS_PHASE_6_PLAN.md).
 
 - Reviewed #279–#281 on `2ab11ea`, reconciled the first two Phase 6 checkboxes and documented the outstanding KeePass desktop checks and [independent review brief](docs/audit/KEEPASS_PHASE_6_REVIEW_DOSSIER.md). Documentation only.

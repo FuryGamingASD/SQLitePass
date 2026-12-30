@@ -17,7 +17,7 @@ public partial class MainWindow
         int generation = _sessionGeneration;
         var storage = _storage;
         var crypto = _crypto;
-        var dialog = new HistoryMaintenanceDialog { Owner = this };
+        var dialog = new HistoryMaintenanceDialog(_metadata.KeePassMaintenanceHistoryDays ?? 365) { Owner = this };
         if (dialog.ShowDialog() != true || _isLocked || _isLocking || generation != _sessionGeneration) return;
 
         using var cancellation = new CancellationTokenSource();

@@ -105,7 +105,7 @@
                 </Grid>
             </TabItem>
             <TabItem x:Name="AttachmentsTab" Grid.Column="2" Classes="editor-tab">
-                <Grid RowDefinitions="*,Auto" RowSpacing="8" Margin="0,10,0,0">
+                <Grid RowDefinitions="*,Auto,Auto" RowSpacing="8" Margin="0,10,0,0">
                     <ListBox x:Name="Attachments" SelectionChanged="Attachments_SelectionChanged">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="core:PwAttachment">
@@ -117,7 +117,11 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
-                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+                    <StackPanel Grid.Row="1" Spacing="4">
+                        <CheckBox x:Name="ProtectAttachment" IsEnabled="False" IsCheckedChanged="ProtectAttachment_Changed" />
+                        <TextBlock x:Name="AttachmentProtectionHint" TextWrapping="Wrap" Classes="muted" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
                         <Button x:Name="AddAttachment" Click="AddAttachment_Click" />
                         <Button x:Name="SaveAttachment" Click="SaveAttachment_Click" IsEnabled="False" />
                         <Button x:Name="RemoveAttachment" Click="RemoveAttachment_Click" IsEnabled="False" />

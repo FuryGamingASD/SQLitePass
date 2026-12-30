@@ -41,7 +41,7 @@ public partial class MainWindow
         {
             draft = EntryDraftFactory.CreateNew(_selectedGroup?.Id ?? _metadata.RootGroupId ?? Guid.Empty,
                 LocalizationManager.GetString("NewEntryDefault"), _metadata.DefaultUserName,
-                AppSettingsManager.GetPasswordGeneratorProfiles());
+                AppSettingsManager.GetPasswordGeneratorProfiles(), _metadata.KeePassMemoryProtection ?? PwStandardFieldProtection.Password);
             var dialog = new EntryEditDialog(draft, _metadata.CustomIcons) { Owner = this };
             if (dialog.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
             if (draft.IsSaveRequired != true) return;

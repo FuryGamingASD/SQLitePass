@@ -1,5 +1,7 @@
 # SQLitePass hardening and KeePass migration history
 
+**Lotto A della Fase 6.5 in verifica · `f52eb29`.** Impostazioni database, cinque default standard di protezione, prefill della manutenzione e marker degli allegati sono implementati in entrambe le UI. Le suite Debug e Release passano **1.135/1.135** e le due build Release sono verdi senza warning. PR e CI restano da completare. Le 14 marcature parziali restano visibili nel catalogo fino alla riconciliazione verificata. La revisione 6.4 e le sei aperture GUI KeePass di 6.3 restano dipendenze esterne distinte.
+
 **Current handoff · 30 December 2026 · `d8b0295`.** Phase 5 passed [independent review](KEEPASS_PHASE_5_REVIEW.md) at `f3b4c37` after #277. Phase 6.1 and 6.2 remain closed on their documented evidence. The Phase 6.3 KeePassLib/Core matrix covers KDBX 3.1/4.0/4.1. Official KeePass 2.61.1 and 2.62 portable archives match the published hashes, but the UI tool rejects launching them, leaving all six desktop GUI combinations pending. The [6.4 dossier](KEEPASS_PHASE_6_REVIEW_DOSSIER.md) awaits the client's reviewer choice and authorization. The [6.5 inventory](KEEPASS_PHASE_6_PARTIALS_INVENTORY.md) analyzes all 14 partial items and proposes complete subsystem batches without changing their status. Coverlet reporting uses JSON and has no percentage gate. The catalog remains 33 complete, 14 partial, 0 missing and 1 out of scope. The [live WebDAV audit](../WEBDAV_REMOTE_VAULTS.md) remains open.
 
 | Order | Work | Condition for advancing |

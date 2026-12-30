@@ -1,6 +1,6 @@
 # Fase 6 · Parità di release e verifica
 
-**Stato operativo su `d8b0295`** — 6.1 e 6.2 restano chiuse nel perimetro documentato. **6.3 è aperta** per le sei aperture GUI KeePass indicate nel [rapporto KDBX](KEEPASS_PHASE_6_KDBX_REPORT.md). I pacchetti portatili ufficiali 2.61.1 e 2.62 sono stati verificati, ma lo strumento UI rifiuta l’avvio dei binari e nessuna GUI è stata osservata. Il dossier 6.4 resta in attesa della scelta e autorizzazione del committente. La [scheda 6.5](KEEPASS_PHASE_6_PARTIALS_INVENTORY.md) contiene l’inventario delle 14 parziali e i lotti proposti. La preparazione procede senza dichiarare chiuse 6.3, 6.4 o 6.5.
+**Stato operativo su `f52eb29` · lotto A 6.5 in verifica.** 6.1 e 6.2 restano chiuse nel perimetro documentato. **6.3 è aperta** per le sei aperture GUI KeePass indicate nel [rapporto KDBX](KEEPASS_PHASE_6_KDBX_REPORT.md). I pacchetti portatili ufficiali 2.61.1 e 2.62 sono stati verificati, ma lo strumento UI rifiuta l’avvio dei binari e nessuna GUI è stata osservata. Il dossier 6.4 resta in attesa della scelta e autorizzazione del committente. La [scheda 6.5](KEEPASS_PHASE_6_PARTIALS_INVENTORY.md) conserva visibili tutte le 14 voci parziali e registra i sei lotti. Il lotto A ha implementato impostazioni e marker del vault; le verifiche di chiusura, PR e CI sono in corso. Le attività di 6.5 procedono mentre 6.4 attende mandato.
 
 Leggi [AGENTS.md](../../AGENTS.md) e il registro permanente di [HANDOFF.md](../../HANDOFF.md). Segui [catalogo](KEEPASS_FEATURE_CATALOG.md), [roadmap](KEEPASS_GAP_ROADMAP.md) e [scaletta](KEEPASS_PARITY.md) in quest’ordine.
 
@@ -14,7 +14,7 @@ Le cinque righe corrispondono alle cinque caselle della scaletta. 6.0 è un cont
 | 6.2 · Robustezza dello storage | CI verde · PR #280 | Carico, annullamento, contesa, revisione obsoleta, interruzione prima/dopo commit, checkpoint e recovery. Debug/Release locali 1.126/1.126. Verify Windows/Linux e Assemble 52718624776. [Rapporto](KEEPASS_PHASE_6_STORAGE_REPORT.md) | 6.1 per le piattaforme provate |
 | 6.3 · KDBX reale | Aperta · KeePassLib/Core validati · 0/6 GUI osservate | KeePassLib 2.61.1.0/2.62.0.0, import/export Core e profili 3.1/4.0/4.1. Archivi portatili verificati, avvio desktop rifiutato dallo strumento UI. [Matrice e procedura manuale](KEEPASS_PHASE_6_KDBX_REPORT.md) | 6.2 |
 | 6.4 · Revisione indipendente | Dossier pronto, mandato in attesa | Registrare incarico, revisore, rapporto, decisioni e nuove prove | Autorizzazione del committente. Includere le prove 6.1–6.3 e dichiarare le esclusioni |
-| 6.5 · Riconciliazione e verifica finale | Preparazione dell’inventario archiviata · chiusura aperta | Matrice 14/14 con implementazione, prove, gap, limiti, verifiche, criteri, dipendenze e lotti. Nessuno stato catalogo cambia. [Inventario e piano](KEEPASS_PHASE_6_PARTIALS_INVENTORY.md) | 6.1–6.4, decisioni di perimetro e lotti implementabili |
+| 6.5 · Riconciliazione e verifica finale | Lotto A · verifiche locali complete, PR/CI in attesa | Inventario 14/14 mantenuto. Debug/Release 1.135/1.135, due build Release senza warning, UI Verification Debug/Release 1.680. Coverlet JSON valida 22.430/30.954 linee e 14.105/23.936 branch raggiungibili, senza esclusioni o gate. Mancano PR, CI, merge e lotti B–F. [Inventario e piano](KEEPASS_PHASE_6_PARTIALS_INVENTORY.md) | Sequenza dei lotti implementabili. 6.3 GUI e 6.4 revisione restano dipendenze esterne separate e non bloccanti per la preparazione |
 
 ## 6.0 · Preparazione
 
@@ -79,7 +79,7 @@ Aggiorna il [dossier esistente](KEEPASS_PHASE_6_REVIEW_DOSSIER.md) sullo SHA con
 
 **Preparazione in parallelo** — Raccogli per ciascuna delle 14 voci il riferimento di catalogo, il comportamento atteso, il test o la prova mancante, il limite e il prossimo lotto. Prima di pianificare una modifica controlla le dipendenze aperte e l’impatto sul commit da revisionare. Non segnare completata 6.5 con il solo inventario.
 
-Il conteggio alla chiusura della Fase 5 è **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. Per ciascuna parziale distingui requisito implementabile, limite del formato o della policy, eventuale decisione di perimetro e prova esterna. Mantieni aperte le differenze prive di evidenza. Assegna i requisiti implementabili a lotti coerenti prima della chiusura finale.
+Il conteggio iniziale alla chiusura della Fase 5 era **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. Per ciascuna parziale distingui requisito implementabile, limite del formato o della policy, eventuale decisione di perimetro e prova esterna. Mantieni aperte le differenze prive di evidenza, completa i lotti coerenti e non promuovere voci in base alla sola compilazione o CI. 6.3 desktop e 6.4 indipendente restano visibili nel registro e non impediscono il lavoro tecnico di 6.5.
 
 | Gruppo | Voci parziali da riesaminare | Evidenza da usare |
 | --- | --- | --- |

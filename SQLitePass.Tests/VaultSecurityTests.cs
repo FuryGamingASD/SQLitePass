@@ -91,6 +91,27 @@ public partial class VaultSecurityTests
             Storage.Dispose(); Crypto.Dispose();
             string root = Path.GetFullPath(DirectoryPath), temporary = Path.GetFullPath(Path.GetTempPath());
             if (!root.StartsWith(temporary, StringComparison.OrdinalIgnoreCase) || !Path.GetFileName(root).StartsWith("SQLitePass-tests-")) throw new InvalidOperationException("Invalid test cleanup path.");
+            if (OperatingSystem.IsWindows())
+            {
+                string databasePath = Path.Combine(root, "vault.kpd");
+                var timeout = System.Diagnostics.Stopwatch.StartNew();
+                while (true)
+                {
+                    try
+                    {
+                        using var exclusiveProbe = new FileStream(databasePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+                        break;
+                    }
+                    catch (IOException) when (timeout.Elapsed < TimeSpan.FromSeconds(5))
+                    {
+                        Thread.Sleep(50);
+                    }
+                    catch (IOException ex)
+                    {
+                        throw new IOException("The synthetic vault remained open after storage disposal; refusing to remove its directory.", ex);
+                    }
+                }
+            }
             Directory.Delete(root, recursive: true);
         }
     }
@@ -564,22 +585,53 @@ public partial class VaultSecurityTests
         root.DefaultAutoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}";
         root.EnableAutoType = false;
         root.EnableSearching = true;
-        root.Notes = "synthetic root group notes encrypted at rest";
+        const string rootNotes = "synthetic root group notes encrypted at rest";
+        root.Notes = rootNotes;
         await v.Storage.SaveGroupAsync(root, v.Crypto);
+        using var initial = await v.Storage.LoadVaultDefaultsSnapshotAsync(v.Crypto);
+        root = initial.RootGroup;
+        Assert.Empty(root.Notes);
 
         await v.Storage.SaveVaultDefaultsAsync("vault-user", root, v.Crypto,
-            description: "Synthetic settings description", vaultName: "Synthetic settings database");
+            description: "Synthetic settings description", vaultName: "Synthetic settings database",
+            maintenanceHistoryDays: 42, databaseColor: "#123456",
+            memoryProtection: PwStandardFieldProtection.Title | PwStandardFieldProtection.Password,
+            expectedSnapshotStamp: initial.SnapshotStamp);
 
         Assert.Equal("vault-user", await v.Storage.LoadDefaultUserNameAsync());
         Assert.Equal("Synthetic settings description", await v.Storage.LoadDescriptionAsync());
         Assert.Equal("Synthetic settings database", (await v.Storage.LoadVaultMetadataAsync())!.VaultName);
+        var configuredMetadata = (await v.Storage.LoadVaultMetadataAsync())!;
+        Assert.Equal(42, configuredMetadata.KeePassMaintenanceHistoryDays);
+        Assert.Equal("#123456", configuredMetadata.KeePassDatabaseColor);
+        Assert.Equal(PwStandardFieldProtection.Title | PwStandardFieldProtection.Password,
+            configuredMetadata.KeePassMemoryProtection);
+        string kdbxPath = Path.Combine(v.DirectoryPath, "settings-roundtrip.kdbx");
+        await v.Storage.ExportKdbxAsync(kdbxPath, v.Crypto, "synthetic settings exchange");
+        using (var exported = new DgNet.Keepass.Database(kdbxPath, "synthetic settings exchange"))
+        {
+            exported.Open();
+            Assert.Equal(42, exported.Metadata.MaintenanceHistoryDays);
+            Assert.Equal("#123456", exported.Metadata.Color);
+            Assert.True(exported.Metadata.ProtectTitle);
+            Assert.False(exported.Metadata.ProtectUserName);
+            Assert.True(exported.Metadata.ProtectPassword);
+            Assert.False(exported.Metadata.ProtectUrl);
+            Assert.False(exported.Metadata.ProtectNotes);
+        }
+        string xmlPath = Path.Combine(v.DirectoryPath, "settings-roundtrip.xml");
+        await v.Storage.ExportKeePassXmlAsync(xmlPath, v.Crypto);
+        var xmlProtection = System.Xml.Linq.XDocument.Load(xmlPath).Descendants("MemoryProtection").Single();
+        Assert.Equal("True", xmlProtection.Element("ProtectTitle")?.Value);
+        Assert.Equal("False", xmlProtection.Element("ProtectUserName")?.Value);
+        Assert.Equal("True", xmlProtection.Element("ProtectPassword")?.Value);
         var savedRoot = Assert.Single(await v.Storage.LoadAllGroupsAsync(v.Crypto), group => group.IsRoot);
         Assert.Equal(root.DefaultAutoTypeSequence, savedRoot.DefaultAutoTypeSequence);
         Assert.False(savedRoot.EnableAutoType);
         Assert.True(savedRoot.EnableSearching);
-        Assert.Equal(root.Notes, savedRoot.Notes);
+        Assert.Equal(rootNotes, savedRoot.Notes);
         Assert.Equal(root.Revision + 1, savedRoot.Revision);
-        Assert.DoesNotContain(root.Notes, System.Text.Encoding.Latin1.GetString(await File.ReadAllBytesAsync(v.Storage.FilePath)), StringComparison.Ordinal);
+        Assert.DoesNotContain(rootNotes, System.Text.Encoding.Latin1.GetString(await File.ReadAllBytesAsync(v.Storage.FilePath)), StringComparison.Ordinal);
 
         await v.Storage.CloseAsync();
         using var reopened = new SqliteStorageProvider(v.Storage.FilePath, enableBackup: false);
@@ -591,11 +643,15 @@ public partial class VaultSecurityTests
         Assert.Equal("vault-user", await reopened.LoadDefaultUserNameAsync());
         Assert.Equal("Synthetic settings description", await reopened.LoadDescriptionAsync());
         Assert.Equal("Synthetic settings database", (await reopened.LoadVaultMetadataAsync())!.VaultName);
+        Assert.Equal(42, (await reopened.LoadVaultMetadataAsync())!.KeePassMaintenanceHistoryDays);
+        Assert.Equal("#123456", (await reopened.LoadVaultMetadataAsync())!.KeePassDatabaseColor);
+        Assert.Equal(PwStandardFieldProtection.Title | PwStandardFieldProtection.Password,
+            (await reopened.LoadVaultMetadataAsync())!.KeePassMemoryProtection);
         var reopenedRoot = Assert.Single(await reopened.LoadAllGroupsAsync(crypto), group => group.IsRoot);
         Assert.False(reopenedRoot.EnableAutoType);
         Assert.True(reopenedRoot.EnableSearching);
         Assert.Equal(root.DefaultAutoTypeSequence, reopenedRoot.DefaultAutoTypeSequence);
-        Assert.Equal(root.Notes, reopenedRoot.Notes);
+        Assert.Equal(rootNotes, reopenedRoot.Notes);
     }
 
     [Fact]
@@ -645,6 +701,56 @@ public partial class VaultSecurityTests
         var savedRoot = Assert.Single(await v.Storage.LoadAllGroupsAsync(v.Crypto), group => group.IsRoot);
         Assert.False(savedRoot.EnableAutoType);
         Assert.Null(savedRoot.EnableSearching);
+    }
+
+    [Fact]
+    public async Task VaultDefaultsRejectsAStaleAuthenticatedMetadataRevision()
+    {
+        using var v = await TestVault.Create();
+        using var stale = await v.Storage.LoadVaultDefaultsSnapshotAsync(v.Crypto);
+        await v.Storage.SaveVaultNameAsync("Changed concurrently");
+
+        await Assert.ThrowsAsync<VaultConflictException>(() => v.Storage.SaveVaultDefaultsAsync("stale-user",
+            stale.RootGroup, v.Crypto, vaultName: "Stale overwrite", maintenanceHistoryDays: 1,
+            expectedSnapshotStamp: stale.SnapshotStamp));
+
+        var metadata = (await v.Storage.LoadVaultMetadataAsync())!;
+        Assert.Equal("Changed concurrently", metadata.VaultName);
+        Assert.Null(metadata.KeePassMaintenanceHistoryDays);
+        Assert.Null(metadata.KeePassDatabaseColor);
+        Assert.Null(metadata.KeePassMemoryProtection);
+        Assert.Equal(string.Empty, await v.Storage.LoadDefaultUserNameAsync());
+    }
+
+    [Fact]
+    public async Task UpdatingOnlyKeePassDeletedObjectsPreservesExistingDatabaseProvenanceAndSettings()
+    {
+        using var v = await TestVault.Create();
+        DateTime changed = new(2025, 6, 1, 0, 0, 0, DateTimeKind.Utc);
+        var protection = PwStandardFieldProtection.Title | PwStandardFieldProtection.Password;
+        await v.Storage.SaveKeePassMemoryProtectionAsync(protection);
+        DateTime settingsChanged = changed.AddDays(-1);
+        await v.Storage.SaveKeePassDatabaseProvenanceAsync("Synthetic KeePass generator", changed, 30,
+            masterKeyChangeForce: 90, maintenanceHistoryDays: 42, databaseColor: "#123456",
+            settingsChanged: settingsChanged,
+            customData: new Dictionary<string, string> { ["synthetic-key"] = "synthetic-value" });
+        await v.Storage.SaveVaultDefaultsAsync(string.Empty, v.Root, v.Crypto,
+            maintenanceHistoryDays: 42, databaseColor: "#123456", memoryProtection: protection);
+
+        var tombstone = new KeePassDeletedObject { Uuid = Guid.NewGuid(), DeletedAt = changed };
+        await v.Storage.SaveKeePassDatabaseProvenanceAsync(null, null, null, deletedObjects: [tombstone]);
+
+        var metadata = (await v.Storage.LoadVaultMetadataAsync())!;
+        Assert.Equal("Synthetic KeePass generator", metadata.KeePassGenerator);
+        Assert.Equal(changed, metadata.KeePassMasterKeyChanged);
+        Assert.Equal(30, metadata.KeePassMasterKeyChangeRec);
+        Assert.Equal(90, metadata.KeePassMasterKeyChangeForce);
+        Assert.Equal(42, metadata.KeePassMaintenanceHistoryDays);
+        Assert.Equal("#123456", metadata.KeePassDatabaseColor);
+        Assert.Equal(protection, metadata.KeePassMemoryProtection);
+        Assert.Equal(settingsChanged, metadata.KeePassSettingsChanged);
+        Assert.Equal("synthetic-value", metadata.KeePassCustomData["synthetic-key"]);
+        Assert.Equal(tombstone.Uuid, Assert.Single(metadata.KeePassDeletedObjects).Uuid);
     }
 
     [Fact]
@@ -830,8 +936,25 @@ public partial class VaultSecurityTests
     public async Task HistoryMaintenanceRejectsInvalidAgeBeforeWriting()
     {
         using var v = await TestVault.Create();
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => v.Storage.DeleteHistoryOlderThanDaysAsync(0, v.Crypto));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => v.Storage.DeleteHistoryOlderThanDaysAsync(-1, v.Crypto));
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => v.Storage.DeleteHistoryOlderThanDaysAsync(365_001, v.Crypto));
+    }
+
+    [Fact]
+    public async Task HistoryMaintenanceZeroDaysRemovesPastRevisions()
+    {
+        using var v = await TestVault.Create();
+        var entry = new PwEntry { GroupId = v.Root.Id, Title = "Synthetic zero-day history" };
+        AddHistory(entry, "Synthetic old revision", DateTime.UtcNow.AddMinutes(-1));
+        await v.Storage.SaveEntryAsync(entry, v.Crypto);
+
+        HistoryMaintenanceResult result = await v.Storage.DeleteHistoryOlderThanDaysAsync(0, v.Crypto);
+
+        Assert.Equal(1, result.RevisionsRemoved);
+        PwEntry stored = Assert.Single(await v.Storage.LoadEntriesAsync(v.Root.Id, v.Crypto));
+        Assert.Empty(stored.History);
+        entry.ClearSecrets();
+        stored.ClearSecrets();
     }
 
     [Fact]

@@ -7,12 +7,14 @@ namespace SQLitePass.UI.Dialogs;
 
 public partial class HistoryMaintenanceDialog : Window
 {
-    public HistoryMaintenanceDialog()
+    public HistoryMaintenanceDialog(int days = 365)
     {
         InitializeComponent();
         TxtDescription.Text = LocalizationManager.GetString("HistoryMaintenanceDescription");
         TxtDaysLabel.Text = LocalizationManager.GetString("HistoryMaintenanceDaysLabel");
         TxtWarning.Text = LocalizationManager.GetString("HistoryMaintenanceWarning");
+        DaysValue = days;
+        TxtDays.Text = days.ToString(CultureInfo.InvariantCulture);
         AutomationProperties.SetName(TxtDays, TxtDaysLabel.Text);
     }
 
@@ -20,7 +22,7 @@ public partial class HistoryMaintenanceDialog : Window
 
     private void Run_Click(object sender, RoutedEventArgs e)
     {
-        if (!int.TryParse(TxtDays.Text, NumberStyles.None, CultureInfo.InvariantCulture, out int days) || days is < 1 or > 365_000)
+        if (!int.TryParse(TxtDays.Text, NumberStyles.None, CultureInfo.InvariantCulture, out int days) || days is < 0 or > 365_000)
         {
             TxtValidation.Text = LocalizationManager.GetString("HistoryMaintenanceInvalid");
             TxtValidation.Visibility = Visibility.Visible;
