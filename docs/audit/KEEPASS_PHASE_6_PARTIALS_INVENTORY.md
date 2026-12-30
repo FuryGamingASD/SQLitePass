@@ -1,0 +1,226 @@
+# Fase 6.5 · Inventario delle funzionalità parziali
+
+**Preparazione su `d8b0295` · 30 dicembre 2026.** Il catalogo resta a **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito** su 48 marcature. Questa scheda non cambia gli stati e non chiude 6.5. Le Fasi 6.1 e 6.2 restano chiuse nel perimetro documentato. Per la 6.3 gli archivi KeePass desktop ufficiali 2.61.1 e 2.62 sono stati verificati, ma lo strumento UI ne rifiuta l’avvio e le sei aperture restano pendenti. La 6.4 attende mandato e scelta del revisore, e la 6.5 ha ora un inventario e un ordine preliminare dei lotti.
+
+Le prove automatiche e i riferimenti qui elencati descrivono il comportamento presente su `d8b0295`. I criteri proposti mantengono autenticazione, controlli delle revisioni, sicurezza del Cestino, confini Core/storage/interchange e compatibilità Format 2. Una verifica esterna non sostituisce un requisito implementabile, e viceversa. Quando il catalogo usa un'espressione ampia come “altri oggetti”, “altre azioni” o “altri browser”, la scheda lascia esplicita la decisione di perimetro invece di assegnare un'interpretazione implicita.
+
+## Inventario per voce
+
+### 1 · Derivazione della chiave
+
+- **Requisito KeePass** — derivazione configurabile e calibrabile per il database, con lettura e scrittura dei profili KDBX supportati. [Impostazioni database](https://keepass.info/help/v2/dbsettings.html) · [KDBX 4](https://keepass.info/help/kb/kdbx_4.html).
+- **Presente** — i vault SQLitePass usano Argon2id configurabile in creazione e rotazione. Il boundary KDBX importa/esporta AES-KDF e Argon2d/Argon2id v1.0 e v1.3 entro limiti bounded. La rotazione applica i parametri selezionati.
+- **Prove e file** — `SQLitePass.Core/Crypto/KdfParameters.cs`, `KdfCalibrationService.cs`, `CryptoEngine.cs`, `SQLitePass.Core/Services/KdbxImportService.cs`, `KdbxExportService.cs`, `KdfCalibrationTests`, `KdbxImportTests.ImportsAndExportsBothKeePassArgon2Versions`, `KdbxExportTests.UsesTheKeePassArgon2idKdfIdentifier`, matrice 3 profili × 2 versioni nel [rapporto KDBX](KEEPASS_PHASE_6_KDBX_REPORT.md).
+- **Differenza residua** — la frase catalogo “altri KDF KeePass” non identifica un algoritmo ulteriore da aggiungere. È distinto il KDF nativo Format 2, attualmente Argon2id, dai KDF KDBX già accettati. Non c'è evidenza di un altro algoritmo integrato KeePass 2.62 oltre AES-KDF e Argon2.
+- **Limiti e verifica esterna** — l'adozione di un nuovo KDF nativo può richiedere metadata autenticati, migrazione o una nuova versione del payload. Le aperture KeePass desktop 2.61.1/2.62 dei profili 3.1/4.0/4.1 restano pendenti in 6.3. La matrice automatica KeePassLib/Core è già stata eseguita e non va ripetuta senza una modifica.
+- **Criterio oggettivo** — inventario degli algoritmi richiesti dalla versione KeePass in perimetro, test import/export per ciascuno, parametri malformati e limiti di risorse rifiutati prima della materializzazione, creazione/rekey/riapertura autenticata. Ogni eventuale modifica nativa deve preservare Format 2 o avere migrazione e rollback verificati.
+- **Dipendenza, priorità e lotto** — priorità alta per la decisione di perimetro, non per aggiungere un algoritmo senza necessità dimostrata. Lotto A, insieme alle impostazioni database e ai default di protezione.
+
+### 2 · Impostazioni specifiche del database
+
+- **Requisito KeePass** — configurare metadata e default del database, incluse pulizia della cronologia per età, colore database e default di protezione in memoria.
+- **Presente** — nome, descrizione, parametri Argon2id, nome utente, default Auto-Type radice, limiti della cronologia e policy cambio master key sono esposti o gestiti. `MaintenanceHistoryDays`, `Color` e i cinque flag globali `MemoryProtection` sono importati, preservati ed esportati, ma non hanno UI dedicata. L'azione di manutenzione chiede ogni volta l'età invece di usare `MaintenanceHistoryDays` come default.
+- **Prove e file** — `SQLitePass.Core/Models/VaultMetadata.cs`, `SQLitePass.Desktop/VaultWindow.Settings.cs`, `SettingsWindow.axaml.cs`, `SQLitePass.UI/Dialogs/VaultDefaultsDialog.xaml.cs`, `AvaloniaSettingsTests`, `AvaloniaHistoryMaintenanceTests.HistoryMaintenanceDialogDefaultsValidatesAndAcceptsAge`, `VaultSecurityTests.HistoryMaintenanceDeletesOldRevisionsAcrossActiveAndRecycleBin` e test di import/export KDBX/XML.
+- **Differenza residua** — UI WPF/Avalonia per i tre valori, uso del default di età nel dialogo di manutenzione e applicazione dei cinque default ai soli nuovi elementi compatibili. Il valore esplicito inserito dall'utente deve continuare a poterlo sostituire.
+- **Limiti** — default globali KeePass e protezione effettiva del processo .NET non sono equivalenti. I dati dei template, inclusi i vuoti intenzionali, devono prevalere sui default. I metadata opzionali vanno aggiunti senza alterare i vault Format 2.
+- **Verifiche esterne** — round-trip KeePass desktop per i metadata che il profilo KDBX rappresenta. Il controllo GUI 6.3 verifica soltanto i valori effettivamente presenti nel fixture e non sostituisce test automatici per ogni setting.
+- **Criterio oggettivo** — impostazioni valide e persistenti dopo chiusura/riapertura e rekey, test WPF/Avalonia, default applicati solo a nuove voci, draft da template invariato, soglia di manutenzione precompilata e override esplicito funzionante, KDBX/XML round-trip con test dei valori assenti.
+- **Dipendenza, priorità e lotto** — priorità alta, indipendente dal mandato 6.4. Lotto A.
+
+### 3 · Protezione selezionabile di altri campi e oggetti
+
+- **Requisito KeePass** — `MemoryProtection` database-level per i cinque campi standard, con marker `ProtectInMemory` per campi personalizzati. [Sicurezza](https://keepass.info/help/base/security.html) · [Database settings](https://keepass.info/help/v2/dbsettings.html).
+- **Presente** — i cinque campi standard e i campi personalizzati delle voci possono avere il marker configurato, conservato in KDBX/XML e modificato in batch. SQLitePass cifra il payload a riposo separatamente da questi marker.
+- **Prove e file** — `SQLitePass.Core/Models/PwEntry.cs`, `EntrySerialization.cs`, `EntryBatchEditPatch.cs`, `KdbxImportService.cs`, `KdbxExportService.cs`, `KeePassXmlImport.cs`, `KeePassXmlExportService.cs`, `EntryBatchEditTests.StandardFieldProtectionBatchSetsMarkersAndRejectsUnknownFlagsBeforeMutation`, `CustomFieldSetCanExplicitlyChangeProtectionOnExistingValues`, test KDBX/XML e `Memory Handling`.
+- **Differenza residua** — “altri oggetti” non specifica se includa allegati, note di gruppo, template, cronologia o altre strutture. Non va aggiunto un marker inventato a oggetti per i quali il formato KeePass non ne definisce uno.
+- **Limiti** — i marker di interchange non garantiscono azzeramento di stringhe immutabili gestite da .NET. La protezione a riposo del vault resta attiva e non può essere indebolita per simulare la semantica in-memory di KeePass.
+- **Verifiche esterne** — confrontare impostazioni e campi protetti con KeePass 2.61.1/2.62 per i profili eseguibili. La GUI KeePass è la verifica pendente di 6.3.
+- **Criterio oggettivo** — prima fissare l'elenco esatto degli oggetti KeePass in scope. Per ciascuno, test UI, serializzazione autenticata, import/export e riapertura. La documentazione deve distinguere marker persistito, cifratura a riposo e limiti del runtime.
+- **Dipendenza, priorità e lotto** — dipende dalla decisione D2 in chiusura. Lotto A insieme ai default database.
+
+### 4 · Ricerca globale e avanzata
+
+- **Requisito KeePass** — ricerca a termini, esclusioni, campi, regex e XPath sul DOM XML KeePass del database, con contesto di gruppi e voci. [Ricerca KeePass](https://keepass.info/help/base/search.html).
+- **Presente** — ricerca globale/avanzata, campi selezionabili, profili locali, filtri di gruppo, tag ereditati, scadenze, UUID e catena antenati. XPath 1.0 valuta una proiezione bounded della voce e dei gruppi antenati. Regex usa `NonBacktracking` e timeout. Campi segreti, history e allegati richiedono opt-in esplicito.
+- **Prove e file** — `SQLitePass.Core/Services/EntrySearchMatcher.cs`, `EntryXPathContext.cs`, `EntryXPathMatcher.cs`, `SQLitePass.Desktop/AdvancedSearchDialog.cs`, `AdvancedEntrySearchTests`, `EntryXPathFunctionTests`, `QuickEntrySearchTests`, `VaultBrowsingTests` e verifier UI.
+- **Differenza residua** — XPath non vede fratelli o altre voci nello stesso documento. Il motore regex rifiuta lookaround e backreference. La proiezione per voce non equivale al DOM completo KeePass.
+- **Limiti** — DOM completo può materializzare dati sensibili e aumentare memoria/tempo. Ogni estensione deve mantenere budget, cancellazione dei risultati intermedi e il percorso di errore input, senza far diventare read-only il vault per una query invalida.
+- **Verifiche esterne** — gli esempi XPath KeePass possono essere comparati con le versioni desktop già pendenti, usando un database sintetico. I test Core esistenti non provano il comportamento GUI di KeePass.
+- **Criterio oggettivo** — catalogare gli esempi e nodi usati dal help ufficiale, marcarli supportati o esclusi con prova. Per ogni nuova funzione aggiungere test con gruppi fratelli, voci non correlate, riciclo, campi protetti e query invalide, mantenendo limiti misurabili.
+- **Dipendenza, priorità e lotto** — priorità media dopo il batch A. Lotto B, separato da clipboard e drag.
+
+### 5 · Clipboard multi-campo
+
+- **Requisito KeePass** — copiare i campi entry selezionabili nel clipboard e consentire flussi temporanei di utilizzo. KeePass documenta copia di campi oltre username e password. [Using stored passwords](https://keepass.info/help/base/usingpws.html).
+- **Presente** — WPF e Avalonia copiano titolo, username, password, URL e note con timeout configurabile e lease fail-closed. OTP, generatore e Auto-Type hanno flussi distinti.
+- **Prove e file** — `SQLitePass.Desktop/VaultWindow.Clipboard.cs`, `SQLitePass.UI/Services/ClipboardCoordinator.cs`, `SQLitePass.Desktop/Services/SessionClipboard.cs`, `AvaloniaWorkspaceTests.ClipboardLeaseOwnershipMovesBetweenVaultWindowsWithoutClearingNewerText`, casi clipboard in `AvaloniaVaultTests`, `NativeClipboardVerification` e verifier WPF.
+- **Differenza residua** — la voce del catalogo dice “altre azioni KeePass” senza elencare quali. È necessario distinguere copia di un singolo campo personalizzato, copia di campi non sensibili, TOTP e altre azioni di menu già separate.
+- **Limiti** — Windows rifiuta lease non sicuri e conserva i vincoli sui formati supportati. Linux X11 rileva i manager noti e fallisce chiuso. L'app non può controllare cronologia, sincronizzazione o consumer non riconosciuti.
+- **Verifiche esterne** — sessioni Windows e Linux desktop reali, ricezione e scadenza con manager clipboard, conservazione di contenuti esterni e prove su applicazioni riceventi. La CI attuale copre i probe specifici Windows/X11/XWayland, non ogni manager.
+- **Criterio oggettivo** — lista dei comandi supportati, test per campo e client, nessuna cancellazione di clipboard sostituita da terzi, ripristino/cleanup secondo contratto, fail-closed invariato e target sintetici verificati.
+- **Dipendenza, priorità e lotto** — priorità alta per i campi segreti. Lotto C insieme al drag e alla protezione dalla cattura, mantenendo i criteri separati per ciascuna superficie.
+
+### 6 · Trascinamento esterno dei campi
+
+- **Requisito KeePass** — trascinare i campi di una voce verso altre finestre. [Using stored passwords](https://keepass.info/help/base/usingpws.html).
+- **Presente** — titolo, username, URL e note partono dalla griglia. La password richiede rivelazione esplicita e non è trascinata mascherata. L'identificatore interno mantiene lo spostamento verso gruppi.
+- **Prove e file** — `SQLitePass.Desktop/VaultWindow.DragDrop.cs`, `SQLitePass.UI/MainWindow.xaml.cs`, `docs/EXTERNAL_FIELD_DRAG.md`, i test desktop coprono l'interazione interna, mentre non è presente un ricevente di terze parti persistente nella suite.
+- **Differenza residua** — va misurato l'interoperability path verso applicazioni riceventi per ogni campo in scope. Il catalogo non definisce se “tutti i campi” includa campi personalizzati, OTP o metadata.
+- **Limiti** — i consumer OS possono trattenere plaintext. SQLitePass non può revocare un payload già consegnato. Wayland nativo resta non supportato e non va trattato come XWayland.
+- **Verifiche esterne** — matrice di receiver Windows e Linux/X11/XWayland con valori sintetici, inclusi toolkit diversi e passaggio password solo dopo reveal. Wayland richiede una decisione e un backend verificabile.
+- **Criterio oggettivo** — test di consegna per ogni campo ammesso, payload privo di campi aggiuntivi, lock/sessione obsoleta rifiutati, reveal richiesto per password, drop interno invariato, limiti dei receiver documentati.
+- **Dipendenza, priorità e lotto** — dipende dalla lista di campi e receiver D4. Lotto C.
+
+### 7 · Generatore di password
+
+- **Requisito KeePass** — profili, set/caratteri, pattern, generazione automatica per nuove voci, profilo derivato, qualità stimata e preview di più risultati. [Password generator](https://keepass.info/help/base/pwgenerator.html) · [qualità stimata](https://keepass.info/help/kb/pw_quality_est.html).
+- **Presente** — Core ha classi, pattern, campionamento uniforme, unicità, esclusioni, profili, generazione per nuove voci, profilo derivato e preview bounded fino a 50 risultati. La stima qualità è implementata e testata. Avalonia mostra l'anteprima multipla. WPF mostra un risultato singolo aggiornato.
+- **Prove e file** — `SQLitePass.Core/Services/PasswordGenerator.cs`, `PasswordPatternGenerator.cs`, `SQLitePass.Tests/PasswordPatternGeneratorTests.cs`, `AvaloniaPasswordGeneratorTests`, `SQLitePass.UI/Dialogs/PasswordGeneratorDialog.xaml.cs`, `SQLitePass.Desktop/PasswordGeneratorDialog.axaml.cs`, verifier UI WPF.
+- **Differenza residua** — parità della preview multipla e della qualità tra WPF e Avalonia, con limiti e selezione equivalenti. Le passphrase offerte da plugin KeePass non fanno parte del generatore integrato.
+- **Limiti** — qualità è una stima e non certifica resistenza. La generazione deve restare su RNG crittografico. Le preferenze di profilo non devono contenere password generate.
+- **Verifiche esterne** — confronto dei comportamenti osservabili del generatore KeePass 2.61.1/2.62 con fixture sintetiche. Non è necessario ripetere la matrice KDF.
+- **Criterio oggettivo** — preview WPF bounded, annullamento dei calcoli obsoleti, qualità compatibile col contratto documentato, scelta esplicita del risultato e test UI/Core per profili, pattern, distribuzione e nuova voce/template.
+- **Dipendenza, priorità e lotto** — priorità media. Lotto D con Auto-Type, TCATO e invocazione globale, in un batch coerente sulle operazioni di accesso.
+
+### 8 · Auto-Type
+
+- **Requisito KeePass** — sequenze, associazioni finestra, placeholder, tasti, ritardi, scelta tra candidati e modalità di esecuzione dei comandi. [Auto-Type](https://keepass.info/help/base/autotype.html) · [placeholder](https://keepass.info/help/base/placeholders.html).
+- **Presente** — sequenze/ereditarietà, campi custom e group context, placeholder documentati, picker bounded, codici tasto, escape, modificatori, process/window checks, conferma, timeout e target recheck. `{CMD}` è limitato al processo diretto allowlisted `M=C`.
+- **Prove e file** — `SQLitePass.Core/Services/AutoTypeService.cs`, `SQLitePass.Desktop/VaultWindow.AutoType.cs`, input Windows/X11 e `NativeAutoTypeVerification`, `AutoTypeTests`, `AutoTypeAssociationStorageTests`, `AutoTypeCandidateChoiceTests`, `AutoTypeCandidateAggregatorTests`.
+- **Differenza residua** — KeePass shell/elevated/document command modes non sono supportati. La policy corrente vieta shell, elevazione e apertura documenti. Il catalogo non rileva altri placeholder KeePass 2.x fuori dal contratto bounded.
+- **Limiti** — eseguire shell o processi privilegiati amplia in modo sostanziale la superficie di comando e non è compatibile con le istruzioni attuali. Conservare conferma e verifiche del target.
+- **Verifiche esterne** — la GUI KeePass 2.61.1/2.62 resta parte delle sei prove KDBX per i dati di sequenza. La compatibilità di input nativo è distinta dai test unitari.
+- **Criterio oggettivo** — mantenere test di accettazione/rifiuto per ogni placeholder e command mode, nessun invio dopo lock, target cambiato o record in Cestino, test nativi Windows e Linux supportato. Le modalità vietate restano rifiutate e documentate finché la policy non cambia.
+- **Dipendenza, priorità e lotto** — sicurezza alta. Lotto D con generatore, TCATO e hotkey. Nessuna implementazione delle modalità vietate sotto la policy corrente.
+
+### 9 · Offuscamento Auto-Type a due canali
+
+- **Requisito KeePass** — ricostruire il testo intrecciando clipboard e input tastiera tramite `DataTransferObfuscation`. [TCATO](https://keepass.info/help/v2/autotype_obfuscation.html).
+- **Presente** — Windows usa un lease clipboard con owner della finestra, supporta solo formati testuali, imposta i flag di privacy, pulisce il frammento e ripristina la clipboard se conserva la proprietà. X11/XWayland richiede selection vuota e assenza di manager noto, verifica proprietario/transfer identity e usa KDE sensitive-data hint. Fallback tastiera standard.
+- **Prove e file** — `SQLitePass.Core/Services/AutoTypeObfuscationSplit.cs`, `SQLitePass.Desktop/Services/WindowsSensitiveClipboard.cs`, `X11SensitiveClipboard.cs`, `NativeAutoTypeVerification.cs`, casi TCATO di `AutoTypeTests`, verifier Windows/XWayland/Clipman.
+- **Differenza residua** — altri desktop e Wayland nativo non hanno backend, la gara X11 tra controllo iniziale e assegnazione è documentata. KeePass desktop non è stato provato.
+- **Limiti** — X11 non offre compare-and-set atomico della selezione. Manager non identificati restano un rischio esplicito. Non bloccare l'UI su D-Bus.
+- **Verifiche esterne** — test KeePass GUI 2.61.1/2.62, sessioni X11/XWayland reali con manager assente e presente. Wayland nativo è subordinato alla decisione D5.
+- **Criterio oggettivo** — acquisizione sessione, testo sintetico ricevuto, clipboard ripristinata o selezione finale vuota in base al backend, sostituzione esterna mai cancellata, fallback sicuro e prova di sessione acquisita.
+- **Dipendenza, priorità e lotto** — priorità alta. Lotto D con Auto-Type.
+
+### 10 · Hotkey globale Auto-Type
+
+- **Requisito KeePass** — invocare l'Auto-Type globale per il target attivo e scegliere tra candidati compatibili. [Auto-Type](https://keepass.info/help/base/autotype.html).
+- **Presente** — WPF Windows e Avalonia Windows/X11 registrano `Ctrl+Alt+A`. Il proprietario attivo aggrega vault sbloccati, disambigua UUID/revisioni uguali e ricontrolla target, sessione e revisione.
+- **Prove e file** — `SQLitePass.Desktop/Services/WindowsAutoTypeHotkey.cs`, `X11GlobalAutoTypeHotkey.cs`, `AutoTypeCandidateAggregatorTests`, `NativeWorkspaceVerification`, `MultiVaultVerification`.
+- **Differenza residua** — backend Wayland nativo non supportato. Il listener X11 rifiuta display remoti e fallisce chiuso se il grab non è disponibile.
+- **Limiti** — backend global shortcut dipende da ambiente/compositor e autorizzazioni. Non deve esporre voci tra sessioni bloccate o vault non posseduti.
+- **Verifiche esterne** — test di hotkey su desktop Windows e X11 reale, per Wayland occorre approvare un backend e una matrice compositor/portal. La CI XWayland non prova Wayland nativo.
+- **Criterio oggettivo** — in ogni backend dichiarato supportato, hotkey acquisita o fallimento osservabile, una sola invocazione, scelta non ambigua, ricontrollo sessione/revisione e lock indipendente fra vault.
+- **Dipendenza, priorità e lotto** — dipende dalla decisione D5. Lotto D.
+
+### 11 · Riempimento diretto browser
+
+- **Requisito di prodotto** — riempire campi web con autorizzazione esplicita, origine esatta e nessun submit. Il direct fill è un'aggiunta SQLitePass, separata dal broker non-segreto Core #254 e dalle sequenze Auto-Type KeePass.
+- **Presente** — Avalonia, estensione Chromium MV3 e host nativo Chrome/Edge su Windows/Linux. L'utente avvia, sceglie una voce e conferma nell'app, origine/tab/entry/revision vengono ricontrollati. Il form riempie solo controlli visibili, enabled e non ambigui e non invia.
+- **Prove e file** — `SQLitePass.Desktop/VaultWindow.BrowserFill.cs`, `BrowserDirectFillPipeServer.cs`, `BrowserDirectFillProtocol.cs`, `BrowserDirectFillProtocolTests`, `BrowserDirectFillPipeServerTests`, `BrowserFillAuthorizationBrokerTests`, test UI dialogo e `browser/extension/test`.
+- **Differenza residua** — E2E con browser installati, lifecycle install/upgrade e distribuzione store non eseguiti. Firefox, Safari e il client WPF non sono supportati.
+- **Limiti e decisione** — mantenere un perimetro esplicito per browser, OS, client e modalità di distribuzione. Un contratto Core senza segreti non prova il riempimento diretto. Non pubblicare host o estensioni senza autorizzazione.
+- **Verifiche esterne** — Chrome e Edge installati su Windows e Linux, permessi, connessione host, form omonimi, redirect, cambio tab/origine, lock, installazione/aggiornamento. Firefox/Safari e WPF richiedono decisione e lotti separati.
+- **Criterio oggettivo** — matrix E2E per ogni browser dichiarato, nessun invio automatico, rifiuto di origine/tab/revisione cambiati, lock chiude host e buffer ripuliti, procedura install/upgrade documentata.
+- **Dipendenza, priorità e lotto** — dipendenza da D6 per l'ampiezza oltre Chrome/Edge Avalonia. Lotto E con URL overrides. Nessuna confusione con #254.
+
+### 12 · Override URL
+
+- **Requisito KeePass** — override per voce e schema, placeholder URL e scelta di handler/browser. L'originale ammette anche `cmd://` e protocolli applicativi. [URL KeePass](https://keepass.info/help/base/autourl.html).
+- **Presente** — override per-entry e schema in settings locali, placeholder `{BASE}` e componenti, riferimenti e contesto gruppo risolti nello stesso snapshot autenticato. L'apertura chiede conferma.
+- **Prove e file** — `SQLitePass.Core/Services/EntryUrlService.cs`, `UrlSchemeOverrides.cs`, `SQLitePass.Desktop/VaultWindow.Commands.cs`, `EntryUrlServiceTests`, test di impostazioni Avalonia e round-trip KDBX/XML.
+- **Differenza residua** — handler `cmd://` e browser executable placeholders restano esclusi. La policy impone HTTP/HTTPS, rifiuto di credenziali incorporate e conferma.
+- **Limiti** — i parametri possono contenere dati sensibili e l'app ricevente può conservarli. Non salvare credenziali dentro regole globali. La sicurezza attuale vieta di rilassare il filtro di scheme per inseguire la compatibilità KeePass.
+- **Verifiche esterne** — KeePass GUI 2.61.1/2.62 per i round-trip del campo, e browser HTTP/HTTPS per le destinazioni ammesse. Le prove con applicazioni `cmd://` sono fuori dall'attuale policy.
+- **Criterio oggettivo** — placeholder supportati espansi su snapshot autenticato, target mostrato prima dell'apertura, non-HTTP/S o credenziali rifiutati, regressioni di reference e Cestino, round-trip e manuale browser sulle sole destinazioni consentite.
+- **Dipendenza, priorità e lotto** — sicurezza alta, nessun requisito per comandi sotto AGENTS. Lotto E insieme al direct fill.
+
+### 13 · Export CSV KeePass
+
+- **Requisito KeePass** — esportazione CSV interoperabile. L'help KeePass documenta colonne `Account`, `Login Name`, `Password`, `Web Site`, `Comments`. [Import/export](https://keepass.info/help/base/importexport.html).
+- **Presente** — export streaming atomico e confermato. Optional `Group`, `URL`, `Notes`, `SQLitePassCustomFields` include campi custom e marker di protezione con opt-in. `Title`, `Username`, `Password` sono obbligatori. L'export non include allegati/history.
+- **Prove e file** — `SQLitePass.Core/Services/CsvFileExport.cs`, `ImportExportService.cs`, `KeePassCsvExportOptions.cs`, `CsvFileExportTests` verifica escaping, Unicode, newline, colonne optional, estensione custom, cancel e replace failure. La reimportazione esistente usa l'importer SQLitePass.
+- **Differenza residua** — i test permanenti non mostrano un'importazione del file esportato nel prodotto KeePass. Il writer usa intestazioni `Title`, `Username`, `Password`, `URL`, `Notes` con `Group` opzionale, mentre l'help descrive `Account`, `Login Name`, `Password`, `Web Site`, `Comments`. Va dimostrata la compatibilità o completato il mapping/esportazione coerente.
+- **Limiti** — CSV è plaintext. Allegati e history non hanno una rappresentazione nel profilo CSV dichiarato, `SQLitePassCustomFields` è un'estensione specifica e può essere ignorata da altre app.
+- **Verifiche esterne** — importare CSV sintetici in KeePass 2.61.1 e 2.62 e controllare tutte le colonne essenziali, Group e custom extension come campo ignorato o conservato. Non riaprire KDBX matrix per questa prova.
+- **Criterio oggettivo** — importer KeePass GUI accetta l'export nei due prodotti, mapping esplicito/standard documented, escaping multilinea/virgolette/Unicode, export atomico, consenso plaintext, destinazione protetta e colonne custom opt-in. Nessuna promessa per attachment/history.
+- **Dipendenza, priorità e lotto** — priorità media. Lotto F dedicato all'export CSV e alla compatibilità CSV dichiarata.
+
+### 14 · Protezione dalla cattura dello schermo
+
+- **Requisito KeePass/di prodotto** — impedire o ridurre la cattura di finestre e dialoghi che mostrano segreti, nei limiti del backend e del sistema operativo.
+- **Presente** — Windows chiama `SetWindowDisplayAffinity` con `WDA_EXCLUDEFROMCAPTURE` e ripiega su `WDA_MONITOR`. La preferenza viene applicata ai principali dialoghi WPF e alle finestre Avalonia gestite da `DesktopSession`. Linux non ha un backend equivalente dichiarato.
+- **Prove e file** — `SQLitePass.UI/Services/WindowSecurityService.cs`, `SQLitePass.Desktop/Services/DesktopSession.cs`, `SettingsDialog.xaml.cs`, `SettingsWindow.axaml.cs`, `VaultWindow.axaml.cs`. Il verifier UI controlla rendering ma non prova che tool esterni di cattura ricevano frame vuoti o oscurati.
+- **Differenza residua** — prova nativa Windows di capture prevention e decisione sul supporto Linux. Il best-effort Windows non garantisce protezione da camera esterna, privilegi elevati o ogni API di cattura.
+- **Limiti** — i compositor Linux e Wayland/X11 non hanno un comportamento uniforme. Un backend va dichiarato solo dopo test reale, mantenendo le finestre funzionanti e non promettendo una garanzia assoluta.
+- **Verifiche esterne** — recorder/screenshot Windows in sessione desktop isolata, su Linux definire compositor, sessione e API candidate e verificare catture reali. Nessun test nativo è attribuito alla sessione corrente.
+- **Criterio oggettivo** — per ogni OS supportato, test enabled/disabled su finestra principale e dialoghi sensibili, cattura confrontata con il contenuto atteso, errori di API registrati senza dati e dichiarazione del limite backend. Linux resta non supportato se il backend non soddisfa queste prove.
+- **Dipendenza, priorità e lotto** — priorità alta per la comunicazione onesta della protezione. Lotto C con clipboard e drag per ridurre le superfici di esposizione, mantenendo un gate OS specifico.
+
+## Lotti esecutivi proposti
+
+L'ordine è per rischio e dipendenze. I lotti comprendono un intero sottosistema e le rispettive verifiche, senza suddivisione in correzioni isolate.
+
+| Ordine | Lotto | Voci | Risultato e chiusura proposta | Blocco separato |
+| --- | --- | --- | --- | --- |
+| A | Impostazioni e protezione del vault | 1–3 | UI e persistenza per `MaintenanceHistoryDays`, `Color` e i cinque default `MemoryProtection`, test di creazione, modifica, template, rekey, reopen e KDBX/XML. Chiudere o circoscrivere il gap KDF solo dopo inventario dell'algoritmo richiesto. | Decisione su KDF nativo oltre Argon2id e significato di “altri oggetti”, 6.3 KeePass desktop |
+| B | Contratto di ricerca bounded | 4 | Mappare esempi KeePass a test di compatibilità, estendere solo i contesti approvati con budget, isolare voci protette e mantenere input validation. | Confine esatto XPath DOM/sibling e limiti per l'opt-in di history/allegati |
+| C | Superfici di trasferimento e cattura | 5, 6, 14 | Matrice per campo, client e ricevente, test clipboard, drag e screenshot dei valori sintetici, mantenere fail-closed e il vincolo di reveal. | Campi e azioni non elencati, receiver/toolkit, backend Wayland/Linux capture |
+| D | Generazione e input desktop | 7–10 | Portare la preview/quality WPF al contratto selezionato, mantenere test Auto-Type, TCATO e hotkey per sessione, provare i backend realmente supportati. | Wayland nativo, command modes già vietati da AGENTS, GUI KeePass per l'interoperabilità |
+| E | Browser e navigazione URL | 11–12 | E2E Chrome/Edge Avalonia e override solo HTTP/HTTPS con origine/target/lock ricontrollati, documentazione d'installazione e rifiuti. | Perimetro Firefox/Safari/WPF e packaging/pubblicazione, soggetti a scelta e autorizzazione |
+| F | Export CSV | 13 | Allineare intestazioni e mapping alla prova KeePass, verificare file importato e mantenere atomicità, plaintext consent e custom extension opt-in. | Nessun export di attachment/history nel profilo CSV, verifiche GUI con dati sintetici |
+
+I lotti A–F restano proposte e non cambiano le marcature. Un requisito può essere chiuso solo dopo i criteri della rispettiva voce e il processo PR/CI/merge previsto in `AGENTS.md`. La verifica finale 6.5 e il Final Release Gate si eseguono dopo i lotti implementabili e le dipendenze previste. La 6.4 rimane indipendente e non blocca la preparazione tecnica.
+
+## Decisioni da chiedere al committente
+
+1. Confermare se il vault nativo SQLitePass debba offrire un KDF nativo diverso da Argon2id, dopo l'elenco degli algoritmi KeePass inclusi nel perimetro. I profili KDBX già supportati restano separati.
+2. Nominare esattamente gli “altri oggetti” per la protezione selezionabile. Il marker va applicato solo a strutture che KeePass modella come protette.
+3. Confermare il confine XPath atteso, inclusi eventuali gruppi fratelli o voci diverse dalla corrente. La proiezione completa del database non è implicita per ragioni di privacy e memoria.
+4. Elencare le azioni clipboard e i campi drag aggiuntivi da considerare, oltre ai cinque campi già disponibili, e approvare i sistemi/riceventi esterni della matrice.
+5. Confermare se Wayland nativo è un requisito di piattaforma per TCATO e hotkey globale. Sotto il backend attuale resta non supportato. Lo scope di shell/elevated/document Auto-Type non è aperto finché AGENTS mantiene il divieto.
+6. Definire il perimetro browser oltre Chrome/Edge Avalonia: Firefox, Safari, client WPF e pubblicazione agli store. Nessuna pubblicazione è autorizzata da questo piano.
+7. Confermare se la protezione dalla cattura deve offrire un backend Linux, e quali compositor/sessioni e strumenti di cattura fanno parte del criterio. Il best-effort Windows va mantenuto.
+
+L'allineamento CSV può iniziare con l'audit esterno sintetico del mapping senza una decisione di sicurezza. La prova GUI KeePass per CSV è distinta dalle sei combinazioni KDBX di 6.3.
+
+## Verifiche esterne residue
+
+### KeePass desktop · Fase 6.3
+
+Ambiente verificato il **30 dicembre 2026 alle 13:47 UTC**. La sessione Windows è interattiva, SessionId 1. Non è presente un’installazione KeePass o un processo `KeePass`, e non esiste `KeePass.exe` nel `PATH`. Gli archivi portatili ufficiali 2.61.1 e 2.62 sono stati scaricati dalla pagina KeePass, verificati per dimensione e SHA-256 e estratti in directory temporanee. Il tentativo dello strumento UI di avviare entrambi i binari è stato rifiutato dalla policy del prodotto prima dell’apertura di una finestra. KeePassXC non è un sostituto della prova richiesta.
+
+| Profilo prodotto da SQLitePass | KeePass 2.61.1 | KeePass 2.62 |
+| --- | --- | --- |
+| KDBX 3.1 | Non eseguita | Non eseguita |
+| KDBX 4.0 | Non eseguita | Non eseguita |
+| KDBX 4.1 | Non eseguita | Non eseguita |
+
+Procedura per un operatore Windows in una sessione controllabile, senza installare KeePass:
+
+1. Checkout dello SHA candidato e restore locked con SDK 10.0.404. Build `SQLitePass.InteropVerifier` Release. Creare un nuovo vault e tre nuovi export con una password sintetica fornita esclusivamente via stdin. Usare `create-export <vault.sqlite> <nuovo-file.kdbx> --interop-payload --templates`, aggiungendo `--kdbx31` per 3.1, `--kdbx40` per 4.0 e nessun profilo aggiuntivo per 4.1. Ogni versione/profilo usa un file nuovo.
+2. Eseguire i binari `KeePass-2.61.1/KeePass.exe` e `KeePass-2.62/KeePass.exe` estratti dagli archivi ufficiali verificati. Per ciascuna delle sei coppie, aprire il file export in KeePass desktop, autenticare con la password sintetica, controllare gruppi, Cestino, template, allegati, cronologia, campi protetti, riferimenti, configurazione OTP, sequenza di gruppo e icona 4.1. Registrare errori e avvisi. Evitare screenshot con valori. Se l’avvio viene bloccato dall’ambiente, non forzare policy e lasciare la combinazione pendente.
+3. Se si salva il file, usare una copia nuova e verificare il risultato con il percorso di reimport Core. Annotare SHA codice, versione KeePass, profilo, SHA-256 file, esito, data, operatore e riferimento a evidenza redatta. Non allegare vault, password o log grezzi.
+4. Non ripetere le letture KeePassLib/Core 6×2 già valide. Lasciare pendenti solo le combinazioni senza prova osservabile.
+
+### Revisione indipendente · Fase 6.4
+
+Il dossier resta in attesa della scelta e autorizzazione del committente. Non è stato incaricato un revisore, non è stato inviato materiale e non è stata sostenuta una spesa. La preparazione dei lotti e le verifiche automatiche possono proseguire senza anticipare tale incarico.
+
+### Altre verifiche esterne note
+
+- Browser Chrome/Edge installati, lifecycle host/estensione e installazione/upgrade pubblici per il direct fill. Nessun browser store è stato contattato o pubblicato.
+- WebDAV con server reale, per versioni, lock class 2, ETag e concorrenza. È separato dalle prove offline di `WebDavVaultProviderTests`.
+- Lettori di schermo e accessibilità native Windows/Linux, alto contrasto/DPI e session lock reali. La matrice UI simulata non vale come prova fisica.
+- Stampanti fisiche Windows/Linux, e prodotti sorgente originali PassKeeper 1.2 e Steganos 2007.
+- Clipboard manager, riceventi drag, cattura schermo Linux e Wayland nativo secondo i confini dichiarati per i rispettivi lotti.
+
+## Ripristino della copertura Coverlet
+
+Quattro esecuzioni Release Windows basate su `d8b0295` hanno completato **1.130/1.130** test ciascuna e prodotto ciascuna un report JSON valido dopo la deduplicazione delle copie byte-identiche. Ogni report contiene sei moduli e 284 file sorgente. L'ultima misura è **22.276/30.699 linee (72,6%)** e **13.992/23.810 branch raggiungibili (58,8%)**. Le quattro misure hanno variato tra 22.267–22.278 linee e 13.992–14.015 branch. Il confronto delle linee coperte mostra variazioni nei rami di timeout/annullamento CLI, retry di contesa backup, normalizzazione qualità password e gestione dell'errore della preview. I conteggi per esecuzione restano misure Windows tracciabili, non una baseline cross-platform o una soglia. La variazione va investigata prima di una baseline.
+
+La serializzazione JSON aggira il carattere XML di controllo `0x01` che interrompeva il formatter Cobertura per nomi generati Avalonia/XAML. Il lotto 6.5 cambia `scripts/Invoke-CoreTests.ps1` a `--collect 'XPlat Code Coverage;Format=json'`, aggrega linee univoche per modulo/file/numero e branch raggiungibili, deduplica i report byte-identici e fallisce se il test runner non produce un report nuovo o se il JSON è malformato. I test rimangono invariati e nessuna esclusione, filtro o gate percentuale viene introdotto. Il JSON resta nell'albero `artifacts/verification` archiviato da CI e non entra nei commit. Il confronto delle linee coperte ha localizzato variazioni in percorsi di timeout/annullamento CLI, retry per contesa di lease di backup, casi limite di normalizzazione qualità password e gestione dell'errore della preview. Sono percorsi sensibili a tempi o casi sintetici variabili, non report malformati. La loro variazione resta visibile e non viene assorbita in una baseline.
+
+Per la chiusura del lotto restano necessari report reali Windows e Linux CI archiviati come artifact, suite invariata e confronto manuale dell'aggregazione con il modello Coverlet. Il dato Windows di questa scheda è ripetibile e tracciabile ma non sostituisce il risultato del branch PR e non viene presentato come misura cross-platform.

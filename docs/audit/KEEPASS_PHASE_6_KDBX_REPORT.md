@@ -1,8 +1,8 @@
 # Rapporto d’interoperabilità KDBX della Fase 6.3
 
-## Riscontro su main dopo #281 · `2ab11ea`
+## Stato 6.3 · pacchetti desktop verificati, GUI non eseguita
 
-**6.3 aperta per il controllo desktop.** Su Windows sono stati ricontrollati gli SHA-256 dei due archivi portabili e delle tre fixture sotto indicati, oltre agli header dei tre nuovi export. In processi Windows PowerShell 5.1 separati per versione, [Verify-KeePassRealInterop.ps1](../../scripts/Verify-KeePassRealInterop.ps1) ha prodotto quattro esiti per coppia versione/profilo. KeePassLib ha aperto sia la fixture sia l’export, il verifier Core ha letto i due piani d’importazione. Le prove xUnit controllano anche la creazione e la lettura di vault autenticati.
+**6.3 resta aperta per il controllo desktop.** La sessione Windows è interattiva, ma non ha KeePass installato, un processo KeePass o un comando `KeePass.exe` nel `PATH`. Gli archivi portatili ufficiali KeePass 2.61.1 e 2.62 sono stati scaricati dalla pagina ufficiale e verificati con SHA-256 e dimensione contro la pagina d’integrità. Le cartelle estratte sono temporanee. Lo strumento di controllo UI ha rifiutato l’avvio del binario con una policy del prodotto, prima che l’applicazione aprisse una finestra. Non è stato usato KeePassXC come sostituto e nessuna GUI è stata osservata. Restano pendenti tutte le sei coppie. Su Windows sono stati ricontrollati gli SHA-256 delle tre fixture sotto indicati e gli header dei tre nuovi export. In processi Windows PowerShell 5.1 separati per versione, [Verify-KeePassRealInterop.ps1](../../scripts/Verify-KeePassRealInterop.ps1) ha prodotto quattro esiti per coppia versione/profilo. KeePassLib ha aperto sia la fixture sia l’export, il verifier Core ha letto i due piani d’importazione. Le prove xUnit controllano anche la creazione e la lettura di vault autenticati.
 
 | Profilo | Lettori KeePassLib 2.61.1.0 e 2.62.0.0 | Byte e SHA-256 del nuovo export sintetico | KeePass desktop 2.61.1 / 2.62 |
 | --- | --- | --- | --- |
@@ -10,13 +10,39 @@
 | 4.0 | Fixture 2/2, export 2/2 | 2.725 · `B4DE28DBE7BD260741E6907F97B341AF8D0960C678DB5652F70A6D8A7B37363F` | Da eseguire / da eseguire |
 | 4.1 | Fixture 2/2, export 2/2 | 2.858 · `A8028C34B979F10D929E2D2D234D95EB66D45D971D28478D3FEDDEBCC0090EC6` | Da eseguire / da eseguire |
 
+La colonna KeePass desktop è la verifica pendente. Non attribuire un esito positivo alla sola apertura con KeePassLib.
+
 Gli export sono generati ex novo e possono variare di dimensione e hash. Confrontare i dati logici. Oltre ai flag di creazione sotto, usare i controlli `-RequireAttachment -RequireHistory -ExpectedSourceHistoryBytes 1747 -RequireInteropPayload -RequireExportRecycleBin -RequireExportTemplates` e aggiungere `-RequireCustomIcons` per 4.1. Impostare titolo e tag per sorgente ed export secondo la [guida alle fixture](../../SQLitePass.Tests/Fixtures/KDBX-PRODUCER-FIXTURE.md). Le suite includono anche il rifiuto delle proprietà 4.1 non rappresentabili nel profilo 4.0, le sequenze ereditate e la lettura dei due nomi XML dei tombstone.
 
 ### Scheda per il controllo manuale residuo
 
-1. Un operatore in una sessione isolata genera nuovi export sintetici dal commit candidato con `SQLitePass.InteropVerifier create-export` e le opzioni della tabella originale. Usare percorsi nuovi e una credenziale sintetica via stdin. Annotare SHA del codice, sistema, versioni, profili e hash dei file effettivamente aperti.
-2. Aprire copie dei tre export nelle due versioni desktop della matrice. Controllare gruppi, Cestino, modelli, allegati, storico, campi protetti, riferimenti, configurazione OTP, sequenza di gruppo e icona 4.1. Segnalare errori e avvisi. Registrare separatamente i dati osservabili solo tramite libreria, come i tombstone.
-3. Per ogni combinazione conservare data, operatore, esito e riferimento a una prova priva di segreti. Se si effettua un salvataggio, usare un nuovo file e verificarne la reimportazione Core. Lasciare aperte le combinazioni senza prova. Non allegare vault, credenziali o schermate con valori.
+1. In una sessione Windows isolata, fare checkout dello SHA candidato, verificare `dotnet --version` come `10.0.404`, quindi eseguire `dotnet restore SQLitePass.InteropVerifier/SQLitePass.InteropVerifier.csproj --locked-mode` e `dotnet build SQLitePass.InteropVerifier/SQLitePass.InteropVerifier.csproj -c Release --no-restore --warnaserror`. Non ripetere la matrice KeePassLib/Core già verificata.
+2. Creare un valore sintetico nuovo e una directory temporanea dedicata. Per ogni profilo usare percorsi non esistenti e la stessa password sintetica fornita esclusivamente su stdin:
+
+   ```powershell
+   $verifier = (Resolve-Path 'SQLitePass.InteropVerifier/bin/Release/net10.0/SQLitePass.InteropVerifier.dll').Path
+   $syntheticPassword = [Guid]::NewGuid().ToString('N')
+   $caseRoot = Join-Path $env:TEMP ('phase63-' + [Guid]::NewGuid().ToString('N'))
+   $null = New-Item -ItemType Directory -Path $caseRoot
+   $cases = @(
+       @{ Profile = '31'; Switch = '--kdbx31' },
+       @{ Profile = '40'; Switch = '--kdbx40' },
+       @{ Profile = '41'; Switch = $null }
+   )
+   foreach ($case in $cases) {
+       $vault = Join-Path $caseRoot "vault-$($case.Profile).kpd"
+       $export = Join-Path $caseRoot "export-$($case.Profile).kdbx"
+       $arguments = @($verifier, 'create-export', $vault, $export, '--interop-payload', '--templates')
+       if ($case.Switch) { $arguments += $case.Switch }
+       $syntheticPassword | & dotnet @arguments
+       if ($LASTEXITCODE -ne 0) { throw "Export KDBX $($case.Profile) fallito." }
+       Get-FileHash -LiteralPath $export -Algorithm SHA256
+   }
+   ```
+
+   La cartella casuale è privata dell’operatore e contiene solo file sintetici. Conservare il percorso e gli SHA-256 per il rapporto. La password non va aggiunta agli argomenti o ai log.
+3. Eseguire i binari portatili verificati `KeePass-2.61.1/KeePass.exe` e `KeePass-2.62/KeePass.exe` in una sessione Windows controllabile, senza installarli. Se lo strumento UI o l’ambiente operativo rifiuta l’avvio, lasciare tutte le coppie non eseguite e riportare il blocco. Aprire ciascun export in KeePass desktop **2.61.1** e **2.62**, per sei coppie totali. Autenticare con la password sintetica. Controllare gruppi, Cestino, template, allegati, storico, campi protetti, riferimenti, configurazione OTP, sequenza di gruppo e icona personalizzata nel profilo 4.1. Registrare errori e avvisi. Non inserire dati reali e non acquisire schermate con valori.
+4. Se si salva una copia, usare un nuovo percorso, annotare il suo SHA-256 e verificarne la reimportazione Core con la procedura delle fixture. Per ogni coppia conservare data UTC, operatore, versione, profilo, SHA del codice e file, esito e riferimento a prova redatta. Lasciare aperte le combinazioni non osservate. Non allegare vault, password o log grezzi.
 
 ## Evidenze originali di #281
 
@@ -28,7 +54,7 @@ KeePass serializza i tombstone sotto `Root/DeletedObjects/DeletedObject`. Il par
 
 ## Ambiente e provenienza
 
-Gli archivi portabili ufficiali sono stati verificati con SHA-256 prima dell’uso.
+Gli archivi portabili sono stati scaricati dalla [pagina ufficiale KeePass](https://keepass.info/download.html) e verificati con SHA-256 e dimensione contro la [pagina ufficiale d’integrità](https://keepass.info/integrity.html) prima dell’estrazione. Non sono stati installati.
 
 | KeePass | Versione rilevata | SHA-256 archivio ufficiale |
 | --- | --- | --- |
@@ -74,7 +100,7 @@ KeePassLib 2.61.1.0 e 2.62.0.0 leggono i tre export. Lo script controlla la voce
 
 ## Verifiche esterne e limiti
 
-La GUI KeePass resta **non eseguita**. Nei due tentativi originali mancava una finestra controllabile. Il controllo successivo ha usato le librerie, senza automatizzare il desktop.
+La GUI KeePass resta **non eseguita**. L’ambiente dispone di una sessione Windows interattiva e degli archivi portatili ufficiali 2.61.1 e 2.62 verificati, ma lo strumento UI ha rifiutato l’avvio dei binari prima dell’apertura di una finestra. Nessuna prova desktop è stata eseguita e tutte le sei combinazioni restano pendenti. Un operatore in una sessione controllabile può seguire la procedura sopra senza installazione.
 
 La matrice KeePassLib è stata eseguita su Windows. La matrice automatizzata Windows/Linux della Fase 6.1 resta distinta e archiviata nel rapporto [KEEPASS_PHASE_6_PLATFORM_MATRIX](KEEPASS_PHASE_6_PLATFORM_MATRIX.md). Questo batch non prova la GUI KeePass su Windows o Linux, dispositivi di accessibilità, né altri produttori KDBX. L’interoperabilità WebDAV con server reali resta una verifica separata.
 
