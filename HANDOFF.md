@@ -1,19 +1,34 @@
 # SQLitePass — handoff
 
-**Per Luna · Correzioni alla revisione indipendente del 29 dicembre 2026** — Il [rapporto della Fase 5](docs/audit/KEEPASS_PHASE_5_REVIEW.md) ha riprodotto quattro problemi su `87cb644`. Le correzioni e le regressioni permanenti sono nella PR #277, commit `cea7bdf`. I casi coprono policy e timeout CLI, trigger concorrenti e attesa Windows del client dopo ACK. La copertura WPF delle regole trigger è nel verifier UI; la matrice 5.4 e le guide interessate sono state riconciliate. Debug e Release passano **1.123/1.123**, entrambe le build Release passano senza warning/errori, il verifier UI rende **1.680** layout e il verifier completo dell’estensione Windows passa. I check CI sono tracciati nella [PR #277](https://github.com/FuryGamingASD/SQLitePass/pull/277); la nuova revisione indipendente resta il gate prima della Fase 6. L’audit con un server WebDAV reale resta separato.
+## Prossimo intervento per Luna · Fase 6
 
-## Prossimo intervento per Luna · Fase 5
+**Esegui 6.0 e prosegui con 6.1 nello stesso ciclo di lavoro.** Segui il [piano operativo](docs/audit/KEEPASS_PHASE_6_PLAN.md). Su main pulito verifica che `f3b4c37` sia integrato e cerca PR o draft pertinenti prima di creare `codex/phase6-platform-verification`. Inizia dalla matrice Windows/Linux e associa ogni verifica a un commit, un ambiente e una prova. Mantieni separati controlli automatici, prove native e funzionalità mancanti.
 
-**5.0 è passato su main `ab49f38`; le 5.1 e 5.2 sono integrate nelle PR #273 e #274.** La #273 è a `ab49f38`, con Windows/Linux e sandbox verifier nel run [52541656874](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52541656874). La #274 è a `f9d2fa0`; Windows/Linux, Analyze C#, Semgrep e Assemble passano nel run [52554082024](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52554082024). Il codice 5.3 è in `c4b1319`, con SIGINT POSIX in `d0dade4` e poll input Linux in `7b2f917`, nel batch PR #275 su `codex/phase5-cli`. Debug e Release passano **1.117/1.117**, build Release shared/Legacy senza warning e verifier UI **1.680** layout. Windows, Linux, Analyze C#, Semgrep, Semgrep OSS e Assemble sono passati nel run [52595556507](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52595556507) e nei relativi check. La documentazione riconcilia l’evidenza; i check richiesti includono il rerun sul commit documentale. Il catalogo del batch conta **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**.
+| Casella | Stato | Risultato da registrare |
+| --- | --- | --- |
+| 6.1 · Piattaforme | Prossima dopo 6.0 | Build, test, accessibilità, clipboard, lock e Auto-Type per piattaforma |
+| 6.2 · Storage | Aperta | Carico, WAL, checkpoint, lock concorrenti e recupero verificato |
+| 6.3 · KDBX | Aperta | Esportazione letta con KeePass reale e import da più versioni, fixture e provenienza |
+| 6.4 · Revisione indipendente | Aperta | Preparare il mandato in 6.0. Incarico, rapporto e chiusura dei rilievi su storage, interscambio ed estensioni |
+| 6.5 · Riconciliazione finale | Aperta | Archiviare prove, esaminare le 14 parziali e applicare il gate finale di AGENTS prima di dichiarare la parità |
+
+Aggiorna questa tabella e il registro nel piano dopo ogni lotto. Conserva le undici righe permanenti e gli esiti delle fasi precedenti. Il [catalogo](docs/audit/KEEPASS_FEATURE_CATALOG.md) resta a **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. La Fase 6 è pianificata, nessuna casella è stata anticipata.
+
+## Chiusura della Fase 5 · 30 dicembre 2026
+
+La [PR #277](https://github.com/FuryGamingASD/SQLitePass/pull/277) è integrata in `f3b4c37792a5591deeb6f97853a6f731d14ebc84`. La [verifica indipendente](docs/audit/KEEPASS_PHASE_5_REVIEW.md) ha superato **4/4** casi dopo il primo rapporto #276. I test su Windows hanno confermato il diniego della policy nel processo CLI, l’uscita a pipe aperta anche nel pacchetto autonomo, le due notifiche con audit separati e la chiusura dopo ACK entro il limite con pulizia dello staging.
+
+- SDK 10.0.404, restore locked e build Release shared e Legacy WPF con `--warnaserror` senza errori o avvisi. Debug e Release **1.123/1.123** ciascuna. Verifier UI con 1.680 layout, 105 coppie di contrasto e dieci controlli multi-vault. Prova separata WPF sulle regole in `trigger-rules-results.json`. Verifier Windows delle estensioni superato. Verify, CodeQL e Semgrep riusciti su main. Linux verificato tramite CI.
+- Aggiornati README, CHANGELOG, HANDOFF, guide CLI, trigger, estensioni e CI, catalogo, roadmap, scaletta, matrice di compatibilità, rapporto e registro Fase 5 e nuovo piano Fase 6. Solo documentazione. Nessuna modifica di Format 2 o delle soglie di `scripts/Verify-ReleaseArtifacts.ps1`. I casi indipendenti temporanei non incrementano la suite.
 
 | Casella | Stato | Condizione per passare alla successiva |
 | --- | --- | --- |
-| 5.1 · API per estensioni | Integrata in PR #273, `ab49f38`; timeout post-ACK corretto in PR #277, `cea7bdf` | Verifier Windows con sample lento di 9 secondi, limite di 5 secondi, risposte autorizzate e negate e pulizia staged; suite completa 1.123/1.123 |
-| 5.2 · Trigger | Integrata in PR #274, `f9d2fa0`; dispatch concorrente corretto in PR #277, `cea7bdf` | Gate indipendenti per scope e VaultId, deduplicazione dopo acquisizione, revoca isolata; 14 casi Core e verifier WPF con nomi accessibili, CRUD, anteprima, reopen e audit |
-| 5.3 · CLI/API | Implementata in `c4b1319`, SIGINT `d0dade4`, poll input `7b2f917`; policy e timeout corretti in PR #277, `cea7bdf` | 15 casi `CliProcessTests`; policy assente/valida/non valida; timeout con pipe Windows inattiva; suite Debug/Release 1.123/1.123 |
-| 5.4 · Compatibilità d’uso | Matrice inclusa in PR #275 e riconciliata in PR #277, `cea7bdf` | [Matrice](docs/audit/KEEPASS_AUTOMATION_COMPATIBILITY.md) basata su KeePass 2.62 ufficiale; nessuna compatibilità binaria promessa per plugin di terzi; server WebDAV reale ancora da verificare |
+| 5.1 · API per estensioni | #273 e #277 verificate | Timeout Windows di 5 secondi dopo ACK, risposte autorizzate e negate, pulizia dello staging |
+| 5.2 · Trigger | #274 e #277 verificate | 14 casi Core, lock isolato e copie concorrenti. Gestione delle regole in WPF e Avalonia |
+| 5.3 · CLI/API | #275 e #277 verificate | 15 casi CLI, codice 10 con policy non valida, pipe vuota e riga incompleta con scadenza |
+| 5.4 · Compatibilità d’uso | #275 e #277 verificate | [Matrice](docs/audit/KEEPASS_AUTOMATION_COMPATIBILITY.md) con quattro flussi e limiti. Nessuna compatibilità binaria promessa |
 
-Mantieni questa tabella e il registro nel piano aggiornati con requisito residuo, PR, SHA, test, vincoli esterni e prossima dipendenza. Mantieni le undici righe permanenti e il registro 4.1–4.5. Le priorità delle note storiche valgono per i rispettivi commit.
+Il [registro 5.1–5.4](docs/audit/KEEPASS_PHASE_5_PLAN.md) conserva le dipendenze. Le priorità delle note storiche valgono per i rispettivi commit.
 
 ## Chiusura della Fase 4 · 29 dicembre 2026
 
@@ -114,7 +129,7 @@ Esiti locali: browser .NET **77/77**, Node **8/8**, Debug **1.020/1.020**, Relea
 
 ## Known Issues, Risks & Open Questions
 
-Il catalogo del batch Fase 5 conta **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. Restano esterne le sessioni native screen reader/contrasto/DPI, stampanti reali, PassKeeper e Steganos originali, ulteriori produttori KDBX/XML, ambienti browser/Wayland non verificati e l’interoperabilità con server WebDAV reali. Browser E2E non completato: il selettore nativo cartelle ha impedito il caricamento dell’estensione; le registrazioni temporanee sono state ripristinate e il server sintetico è stato fermato. La pagina web approvata può leggere le credenziali inserite e software eseguito dallo stesso utente OS può collegarsi al pipe. Nessun browser o artefatto è stato pubblicato. Un arresto forzato della recovery può lasciare il candidato cifrato nello staging univoco senza pubblicare la destinazione. La CI ha mostrato che la lettura asincrona dello stdin non reagisce alla cancellazione mentre la pipe è vuota. `PosixSignalRegistration` e un `poll` Linux a intervalli di 100 ms in `7b2f917` coprono il caso. Test, publish self-contained e CI di entrambe le piattaforme sono passati sul source commit; la PR include il rerun richiesto per l’head documentale. La verifica con server WebDAV reale resta aperta e non dichiarata superata.
+Il catalogo del batch Fase 5 conta **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. Restano esterne le sessioni native screen reader/contrasto/DPI, stampanti reali, PassKeeper e Steganos originali, ulteriori produttori KDBX/XML, ambienti browser/Wayland non verificati e l’interoperabilità con server WebDAV reali. Browser E2E non completato: il selettore nativo cartelle ha impedito il caricamento dell’estensione; le registrazioni temporanee sono state ripristinate e il server sintetico è stato fermato. La pagina web approvata può leggere le credenziali inserite e software eseguito dallo stesso utente OS può collegarsi al pipe. Nessun browser o artefatto è stato pubblicato. Un arresto forzato della recovery può lasciare il candidato cifrato nello staging univoco senza pubblicare la destinazione. Lo stdin inattivo è coperto su Linux e Windows dopo #277. L’audit con un server WebDAV reale resta aperto.
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
 
@@ -136,7 +151,7 @@ Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentan
 
 La distinta atomica separata “Impostazioni specifiche del database” resta parziale per: UI/configurazione di `MaintenanceHistoryDays` e uso come default nella manutenzione per età; esposizione/modifica del colore database `Color`; configurazione dei cinque flag `MemoryProtection` come default dei nuovi elementi; scelta e documentazione del KDF nativo oltre Argon2id. SQLitePass usa AES-256-GCM e SQLite; cipher e compressione KeePass appartengono al boundary KDBX. I flag `MemoryProtection` d’interchange non equivalgono a proteggere le stringhe nella memoria gestita.
 
-Mantenere questa tabella permanente a ogni intervento. Le note successive sono storiche. Prima della Fase 6 serve la nuova revisione indipendente della Fase 5. Il server WebDAV reale resta un audit separato.
+Mantenere questa tabella permanente a ogni intervento. Le note successive sono storiche. Dopo la revisione di #277 proseguire con [6.0 e 6.1](docs/audit/KEEPASS_PHASE_6_PLAN.md).
 
 ### Batch Fase 4.1 · PR #263 · sessioni indipendenti e lease fisici
 

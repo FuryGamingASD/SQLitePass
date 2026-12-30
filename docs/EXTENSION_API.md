@@ -64,6 +64,8 @@ L’applicazione deve essere avviata dal menu **Avvia un client esterno…** del
 
 La suite Core contiene regressioni per deny-by-default, consenso e revoca, protocollo, replay, scadenza, vault errato e copie con identità di record e revisioni corrispondenti. L’integrazione Linux deve essere osservata nella job Linux del workflow. Il test locale Windows non viene presentato come prova Linux. Le verifiche non costituiscono audit con plugin KeePass binari, browser installati o sorgenti client non fidati.
 
+La [verifica indipendente su `f3b4c37`](audit/KEEPASS_PHASE_5_REVIEW.md) ha misurato la scadenza Windows dopo ACK. Con uscita ritardata di 9 secondi, l’attesa si è interrotta a circa 5 secondi sia per `Authorized` sia per `ClientNotInstalled`. La directory temporanea è stata rimossa in entrambi i casi.
+
 ## Compatibilità
 
 Il contratto non modifica SQLite Format 2, lo schema o `user_version=2`. I vault esistenti non richiedono migrazione. Il broker Core di credenziali browser #254 resta distinto dal riempimento diretto #258. Non viene promessa compatibilità binaria con plugin KeePass.

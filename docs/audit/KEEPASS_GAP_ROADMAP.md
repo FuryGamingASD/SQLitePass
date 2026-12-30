@@ -1,13 +1,16 @@
 # SQLitePass hardening and KeePass migration history
 
-**Current handoff · 29 December 2026.** [Phase 4](KEEPASS_PHASE_4_PLAN.md) passed independent review at `8f7cd5e`. Phase 5.1 merged in PR #273 as `ab49f38`, Phase 5.2 in PR #274 as `f9d2fa0`, and Phase 5.3–5.4 in PR #275. The independent review of `87cb644` is recorded in [PR #276](https://github.com/FuryGamingASD/SQLitePass/pull/276), merged at `dce2ee6`. PR #277 at `cea7bdf` adds permanent checks for administrative CLI policy, idle Windows stdin, concurrent trigger scopes, Windows process timeout after ACK and WPF trigger management. Debug and Release pass **1,123/1,123** locally; CI checks are linked from the PR. The catalog remains **33 complete, 14 partial, 0 missing and 1 out of scope**. The next independent review is required before Phase 6. The [live WebDAV audit](../WEBDAV_REMOTE_VAULTS.md) remains open. Use the [Phase 5 plan](KEEPASS_PHASE_5_PLAN.md) and [permanent handoff](../../HANDOFF.md) for the current gate.
+**Current handoff · 30 December 2026.** [Phase 5](KEEPASS_PHASE_5_PLAN.md) passed [independent review](KEEPASS_PHASE_5_REVIEW.md) at `f3b4c37` after #277. All four regressions are covered. Start with the [Phase 6 plan](KEEPASS_PHASE_6_PLAN.md) and [handoff](../../HANDOFF.md). The catalog has 33 complete, 14 partial, 0 missing and 1 out of scope. The [live WebDAV audit](../WEBDAV_REMOTE_VAULTS.md) remains open.
 
 | Order | Work | Condition for advancing |
 | --- | --- | --- |
-| 5.0 → 5.1 | Check main, then define and exercise the extension contract | Merged in #273 as `ab49f38`; Windows/Linux CI verifies default-deny permissions, revocation and isolation |
-| 5.2 | Configurable triggers | Merged in #274 at `f9d2fa0`; required Windows/Linux and analysis checks passed |
-| 5.3 | Authenticated CLI/API | PR #275 and correction PR #277 at `cea7bdf`. Machine policy fails closed; the Windows and Linux credential deadlines include idle redirected stdin. `CliProcessTests` covers policy states and timeout; CI is tracked on PR #277 |
-| 5.4 | Assess KeePass workflows | Compatibility matrix reconciled with merged PRs and correction evidence. Keep the final independent review and external WebDAV audit separate; hold Phase 6 until that review passes |
+| 6.0 → 6.1 | Check main and build the Windows/Linux verification matrix | Record platform, test, result and evidence for each scenario |
+| 6.2 | Large vaults, WAL, checkpoint, contention and recovery | Compare authenticated state against confirmed commits after controlled interruptions |
+| 6.3 | Real KeePass interoperability | Archive producer and reader versions, fixture provenance and both directions of exchange |
+| 6.4 | Independent review | Record scope, reviewer, findings, resolution and retest |
+| 6.5 | Catalog and final verification | Reconcile partial items against archived evidence and apply the final gate in AGENTS |
+
+Phase 5 shipped in #273, #274 and #275. [#276](https://github.com/FuryGamingASD/SQLitePass/pull/276) recorded the original review. [#277](https://github.com/FuryGamingASD/SQLitePass/pull/277) resolved CLI policy and input deadlines, concurrent trigger dispatch and the Windows extension exit deadline.
 
 ## Historical milestones
 

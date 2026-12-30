@@ -1,6 +1,6 @@
 # Catalogo di compatibilità KeePass
 
-**29 dicembre 2026 · Correzioni della revisione indipendente della Fase 5.** La PR #277 a `cea7bdf` aggiunge test permanenti per policy amministrativa CLI, stdin inattiva, concorrenza fra scope trigger dello stesso VaultId e termine Windows del client dopo ACK. Il verifier UI copre anche il gestore WPF delle regole. Debug e Release passano **1.123/1.123**; la PR #277 collega i check CI del suo head. Il catalogo conta **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. La nuova revisione indipendente della Fase 5 resta il gate prima della Fase 6. L’audit con server WebDAV reale resta aperto.
+**30 dicembre 2026 · Fase 5 verificata su `f3b4c37`.** [Quattro prove indipendenti superate](KEEPASS_PHASE_5_REVIEW.md) dopo la PR #277. Le 48 marcature restano **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. Il [piano Fase 6](KEEPASS_PHASE_6_PLAN.md) raggruppa le quattordici parziali senza promuoverle prima delle prove. Il server WebDAV reale resta da verificare.
 
 **Fase 5.1 · integrata nella PR #273.** Il contratto v1 read-only, il client sample e i sandbox OS fail-closed sono in `ab49f38`. I sandbox verifier Windows/Linux passano nel run [52541656874](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52541656874). Il job Ubuntu 24.04 carica il profilo Bubblewrap AppArmor del pacchetto, senza disattivare la restrizione globale dei namespace utente. L’architettura pubblica per estensioni è completa nel catalogo. [Guida API](../EXTENSION_API.md).
 
@@ -458,7 +458,7 @@ Le 48 unità tracciate si distribuiscono in **33 complete, 14 parziali, 0 mancan
 
 ## Configurazione, automazione ed estensioni
 
-Il [registro Fase 5](KEEPASS_PHASE_5_PLAN.md) associa 5.1, 5.2 e 5.3 alle righe originariamente mancanti. Le PR #273 e #274 hanno integrato l’architettura pubblica per estensioni e il trigger limitato. La CLI/API e la matrice trasversale sono incluse nella PR #275. Dopo la revisione indipendente di `87cb644`, il lotto correttivo riapre la verifica automatica di policy e timeout CLI, concorrenza trigger e termine del processo estensione; le prove WPF sono state aggiunte al verifier dedicato. L’implementazione resta soggetta alla CI corrente e a una nuova revisione indipendente prima della Fase 6.
+Il [registro Fase 5](KEEPASS_PHASE_5_PLAN.md) collega le tre funzioni alle PR #273–#275 e alle correzioni della PR #277. La [valutazione di compatibilità](KEEPASS_AUTOMATION_COMPATIBILITY.md) chiude la quarta casella della scaletta senza aggiungere una voce al catalogo.
 
 - [x] **Completa** — Preferenze persistenti per sessione e interfaccia, con temi e impostazioni per vault.
 - [x] **Completa** — Auto-lock, lock della sessione e impostazioni amministrative facoltative per limitare export e Auto-Type.

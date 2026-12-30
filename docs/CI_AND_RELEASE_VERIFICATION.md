@@ -42,3 +42,5 @@ This runs shared build, tests, and NuGet vulnerability checks. Native packaging 
 ## Scope and limitations
 
 These workflows provide automated checks, not certification or proof that the software is free of vulnerabilities. CodeQL and Semgrep are static-analysis workflows; the NuGet audit is the automated dependency vulnerability gate in `Invoke-Ci.ps1`. The repository does not currently define a separate DAST workflow, fuzzing workflow, coverage-reporting workflow, or external penetration-test workflow.
+
+The [Phase 6 plan](audit/KEEPASS_PHASE_6_PLAN.md) maps CI runs to platform and release checks. Record which scenarios actually ran. The WPF trigger manager has its own `trigger-rules-results.json` in the UI verifier output, separate from the layout count.
