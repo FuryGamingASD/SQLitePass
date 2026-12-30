@@ -4,6 +4,8 @@ With focus in the entry list, Ctrl+A selects the displayed entries in both clien
 
 Both desktop interfaces support `Ctrl+F` while a vault is unlocked. The shortcut moves focus to the entry search box and selects its current text so a new query can be entered immediately. It does not execute a search, change the query scope or materialize protected values.
 
+The Phase 6.1 UI verification rendered 1,680 layouts in WPF and Avalonia, confirmed the trigger-rule accessible names and lifecycle assertions, and measured 105 contrast pairs with a minimum ratio above 4.5:1 in the simulated themes. These checks do not represent Narrator, NVDA, Orca, native high-contrast settings or native DPI behavior. Their status remains external in the [platform matrix](audit/KEEPASS_PHASE_6_PLATFORM_MATRIX.md).
+
 Existing keyboard actions remain available: `F5` refreshes, `Ctrl+I` creates an entry, `Ctrl+G` creates a group, `Ctrl+L` locks the vault, `Ctrl+M` opens credential change, `Ctrl+W` opens the password generator and `Ctrl+H` toggles the password column. `Enter` opens the selected entry and `Delete` invokes the existing delete/trash action where enabled. Group rename uses `F2`.
 
 Entry-grid column widths are local preferences keyed by the vault UUID. WPF and Avalonia normalize six bounded column weights, restore them after unlock and debounce writes to the application settings; malformed or oversized preference values are discarded by the existing settings normalization. The preference never enters SQLite Format 2 and never contains entry data.

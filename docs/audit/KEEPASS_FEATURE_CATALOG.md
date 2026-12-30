@@ -1,6 +1,8 @@
 # Catalogo di compatibilità KeePass
 
-**30 dicembre 2026 · Fase 5 verificata su `f3b4c37`.** [Quattro prove indipendenti superate](KEEPASS_PHASE_5_REVIEW.md) dopo la PR #277. Le 48 marcature restano **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. Il [piano Fase 6](KEEPASS_PHASE_6_PLAN.md) raggruppa le quattordici parziali senza promuoverle prima delle prove. Il server WebDAV reale resta da verificare.
+**30 dicembre 2026 · Fase 6.1 verificata su `7d71483`.** La matrice automatizzata Windows/Linux è archiviata in [KEEPASS_PHASE_6_PLATFORM_MATRIX.md](KEEPASS_PHASE_6_PLATFORM_MATRIX.md), con il run [Verify 52703343136](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52703343136). Le 48 marcature restano **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. La matrice di piattaforma non promuove le quattordici parziali. I residui implementabili restano nel catalogo, i controlli esterni e i limiti di backend sono indicati nelle rispettive voci e note. Il server WebDAV reale resta da verificare.
+
+Le 14 voci parziali restano visibili nel catalogo. Il [piano Fase 6](KEEPASS_PHASE_6_PLAN.md) le riesaminerà per gruppi, separando i requisiti implementabili dai limiti di formato, dalle decisioni di perimetro e dalle verifiche esterne. La matrice 6.1 copre il comportamento delle piattaforme provate e non chiude differenze di funzionalità KeePass.
 
 **Fase 5.1 · integrata nella PR #273.** Il contratto v1 read-only, il client sample e i sandbox OS fail-closed sono in `ab49f38`. I sandbox verifier Windows/Linux passano nel run [52541656874](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52541656874). Il job Ubuntu 24.04 carica il profilo Bubblewrap AppArmor del pacchetto, senza disattivare la restrizione globale dei namespace utente. L’architettura pubblica per estensioni è completa nel catalogo. [Guida API](../EXTENSION_API.md).
 

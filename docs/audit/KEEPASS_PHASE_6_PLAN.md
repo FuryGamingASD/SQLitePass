@@ -4,14 +4,14 @@
 
 Leggi [AGENTS.md](../../AGENTS.md) e il registro permanente di [HANDOFF.md](../../HANDOFF.md). Segui [catalogo](KEEPASS_FEATURE_CATALOG.md), [roadmap](KEEPASS_GAP_ROADMAP.md) e [scaletta](KEEPASS_PARITY.md) in quest’ordine.
 
-## Registro · 0/5
+## Registro · 1/5
 
 Le cinque righe corrispondono alle cinque caselle della scaletta. 6.0 è un controllo preliminare. Aggiorna il registro dopo ogni lotto con commit, PR, prove, limiti residui e prossima dipendenza.
 
 | Ordine | Stato | Risultato da archiviare | Dipendenza |
 | --- | --- | --- | --- |
-| 6.1 · Matrice Windows/Linux | Prossima | Build, test, accessibilità, clipboard, lock e Auto-Type per piattaforma | 6.0 |
-| 6.2 · Robustezza dello storage | Aperta | Carico, concorrenza, interruzione WAL/checkpoint e recupero ripetibile | 6.1 per le piattaforme provate |
+| 6.1 · Matrice Windows/Linux | CI verde · PR #279 | Matrice su `7d71483`, Windows x64 e Linux x64. Suite Debug/Release 1.123/1.123, 1.680 layout, test CLI idle stdin, deadline estensione dopo ACK, Auto-Type Windows/XWayland, Clipman. [Rapporto](KEEPASS_PHASE_6_PLATFORM_MATRIX.md) · [Verify 52703343136](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52703343136) | 6.0 |
+| 6.2 · Robustezza dello storage | Prossima | Carico, concorrenza, interruzione WAL/checkpoint e recupero ripetibile | 6.1 per le piattaforme provate |
 | 6.3 · KDBX reale | Aperta | Scambi bidirezionali con versioni KeePass distinte, fixture e provenienza | 6.2 |
 | 6.4 · Revisione indipendente | Aperta | Mandato, revisore indipendente, perimetro, esito e ripetizione delle prove dopo le correzioni | Preparare il mandato in 6.0, includere le evidenze 6.1–6.3 |
 | 6.5 · Riconciliazione e verifica finale | Aperta | Inventario con riferimenti alle prove, cronologia e risultati della verifica finale | 6.1–6.4 e requisiti implementabili del catalogo |
@@ -22,6 +22,8 @@ Le cinque righe corrispondono alle cinque caselle della scaletta. 6.0 è un cont
 2. Usa SDK 10.0.404 e restore locked. Leggi i test e gli esiti disponibili prima di duplicare verifiche. La base di confronto di #277 è 1.123 test, 1.680 layout e una prova WPF separata per i trigger. Confronta il totale rilevato con `scripts/Verify-ReleaseArtifacts.ps1`. I test indipendenti temporanei non incrementano la suite.
 3. Per la prima PR usa ad esempio `codex/phase6-platform-verification`. Mantieni insieme la matrice, le verifiche di piattaforma mancanti e le relative regressioni. Evita una PR di sola ricognizione. Se una regressione riapre una fase precedente, registra il caso e risolvilo prima di continuare.
 4. Prepara il perimetro di 6.4 e individua chi deve autorizzare l’incarico. Non inviare materiali, assumere spese o pubblicare pacchetti senza autorizzazione. Puoi procedere con le prove tecniche durante l’attesa di una revisione esterna.
+
+**Esito 6.0** — `main` era aggiornato su `c800010` dopo la PR #278 e conteneva #277. Non risultavano PR aperte. Sono rimasti intatti i due stash e i nove worktree preesistenti. SDK 10.0.404 e restore locked verificati. La suite base era allineata a `ExpectedTests=1123`, con 1.680 layout UI. È stato individuato che il timeout di risposta dell’estensione dopo ACK non veniva eseguito su Linux e che il test Xfce Clipman non era agganciato al workflow. Il mandato 6.4 è preparabile, ma l’incarico a un revisore esterno richiede autorizzazione.
 
 ### Come registrare ogni verifica
 
@@ -41,6 +43,8 @@ Parti da [Verify](../../.github/workflows/verify.yml), [procedura CI](../CI_AND_
 Riusa `scripts/Invoke-Ci.ps1`, `scripts/Verify-AvaloniaWindowsSessionLock.ps1`, `scripts/Verify-AvaloniaLinuxSessionLock.sh`, `scripts/Verify-AvaloniaXWayland.ps1` e `scripts/Verify-LinuxClipboardManagerRetention.sh` nei rispettivi ambienti. Consulta [accessibilità](../KEYBOARD_ACCESSIBILITY.md) e [Auto-Type](../AUTOTYPE_ASSOCIATIONS.md). Wayland nativo resta distinto da XWayland. Mantieni i vincoli sul gestore clipboard e sulle sessioni isolate descritti in AGENTS.
 
 **Chiusura** — Ogni cella indica una prova osservabile o un limite motivato con attività residua. Chiudi la parte automatica solo quando tutte le prove eseguibili passano. Le prove native mancanti restano visibili nel registro e non ricevono esito positivo per deduzione.
+
+**Esito 6.1** — Il verifier di timeout dell’estensione ora esegue il caso dopo ACK anche su Linux. Verify esegue la prova con Xfce Clipman su un candidato Linux nativo e conserva il rapporto sintetico. La verifica UI ha stabilizzato il proprio peer Windows per il focus e la cattura degli alias Enter. Build shared e Legacy WPF Release senza warning, suite Debug e Release 1.123/1.123, UI 1.680 e CI Verify Windows/Linux passano su `7d71483`. Un tentativo dal terminale locale non interattivo è fallito al probe clipboard, quindi non viene usato come evidenza nativa. Installazione/upgrade pubblici saltati per identità preview. Restano esterni Narrator/NVDA, Orca/AT-SPI, contrasto/DPI nativi, session lock Windows con Win+L e session lock logind reale. Wayland nativo resta non supportato. Le 14 parziali del catalogo sono invariate. [Matrice completa](KEEPASS_PHASE_6_PLATFORM_MATRIX.md).
 
 ## 6.2 · Database grandi, WAL, lock e recupero
 
