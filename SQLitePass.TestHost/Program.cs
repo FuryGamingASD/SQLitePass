@@ -107,8 +107,15 @@ if (args.Length == 3 && args[0] == "--checkpoint-pause")
         return 5;
     }
 
+    if (checkpoint.IsCompleted)
+    {
+        File.WriteAllText(signal, "checkpoint-completed");
+        _ = checkpoint.GetAwaiter().GetResult();
+        return 5;
+    }
+
     File.WriteAllText(signal, "checkpoint-in-flight");
-    _ = checkpoint.GetAwaiter().GetResult();
+    Thread.Sleep(Timeout.Infinite);
     return 0;
 }
 
