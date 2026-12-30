@@ -6,6 +6,7 @@ import vm from "node:vm";
 
 const source = readFileSync(new URL("../secure-fill.js", import.meta.url), "utf8");
 const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
+const syntheticPage = readFileSync(new URL("../../e2e/synthetic-login.html", import.meta.url), "utf8");
 
 class FakeInput {
   constructor(type, options = {}) {
@@ -118,4 +119,14 @@ test("manifest keeps a deterministic Chromium ID and only temporary page access"
   assert.equal(extensionId, "ahopbmjjdohbgmkgicjllehiiklajlkg");
   assert.deepEqual(manifest.permissions, ["activeTab", "scripting", "nativeMessaging"]);
   assert.equal(Object.hasOwn(manifest, "host_permissions"), false);
+});
+
+test("installed-browser fixture has one synthetic form and blocks submission", () => {
+  assert.match(syntheticPage, /<form id="synthetic-login">/);
+  assert.match(syntheticPage, /name="username" type="text" autocomplete="username"/);
+  assert.match(syntheticPage, /name="password" type="password" autocomplete="current-password"/);
+  assert.match(syntheticPage, /event\.preventDefault\(\)/);
+  assert.match(syntheticPage, /submitAttempts/);
+  assert.doesNotMatch(syntheticPage, /<form[^>]+\baction=/i);
+  assert.doesNotMatch(syntheticPage, /fetch\(|XMLHttpRequest|navigator\.sendBeacon/);
 });

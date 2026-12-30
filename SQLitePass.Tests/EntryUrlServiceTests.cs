@@ -64,4 +64,20 @@ public sealed class EntryUrlServiceTests
         }
         finally { entry.ClearSecrets(); }
     }
+
+    [Fact]
+    public void RejectsPlainHttpCredentialsAndNonHttpSchemes()
+    {
+        var entry = new PwEntry { Url = "https://example.invalid" };
+        try
+        {
+            foreach (string value in new[] { "http://user:password@example.invalid/", "ftp://example.invalid/" })
+            {
+                entry.OverrideUrl = value;
+                Exception? error = Record.Exception(() => EntryUrlService.Resolve(entry));
+                Assert.True(error is InvalidOperationException or AutoTypeReferenceException);
+            }
+        }
+        finally { entry.ClearSecrets(); }
+    }
 }

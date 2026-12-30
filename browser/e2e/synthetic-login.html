@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SQLitePass synthetic browser test</title>
+</head>
+<body>
+  <main>
+    <h1>SQLitePass synthetic browser test</h1>
+    <form id="synthetic-login">
+      <label>
+        Username
+        <input id="synthetic-username" name="username" type="text" autocomplete="username">
+      </label>
+      <label>
+        Password
+        <input id="synthetic-password" name="password" type="password" autocomplete="current-password">
+      </label>
+      <button type="submit">Test local submit guard</button>
+    </form>
+    <p>Submit attempts: <output id="submit-count">0</output></p>
+  </main>
+  <script>
+    (() => {
+      let submitAttempts = 0;
+      const count = document.querySelector("#submit-count");
+      document.querySelector("#synthetic-login").addEventListener("submit", event => {
+        event.preventDefault();
+        count.value = String(++submitAttempts);
+      });
+      Object.defineProperty(window, "sqlitePassSyntheticCheck", {
+        value: Object.freeze({ get submitAttempts() { return submitAttempts; } }),
+        configurable: false,
+        writable: false
+      });
+    })();
+  </script>
+</body>
+</html>

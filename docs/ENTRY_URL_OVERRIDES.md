@@ -14,4 +14,8 @@ In Settings, enter one `scheme = URL template` per line. For example, `custom = 
 
 An entry override takes precedence over a global scheme rule. Both use the same authenticated placeholder resolution and destination confirmation. The settings file is local and unencrypted. Do not put credentials in the rules. Use entry placeholders for sensitive values. Commands and non-HTTP destinations remain rejected.
 
+The URL is resolved from the current authenticated entry and its current group context. The storage API checks the requested entry revision and rejects entries whose group or any ancestor is in the Recycle Bin. Invalid templates and unsupported destinations are input errors and leave the vault writable. A changed entry revision fails with a conflict instead of opening a stale destination.
+
+The installed Chrome/Edge browser checks for direct fill are separate from opening an entry URL. They use a local test page and synthetic entries. No HTTP, HTTPS or custom-scheme URL rules are sent to a remote service by SQLitePass.
+
 See the [KeePass URL field documentation](https://keepass.info/help/base/autourl.html) and [placeholder reference](https://keepass.info/help/base/placeholders.html).
