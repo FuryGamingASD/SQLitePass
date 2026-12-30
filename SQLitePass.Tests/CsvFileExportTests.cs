@@ -11,7 +11,7 @@ public sealed partial class AttachmentFileTests
     }
 
     [Fact]
-    public async Task StreamingCsvMatchesTheExistingFormatWithQuotesUnicodeAndMultilineFields()
+    public async Task StreamingCsvMatchesTheKeePassFormatWithQuotesUnicodeAndMultilineFields()
     {
         string path = Path.Combine(_folder, "export.csv"); Guid group = Guid.NewGuid();
         var entries = new[] { new PwEntry { GroupId = group, Title = "quoted \"title\"", UserName = "synthetic", Password = "sëcret", Notes = "first\r\nsecond" } };
@@ -26,6 +26,43 @@ public sealed partial class AttachmentFileTests
     }
 
     [Fact]
+    public void KeePassCsvExportUsesOfficialHeaderNamesAndPreservesFieldMapping()
+    {
+        Guid group = Guid.NewGuid();
+        var entry = new PwEntry
+        {
+            GroupId = group,
+            Title = "Synthetic \"portal\"",
+            UserName = "synthetic-user",
+            Password = "synthetic\\path",
+            Url = "https://example.invalid/login",
+            Notes = "synthetic note"
+        };
+        try
+        {
+            string csv = ImportExportService.ExportToKeePassCsv([entry],
+                new Dictionary<Guid, string> { [group] = "Synthetic" });
+            var records = ImportExportService.ParseCsvRecords(csv, keepassBackslashEscapes: true);
+            Assert.Equal(["Group", "Account", "Login Name", "Password", "Web Site", "Comments"], records[0]);
+            Assert.Contains("\"Synthetic \\\"portal\\\"\"", csv, StringComparison.Ordinal);
+            Assert.Contains("\"synthetic\\\\path\"", csv, StringComparison.Ordinal);
+
+            var imported = Assert.Single(ImportExportService.ImportFromKeePassCsv(csv, group));
+            try
+            {
+                Assert.Equal(entry.Title, imported.Title);
+                Assert.Equal(entry.UserName, imported.UserName);
+                Assert.Equal(entry.Password, imported.Password);
+                Assert.Equal(entry.Url, imported.Url);
+                Assert.Equal(entry.Notes, imported.Notes);
+                Assert.Equal("Synthetic", imported.SourceGroupPath);
+            }
+            finally { imported.ClearSecrets(); }
+        }
+        finally { entry.ClearSecrets(); }
+    }
+
+    [Fact]
     public void CsvExportCanOmitOptionalColumnsWithoutChangingRequiredKeePassFields()
     {
         Guid group = Guid.NewGuid();
@@ -36,7 +73,7 @@ public sealed partial class AttachmentFileTests
                 new KeePassCsvExportOptions(IncludeGroupPath: false, IncludeUrl: false, IncludeNotes: false));
 
             string newline = Environment.NewLine;
-            Assert.Equal($"\"Title\",\"Username\",\"Password\"{newline}\"title\",\"user\",\"password\"{newline}", csv);
+            Assert.Equal($"\"Account\",\"Login Name\",\"Password\"{newline}\"title\",\"user\",\"password\"{newline}", csv);
             var imported = Assert.Single(ImportExportService.ImportFromKeePassCsv(csv, group));
             try
             {

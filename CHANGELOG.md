@@ -1,11 +1,21 @@
 # Changelog
 
-## Unreleased · Phase 6.5 lot E
+## Unreleased · Phase 6.5 lot F
+
+- Change the KeePass CSV export headings to `Account`, `Login Name`, `Password`, `Web Site` and `Comments`, matching KeePass's documented five-field layout. Keep the optional `Group` path and `SQLitePassCustomFields` extension explicit. Escape quotes and backslashes using KeePass's documented CSV rules while retaining import compatibility for the previous SQLitePass header names.
+- Add a regression that fails against the old header mapping and verifies standard fields, group path, quote/backslash escaping, and SQLitePass reimport. The 58 targeted CSV tests pass. Full Debug and Release each pass **1,147/1,147**. Both Release builds pass with warnings as errors, UI Verification renders **1,740** cases, and `ExpectedTests=1147`.
+- Coverlet JSON is valid at **22,778/31,324 lines (72.7%)** and **14,311/24,222 reachable branches (59.1%)** in `artifacts/verification/phase6-5-f-csv-coverage-20261230-01`. The collector retained every module and reachable branch, with no exclusions or percentage gate. `git diff --check` passes.
+- PR #289 Windows/Linux/Assemble, Analyze C# and Semgrep checks passed. One existing Windows storage crash-boundary test had a transient `SQLite Error 10: disk I/O error`; the Windows job rerun and a second Windows test workflow passed. CodeQL and release attestation were skipped for preview/non-release configuration.
+- Add the synthetic [CSV export interoperability procedure](docs/CSV_EXPORT.md). KeePass 2.61.1 and 2.62 desktop imports have not been observed. Keep the catalog item partial pending both GUI checks. Format 2 and its schema are unchanged.
+
+## Integrated · Phase 6.5 lot E · PR #288
 
 - Preserve the direct-fill scope for Avalonia with Chrome/Edge, exact-origin matching, explicit local confirmation, authenticated revision checks, lock/replay safeguards and no automatic submission. Add a localhost-only synthetic login page and a permanent extension test for its one-form/no-submit contract. Add URL storage regression coverage for a descendant whose group ancestor moves to the Recycle Bin and for unsupported schemes and embedded destination credentials. Keep HTTP/HTTPS, no embedded credentials, confirmation, same-snapshot reference/group resolution, Format 2 and local-only global rules.
 - Add a precise installed-browser procedure for Chrome and Edge on Windows and Linux using synthetic data, a temporary profile and a localhost server. The installed-browser E2E was not observed in this session. No native-host registration or extension installation was made. Do not mark the catalog entries complete from the unit tests or synthetic fixture.
 - Coverlet JSON is valid at **22,771/31,314 lines (72.7%)** and **14,319/24,224 reachable branches (59.1%)** for the Release suite, with no exclusions or percentage gate. The collector ran in PowerShell 7 because Windows PowerShell 5 does not provide the path API used by the script.
 - Debug and Release pass **1,146/1,146**. The extension suite passes **9/9**. `ExpectedTests=1146`. The 14 partial catalog items remain **33/14/0/1**. Installed-browser and URL-launch observations, KeePass desktop GUI, receiver/capture checks, native Wayland, and independent review remain distinct and pending. No new Format 2 schema or payload was introduced.
+
+- PR #288 merged at `26e1032`. Windows/Linux/Assemble, Analyze C# and Semgrep passed. CodeQL and release attestation were skipped for preview/non-release configuration.
 
 ## Integrated · Phase 6.5 lot D · PR #287
 

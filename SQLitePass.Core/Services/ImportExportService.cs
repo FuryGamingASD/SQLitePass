@@ -14,10 +14,10 @@ namespace SQLitePass.Core.Services
         {
             options ??= new KeePassCsvExportOptions();
             var sb = new StringBuilder();
-            string[] headers = [.. (options.IncludeGroupPath ? new[] { "Group" } : []), "Title", "Username", "Password",
-                .. (options.IncludeUrl ? new[] { "URL" } : []), .. (options.IncludeNotes ? new[] { "Notes" } : []),
+            string[] headers = [.. (options.IncludeGroupPath ? new[] { "Group" } : []), "Account", "Login Name", "Password",
+                .. (options.IncludeUrl ? new[] { "Web Site" } : []), .. (options.IncludeNotes ? new[] { "Comments" } : []),
                 .. (options.IncludeCustomFields ? new[] { KeePassCsvCustomFieldCodec.ColumnName } : [])];
-            sb.AppendLine(string.Join(',', headers.Select(EscapeCsvQuoted)));
+            sb.AppendLine(string.Join(',', headers.Select(EscapeKeePassCsvQuoted)));
 
             foreach (var entry in entries)
             {
@@ -27,13 +27,17 @@ namespace SQLitePass.Core.Services
                 if (options.IncludeUrl) values.Add(entry.Url);
                 if (options.IncludeNotes) values.Add(entry.Notes);
                 if (options.IncludeCustomFields) values.Add(KeePassCsvCustomFieldCodec.Encode(entry));
-                sb.AppendLine(string.Join(',', values.Select(EscapeCsvQuoted)));
+                sb.AppendLine(string.Join(',', values.Select(EscapeKeePassCsvQuoted)));
             }
 
             return sb.ToString();
         }
 
-        private static string EscapeCsvQuoted(string value) => $"\"{EscapeCsv(value)}\"";
+        private static string EscapeKeePassCsvQuoted(string? value)
+        {
+            if (value is null) return "\"\"";
+            return "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+        }
 
         public static List<PwEntry> ImportFromKeePassCsv(string csvContent, Guid defaultGroupId)
         {
@@ -417,12 +421,6 @@ namespace SQLitePass.Core.Services
             }
 
             return result;
-        }
-
-        private static string EscapeCsv(string? val)
-        {
-            if (val == null) return string.Empty;
-            return val.Replace("\"", "\"\"");
         }
 
         /// <summary>

@@ -464,7 +464,7 @@ New vaults start with **General** and **Recycle Bin** groups. Their names follow
 
 CSV exports contain plaintext information.
 
-Before choosing the destination, the desktop clients offer optional columns for the KeePass-compatible CSV: **Group** (the group path), **URL**, **Notes** and a SQLitePass-only **custom fields** extension. **Title**, **Username** and **Password** are always exported so the file remains importable with the required KeePass fields. The Core and file-export APIs preserve the legacy behavior when no options are supplied. The extension stores a bounded JSON array in `SQLitePassCustomFields`, including field names, values and protection markers; other CSV consumers may ignore that column.
+Before choosing the destination, the desktop clients offer optional **Group** and **SQLitePassCustomFields** columns. The five standard columns use the KeePass field names **Account**, **Login Name**, **Password**, **Web Site** and **Comments**. Group carries a complete group path. The custom-field column is an opt-in SQLitePass extension that stores a bounded JSON array with field names, values and protection markers. Other CSV consumers may ignore that column. The stream is UTF-8 without a BOM, comma-delimited, and quotes every field. It uses KeePass backslash escaping for embedded quotes and backslashes. KeePass 2.x can import the file through its configurable Generic CSV Importer with the documented mapping. Installed KeePass GUI checks remain pending. See the [CSV export guide](CSV_EXPORT.md) for the synthetic verification procedure.
 
 Exported data includes:
 
