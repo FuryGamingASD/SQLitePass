@@ -2,17 +2,17 @@
 
 ## Prossimo intervento per Luna · Fase 6
 
-**Dopo il merge della PR #279, prosegui con 6.2 · Robustezza dello storage.** La matrice automatizzata 6.1 e i suoi check CI sono pronti. Segui il [piano operativo](docs/audit/KEEPASS_PHASE_6_PLAN.md) e conserva il [rapporto Windows/Linux](docs/audit/KEEPASS_PHASE_6_PLATFORM_MATRIX.md). Mantieni separati risultati automatici, prove native esterne e funzionalità non supportate.
+**Dopo il merge della PR #280, prosegui con 6.3 · KDBX reale.** Il lotto storage è verificato su Windows/Linux. Controlla prima quali versioni KeePass sono installate, poi registra produttore, lettore, fixture e direzione dello scambio. Segui il [piano operativo](docs/audit/KEEPASS_PHASE_6_PLAN.md), il [rapporto Windows/Linux](docs/audit/KEEPASS_PHASE_6_PLATFORM_MATRIX.md) e il [rapporto storage](docs/audit/KEEPASS_PHASE_6_STORAGE_REPORT.md). Mantieni separati test automatizzati, prove di prodotto esterne, verifiche fisiche e funzionalità non supportate.
 
 | Casella | Stato | Risultato da registrare |
 | --- | --- | --- |
 | 6.1 · Piattaforme | CI verde · PR #279 | Matrice su `2c97e93`, Verify Windows/Linux 52707223533 e 52707228719, suite Debug/Release 1.123/1.123, UI 1.680. Limiti esterni e release-only registrati |
-| 6.2 · Storage | Prossima dopo il merge 6.1 | Carico, WAL, checkpoint, lock concorrenti e recupero verificato |
-| 6.3 · KDBX | Aperta | Esportazione letta con KeePass reale e import da più versioni, fixture e provenienza |
-| 6.4 · Revisione indipendente | Aperta | Preparare il mandato in 6.0. Incarico, rapporto e chiusura dei rilievi su storage, interscambio ed estensioni |
+| 6.2 · Storage | CI verde · PR #280 | Commit verificato `d343944`, Verify Windows/Linux/Assemble 52718624776, Debug/Release 1.126/1.126. Arresto commit/WAL/checkpoint, copie, lock e due fixture benchmark. Un primo errore Windows sul vecchio harness è corretto e registrato nel rapporto |
+| 6.3 · KDBX | Prossima | Esportazione aperta da KeePass reale e import da più versioni, con fixture e provenienza |
+| 6.4 · Revisione indipendente | Aperta | Perimetro predisposto in 6.0. Incarico a un revisore indipendente e spesa richiedono autorizzazione; restano rapporto, rilievi e nuove prove |
 | 6.5 · Riconciliazione finale | Aperta | Archiviare prove, esaminare le 14 parziali e applicare il gate finale di AGENTS prima di dichiarare la parità |
 
-Aggiorna questa tabella e il registro nel piano dopo ogni lotto. Conserva le undici righe permanenti e gli esiti delle fasi precedenti. Il [catalogo](docs/audit/KEEPASS_FEATURE_CATALOG.md) resta a **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. È completata solo 6.1, e 6.2 è la prossima casella.
+Aggiorna questa tabella e il registro nel piano dopo ogni lotto. Conserva le undici righe permanenti e gli esiti delle fasi precedenti. Il [catalogo](docs/audit/KEEPASS_FEATURE_CATALOG.md) resta a **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. Le caselle 6.1 e 6.2 sono completate. La prossima è 6.3.
 
 ## Chiusura della Fase 6.1 · 30 dicembre 2026
 
@@ -24,7 +24,17 @@ La [PR #279](https://github.com/FuryGamingASD/SQLitePass/pull/279) completa la m
 
 Su `955a789`, il run push 52705490351 è passato mentre il run PR 52705517826 ha fallito il controllo di ripristino clipboard TCATO su Windows. La verifica del candidato su `2c97e93` ha eseguito la lettura clipboard su un thread STA e separato i tre controlli diagnostici. Entrambi i run finali sopra indicati sono passati. La correzione riguarda il verifier nativo, e non cambia la policy o l’implementazione Auto-Type.
 
-La PR #279 è la prima casella della Fase 6. Il prossimo intervento è 6.2, database grandi, WAL, concorrenza e recupero. Nessuna attività della Fase 7 è avviata.
+La PR #279 ha chiuso la matrice della Fase 6. La PR #280 ha chiuso 6.2. Il prossimo intervento è 6.3, verifica con KeePass reale e scambio KDBX. Nessuna attività della Fase 7 è avviata.
+
+## Chiusura della Fase 6.2 · 30 dicembre 2026
+
+La [PR #280](https://github.com/FuryGamingASD/SQLitePass/pull/280) completa la robustezza storage su `d343944e7438e3082c222605c8b6022cb4f1cc77`. Verify [52718624776](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52718624776) è verde per Windows x64, Linux x64 e Assemble. I job hanno superato 1.126/1.126 test Release e hanno archiviato i benchmark sintetici. Debug e Release locali passano 1.126/1.126. Il verifier UI non è stato rilanciato perché 6.2 modifica solo TestHost, test e script, senza cambiare rendering o hook desktop.
+
+- Due fixture fisse coprono 96 voci con allegato da 128 KiB e un record storico per voce, e 10.000 voci senza allegati/storico. Sono misurati apertura, snapshot completo, overview, ricerca paginata, memoria gestita, annullamento, salvataggio, recovery copy e riapertura. I valori sono una singola osservazione su Windows, non soglie prestazionali; gli artefatti Windows/Linux riportano le proprie misure.
+- Test di processo verificano il confine prima del commit, dopo un commit nel WAL con un lettore precedente, e un checkpoint `RESTART` bloccato da un lettore. Un test preesistente termina il processo prima della pubblicazione della copia. Integrità SQLite, autenticazione, Format 2, contenuti confermati e revisione restano controllati. Alias, copie indipendenti, writer concorrenti e revisioni stale sono coperti dai test permanenti esistenti.
+- Il primo Verify 52716837264 ha fallito Windows nel controllo d’integrità dopo l’uccisione del figlio che tratteneva anche il lettore. Il lettore ora resta nel processo xUnit, il writer si interrompe nel figlio e il test lo rilascia prima della riapertura. La coppia commit prima/dopo passa otto ripetizioni locali Release e il Verify 52718624776 è verde in entrambi i sistemi.
+- Format 2 e `user_version=2` sono invariati. `ExpectedTests=1126`. Il catalogo conserva **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. Coverlet non produce Cobertura perché il serializer rifiuta il carattere XML `0x01`; la stessa condizione era presente nel baseline #279. Non esiste un gate percentuale e nessuna percentuale è dichiarata.
+- La terminazione di processi non simula perdita di alimentazione o guasti del kernel, del controller o dei supporti. La prova KeePass reale appartiene a 6.3. La revisione esterna 6.4 resta soggetta al mandato e all’autorizzazione previsti dal piano. Nessun lavoro della Fase 7 è avviato.
 
 ## Chiusura della Fase 5 · 30 dicembre 2026
 
@@ -145,7 +155,7 @@ Il catalogo del batch Fase 5 conta **33 complete, 14 parziali, 0 mancanti e 1 fu
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
 
-Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentano i requisiti residui originari. Per la riga 11 distinguere sempre Core e riempimento diretto. Le altre tredici caselle della scaletta erano già completate alla base `dd9681e`. Il controllo 4.0 è passato; 4.1–4.5 sono integrate. La 4.5 è stata introdotta nella PR #267 e corretta nella PR #269, integrata in `60f90be27457790b968cc6084050614a46146d02`. Il follow-up d’idempotenza della PR #271 mantiene 25/25 test di merge e porta le suite complete Debug/Release a **1.083/1.083**. Le due build Release su `8f7cd5e` passano senza avvisi e il verifier UI ha reso 1.680 layout. Format 2 è invariato. I controlli manuali con un server WebDAV reale restano separati e sono descritti nel registro 4.5.
+Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentano i requisiti residui originari. Per la riga 11 distinguere sempre Core e riempimento diretto. Le altre tredici caselle della scaletta erano già completate alla base `dd9681e`. Il controllo 4.0 è passato; 4.1–4.5 sono integrate. La 4.5 è stata introdotta nella PR #267 e corretta nella PR #269, integrata in `60f90be27457790b968cc6084050614a46146d02`. Il follow-up d’idempotenza della PR #271 mantiene 25/25 test di merge e porta le suite complete Debug/Release a **1.083/1.083**. Le due build Release su `8f7cd5e` passano senza avvisi e il verifier UI ha reso 1.680 layout. Format 2 è invariato. I controlli manuali con un server WebDAV reale restano separati e sono descritti nel registro 4.5. Le caselle Fase 6.1 e 6.2 sono ora integrate; 6.3 è il prossimo intervento. Il catalogo resta **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**.
 
 | Voce | Stato e requisiti esatti | Prove, PR e dipendenze esterne |
 | --- | --- | --- |
@@ -163,7 +173,7 @@ Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentan
 
 La distinta atomica separata “Impostazioni specifiche del database” resta parziale per: UI/configurazione di `MaintenanceHistoryDays` e uso come default nella manutenzione per età; esposizione/modifica del colore database `Color`; configurazione dei cinque flag `MemoryProtection` come default dei nuovi elementi; scelta e documentazione del KDF nativo oltre Argon2id. SQLitePass usa AES-256-GCM e SQLite; cipher e compressione KeePass appartengono al boundary KDBX. I flag `MemoryProtection` d’interchange non equivalgono a proteggere le stringhe nella memoria gestita.
 
-Mantenere questa tabella permanente a ogni intervento. Le note successive sono storiche. Dopo il merge di #277 sono stati eseguiti 6.0 e la matrice 6.1 in #279. La prossima casella è 6.2 dopo il merge della PR.
+Mantenere questa tabella permanente a ogni intervento. Le note successive sono storiche. Dopo il merge di #277 sono stati eseguiti 6.0 e la matrice 6.1 in #279. La robustezza storage 6.2 è chiusa nella PR #280. La prossima casella è 6.3. La tabella conserva le undici righe originali senza sostituirle con il solo riepilogo delle fasi successive.
 
 ### Batch Fase 4.1 · PR #263 · sessioni indipendenti e lease fisici
 
