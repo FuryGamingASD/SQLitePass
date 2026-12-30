@@ -1,10 +1,10 @@
 # SQLitePass hardening and KeePass migration history
 
-**Current handoff · 30 December 2026.** Phase 5 passed [independent review](KEEPASS_PHASE_5_REVIEW.md) at `f3b4c37` after #277. Phase 6.1 passed on `7d71483` in [Verify run 52703343136](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52703343136). The Windows/Linux evidence, external limits and preview-only skips are recorded in the [platform matrix](KEEPASS_PHASE_6_PLATFORM_MATRIX.md). Continue with 6.2 in the [Phase 6 plan](KEEPASS_PHASE_6_PLAN.md) and [handoff](../../HANDOFF.md). The catalog remains 33 complete, 14 partial, 0 missing and 1 out of scope. The [live WebDAV audit](../WEBDAV_REMOTE_VAULTS.md) remains open.
+**Current handoff · 30 December 2026.** Phase 5 passed [independent review](KEEPASS_PHASE_5_REVIEW.md) at `f3b4c37` after #277. Phase 6.1 passed on `2c97e93` in [Verify run 52707223533](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707223533). The Windows/Linux evidence, external limits and preview-only skips are recorded in the [platform matrix](KEEPASS_PHASE_6_PLATFORM_MATRIX.md). Continue with 6.2 in the [Phase 6 plan](KEEPASS_PHASE_6_PLAN.md) and [handoff](../../HANDOFF.md). The catalog remains 33 complete, 14 partial, 0 missing and 1 out of scope. The [live WebDAV audit](../WEBDAV_REMOTE_VAULTS.md) remains open.
 
 | Order | Work | Condition for advancing |
 | --- | --- | --- |
-| 6.0 → 6.1 | CI green · PR #279 | Windows/Linux matrix records build, 1,123 tests, native desktop probes, CLI idle input, extension deadline and external limits |
+| 6.0 → 6.1 | CI green · PR #279 | Windows/Linux matrix records build, 1,123 tests, native desktop probes, CLI idle input, extension deadline and external limits. Final Verify runs 52707223533 and 52707228719 pass on `2c97e93` |
 | 6.2 | Next | Large vaults, WAL, checkpoint, contention and recovery. Compare authenticated state against confirmed commits after controlled interruptions |
 | 6.3 | Real KeePass interoperability | Archive producer and reader versions, fixture provenance and both directions of exchange |
 | 6.4 | Independent review | Record scope, reviewer, findings, resolution and retest |
@@ -12,7 +12,7 @@
 
 Phase 5 shipped in #273, #274 and #275. [#276](https://github.com/FuryGamingASD/SQLitePass/pull/276) recorded the original review. [#277](https://github.com/FuryGamingASD/SQLitePass/pull/277) resolved CLI policy and input deadlines, concurrent trigger dispatch and the Windows extension exit deadline.
 
-Phase 6.1 integrated the Linux extension after-ACK timeout probe and the Xfce Clipman retention/guard probe into platform CI. Its Windows native Auto-Type test peer now explicitly receives foreground focus from the verifier and handles the synthetic Enter alias event. This stabilizes the verification harness and does not change Auto-Type production behavior. All 14 partial catalog items remain open. Native screen-reader, session-lock, high-contrast/DPI, installed-product and release-upgrade checks are recorded separately.
+Phase 6.1 integrated the Linux extension after-ACK timeout probe and the Xfce Clipman retention/guard probe into platform CI. Its Windows native Auto-Type test peer now explicitly receives foreground focus from the verifier and handles the synthetic Enter alias event. A later Windows run exposed an intermittent clipboard-restore assertion in the native probe. The final verifier reads clipboard state on STA and reports each restoration assertion separately. Both final Windows/Linux Verify runs pass. These changes stabilize the verification harness and do not change Auto-Type production behavior. All 14 partial catalog items remain open. Native screen-reader, session-lock, high-contrast/DPI, installed-product and release-upgrade checks are recorded separately.
 
 ## Historical milestones
 

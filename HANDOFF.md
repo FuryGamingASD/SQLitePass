@@ -6,7 +6,7 @@
 
 | Casella | Stato | Risultato da registrare |
 | --- | --- | --- |
-| 6.1 · Piattaforme | CI verde · PR #279 | Matrice su `7d71483`, Verify Windows/Linux 52703343136, suite Debug/Release 1.123/1.123, UI 1.680. Limiti esterni e release-only registrati |
+| 6.1 · Piattaforme | CI verde · PR #279 | Matrice su `2c97e93`, Verify Windows/Linux 52707223533 e 52707228719, suite Debug/Release 1.123/1.123, UI 1.680. Limiti esterni e release-only registrati |
 | 6.2 · Storage | Prossima dopo il merge 6.1 | Carico, WAL, checkpoint, lock concorrenti e recupero verificato |
 | 6.3 · KDBX | Aperta | Esportazione letta con KeePass reale e import da più versioni, fixture e provenienza |
 | 6.4 · Revisione indipendente | Aperta | Preparare il mandato in 6.0. Incarico, rapporto e chiusura dei rilievi su storage, interscambio ed estensioni |
@@ -16,11 +16,13 @@ Aggiorna questa tabella e il registro nel piano dopo ogni lotto. Conserva le und
 
 ## Chiusura della Fase 6.1 · 30 dicembre 2026
 
-La [PR #279](https://github.com/FuryGamingASD/SQLitePass/pull/279) completa la matrice automatizzata su `7d71483`. Il run [Verify 52703343136](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52703343136) è verde per Windows x64, Linux x64 e candidate assembly. La CLI ha superato la prova su pipe inattiva in entrambi i job. Il verifier delle estensioni ha superato la deadline dopo ACK su Windows e Linux. Il candidato Windows ha passato clipboard e Auto-Type nativi, inclusi alias Enter. Linux ha passato clipboard manager retention/guard di Xfce Clipman e le verifiche XWayland per clipboard, tray, Auto-Type e trasporto logind isolato.
+La [PR #279](https://github.com/FuryGamingASD/SQLitePass/pull/279) completa la matrice automatizzata su `2c97e93`. I run [Verify 52707223533](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707223533) e [52707228719](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707228719) sono verdi per Windows x64, Linux x64 e candidate assembly. La CLI ha superato la prova su pipe inattiva in entrambi i job. Il verifier delle estensioni ha superato la deadline dopo ACK su Windows e Linux. Il candidato Windows ha passato clipboard e Auto-Type nativi, inclusi alias Enter. Linux ha passato clipboard manager retention/guard di Xfce Clipman e le verifiche XWayland per clipboard, tray, Auto-Type e trasporto logind isolato.
 
 - SDK 10.0.404 e restore locked. Build Release shared e Legacy WPF con `--warnaserror`, 0 warning ed errori. Debug e Release **1.123/1.123**. UI verifier **1.680** layout, prove trigger WPF e 10 asserzioni di isolamento multi-vault. Le verifiche simulate non sostituiscono le verifiche OS native.
 - Installazione e upgrade da pacchetti pubblici sono stati saltati per identità preview. Narrator/NVDA, Orca/AT-SPI, contrasto/DPI nativi, Win+L in VM interattiva e session lock logind reale restano esterni e non dichiarati superati. Wayland nativo resta non supportato. La matrice completa distingue ogni limite e collega le prove archiviate.
 - Format 2 e `user_version=2` invariati. `ExpectedTests=1123` allineato. Le **14 funzionalità parziali** restano visibili, senza promozioni di stato basate sulla sola matrice di piattaforma.
+
+Su `955a789`, il run push 52705490351 è passato mentre il run PR 52705517826 ha fallito il controllo di ripristino clipboard TCATO su Windows. La verifica del candidato su `2c97e93` ha eseguito la lettura clipboard su un thread STA e separato i tre controlli diagnostici. Entrambi i run finali sopra indicati sono passati. La correzione riguarda il verifier nativo, e non cambia la policy o l’implementazione Auto-Type.
 
 La PR #279 è la prima casella della Fase 6. Il prossimo intervento è 6.2, database grandi, WAL, concorrenza e recupero. Nessuna attività della Fase 7 è avviata.
 

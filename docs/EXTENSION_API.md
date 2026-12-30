@@ -66,7 +66,7 @@ La suite Core contiene regressioni per deny-by-default, consenso e revoca, proto
 
 La [verifica indipendente su `f3b4c37`](audit/KEEPASS_PHASE_5_REVIEW.md) ha misurato la scadenza Windows dopo ACK. Con uscita ritardata di 9 secondi, l’attesa si è interrotta a circa 5 secondi sia per `Authorized` sia per `ClientNotInstalled`. La directory temporanea è stata rimossa in entrambi i casi.
 
-La Fase 6.1 ripete lo stesso caso nel job Linux oltre al job Windows. In [Verify 52703343136](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52703343136), entrambi i sistemi hanno superato la risposta autorizzata, il diniego, il timeout post-ACK e la pulizia dello staging. Il caso usa un client sintetico che ritarda l’uscita per nove secondi mentre l’host applica il limite di cinque secondi. I dettagli di ambiente e i limiti sono nella [matrice piattaforme](audit/KEEPASS_PHASE_6_PLATFORM_MATRIX.md).
+La Fase 6.1 ripete lo stesso caso nel job Linux oltre al job Windows. In [Verify 52707223533](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707223533), entrambi i sistemi hanno superato la risposta autorizzata, il diniego, il timeout post-ACK e la pulizia dello staging. Il caso usa un client sintetico che ritarda l’uscita per nove secondi mentre l’host applica il limite di cinque secondi. I dettagli di ambiente e i limiti sono nella [matrice piattaforme](audit/KEEPASS_PHASE_6_PLATFORM_MATRIX.md).
 
 ## Compatibilità
 
