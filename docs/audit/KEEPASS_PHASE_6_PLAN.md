@@ -1,6 +1,6 @@
 # Fase 6 · Parità di release e verifica
 
-**Prossima azione per Luna** — 6.0–6.2 sono chiuse. La matrice automatizzata KDBX 6.3 è archiviata nella PR #281. KeePassLib e Core hanno superato le combinazioni documentate. La GUI KeePass resta un controllo esterno. Prepara il dossier 6.4, ma non incaricare un revisore né assumere spese senza autorizzazione. Mantieni aperta 6.5 e non iniziare la Fase 7.
+**Prossima azione per Luna** — 6.1 e 6.2 sono verificate su `2ab11ea` nel perimetro sotto. **6.3 resta aperta** per la [prova KeePass desktop](KEEPASS_PHASE_6_KDBX_REPORT.md). Il [dossier 6.4](KEEPASS_PHASE_6_REVIEW_DOSSIER.md) è pronto per la decisione del committente. Durante l’attesa puoi preparare l’inventario delle 14 parziali di 6.5 e conservare le evidenze. Mantieni separate preparazione e chiusura.
 
 Leggi [AGENTS.md](../../AGENTS.md) e il registro permanente di [HANDOFF.md](../../HANDOFF.md). Segui [catalogo](KEEPASS_FEATURE_CATALOG.md), [roadmap](KEEPASS_GAP_ROADMAP.md) e [scaletta](KEEPASS_PARITY.md) in quest’ordine.
 
@@ -12,8 +12,8 @@ Le cinque righe corrispondono alle cinque caselle della scaletta. 6.0 è un cont
 | --- | --- | --- | --- |
 | 6.1 · Matrice Windows/Linux | CI verde · PR #279 | Matrice su `2c97e93`, Windows x64 e Linux x64. Suite Debug/Release 1.123/1.123, 1.680 layout, test CLI idle stdin, deadline estensione dopo ACK, Auto-Type Windows/XWayland, Clipman. [Rapporto](KEEPASS_PHASE_6_PLATFORM_MATRIX.md) · [Verify 52707223533](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707223533) · [Verify 52707228719](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707228719) | 6.0 |
 | 6.2 · Robustezza dello storage | CI verde · PR #280 | Carico, annullamento, contesa, revisione obsoleta, interruzione prima/dopo commit, checkpoint e recovery. Debug/Release locali 1.126/1.126. Verify Windows/Linux e Assemble 52718624776. [Rapporto](KEEPASS_PHASE_6_STORAGE_REPORT.md) | 6.1 per le piattaforme provate |
-| 6.3 · KDBX reale | Matrice automatizzata completa · PR #281 | KeePassLib 2.61.1.0/2.62.0.0, import/export Core e profili 3.1/4.0/4.1. La GUI KeePass non è stata verificata e resta esterna. [Rapporto](KEEPASS_PHASE_6_KDBX_REPORT.md) | 6.2 |
-| 6.4 · Revisione indipendente | In attesa di autorizzazione | Preparare dossier, perimetro ed evidenze. Registrare revisore, mandato, rapporto e nuove prove dopo ogni correzione | Perimetro preparato in 6.0. L’incarico e l’eventuale spesa richiedono autorizzazione |
+| 6.3 · KDBX reale | Aperta · automazione verificata · PR #281 | KeePassLib 2.61.1.0/2.62.0.0, import/export Core e profili 3.1/4.0/4.1. La GUI KeePass non è stata verificata e resta esterna. [Rapporto](KEEPASS_PHASE_6_KDBX_REPORT.md) | 6.2 |
+| 6.4 · Revisione indipendente | Dossier pronto, mandato in attesa | Registrare incarico, revisore, rapporto, decisioni e nuove prove | Autorizzazione del committente. Includere le prove 6.1–6.3 e dichiarare le esclusioni |
 | 6.5 · Riconciliazione e verifica finale | Aperta | Inventario con riferimenti alle prove, cronologia e risultati della verifica finale | 6.1–6.4 e requisiti implementabili del catalogo |
 
 ## 6.0 · Preparazione
@@ -67,15 +67,17 @@ Usa la [provenienza delle fixture](../../SQLitePass.Tests/Fixtures/KDBX-PRODUCER
 
 **Chiusura** — Ogni direzione richiesta ha prove riconducibili a produttore e lettore. Se manca una versione o un’applicazione reale, mantieni aperta quella combinazione. Un round-trip interno non sostituisce la verifica esterna.
 
-**Esito automatizzato 6.3** — KeePass 2.62 ha prodotto fixture 3.1 e 4.0, mentre KeePass 2.61.1 ha prodotto la fixture 4.1 derivata dal KDBX 4.0. KeePassLib 2.61.1.0 e 2.62.0.0 hanno letto le tre fixture e i tre profili esportati da SQLitePass. Core ha importato ogni fixture in un nuovo vault autenticato e ha reimportato ogni export. I controlli coprono gruppi, Cestino, template negli export, cronologia, allegati, campi protetti, riferimenti, sequenza di gruppo, OTP, tombstone e icona 4.1. La correzione del nome XML di `DeletedObject` mantiene la lettura del vecchio `Object` usato da export SQLitePass precedenti. Debug e Release passano **1.130/1.130** test; build Release shared e Legacy WPF passano con `--warnaserror`, zero avvisi. Format 2 non cambia. La GUI KeePass non è stata verificata. La skill `computer-use` vieta l’automazione di password manager e i tentativi di avvio in questa sessione non hanno esposto una finestra controllabile. KeePassLib/Core non sostituiscono la verifica GUI, che resta esterna. Dettagli, hash e prove nella [relazione](KEEPASS_PHASE_6_KDBX_REPORT.md).
+**Esito automatizzato 6.3** — KeePass 2.62 ha prodotto fixture 3.1 e 4.0, mentre KeePass 2.61.1 ha prodotto la fixture 4.1 derivata dal KDBX 4.0. KeePassLib 2.61.1.0 e 2.62.0.0 hanno letto le tre fixture e i tre profili esportati da SQLitePass. Core ha importato ogni fixture in un nuovo vault autenticato e ha reimportato ogni export. I controlli coprono gruppi, Cestino, template negli export, cronologia, allegati, campi protetti, riferimenti, sequenza di gruppo, OTP, tombstone e icona 4.1. La correzione del nome XML di `DeletedObject` mantiene la lettura del vecchio `Object` usato da export SQLitePass precedenti. Debug e Release passano **1.130/1.130** test; build Release shared e Legacy WPF passano con `--warnaserror`, zero avvisi. Format 2 non cambia. La GUI KeePass non è stata verificata. Segui la [scheda di esecuzione e registrazione](KEEPASS_PHASE_6_KDBX_REPORT.md).
 
 ## 6.4 · Revisione indipendente
 
-Prepara un dossier sullo SHA esaminato con [modello di minaccia](../THREAT_MODEL.md), limiti, test e risultati 6.1–6.3. Includi storage, transazioni e recovery, import/export e gestione delle perdite, autorizzazioni e isolamento delle estensioni, trigger, CLI e confini browser. Il [rapporto della Fase 5](KEEPASS_PHASE_5_REVIEW.md) copre solo i casi descritti nel documento.
+Aggiorna il [dossier esistente](KEEPASS_PHASE_6_REVIEW_DOSSIER.md) sullo SHA concordato con [modello di minaccia](../THREAT_MODEL.md), limiti, test e risultati 6.1–6.3. Includi storage, transazioni e recovery, import/export e gestione delle perdite, autorizzazioni e isolamento delle estensioni, trigger, CLI e confini browser. Il [rapporto della Fase 5](KEEPASS_PHASE_5_REVIEW.md) copre solo i casi descritti nel documento.
 
 **Chiusura** — Registra chi ha commissionato la revisione, indipendenza del revisore, data, perimetro e riferimento al rapporto. Traccia ogni rilievo con impatto, responsabile, decisione, PR e nuova prova. Finché manca l’incarico o il rapporto, registra la dipendenza esterna. Non attribuire a CI, CodeQL o Semgrep il valore di una revisione indipendente.
 
 ## 6.5 · Catalogo e verifica finale
+
+**Preparazione in parallelo** — Raccogli per ciascuna delle 14 voci il riferimento di catalogo, il comportamento atteso, il test o la prova mancante, il limite e il prossimo lotto. Prima di pianificare una modifica controlla le dipendenze aperte e l’impatto sul commit da revisionare. Non segnare completata 6.5 con il solo inventario.
 
 Il conteggio alla chiusura della Fase 5 è **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. Per ciascuna parziale distingui requisito implementabile, limite del formato o della policy, eventuale decisione di perimetro e prova esterna. Mantieni aperte le differenze prive di evidenza. Assegna i requisiti implementabili a lotti coerenti prima della chiusura finale.
 

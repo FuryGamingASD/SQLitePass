@@ -553,10 +553,10 @@ Il [registro 5.0–5.4](KEEPASS_PHASE_5_PLAN.md) collega le PR #273–#275 alle 
 
 ### Fase 6 — Parità di release e verifica
 
-[Registro 6.0–6.5 e criteri per Luna](KEEPASS_PHASE_6_PLAN.md). Conservare prove distinte per piattaforma, commit e ambiente.
+[Registro 6.0–6.5 e criteri per Luna](KEEPASS_PHASE_6_PLAN.md). **2/5** su `2ab11ea`. Il [controllo desktop 6.3](KEEPASS_PHASE_6_KDBX_REPORT.md) e il [mandato 6.4](KEEPASS_PHASE_6_REVIEW_DOSSIER.md) restano aperti. Conservare prove distinte per piattaforma, commit e ambiente.
 
-- [ ] Eseguire matrice Windows/Linux su build, test, accessibilità, clipboard, lock di sessione e Auto-Type.
-- [ ] Completare prove native di database grandi, crash durante WAL/checkpoint, lock concorrenti e recupero.
+- [x] Eseguire matrice Windows/Linux su build, test, accessibilità, clipboard, lock di sessione e Auto-Type. [#279 · prove automatiche e limiti nativi](KEEPASS_PHASE_6_PLATFORM_MATRIX.md).
+- [x] Completare prove native di database grandi, crash durante WAL/checkpoint, lock concorrenti e recupero. [#280 · arresti di processo e recupero](KEEPASS_PHASE_6_STORAGE_REPORT.md).
 - [ ] Verificare KDBX esportati con KeePass reale e importati da più versioni, mantenendo fixture e report di provenienza.
 - [ ] Commissionare revisione indipendente di storage, import/export e superfici di estensione.
 - [ ] Aggiornare conteggi e cronologia del catalogo solo quando i test associati sono archiviati.

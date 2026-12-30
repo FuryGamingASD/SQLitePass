@@ -1,5 +1,25 @@
 # Rapporto d’interoperabilità KDBX della Fase 6.3
 
+## Riscontro su main dopo #281 · `2ab11ea`
+
+**6.3 aperta per il controllo desktop.** Su Windows sono stati ricontrollati gli SHA-256 dei due archivi portabili e delle tre fixture sotto indicati, oltre agli header dei tre nuovi export. In processi Windows PowerShell 5.1 separati per versione, [Verify-KeePassRealInterop.ps1](../../scripts/Verify-KeePassRealInterop.ps1) ha prodotto quattro esiti per coppia versione/profilo. KeePassLib ha aperto sia la fixture sia l’export, il verifier Core ha letto i due piani d’importazione. Le prove xUnit controllano anche la creazione e la lettura di vault autenticati.
+
+| Profilo | Lettori KeePassLib 2.61.1.0 e 2.62.0.0 | Byte e SHA-256 del nuovo export sintetico | KeePass desktop 2.61.1 / 2.62 |
+| --- | --- | --- | --- |
+| 3.1 | Fixture 2/2, export 2/2 | 2.974 · `A45B72711C906F8B745491B2AB76FEC59C4B1823A0CF0A4F916FB61A3C72ED3A` | Da eseguire / da eseguire |
+| 4.0 | Fixture 2/2, export 2/2 | 2.725 · `B4DE28DBE7BD260741E6907F97B341AF8D0960C678DB5652F70A6D8A7B37363F` | Da eseguire / da eseguire |
+| 4.1 | Fixture 2/2, export 2/2 | 2.858 · `A8028C34B979F10D929E2D2D234D95EB66D45D971D28478D3FEDDEBCC0090EC6` | Da eseguire / da eseguire |
+
+Gli export sono generati ex novo e possono variare di dimensione e hash. Confrontare i dati logici. Oltre ai flag di creazione sotto, usare i controlli `-RequireAttachment -RequireHistory -ExpectedSourceHistoryBytes 1747 -RequireInteropPayload -RequireExportRecycleBin -RequireExportTemplates` e aggiungere `-RequireCustomIcons` per 4.1. Impostare titolo e tag per sorgente ed export secondo la [guida alle fixture](../../SQLitePass.Tests/Fixtures/KDBX-PRODUCER-FIXTURE.md). Le suite includono anche il rifiuto delle proprietà 4.1 non rappresentabili nel profilo 4.0, le sequenze ereditate e la lettura dei due nomi XML dei tombstone.
+
+### Scheda per il controllo manuale residuo
+
+1. Un operatore in una sessione isolata genera nuovi export sintetici dal commit candidato con `SQLitePass.InteropVerifier create-export` e le opzioni della tabella originale. Usare percorsi nuovi e una credenziale sintetica via stdin. Annotare SHA del codice, sistema, versioni, profili e hash dei file effettivamente aperti.
+2. Aprire copie dei tre export nelle due versioni desktop della matrice. Controllare gruppi, Cestino, modelli, allegati, storico, campi protetti, riferimenti, configurazione OTP, sequenza di gruppo e icona 4.1. Segnalare errori e avvisi. Registrare separatamente i dati osservabili solo tramite libreria, come i tombstone.
+3. Per ogni combinazione conservare data, operatore, esito e riferimento a una prova priva di segreti. Se si effettua un salvataggio, usare un nuovo file e verificarne la reimportazione Core. Lasciare aperte le combinazioni senza prova. Non allegare vault, credenziali o schermate con valori.
+
+## Evidenze originali di #281
+
 **Batch** — PR #281, `codex/phase6-kdbx-real-interop`. Il lotto aggiorna il boundary KDBX e le fixture con soli dati sintetici. SQLite Format 2, schema SQLite e `user_version` non cambiano. Le 14 voci parziali restano aperte.
 
 ## Regressione corretta
@@ -54,10 +74,10 @@ KeePassLib 2.61.1.0 e 2.62.0.0 leggono i tre export. Lo script controlla la voce
 
 ## Verifiche esterne e limiti
 
-La GUI KeePass non è stata verificata. Due tentativi di avvio non hanno esposto una finestra controllabile nella sessione. La skill `computer-use` vieta l’automazione di applicazioni password manager, quindi non sono state inviate password né interagito con il vault tramite la GUI. KeePassLib e Core forniscono evidenza di parsing e round-trip, ma non sostituiscono l’apertura con KeePass desktop. Questa combinazione resta **non eseguita** e separata dai test passati.
+La GUI KeePass resta **non eseguita**. Nei due tentativi originali mancava una finestra controllabile. Il controllo successivo ha usato le librerie, senza automatizzare il desktop.
 
 La matrice KeePassLib è stata eseguita su Windows. La matrice automatizzata Windows/Linux della Fase 6.1 resta distinta e archiviata nel rapporto [KEEPASS_PHASE_6_PLATFORM_MATRIX](KEEPASS_PHASE_6_PLATFORM_MATRIX.md). Questo batch non prova la GUI KeePass su Windows o Linux, dispositivi di accessibilità, né altri produttori KDBX. L’interoperabilità WebDAV con server reali resta una verifica separata.
 
-Format 2 e la compatibilità dei vault esistenti non cambiano. Nessuna delle 14 funzionalità parziali è promossa. La casella successiva è 6.4. Il dossier può essere preparato in locale, mentre l’incarico di revisione indipendente e l’eventuale spesa restano soggetti ad autorizzazione. La Fase 7 non è iniziata.
+Format 2 e la compatibilità dei vault esistenti non cambiano. Le 14 parziali restano aperte. Consultare il [dossier 6.4](KEEPASS_PHASE_6_REVIEW_DOSSIER.md) prima di proporre il mandato.
 
 Dettagli riproducibili e aggiornamenti si trovano nella [guida KDBX](../KDBX_INTEROPERABILITY.md), nella [provenienza delle fixture](../../SQLitePass.Tests/Fixtures/KDBX-PRODUCER-FIXTURE.md) e nel [piano della Fase 6](KEEPASS_PHASE_6_PLAN.md).

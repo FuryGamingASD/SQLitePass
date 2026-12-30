@@ -1,5 +1,19 @@
 # Matrice piattaforme della Fase 6.1
 
+## Riscontro su main dopo #281 · `2ab11ea`
+
+Il [run 52734818319](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52734818319) conserva due TRX Release da 1.130/1.130. Entrambi includono il timeout della pipe CLI e il lock isolato delle sessioni trigger. I log confermano `timeout=pass` per l’estensione su entrambi i sistemi. Il pacchetto CLI è avviato con `--version`. Il timeout stdin è nella suite. La prova non attesta ogni scenario della CLI installata.
+
+| Ambiente | Verifica ripetuta o artefatto ispezionato | Risultato e limite |
+| --- | --- | --- |
+| Windows locale | Verifier WPF in `artifacts/verification/phase6-review-2ab11ea`, confronto con l’output su `2c97e93` | 1.680 layout, 105 coppie di contrasto, minimo 4,566:1, dieci esiti multi-vault positivi inclusi lock singolo e globale. Le regole trigger conservano un audit. DPI, tecnologia assistiva e alto contrasto nativi restano esplicitamente falsi nel JSON |
+| Linux X11, CI | `clipboard-manager-result.json` | Clipman conserva la fixture dopo la scadenza. La guardia blocca la copia. `ManagerGuardPassed` e `OverallPassed` veri |
+| Linux XWayland, CI | `Avalonia-candidate-linux-x64/candidate-verification.json` e [probe](../../scripts/Verify-AvaloniaXWayland.ps1) | Flag XWayland clipboard, tray, Auto-Type e trasporto logind veri. Il [verifier](../../SQLitePass.Desktop/Services/NativeAutoTypeVerification.cs) verifica sessione acquisita, testo al target e proprietario finale assente. Trasporto D-Bus sintetico |
+
+**6.1 chiusa per la matrice automatica.** Le prove native esterne e la limitazione Wayland sotto restano visibili. Il nuovo controllo locale non ha inviato input al desktop, modificato la clipboard di sistema o bloccato la sessione.
+
+## Evidenze originali di #279
+
 **Esito automatico · 30 dicembre 2026.** Il codice verificato è `2c97e93f8170b442376aeabd1b6ec48a6ed48275`, branch `codex/phase6-platform-verification`, PR #279. I run [Verify 52707223533](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707223533) e [52707228719](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707228719) sono passati su Windows x64 e Linux x64 e hanno assemblato i candidati. Le due suite CI hanno eseguito 1.123 test Release ciascuna. Le verifiche locali Debug e Release hanno eseguito 1.123 test ciascuna.
 
 Il verifier UI Windows ha renderizzato 1.680 layout senza mostrare finestre né inviare input desktop. Il risultato WPF per le regole trigger, il contrasto simulato, i vault multipli e le altre prove sintetiche è archiviato in `artifacts/verification/phase6-platform-2c97e93-77b3b8223d794b889da4bb968e48e5a9/`. L’artefatto locale è generato e non è incluso nel repository. La prova Linux di Clipman è conservata nell’artefatto CI `verification-linux-clipboard-manager-2c97e93f8170b442376aeabd1b6ec48a6ed48275`, insieme al run collegato sopra.

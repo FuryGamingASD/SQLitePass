@@ -1,5 +1,20 @@
 # Rapporto storage della Fase 6.2
 
+## Riscontro su main dopo #281 · `2ab11ea`
+
+**6.2 confermata per arresti di processo e recupero.** Esaminati i due TRX e i quattro file JSON di benchmark del [run 52734818319](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52734818319). I quattro casi di arresto, le tre prove `RecoveryCopy*`, gli alias e la revisione obsoleta risultano superati anche nelle due suite locali. La classe xUnit dei casi definiti in `VaultFailureTests.cs` è `VaultSecurityTests`.
+
+| Ambiente | Profili e comandi | Risultato |
+| --- | --- | --- |
+| Windows locale · Release | `dotnet SQLitePass.TestHost/bin/Release/net10.0/SQLitePass.TestHost.dll` con `--benchmark` e poi `--benchmark-many` | 96/96 e 10.000/10.000 riaperte |
+| Windows x64 e Ubuntu 24.04 x64 · CI | `storage-benchmark/ordinary-attachment-history.json` e `large-entry-count.json` per piattaforma | Stessi conteggi su entrambi i sistemi |
+
+Nei sei JSON snapshot, overview, corrispondenze e conteggio alla riapertura coincidono. La prima pagina contiene 96 o 200 voci. L’annullamento dopo la prima lettura lascia il vault leggibile. Il benchmark misura una pagina e il conteggio complessivo. La riapertura verifica autenticazione e conteggio. Le asserzioni specifiche sul contenuto e su Format 2 sono nei test di recovery.
+
+**Controllo supplementare del checkpoint, 3/3 su Windows.** Il segnale del TestHost segue un’attesa temporizzata. Per verificare il punto raggiunto, in ciascuna prova si è usata una copia separata del vault sintetico del verifier, sotto `SQLitePass-tests-*`. Come nel test, mantenere una connessione con autocheckpoint disabilitato, eseguire `REINDEX sp_entries_group`, aprire una transazione di lettura su una seconda connessione e avviare il figlio `--checkpoint-pause`. A 200 ms dal segnale `checkpoint-in-flight` la prima connessione ha restituito `(1, -1, -1)` per `PRAGMA wal_checkpoint(PASSIVE)` in tutte le prove, con il figlio ancora attivo. Terminato solo il figlio e rilasciati i lettori, la riapertura ha confermato `integrity_check=ok`, `user_version=2` e conteggio invariato. La suite controlla separatamente l’autenticazione Core. Questo riscontro temporaneo non aumenta `ExpectedTests`.
+
+## Evidenze originali di #280
+
 **Codice verificato su `d343944e7438e3082c222605c8b6022cb4f1cc77`, PR #280.** Il lotto aggiunge prove di interruzione a livello di processo e due profili di carico sintetici. Non cambia lo schema SQLite, il payload autenticato o le API di storage. Format 2 e `PRAGMA user_version=2` restano invariati. Il catalogo resta **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**.
 
 ## Fixture e misure locali
@@ -31,7 +46,7 @@ Il TestHost accetta soltanto un vault sotto una directory temporanea `SQLitePass
 | Durante `wal_checkpoint(RESTART)` | Un lettore impedisce il completamento. Il figlio segnala il checkpoint ancora in corso e viene terminato mentre attende | Dopo il rilascio del lettore, integrità, autenticazione, Format 2 e stato confermato restano leggibili |
 | Prima della pubblicazione di recovery | Test preesistente termina il figlio dopo la validazione della copia e prima della pubblicazione atomica | La destinazione non viene pubblicata e resta invariata. Un candidato cifrato di staging può rimanere dopo la terminazione forzata |
 
-`VaultFailureTests.AbruptExitAtCommitBoundaryReopensToTheLastConfirmedState` include i casi prima/dopo commit. `AbruptExitWhileWalCheckpointWaitsForReaderPreservesCommittedVault` verifica che il checkpoint sia ancora bloccato prima di terminare il figlio. I test di recovery già presenti coprono dati committati nel WAL con un lettore precedente, cancellazione e I/O failure, destinazioni occupate, staging e pubblicazione. `VaultFileSessionLeaseTests.PhysicalFileAliasesShareALeaseWhileCopiedFilesRemainIndependent`, `VaultSecurityTests.ConcurrentWritersLeaveTheLatestBackupComplete` e `StaleRevisionDoesNotOverwriteNewerData` coprono alias, copie indipendenti, contesa e revisione obsoleta.
+`VaultSecurityTests.AbruptExitAtCommitBoundaryReopensToTheLastConfirmedState` include i casi prima/dopo commit. `AbruptExitWhileWalCheckpointWaitsForReaderPreservesCommittedVault` verifica che il checkpoint sia ancora bloccato prima di terminare il figlio. I test di recovery già presenti coprono dati committati nel WAL con un lettore precedente, cancellazione e I/O failure, destinazioni occupate, staging e pubblicazione. `VaultFileSessionLeaseTests.PhysicalFileAliasesShareALeaseWhileCopiedFilesRemainIndependent`, `VaultSecurityTests.ConcurrentWritersLeaveTheLatestBackupComplete` e `StaleRevisionDoesNotOverwriteNewerData` coprono alias, copie indipendenti, contesa e revisione obsoleta.
 
 ## Verifiche e limiti
 
