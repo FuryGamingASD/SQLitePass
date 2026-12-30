@@ -1,0 +1,99 @@
+# Fase 6 · Parità di release e verifica
+
+**Prossima azione per Luna** — La [revisione della Fase 5](KEEPASS_PHASE_5_REVIEW.md) è passata su `f3b4c37` dopo la PR #277. Esegui 6.0 e avvia 6.1 nello stesso ciclo. Il primo risultato atteso è una matrice Windows/Linux riferita a un commit preciso, con una prova ripetibile per ogni controllo automatizzabile.
+
+Leggi [AGENTS.md](../../AGENTS.md) e il registro permanente di [HANDOFF.md](../../HANDOFF.md). Segui [catalogo](KEEPASS_FEATURE_CATALOG.md), [roadmap](KEEPASS_GAP_ROADMAP.md) e [scaletta](KEEPASS_PARITY.md) in quest’ordine.
+
+## Registro · 0/5
+
+Le cinque righe corrispondono alle cinque caselle della scaletta. 6.0 è un controllo preliminare. Aggiorna il registro dopo ogni lotto con commit, PR, prove, limiti residui e prossima dipendenza.
+
+| Ordine | Stato | Risultato da archiviare | Dipendenza |
+| --- | --- | --- | --- |
+| 6.1 · Matrice Windows/Linux | Prossima | Build, test, accessibilità, clipboard, lock e Auto-Type per piattaforma | 6.0 |
+| 6.2 · Robustezza dello storage | Aperta | Carico, concorrenza, interruzione WAL/checkpoint e recupero ripetibile | 6.1 per le piattaforme provate |
+| 6.3 · KDBX reale | Aperta | Scambi bidirezionali con versioni KeePass distinte, fixture e provenienza | 6.2 |
+| 6.4 · Revisione indipendente | Aperta | Mandato, revisore indipendente, perimetro, esito e ripetizione delle prove dopo le correzioni | Preparare il mandato in 6.0, includere le evidenze 6.1–6.3 |
+| 6.5 · Riconciliazione e verifica finale | Aperta | Inventario con riferimenti alle prove, cronologia e risultati della verifica finale | 6.1–6.4 e requisiti implementabili del catalogo |
+
+## 6.0 · Preparazione
+
+1. Controlla `git status -sb`, `git worktree list`, `git stash list` e `gh pr list --state open`, incluse le draft. Preserva file locali, stash e altri worktree. Su una copia pulita esegui `git fetch origin`, `git checkout main`, `git pull --ff-only` e `git log --oneline f3b4c37..origin/main`. Verifica l’ascendenza di #277 e riprendi eventuali lavori pertinenti già aperti.
+2. Usa SDK 10.0.404 e restore locked. Leggi i test e gli esiti disponibili prima di duplicare verifiche. La base di confronto di #277 è 1.123 test, 1.680 layout e una prova WPF separata per i trigger. Confronta il totale rilevato con `scripts/Verify-ReleaseArtifacts.ps1`. I test indipendenti temporanei non incrementano la suite.
+3. Per la prima PR usa ad esempio `codex/phase6-platform-verification`. Mantieni insieme la matrice, le verifiche di piattaforma mancanti e le relative regressioni. Evita una PR di sola ricognizione. Se una regressione riapre una fase precedente, registra il caso e risolvilo prima di continuare.
+4. Prepara il perimetro di 6.4 e individua chi deve autorizzare l’incarico. Non inviare materiali, assumere spese o pubblicare pacchetti senza autorizzazione. Puoi procedere con le prove tecniche durante l’attesa di una revisione esterna.
+
+### Come registrare ogni verifica
+
+Usa una riga per combinazione di piattaforma e scenario, con dati esclusivamente sintetici. Registra `SHA | PR | sistema e ambiente | scenario e comando | atteso | osservato | esito | prova archiviata | limite o prossimo passo`. Distingui **passata**, **fallita**, **non eseguita**, **esterna** e **non supportata**. Se manca codice, registralo come requisito tecnico. Se manca un dispositivo, indica quale. Conserva nel repository rapporti sintetici privi di dati privati e collegamenti ai run. Archivia separatamente gli artefatti ammessi prima della loro scadenza. Nessun vault personale, chiave, log grezzo o output generato nei commit.
+
+## 6.1 · Matrice Windows/Linux
+
+Parti da [Verify](../../.github/workflows/verify.yml), [procedura CI](../CI_AND_RELEASE_VERIFICATION.md) e [supporto piattaforme](../CROSS_PLATFORM.md). Confronta le azioni effettivamente eseguite su ciascun runner. Un test che termina subito su un sistema non supportato non dimostra quel comportamento.
+
+| Controllo | Windows x64 | Linux x64 | Criterio |
+| --- | --- | --- | --- |
+| Build, test, pacchetto | Avalonia, CLI, sandbox AppContainer e build Legacy WPF separata | Avalonia, CLI e sandbox Bubblewrap | Restore locked, build senza avvisi, risultati TRX e avvio dei binari del commit. Verificare anche la CLI con stdin inattiva e la scadenza dopo ACK |
+| Accessibilità | WPF e Avalonia, poi Narrator o NVDA | Avalonia, poi Orca e AT-SPI | Login, ricerca, griglia, editor e regole trigger. Nomi accessibili, ordine del focus, tastiera, contrasto e DPI. Separare headless, rendering e prove native |
+| Clipboard e Auto-Type | Proprietario della clipboard e ripristino dei formati di testo | X11 e XWayland con selezione vuota e senza gestore. Eseguire anche il caso con gestore rilevato | Testo sintetico al target corretto, scadenza, nessuna cancellazione di copie altrui, fallback sicuro. Per XWayland dimostrare acquisizione, ricezione e selezione finale vuota |
+| Lock e isolamento | Evento di sessione, lock locale e globale | Sessione desktop reale o isolata dichiarata, X11/XWayland distinti | Due copie con ID coincidenti. Lock e revoca impediscono azioni tardive, lasciano indipendente l’altra finestra e distinguono le sessioni |
+
+Riusa `scripts/Invoke-Ci.ps1`, `scripts/Verify-AvaloniaWindowsSessionLock.ps1`, `scripts/Verify-AvaloniaLinuxSessionLock.sh`, `scripts/Verify-AvaloniaXWayland.ps1` e `scripts/Verify-LinuxClipboardManagerRetention.sh` nei rispettivi ambienti. Consulta [accessibilità](../KEYBOARD_ACCESSIBILITY.md) e [Auto-Type](../AUTOTYPE_ASSOCIATIONS.md). Wayland nativo resta distinto da XWayland. Mantieni i vincoli sul gestore clipboard e sulle sessioni isolate descritti in AGENTS.
+
+**Chiusura** — Ogni cella indica una prova osservabile o un limite motivato con attività residua. Chiudi la parte automatica solo quando tutte le prove eseguibili passano. Le prove native mancanti restano visibili nel registro e non ricevono esito positivo per deduzione.
+
+## 6.2 · Database grandi, WAL, lock e recupero
+
+- Parti da `VaultFailureTests`, `VaultSecurityTests`, `VaultFileSessionLeaseTests`, `VaultMergeTests` e `SQLitePass.TestHost`. I test esistenti di copia con lettore precedente e riapertura dopo interruzione sono la base. Documenta quali punti di interruzione sono davvero coperti.
+- Genera fixture deterministiche di almeno due dimensioni, una ordinaria e una grande. Registra numero di voci, profondità, storico, allegati, dimensione su disco e risorse della macchina. Scegli e documenta i limiti prima della prova. Misura apertura, ricerca paginata, salvataggio, copia e riapertura, con annullamento e osservazione della memoria.
+- In una directory temporanea dedicata avvia processi di prova separati. Sincronizzali con segnali ripetibili prima e dopo il commit, con WAL attivo, durante il checkpoint e prima della pubblicazione di una copia. Interrompi solo il processo di prova. Registra il punto realmente raggiunto. Conserva database, WAL e SHM necessari al recupero.
+- Verifica contesa sullo stesso file e sugli alias, indipendenza delle copie, revisione obsoleta, recupero da backup e fallimento della recovery. Alla riapertura controlla integrità SQLite e autenticazione Core, Format 2, contenuti attesi, assenza di scritture parziali e rilascio del lease. Confronta gli stati ammessi rispetto all’ultimo commit confermato.
+
+**Chiusura** — Su Windows e Linux gli scenari sono ripetibili e non producono perdita di commit confermati, duplicazioni o pubblicazioni incomplete. Registra separatamente gli eventuali residui cifrati di staging dopo arresto forzato. Segui [backup e recupero](../BACKUP_AND_RECOVERY.md).
+
+## 6.3 · Interoperabilità KDBX reale
+
+Usa la [provenienza delle fixture](../../SQLitePass.Tests/Fixtures/KDBX-PRODUCER-FIXTURE.md), la [guida KDBX](../KDBX_INTEROPERABILITY.md), la [matrice dati](KEEPASS_DATA_CONTRACT_MATRIX.md), `SQLitePass.InteropVerifier` e `scripts/Verify-KeePassRealInterop.ps1`. Parti dalle evidenze per KeePass 2.61.1 e 2.62. Verifica prima quali versioni reali sono disponibili.
+
+1. Per i profili supportati 3.1, 4.0 e 4.1 registra produttore, lettore, versione esatta, formato, opzioni e provenienza. Distingui il client KeePass, KeePassLib e le letture interne.
+2. Importa fixture di almeno due versioni reali in nuovi vault e confronta i dati attesi. Esporta da SQLitePass, apri con KeePass reale e controlla anche la reimportazione. Copri gruppi, Cestino, modelli, storico, allegati, icone, campi protetti, riferimenti, sequenze ereditate, OTP e tombstone rilevanti.
+3. Verifica errori e limiti dichiarati, incluso il rifiuto di perdite non consentite. Registra hash delle fixture sintetiche, strumenti, versioni, esito e differenze senza credenziali o valori dei record. Usa la procedura delle fixture per l’input sintetico.
+
+**Chiusura** — Ogni direzione richiesta ha prove riconducibili a produttore e lettore. Se manca una versione o un’applicazione reale, mantieni aperta quella combinazione. Un round-trip interno non sostituisce la verifica esterna.
+
+## 6.4 · Revisione indipendente
+
+Prepara un dossier sullo SHA esaminato con [modello di minaccia](../THREAT_MODEL.md), limiti, test e risultati 6.1–6.3. Includi storage, transazioni e recovery, import/export e gestione delle perdite, autorizzazioni e isolamento delle estensioni, trigger, CLI e confini browser. Il [rapporto della Fase 5](KEEPASS_PHASE_5_REVIEW.md) copre solo i casi descritti nel documento.
+
+**Chiusura** — Registra chi ha commissionato la revisione, indipendenza del revisore, data, perimetro e riferimento al rapporto. Traccia ogni rilievo con impatto, responsabile, decisione, PR e nuova prova. Finché manca l’incarico o il rapporto, registra la dipendenza esterna. Non attribuire a CI, CodeQL o Semgrep il valore di una revisione indipendente.
+
+## 6.5 · Catalogo e verifica finale
+
+Il conteggio alla chiusura della Fase 5 è **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. Per ciascuna parziale distingui requisito implementabile, limite del formato o della policy, eventuale decisione di perimetro e prova esterna. Mantieni aperte le differenze prive di evidenza. Assegna i requisiti implementabili a lotti coerenti prima della chiusura finale.
+
+| Gruppo | Voci parziali da riesaminare | Evidenza da usare |
+| --- | --- | --- |
+| Database e protezione · 2 | Derivazione della chiave, impostazioni specifiche del database | Default locali e del vault, compatibilità, UI e matrice dati |
+| Voci · 1 | Protezione selezionabile per altri oggetti | Ambito dei campi, interscambio e limiti della memoria gestita |
+| Navigazione · 3 | Ricerca, clipboard multi-campo, trascinamento | Limiti delle proiezioni, toolkit di destinazione e prove native |
+| Password e accesso · 6 | Generatore, Auto-Type, offuscamento a due canali, hotkey globale, browser, override URL | Differenze tra client, policy e backend. Mantieni distinti broker #254 e riempimento diretto #258 |
+| Portabilità · 1 | Esportazione CSV | Campi rappresentabili, limiti e verifica con il produttore |
+| Configurazione · 1 | Protezione dalla cattura dello schermo | Comportamento Windows e disponibilità del backend Linux |
+
+Mantieni separati i controlli esterni della [scaletta](KEEPASS_PARITY.md), tra cui stampanti, PassKeeper e Steganos originali, browser installati e [WebDAV reale](../WEBDAV_REMOTE_VAULTS.md). Un backend assente richiede una decisione tecnica. Non ridurre le protezioni per far salire i conteggi.
+
+Per ogni lotto esegui i test mirati, `dotnet test SQLitePass.slnx --no-restore --verbosity minimal` e `git diff --check`. Per interventi desktop, rendering e hook applica le prove Release e native previste da AGENTS. Aggiorna una volta per lotto README, CHANGELOG, guide, registri e HANDOFF. Allinea i conteggi di `scripts/Verify-ReleaseArtifacts.ps1` alle prove effettive. Apri la draft solo a lotto completo, attendi i check sullo SHA corrente, poi ready, squash merge, eliminazione del branch e riallineamento di main.
+
+**Verifica finale** — Quando tutti i requisiti implementabili sono completati e provati, esegui dal commit candidato con SDK fissato, fermandoti al primo errore. Usa una cartella nuova a ogni esecuzione.
+
+```powershell
+dotnet restore SQLitePass.slnx --locked-mode &&
+dotnet restore SQLitePass.LegacyWpf.slnx --locked-mode &&
+dotnet build SQLitePass.slnx -c Release --no-restore --warnaserror &&
+dotnet build SQLitePass.LegacyWpf.slnx -c Release --no-restore --warnaserror &&
+dotnet test SQLitePass.slnx -c Release --no-restore --verbosity minimal --logger "trx;LogFileName=phase6-final.trx" &&
+dotnet run --project SQLitePass.UI.Verification -c Release --no-build --no-restore -- "artifacts/verification/phase6-$([guid]::NewGuid().ToString('N'))" &&
+git diff --check
+```
+
+Per le modifiche agli import assistiti esegui anche `dotnet run --project SQLitePass.WindowsImport.Verification -c Release --no-build --no-restore` in una sessione Windows interattiva. Archivia i risultati e registra quanto resta esterno. Ricalcola le 48 marcature e i subtotali nei due registri, senza sommare test mirati alla suite. Solo a criteri soddisfatti aggiorna il riepilogo finale in CHANGELOG e KEEPASS_PARITY e interrompi l’apertura di PR come previsto da AGENTS. Nessuna pubblicazione è implicita.

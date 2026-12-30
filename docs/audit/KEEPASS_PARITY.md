@@ -1,6 +1,6 @@
 # Parità KeePass e scaletta di SQLitePass
 
-**29 dicembre 2026 · Correzioni della revisione indipendente della Fase 5.** Il rapporto su `87cb644` è integrato in [PR #276](https://github.com/FuryGamingASD/SQLitePass/pull/276) a `dce2ee6`. La PR #277 a `cea7bdf` aggiunge regressioni permanenti per policy CLI, stdin Windows inattivo, trigger concorrenti fra scope e timeout Windows dopo ACK. `CliProcessTests` contiene 15 casi, `VaultTriggerAutomationTests` 14 e il verifier WPF copre accessibilità, CRUD, persistenza e audit. Debug e Release passano **1.123/1.123**; i check della PR #277 sono consultabili sul suo head. La nuova revisione indipendente della Fase 5 resta obbligatoria prima della Fase 6. Il catalogo resta **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. [Trigger](../TRIGGER_AUTOMATION.md) · [CLI](../CLI_AUTOMATION.md) · [matrice](KEEPASS_AUTOMATION_COMPATIBILITY.md) · [registro Fase 5](KEEPASS_PHASE_5_PLAN.md).
+**30 dicembre 2026 · Fase 5 verificata su `f3b4c37`.** Dopo il merge della PR #277 le [quattro prove indipendenti](KEEPASS_PHASE_5_REVIEW.md) sono passate. Suite Debug e Release **1.123/1.123** ciascuna. Il [piano Fase 6](KEEPASS_PHASE_6_PLAN.md) organizza le cinque verifiche ancora aperte. Il catalogo conta 33 complete, 14 parziali, 0 mancanti e 1 fuori ambito.
 
 **29 dicembre 2026 · Fase 4.4 · Merge tra copie, integrata in PR #266.** Il Core distingue `Id`, `KeePassUuid`, revisioni locali e `KeePassDeletedObjects`; la base comune è una scelta dell’utente e l’app non può provare l’ascendenza dei file. Test automatizzati coprono modifiche indipendenti e concorrenti, edit contro Cestino, restore, assenze, UUID ambigui, icone, tombstone, cicli, gerarchie non valide, stale stamps, idempotenza, conflitto e annullamento al commit. Un test post-merge conferma che i discendenti del Cestino restano esclusi da ricerca, riferimenti, Auto-Type e OTP. Le UI WPF/Avalonia non mostrano campi o segreti e richiedono conferma.
 
@@ -396,7 +396,7 @@ Trentanovesimo incremento del 21 dicembre 2026: Auto-Type espande `{GROUP}` e `{
 
 Trentottesimo incremento del 21 dicembre 2026: la ricerca avanzata in WPF e Avalonia include un campo opt-in per le note del gruppo direttamente contenitore della voce, in linea con l’esempio KeePass `//Group[contains(Notes, ...)]/Entry`. Auto-Type supporta `{GROUP_NOTES}` e carica le note del gruppo insieme alla voce confermata dallo stesso snapshot autenticato. Il contesto pulisce le note e i segreti della voce al termine. Rimane il limite di 4.096 unità UTF-16 sul testo espanso di Auto-Type, inferiore al massimo di 1.048.576 delle note archiviate. Il vault e lo schema SQLite non cambiano. Il controllo degli artefatti di release è stato riallineato alla suite da 454 test. Le build Release condivisa e legacy WPF passano senza avvisi o errori, la suite completa supera **454 test su 454** e il verificatore WPF renderizza **1.380 casi di layout**. CI completa e produce 110 report, mentre Coverlet segnala il carattere U+0001 non valido per Cobertura. [Note dei gruppi](../GROUP_NOTES.md) · [ricerca avanzata](../ADVANCED_SEARCH.md) · [guida Auto-Type KeePass](https://keepass.info/help/base/placeholders.html).
 
-Le cinque caselle della Fase 4 sono coperte da test automatici. Restano le tre funzioni mancanti del catalogo, la valutazione di compatibilità d’uso e le differenze documentate nelle voci parziali.
+Le cinque caselle della Fase 4 e le quattro della Fase 5 sono verificate nel perimetro documentato. Restano le quattordici voci parziali del catalogo e le cinque verifiche di Fase 6.
 
 | Area | Stato osservato | Principali lacune |
 | --- | --- | --- |
@@ -406,7 +406,7 @@ Le cinque caselle della Fase 4 sono coperte da test automatici. Restano le tre f
 | Generatore e Auto-Type | Generatore, OTP con confronto UTC e Auto-Type verificati nei client supportati. L’Auto-Type globale distingue le sessioni sbloccate. | Differenze WPF e backend Wayland nativo. |
 | Interoperabilità | KDBX 3.1/4.0/4.1, XML 1.x/2.x, inventario import, HTML/TXT e stampa automatizzata. | Prove con prodotti originali e stampanti, limiti dei formati, voce CSV separata. |
 | Database e più postazioni | Sessioni WPF/Avalonia indipendenti, lease fisico, reload, copia e recupero verificati, merge e WebDAV HTTPS. | Verificare l’interoperabilità su server reale. SQLite opera sulla copia locale. |
-| Estensioni e automazione | API v1, trigger limitati e CLI implementati; audit correttivo automatizzato in corso. | La nuova revisione indipendente deve superare la Fase 5 prima dell’avvio della Fase 6. |
+| Estensioni e automazione | API v1, trigger locali e CLI verificati su #277. | Conservare i limiti della [matrice di compatibilità](KEEPASS_AUTOMATION_COMPATIBILITY.md) e includere queste superfici nella revisione 6.4. |
 | Desktop | Windows x64 e Linux x64, cinque lingue | Accessibilità e verifica piattaforma più ampie, protezione cattura Linux |
 
 Conteggio delle voci atomiche del catalogo, senza pesi per complessità o impatto.
@@ -441,7 +441,7 @@ Conteggio delle voci atomiche del catalogo, senza pesi per complessità o impatt
 | Import da altri prodotti | [Inventario](../KEEPASS_IMPORT_INVENTORY.md) di 61 provider. 45 profili file confrontati con KeePass. | Restano le prove con PassKeeper e Steganos originali. Verificare nuovamente l’inventario al cambio della versione di riferimento. |
 | Stampa | Report autenticato in WPF e Avalonia con anteprima, ambito database/gruppo/voci selezionate, modalità tabellare o dettagliata, scelta dei campi e conferma esplicita per password in chiaro. WPF usa il dialogo di stampa nativo; Avalonia usa lo spooler di sistema e un temporaneo privato. TXT e HTML sono esportabili con lo stesso contratto. | Verificare su stampanti reali senza confondere il report con l’interchange CSV/XML/KDBX. |
 | Configurazione, lingue e accessibilità | Cinque lingue, tastiera, focus e layout verificati con test e simulazioni. | Verificare tecnologie assistive, contrasto e DPI nativi sui due sistemi. [Procedura](../KEYBOARD_ACCESSIBILITY.md). |
-| Estensioni, trigger e CLI | API v1 read-only per processi isolati, trigger locali con count autenticato e notifica generica, CLI per riepilogo aggregato. | I casi implementabili hanno copertura automatica; l’audit indipendente finale della Fase 5 è il gate prima della Fase 6. Non si caricano plugin KeePass binari e non si abilita scripting arbitrario. |
+| Estensioni, trigger e CLI | API v1 di sola lettura in processo isolato, trigger locali con conteggio autenticato e notifica generica, CLI per riepilogo aggregato. | [Prove su #277](KEEPASS_PHASE_5_REVIEW.md). Nessun caricamento di plugin KeePass binari o scripting arbitrario. |
 
 ## Principi di implementazione
 
@@ -458,7 +458,7 @@ Le fasi sono incrementali. L’ordine può essere riordinato in base alla priori
 
 Incremento del 23 dicembre 2026: il batch editor WPF/Avalonia consente di rinominare esplicitamente i gruppi non di sistema selezionati. Il Core elimina gli spazi esterni e rifiuta nomi vuoti, troppo lunghi o con caratteri di controllo prima del salvataggio atomico con controllo delle revisioni. La suite Debug resta **591/591** e SQLite Format 2 resta invariato.
 
-### Checkpoint operativo delle fasi · correzioni dopo `87cb644`
+### Checkpoint operativo delle fasi · `f3b4c37`
 
 I conteggi derivano dalle caselle di ciascuna fase. Le undici righe dell’handoff seguono le voci che erano residue a `dd9681e`. I test dei singoli interventi non vanno sommati alla suite completa.
 
@@ -469,10 +469,10 @@ I conteggi derivano dalle caselle di ciascuna fase. Le undici righe dell’hando
 | 2 — Interoperabilità bidirezionale | **8/8 nel perimetro documentato** | Profili KDBX, XML atomico, import e report. | Verifiche fisiche di stampa, prodotti originali e produttori ulteriori. |
 | 3 — Generatore e automazioni di accesso | **12/12 nel perimetro documentato** | Generatore, TCATO Windows e X11/XWayland, OTP offline e broker #254. | Direct fill #258 parziale. I test su browser installati restano aperti. Wayland nativo non è supportato. |
 | 4 — Database multipli e sincronizzazione SQLite | **5/5 verificate** | Sessioni, modifiche esterne, copia e recupero, merge, trasferimento WebDAV HTTPS. | Cinque regressioni superate su #271. [Prove e limiti](KEEPASS_PHASE_4_PLAN.md). Resta la prova WebDAV reale. |
-| 5 — Estensioni, trigger e CLI | **4/4 implementate** | Policy CLI, timeout Windows/Linux, dispatch isolato per scope e timeout estensione dopo ACK hanno regressioni permanenti; gestione trigger WPF è verificata nel verifier UI. | Check CI tracciati in PR #277 e nuova revisione indipendente richiesta. La Fase 6 resta sospesa. |
-| 6 — Parità di release e verifica | **Non avviata** | Nessun lavoro di Fase 6 iniziato in questo lotto. | Procedere solo dopo la revisione indipendente finale della Fase 5; tenere separati server WebDAV reale e controlli manuali. |
+| 5 — Estensioni, trigger e CLI | **4/4 verificate** | API isolata, trigger configurabili, CLI e matrice di compatibilità. [Revisione #277](KEEPASS_PHASE_5_REVIEW.md) superata. | Ripetere le regressioni nelle verifiche di piattaforma e nella revisione 6.4. |
+| 6 — Parità di release e verifica | **0/5, pianificata** | [Piano e registro](KEEPASS_PHASE_6_PLAN.md). Prove disponibili da associare al candidato. | 6.0 e 6.1, poi storage, KDBX reale, revisione indipendente e riconciliazione finale. |
 
-Per la prossima decisione usare il [registro di ingresso](KEEPASS_PHASE_5_PLAN.md) e la tabella permanente in [HANDOFF.md](../../HANDOFF.md). Le verifiche esterne restano pendenti finché non vengono eseguite.
+Per la prossima decisione usare il [registro di ingresso](KEEPASS_PHASE_6_PLAN.md) e la tabella permanente in [HANDOFF.md](../../HANDOFF.md). Le verifiche esterne restano pendenti finché non vengono eseguite.
 
 ### Fase 0 — Inventario e contratti dati
 
@@ -538,7 +538,7 @@ Il [registro conclusivo](KEEPASS_PHASE_4_PLAN.md) documenta il controllo 4.0, l�
 
 ### Fase 5 — Estensioni, trigger e CLI
 
-[Registro 5.0–5.4, dipendenze e criteri per Luna](KEEPASS_PHASE_5_PLAN.md). La PR #273 chiude l’API estensioni, #274 i trigger limitati e #275 CLI e matrice d’uso. I check Windows/Linux, Analyze C#, Semgrep e Assemble sono passati sulla revisione sorgente.
+Il [registro 5.0–5.4](KEEPASS_PHASE_5_PLAN.md) collega le PR #273–#275 alle singole voci. La PR #277 ha corretto i quattro problemi rilevati su `87cb644`. La verifica finale su `f3b4c37` conferma le correzioni.
 
 - [x] Definire API versionata con permessi e isolamento prima di caricare estensioni.
 - [x] Implementare trigger evento-condizione-azione con allowlist di azioni e audit visibile.
@@ -546,6 +546,8 @@ Il [registro conclusivo](KEEPASS_PHASE_4_PLAN.md) documenta il controllo 4.0, l�
 - [x] Valutare un modello di compatibilità d’uso per estensioni KeePass senza promettere compatibilità binaria dei plugin.
 
 ### Fase 6 — Parità di release e verifica
+
+[Registro 6.0–6.5 e criteri per Luna](KEEPASS_PHASE_6_PLAN.md). Conservare prove distinte per piattaforma, commit e ambiente.
 
 - [ ] Eseguire matrice Windows/Linux su build, test, accessibilità, clipboard, lock di sessione e Auto-Type.
 - [ ] Completare prove native di database grandi, crash durante WAL/checkpoint, lock concorrenti e recupero.

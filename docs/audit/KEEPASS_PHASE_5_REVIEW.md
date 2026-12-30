@@ -1,5 +1,24 @@
 # SQLitePass · Revisione indipendente della Fase 5
 
+## Esito finale · 30 dicembre 2026
+
+**Quattro prove indipendenti superate** sul commit [f3b4c37](https://github.com/FuryGamingASD/SQLitePass/commit/f3b4c37792a5591deeb6f97853a6f731d14ebc84), dopo il merge della [PR #277](https://github.com/FuryGamingASD/SQLitePass/pull/277). Le sezioni originali sotto conservano la riproduzione su `87cb644`. Per lo stato attuale consultare il [registro della Fase 5](KEEPASS_PHASE_5_PLAN.md) e il [piano della Fase 6](KEEPASS_PHASE_6_PLAN.md).
+
+| Prova Windows con dati sintetici | Su `87cb644` | Su `f3b4c37` | Protezione permanente |
+| --- | --- | --- | --- |
+| 5.3 · Policy amministrativa presente con JSON incompleto | Conteggio pubblicato e codice 0 | Policy simulata nel processo figlio, parser di produzione e credenziale valida. Codice 10, `policy_restricted`, stdout vuoto | `InvalidAdministrativePolicyFailsClosedForCli` e casi di policy valida o assente |
+| 5.3 · Pipe vuota mantenuta aperta | Processo ancora in attesa a 36 e 50 s | Uscita senza EOF, codice 3 e stdout vuoto. Tempi dal lancio di 30,62 s con apphost e 30,36 s con pacchetto autonomo. Con riga parziale e limite di 1.700 ms, codice 7 dopo 1,88 s | `TimeoutCoversAnIdleRedirectedCredentialPipe` |
+| 5.2 · Aperture concorrenti di copie con lo stesso VaultId | B riceveva `Busy`, poi `Duplicate`, nessun audit | Una notifica e un audit per ciascuna copia. B completa la prima richiesta e rifiuta solo il duplicato. La suite verifica anche il lock isolato | `ConcurrentVaultOpenTriggersDoNotBlockOrConsumeEachOthersEvents` e `LockingOneConcurrentVaultSessionDoesNotCancelAnotherScopesTrigger` |
+| 5.1 · Client lento dopo ACK | Attesa di 9,01 s con token già scaduto | Con ritardo sintetico di 9 s, annullamento a 5,004 s per `Authorized` e 5,001 s per `ClientNotInstalled`. Directory di staging rimosse in entrambi i casi | `SQLitePass.Extension.Verification` con client pubblicato |
+
+I test aggiuntivi sono stati eseguiti in copie isolate. Per la prova dopo ACK sono stati riutilizzati il client e il verifier di prova precedenti con il launcher aggiornato. Il verifier standard di #277 ha superato anche sandbox, cambio di identità, pulizia dopo crash, timeout, autorizzazione e diniego. Le durate sono misure di questa esecuzione e includono l’avvio del processo per la CLI.
+
+Su archivio pulito del commit, SDK 10.0.404 e restore locked, le due build Release con `--warnaserror` sono passate senza avvisi o errori. I TRX riportano **1.123/1.123** sia in Debug sia in Release, inclusi 25 test merge, 13 WebDAV, 15 CLI e 14 trigger Core. Le prove indipendenti non si sommano al totale. Il run locale `phase5-review-20261229-235226699` documenta 1.680 layout, 105 coppie di contrasto e dieci verifiche multi-vault positive. Separatamente, `trigger-rules-results.json` conferma nomi accessibili, rifiuto della soglia invalida, creazione, modifica, attivazione, anteprima, eliminazione, persistenza dopo riapertura e un record di audit conservato.
+
+Le prove locali sono Windows. Per Linux fa fede la CI. Sulla PR sono riusciti 11 controlli, incluso Analyze C#. Il riepilogo CodeQL era neutro per una configurazione mancante e le due attestazioni di release erano escluse. Su main sono riusciti [Verify](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52628093541), [CodeQL](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52628093373) e [Semgrep](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52628093399). Questo controllo conclude la Fase 5 nel perimetro documentato. Restano separati l’audit WebDAV reale e la revisione più ampia prevista in 6.4.
+
+## Rapporto originale su `87cb644`
+
 **Verdetto del 29 dicembre 2026** — Riaprire 5.1, 5.2 e 5.3 sui casi sotto. La matrice 5.4 è presente ma contiene dati superati. Prima di procedere con la Fase 6 servono regressioni permanenti e una nuova verifica di main. La revisione riguarda il commit indicato sotto. Le correzioni successive richiedono una verifica separata.
 
 Base di verifica [87cb644](https://github.com/FuryGamingASD/SQLitePass/commit/87cb6445c089085fbf15e2b9adac1de58b416cd7), SDK 10.0.404, Windows. Le PR [#273](https://github.com/FuryGamingASD/SQLitePass/pull/273), [#274](https://github.com/FuryGamingASD/SQLitePass/pull/274) e [#275](https://github.com/FuryGamingASD/SQLitePass/pull/275) sono integrate. Ogni PR mostra 11 check riusciti, un riepilogo CodeQL neutro e due attestazioni di release escluse. Verifiche Linux tramite CI. Test indipendenti in copie temporanee, con dati sintetici.
