@@ -542,7 +542,8 @@ public partial class VaultSecurityTests
         {
             var file = new FileInfo(path);
             bool exclusive = CanOpenExclusiveRead(path);
-            return $"{Path.GetFileName(path)} exists length={file.Length} lastWriteUtc={file.LastWriteTimeUtc:O} exclusiveRead={exclusive}";
+            return $"{Path.GetFileName(path)} exists length={file.Length} attributes={file.Attributes} " +
+                $"lastWriteUtc={file.LastWriteTimeUtc:O} exclusiveRead={exclusive}";
         }
         catch (Exception ex) { return $"{Path.GetFileName(path)} metadata-error={ex.GetType().Name}:{ex.Message}"; }
     }

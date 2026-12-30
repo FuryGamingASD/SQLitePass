@@ -62,7 +62,7 @@ if (args.Length == 4 && args[0] == "--commit-boundary-pause")
     if (boundary == "after-commit")
     {
         await storage.SaveEntryAsync(entry, crypto);
-        File.WriteAllText(signal, "after-commit");
+        TestHostSignals.WriteAtomic(signal, "after-commit");
     }
     else
     {
@@ -102,19 +102,19 @@ if (args.Length == 3 && args[0] == "--checkpoint-pause")
     if (!checkpointStarted.Wait(TimeSpan.FromSeconds(5))) return 4;
     if (checkpoint.Wait(TimeSpan.FromMilliseconds(250)))
     {
-        File.WriteAllText(signal, "checkpoint-completed");
+        TestHostSignals.WriteAtomic(signal, "checkpoint-completed");
         _ = checkpoint.GetAwaiter().GetResult();
         return 5;
     }
 
     if (checkpoint.IsCompleted)
     {
-        File.WriteAllText(signal, "checkpoint-completed");
+        TestHostSignals.WriteAtomic(signal, "checkpoint-completed");
         _ = checkpoint.GetAwaiter().GetResult();
         return 5;
     }
 
-    File.WriteAllText(signal, "checkpoint-in-flight");
+    TestHostSignals.WriteAtomic(signal, "checkpoint-in-flight");
     Thread.Sleep(Timeout.Infinite);
     return 0;
 }
@@ -189,7 +189,7 @@ internal static class RecoveryCopyPause
     public static void OnStage(object stage, string signalPath)
     {
         if (!string.Equals(stage.ToString(), "BeforeRecoveryCopyPublication", StringComparison.Ordinal)) return;
-        File.WriteAllText(signalPath, "validated");
+        TestHostSignals.WriteAtomic(signalPath, "validated");
         Thread.Sleep(Timeout.Infinite);
     }
 }
@@ -199,7 +199,24 @@ internal static class CommitBoundaryPause
     public static void OnStage(object stage, string signalPath)
     {
         if (!string.Equals(stage.ToString(), "BeforeCommit", StringComparison.Ordinal)) return;
-        File.WriteAllText(signalPath, "before-commit");
+        TestHostSignals.WriteAtomic(signalPath, "before-commit");
         Thread.Sleep(Timeout.Infinite);
+    }
+}
+
+internal static class TestHostSignals
+{
+    public static void WriteAtomic(string signalPath, string value)
+    {
+        string temporaryPath = signalPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllText(temporaryPath, value);
+            File.Move(temporaryPath, signalPath);
+        }
+        finally
+        {
+            if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
+        }
     }
 }
