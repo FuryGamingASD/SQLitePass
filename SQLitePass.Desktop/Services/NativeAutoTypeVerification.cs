@@ -318,8 +318,12 @@ internal static class NativeAutoTypeVerification
                     UserName = UserName, Password = Password,
                     AutoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}", AutoTypeDataTransferObfuscation = 1
                 }, target, 250, timeout.Token, probe, DestinationTitle, (uint)peer.Id);
-                if (probe.Pastes < 2 || await ReadResultAsync(path, timeout.Token) != UserName + "\n" + Password ||
-                    await NativeClipboardVerification.ReadFromPeerAsync(timeout.Token) != NativeClipboardVerification.PriorText)
+                if (probe.Pastes < 2)
+                    throw new InvalidOperationException("Two-channel Auto-Type did not paste both synthetic fields from the Windows clipboard.");
+                if (await ReadResultAsync(path, timeout.Token) != UserName + "\n" + Password)
+                    throw new InvalidOperationException("Two-channel Auto-Type did not send the expected synthetic fields to the native target.");
+                string restoredClipboard = await NativeClipboardVerification.ReadFromPeerAsync(timeout.Token);
+                if (restoredClipboard != NativeClipboardVerification.PriorText)
                     throw new InvalidOperationException("Two-channel Auto-Type failed to restore the prior Windows clipboard text.");
             }
             finally { await StopPeerAsync(peer, CancellationToken.None); }
