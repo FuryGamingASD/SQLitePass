@@ -17,7 +17,7 @@ internal static class Program
         {
             try
             {
-                await VerifyWindowsTimeoutsAsync(args[1]);
+                await VerifyPlatformTimeoutsAsync(args[1]);
                 Console.WriteLine("extension-timeouts=pass");
                 return 0;
             }
@@ -43,7 +43,7 @@ internal static class Program
             await VerifySandboxRestrictionsAsync(args[0], markerPath, workDirectory);
             await VerifyChangedPackageIsRejectedAsync(args[0], workDirectory);
             await VerifyCrashCleanupAsync(args[0]);
-            await VerifyWindowsTimeoutsAsync(args[0]);
+            await VerifyPlatformTimeoutsAsync(args[0]);
             await VerifyAuthorizedAndDeniedProtocolAsync(args[0], vaultPath);
             Console.WriteLine("extension-api=pass sandbox=pass identity-change=pass crash-cleanup=pass timeout=pass authorized=pass denied=pass");
             return 0;
@@ -61,9 +61,8 @@ internal static class Program
         }
     }
 
-    private static async Task VerifyWindowsTimeoutsAsync(string samplePath)
+    private static async Task VerifyPlatformTimeoutsAsync(string samplePath)
     {
-        if (!OperatingSystem.IsWindows()) return;
         ExtensionClientIdentity identity = await ExtensionSandboxClient.IdentifyAsync(samplePath);
         await VerifyDelayedExitTimeoutAsync(samplePath, identity,
             new ExtensionApiResult(ExtensionApiResultCode.Authorized, 1), expectedExitCode: 0);
@@ -114,10 +113,10 @@ internal static class Program
         }
         catch (OperationCanceledException) when (exitTimeout.IsCancellationRequested) { }
         catch (TimeoutException)
-        { throw new InvalidDataException("A delayed Windows extension ignored the five-second host deadline."); }
+        { throw new InvalidDataException("A delayed extension ignored the five-second host deadline."); }
 
         if (elapsed.Elapsed > TimeSpan.FromSeconds(6.5))
-            throw new InvalidDataException("The delayed Windows extension exceeded the bounded cancellation grace period.");
+            throw new InvalidDataException("The delayed extension exceeded the bounded cancellation grace period.");
         await child.DisposeAsync().ConfigureAwait(false);
         if (Directory.Exists(stagedDirectory))
             throw new InvalidDataException("The staged extension files remained after timeout cleanup.");

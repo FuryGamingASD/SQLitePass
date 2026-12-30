@@ -68,6 +68,14 @@ internal static class NativeAutoTypeVerification
     [DllImport("user32.dll")]
     private static extern void keybd_event(byte key, byte scanCode, uint flags, IntPtr extraInfo);
 
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AllowSetForegroundWindow(uint processId);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(IntPtr window);
+
     internal static Window CreatePeerWindow(string path, string scenario)
     {
         var username = new TextBox { TabIndex = 0 };
@@ -116,7 +124,9 @@ internal static class NativeAutoTypeVerification
             int enters = 0;
             target.AddHandler(InputElement.KeyDownEvent, (_, args) =>
             {
-                if (args.Key == Key.Enter && ++enters == 2) SaveResult();
+                if (args.Key != Key.Enter) return;
+                args.Handled = true;
+                if (++enters == 2) SaveResult();
             }, RoutingStrategies.Tunnel, handledEventsToo: true);
         }
         else if (scenario == "modifiers")
@@ -308,8 +318,12 @@ internal static class NativeAutoTypeVerification
                     UserName = UserName, Password = Password,
                     AutoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}", AutoTypeDataTransferObfuscation = 1
                 }, target, 250, timeout.Token, probe, DestinationTitle, (uint)peer.Id);
-                if (probe.Pastes < 2 || await ReadResultAsync(path, timeout.Token) != UserName + "\n" + Password ||
-                    await NativeClipboardVerification.ReadFromPeerAsync(timeout.Token) != NativeClipboardVerification.PriorText)
+                if (probe.Pastes < 2)
+                    throw new InvalidOperationException("Two-channel Auto-Type did not paste both synthetic fields from the Windows clipboard.");
+                if (await ReadResultAsync(path, timeout.Token) != UserName + "\n" + Password)
+                    throw new InvalidOperationException("Two-channel Auto-Type did not send the expected synthetic fields to the native target.");
+                string restoredClipboard = await NativeClipboardVerification.ReadFromPeerAsync(timeout.Token);
+                if (restoredClipboard != NativeClipboardVerification.PriorText)
                     throw new InvalidOperationException("Two-channel Auto-Type failed to restore the prior Windows clipboard text.");
             }
             finally { await StopPeerAsync(peer, CancellationToken.None); }
@@ -414,6 +428,16 @@ internal static class NativeAutoTypeVerification
             {
                 IntPtr window = input.ForegroundWindow;
                 if (window != IntPtr.Zero && input.ProcessId(window) == peer.Id && input.WindowTitle(window) == DestinationTitle) return window;
+                if (OperatingSystem.IsWindows() && window != IntPtr.Zero &&
+                    input.ProcessId(window) == (uint)Environment.ProcessId)
+                {
+                    peer.Refresh();
+                    if (peer.MainWindowHandle != IntPtr.Zero)
+                    {
+                        _ = AllowSetForegroundWindow((uint)peer.Id);
+                        _ = SetForegroundWindow(peer.MainWindowHandle);
+                    }
+                }
                 await Task.Delay(50, focusDeadline.Token);
             }
         }

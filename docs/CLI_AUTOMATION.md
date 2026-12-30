@@ -67,3 +67,7 @@ I pacchetti CI sono evidenza di verifica. La pubblicazione su store o release è
 La Fase 5.3 non cambia SQLite Format 2, i payload cifrati, KDBX/XML o l’autorizzazione per richiesta delle estensioni. La CLI richiede un’autenticazione locale nuova e non usa l’autorità di una finestra aperta.
 
 La [verifica indipendente su `f3b4c37`](audit/KEEPASS_PHASE_5_REVIEW.md) ha controllato una policy malformata nel processo figlio, la scadenza a pipe vuota sia con apphost sia con pacchetto autonomo Windows e il limite più breve su una riga incompleta.
+
+## Verifica multipiattaforma della Fase 6.1
+
+Il run [Verify 52707223533](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707223533) ha passato `CliProcessTests.TimeoutCoversAnIdleRedirectedCredentialPipe` su Windows x64 e Linux x64. La pipe resta aperta senza inviare una credenziale, il termine configurato scade e il processo termina entro il limite. Entrambi i job hanno pubblicato il CLI self-contained e verificato `--version`. Questa prova automatica non cambia il comportamento di autenticazione e non contiene credenziali reali. Il [rapporto della matrice](audit/KEEPASS_PHASE_6_PLATFORM_MATRIX.md) distingue i controlli release-only saltati.

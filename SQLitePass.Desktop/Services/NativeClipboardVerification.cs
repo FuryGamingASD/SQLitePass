@@ -150,7 +150,7 @@ internal static class NativeClipboardVerification
     internal static Task<string> ReadFromPeerAsync(CancellationToken token)
     {
         if (OperatingSystem.IsWindows())
-            return RunPeerAsync("pwsh", ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); [Console]::Write((Get-Clipboard -Raw))"], token);
+            return RunPeerAsync("pwsh", ["-NoLogo", "-NoProfile", "-NonInteractive", "-STA", "-Command", "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); [Console]::Write((Get-Clipboard -Raw))"], token);
         if (UseWaylandPeer) return RunPeerAsync("wl-paste", ["--no-newline", "--type", "text"], token, allowEmptySelection: true);
         return RunPeerAsync("xclip", ["-selection", "clipboard", "-out"], token);
     }

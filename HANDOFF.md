@@ -2,17 +2,29 @@
 
 ## Prossimo intervento per Luna · Fase 6
 
-**Esegui 6.0 e prosegui con 6.1 nello stesso ciclo di lavoro.** Segui il [piano operativo](docs/audit/KEEPASS_PHASE_6_PLAN.md). Su main pulito verifica che `f3b4c37` sia integrato e cerca PR o draft pertinenti prima di creare `codex/phase6-platform-verification`. Inizia dalla matrice Windows/Linux e associa ogni verifica a un commit, un ambiente e una prova. Mantieni separati controlli automatici, prove native e funzionalità mancanti.
+**Dopo il merge della PR #279, prosegui con 6.2 · Robustezza dello storage.** La matrice automatizzata 6.1 e i suoi check CI sono pronti. Segui il [piano operativo](docs/audit/KEEPASS_PHASE_6_PLAN.md) e conserva il [rapporto Windows/Linux](docs/audit/KEEPASS_PHASE_6_PLATFORM_MATRIX.md). Mantieni separati risultati automatici, prove native esterne e funzionalità non supportate.
 
 | Casella | Stato | Risultato da registrare |
 | --- | --- | --- |
-| 6.1 · Piattaforme | Prossima dopo 6.0 | Build, test, accessibilità, clipboard, lock e Auto-Type per piattaforma |
-| 6.2 · Storage | Aperta | Carico, WAL, checkpoint, lock concorrenti e recupero verificato |
+| 6.1 · Piattaforme | CI verde · PR #279 | Matrice su `2c97e93`, Verify Windows/Linux 52707223533 e 52707228719, suite Debug/Release 1.123/1.123, UI 1.680. Limiti esterni e release-only registrati |
+| 6.2 · Storage | Prossima dopo il merge 6.1 | Carico, WAL, checkpoint, lock concorrenti e recupero verificato |
 | 6.3 · KDBX | Aperta | Esportazione letta con KeePass reale e import da più versioni, fixture e provenienza |
 | 6.4 · Revisione indipendente | Aperta | Preparare il mandato in 6.0. Incarico, rapporto e chiusura dei rilievi su storage, interscambio ed estensioni |
 | 6.5 · Riconciliazione finale | Aperta | Archiviare prove, esaminare le 14 parziali e applicare il gate finale di AGENTS prima di dichiarare la parità |
 
-Aggiorna questa tabella e il registro nel piano dopo ogni lotto. Conserva le undici righe permanenti e gli esiti delle fasi precedenti. Il [catalogo](docs/audit/KEEPASS_FEATURE_CATALOG.md) resta a **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. La Fase 6 è pianificata, nessuna casella è stata anticipata.
+Aggiorna questa tabella e il registro nel piano dopo ogni lotto. Conserva le undici righe permanenti e gli esiti delle fasi precedenti. Il [catalogo](docs/audit/KEEPASS_FEATURE_CATALOG.md) resta a **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. È completata solo 6.1, e 6.2 è la prossima casella.
+
+## Chiusura della Fase 6.1 · 30 dicembre 2026
+
+La [PR #279](https://github.com/FuryGamingASD/SQLitePass/pull/279) completa la matrice automatizzata su `2c97e93`. I run [Verify 52707223533](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707223533) e [52707228719](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707228719) sono verdi per Windows x64, Linux x64 e candidate assembly. La CLI ha superato la prova su pipe inattiva in entrambi i job. Il verifier delle estensioni ha superato la deadline dopo ACK su Windows e Linux. Il candidato Windows ha passato clipboard e Auto-Type nativi, inclusi alias Enter. Linux ha passato clipboard manager retention/guard di Xfce Clipman e le verifiche XWayland per clipboard, tray, Auto-Type e trasporto logind isolato.
+
+- SDK 10.0.404 e restore locked. Build Release shared e Legacy WPF con `--warnaserror`, 0 warning ed errori. Debug e Release **1.123/1.123**. UI verifier **1.680** layout, prove trigger WPF e 10 asserzioni di isolamento multi-vault. Le verifiche simulate non sostituiscono le verifiche OS native.
+- Installazione e upgrade da pacchetti pubblici sono stati saltati per identità preview. Narrator/NVDA, Orca/AT-SPI, contrasto/DPI nativi, Win+L in VM interattiva e session lock logind reale restano esterni e non dichiarati superati. Wayland nativo resta non supportato. La matrice completa distingue ogni limite e collega le prove archiviate.
+- Format 2 e `user_version=2` invariati. `ExpectedTests=1123` allineato. Le **14 funzionalità parziali** restano visibili, senza promozioni di stato basate sulla sola matrice di piattaforma.
+
+Su `955a789`, il run push 52705490351 è passato mentre il run PR 52705517826 ha fallito il controllo di ripristino clipboard TCATO su Windows. La verifica del candidato su `2c97e93` ha eseguito la lettura clipboard su un thread STA e separato i tre controlli diagnostici. Entrambi i run finali sopra indicati sono passati. La correzione riguarda il verifier nativo, e non cambia la policy o l’implementazione Auto-Type.
+
+La PR #279 è la prima casella della Fase 6. Il prossimo intervento è 6.2, database grandi, WAL, concorrenza e recupero. Nessuna attività della Fase 7 è avviata.
 
 ## Chiusura della Fase 5 · 30 dicembre 2026
 
@@ -151,7 +163,7 @@ Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentan
 
 La distinta atomica separata “Impostazioni specifiche del database” resta parziale per: UI/configurazione di `MaintenanceHistoryDays` e uso come default nella manutenzione per età; esposizione/modifica del colore database `Color`; configurazione dei cinque flag `MemoryProtection` come default dei nuovi elementi; scelta e documentazione del KDF nativo oltre Argon2id. SQLitePass usa AES-256-GCM e SQLite; cipher e compressione KeePass appartengono al boundary KDBX. I flag `MemoryProtection` d’interchange non equivalgono a proteggere le stringhe nella memoria gestita.
 
-Mantenere questa tabella permanente a ogni intervento. Le note successive sono storiche. Dopo la revisione di #277 proseguire con [6.0 e 6.1](docs/audit/KEEPASS_PHASE_6_PLAN.md).
+Mantenere questa tabella permanente a ogni intervento. Le note successive sono storiche. Dopo il merge di #277 sono stati eseguiti 6.0 e la matrice 6.1 in #279. La prossima casella è 6.2 dopo il merge della PR.
 
 ### Batch Fase 4.1 · PR #263 · sessioni indipendenti e lease fisici
 

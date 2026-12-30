@@ -75,6 +75,10 @@ On Windows, press **Ctrl+Alt+A** with the destination focused and the vault unlo
 
 On Linux, Auto-Type requires an X11 target on a local X server with XTEST and X-Resource 1.2, plus the runtime libraries `libX11-xcb`, `libXres`, `libXtst` and `libxkbcommon`. It checks that the entire sequence is available in the active layout before sending any text. Wayland-native target windows are currently outside that adapter's scope. X11 clients share access to the local display, so use Auto-Type only in a trusted desktop session.
 
+## Phase 6.1 platform verification
+
+The [platform matrix](audit/KEEPASS_PHASE_6_PLATFORM_MATRIX.md) records the first Windows x64 and Linux x64 closeout on `2c97e93`. Verify run [52707223533](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707223533) passed native candidates on both systems. Windows exercised clipboard preservation and Auto-Type aliases through a separate native process. Linux exercised Xfce Clipman retention and its copy guard, then verified clipboard, tray, Auto-Type and the private session transport under XWayland. Native desktop lock, screen readers and Windows/Linux high-contrast and DPI checks remain external. Public installation and upgrade steps were skipped with preview package identity.
+
 ## Package license sources
 
 The package script copies published dependencies' license and notice files from the locked NuGet cache. These three licenses are preserved in `SQLitePass.Desktop/ThirdPartyLicenses` because the packages declare the license by name.
