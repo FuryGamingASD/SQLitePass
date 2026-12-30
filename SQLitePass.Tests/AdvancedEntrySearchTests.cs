@@ -85,12 +85,37 @@ public partial class VaultSecurityTests
     [Fact]
     public void SearchProfilesPreserveNewFieldFlagsAndLegacyDefaults()
     {
-        var fields = EntrySearchFields.GroupNames | EntrySearchFields.GroupPaths | EntrySearchFields.Uuids;
+        var fields = EntrySearchFields.GroupNames | EntrySearchFields.GroupPaths | EntrySearchFields.Uuids |
+            EntrySearchFields.Icons | EntrySearchFields.Colors | EntrySearchFields.Dates | EntrySearchFields.OverrideUrl |
+            EntrySearchFields.EntryCustomData | EntrySearchFields.GroupCustomData | EntrySearchFields.GroupSettings;
         var profile = new SearchProfile { Name = "Synthetic", SearchText = "test", AdvancedSearch = new(fields) };
         var roundTrip = System.Text.Json.JsonSerializer.Deserialize<SearchProfile>(System.Text.Json.JsonSerializer.Serialize(profile));
         Assert.True(SearchProfile.TryNormalize(roundTrip, out var normalized));
         Assert.Equal(fields, normalized.AdvancedSearch!.Fields);
         Assert.False(new EntrySearchOptions().Fields.HasFlag(EntrySearchFields.GroupNames));
+
+        var group = new PwGroup { Name = "Synthetic metadata group", Notes = "Synthetic group notes", DefaultAutoTypeSequence = "{USERNAME}" };
+        group.CustomData.Add("SyntheticGroupKey", "Synthetic group metadata");
+        var entry = new PwEntry
+        {
+            GroupId = group.Id,
+            Title = "Synthetic metadata entry",
+            IconIndex = 7,
+            BackgroundColor = "#A1B2C3",
+            CreatedAt = new DateTime(2025, 3, 4, 5, 6, 7, DateTimeKind.Utc),
+            OverrideUrl = "https://synthetic.invalid/override"
+        };
+        entry.CustomData.Add("SyntheticEntryKey", "Synthetic entry metadata");
+        var groups = new Dictionary<Guid, PwGroup> { [group.Id] = group };
+        foreach (var (flag, text) in new[]
+        {
+            (EntrySearchFields.Icons, "7"), (EntrySearchFields.Colors, "#A1B2C3"),
+            (EntrySearchFields.Dates, "2025-03-04"), (EntrySearchFields.OverrideUrl, "synthetic.invalid"),
+            (EntrySearchFields.EntryCustomData, "Synthetic entry metadata"),
+            (EntrySearchFields.GroupCustomData, "Synthetic group metadata"),
+            (EntrySearchFields.GroupSettings, "{USERNAME}")
+        })
+            Assert.True(new EntrySearchMatcher(text, new(flag)).Matches(entry, group.Notes, group.Name, groups), flag.ToString());
     }
 
     [Fact]
@@ -166,21 +191,90 @@ public partial class VaultSecurityTests
         var groupQuery = titleQuery with
         {
             SearchText = "//Group[contains(Notes, 'fleet')]/Entry",
-            AdvancedSearch = title
+            AdvancedSearch = new(EntrySearchFields.GroupNotes, EntrySearchMode.XPath)
         };
         Assert.Equal(entry.Id, Assert.Single((await vault.Storage.LoadEntryPageAsync(vault.Crypto, groupQuery)).Entries).Id);
 
         var customQuery = titleQuery with
         {
-            SearchText = "//Entry/String[(Key = 'Environment') and (Value = 'staging')]/.."
+            SearchText = "//Entry/String[(Key = 'Environment') and (Value = 'staging')]/..",
+            AdvancedSearch = new(EntrySearchFields.CustomNames | EntrySearchFields.CustomValues, EntrySearchMode.XPath)
         };
         Assert.Single((await vault.Storage.LoadEntryPageAsync(vault.Crypto, customQuery)).Entries);
 
-        var attachmentQuery = titleQuery with { SearchText = "//Entry/Binary/Key[contains(., '.pdf')]/../.." };
+        var attachmentQuery = titleQuery with
+        {
+            SearchText = "//Entry/Binary/Key[contains(., '.pdf')]/../..",
+            AdvancedSearch = new(EntrySearchFields.AttachmentNames, EntrySearchMode.XPath)
+        };
         Assert.Single((await vault.Storage.LoadEntryPageAsync(vault.Crypto, attachmentQuery)).Entries);
 
-        var historyQuery = titleQuery with { SearchText = "count(//Entry/History/Entry) = 1" };
+        var historyQuery = titleQuery with
+        {
+            SearchText = "count(//Entry/History/Entry) = 1",
+            AdvancedSearch = new(EntrySearchFields.History, EntrySearchMode.XPath)
+        };
         Assert.Single((await vault.Storage.LoadEntryPageAsync(vault.Crypto, historyQuery)).Entries);
+    }
+
+    [Fact]
+    public async Task XPathSearchRequiresExplicitOptInForProtectedHistoryAttachmentsAndGroupNotes()
+    {
+        using var vault = await TestVault.Create();
+        var group = new PwGroup { Name = "Synthetic group", ParentId = vault.Root.Id, Notes = "Synthetic private group note",
+            DefaultAutoTypeSequence = "{USERNAME}", EnableAutoType = true };
+        await vault.Storage.SaveGroupAsync(group, vault.Crypto);
+        var entry = new PwEntry
+        {
+            GroupId = group.Id,
+            Title = "Synthetic visible title",
+            Password = "Synthetic protected password",
+            OverrideUrl = "https://example.invalid/synthetic",
+            BackgroundColor = "#CCFFCC"
+        };
+        entry.CustomData.Add("SyntheticEntryData", "Synthetic entry metadata value");
+        entry.CustomFields.Add(new PwCustomField { Key = "SyntheticProtected", Value = "Synthetic protected custom value", IsProtected = true });
+        entry.CustomFields.Add(new PwCustomField { Key = "SyntheticPublic", Value = "Synthetic public custom value" });
+        entry.Attachments.Add(new PwAttachment { EntryId = entry.Id, FileName = "synthetic-private.txt", Data = Encoding.UTF8.GetBytes("synthetic attachment body") });
+        entry.History.Add(new PwEntryHistory { EntryId = entry.Id, Title = "Synthetic previous", Notes = "Synthetic historical secret" });
+        await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
+
+        async Task<bool> Matches(string expression, EntrySearchFields fields) =>
+            (await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, new EntryPageQuery(SearchText: expression,
+                AdvancedSearch: new(fields, EntrySearchMode.XPath)))).Entries.Any(result => result.Id == entry.Id);
+
+        EntrySearchFields titleOnly = EntrySearchFields.Title;
+        string passwordXPath = "//Entry[String[Key='Password' and Value='Synthetic protected password']]";
+        Assert.True(new EntryXPathMatcher(passwordXPath, EntrySearchFields.Password).Matches(entry,
+            group.Name, group.Notes, new Dictionary<Guid, PwGroup> { [vault.Root.Id] = vault.Root, [group.Id] = group }));
+        Assert.False(await Matches("//Entry[String[Key='Password' and Value='Synthetic protected password']]", titleOnly));
+        Assert.False(await Matches("//Entry[String[Key='SyntheticProtected' and Value='Synthetic protected custom value']]/..", titleOnly));
+        Assert.False(await Matches("//Entry[count(History/Entry) = 1]", titleOnly));
+        Assert.False(await Matches("//Entry/Binary/Key[.='synthetic-private.txt']/../..", titleOnly));
+        Assert.False(await Matches("//Entry[OverrideURL='https://example.invalid/synthetic']", titleOnly));
+        Assert.False(await Matches("//Group[contains(Notes, 'Synthetic private group note')]/Entry", titleOnly));
+        Assert.False(await Matches("//Entry[BackgroundColor='#CCFFCC']", titleOnly));
+        Assert.False(await Matches("//Entry/Times[CreationTime]", titleOnly));
+        Assert.False(await Matches("//Group[DefaultAutoTypeSequence='{USERNAME}']/Entry", titleOnly));
+        Assert.False(await Matches("//Entry/CustomData/Item[Value='Synthetic entry metadata value']/..", titleOnly));
+
+        Assert.True(await Matches("//Entry[String[Key='Password' and Value='Synthetic protected password']]", EntrySearchFields.Password));
+        Assert.True(await Matches("//Entry/String[Key='SyntheticProtected' and not(Value)]/..", EntrySearchFields.CustomNames));
+        Assert.False(await Matches("//Entry/String[Value='Synthetic protected custom value']/..", EntrySearchFields.CustomValues));
+        Assert.True(await Matches("//Entry/String[Value='Synthetic protected custom value']/..", EntrySearchFields.ProtectedCustomValues));
+        Assert.True(await Matches("//Entry/String[Value='Synthetic public custom value']/..", EntrySearchFields.CustomValues));
+        Assert.True(await Matches("//Entry[count(History/Entry) = 1]", EntrySearchFields.History));
+        Assert.True(await Matches("//Entry/Binary/Key[.='synthetic-private.txt']/../..", EntrySearchFields.AttachmentNames));
+        string attachmentBase64 = Convert.ToBase64String(Encoding.UTF8.GetBytes("synthetic attachment body"));
+        Assert.True(await Matches($"//Entry/Binary/Value[.='{attachmentBase64}']/../..", EntrySearchFields.AttachmentContents));
+        Assert.True(await Matches("//Group[contains(Notes, 'Synthetic private group note')]/Entry", EntrySearchFields.GroupNotes));
+        Assert.True(await Matches("//Entry[BackgroundColor='#CCFFCC']", EntrySearchFields.Colors));
+        Assert.True(await Matches("//Entry/Times[CreationTime]", EntrySearchFields.Dates));
+        Assert.True(await Matches("//Entry[OverrideURL='https://example.invalid/synthetic']", EntrySearchFields.OverrideUrl));
+        Assert.True(await Matches("//Group[DefaultAutoTypeSequence='{USERNAME}']/Entry", EntrySearchFields.GroupSettings));
+        Assert.True(await Matches("//Entry/CustomData/Item[Value='Synthetic entry metadata value']/..", EntrySearchFields.EntryCustomData));
+        Assert.False(vault.Storage.IsReadOnly);
+        entry.ClearSecrets();
     }
 
     [Fact]
@@ -242,6 +336,52 @@ public partial class VaultSecurityTests
         Assert.Empty(Assert.Single(protectedPage.Entries).CustomFields);
         Assert.Empty(Assert.Single((await vault.Storage.LoadEntryPageAsync(vault.Crypto,
             custom with { AdvancedSearch = new(EntrySearchFields.ProtectedCustomValues) })).Entries).CustomFields);
+    }
+
+    [Fact]
+    public async Task SearchOnlyPasswordOverrideUrlAndCustomDataAreRemovedFromNonGridResults()
+    {
+        using var vault = await TestVault.Create();
+        var entry = new PwEntry
+        {
+            GroupId = vault.Root.Id,
+            Title = "Synthetic search projection",
+            Password = "Synthetic search password",
+            OverrideUrl = "https://synthetic.example.invalid/override"
+        };
+        entry.CustomData.Add("SyntheticSearchKey", "Synthetic custom data value");
+        await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
+        var returnedEntries = new List<PwEntry>();
+
+        async Task<PwEntry> Search(string text, EntrySearchFields fields)
+        {
+            var result = Assert.Single((await vault.Storage.LoadEntryPageAsync(vault.Crypto, new EntryPageQuery(
+                SearchText: text, AdvancedSearch: new(fields)))).Entries);
+            returnedEntries.Add(result);
+            return result;
+        }
+
+        try
+        {
+            PwEntry titleResult = await Search("Synthetic search projection", EntrySearchFields.Title);
+            Assert.Empty(titleResult.Password);
+            Assert.True(titleResult.HasPassword);
+
+            PwEntry passwordResult = await Search("Synthetic search password", EntrySearchFields.Password);
+            Assert.Empty(passwordResult.Password);
+            Assert.True(passwordResult.HasPassword);
+
+            PwEntry overrideResult = await Search("synthetic.example.invalid", EntrySearchFields.OverrideUrl);
+            Assert.Empty(overrideResult.OverrideUrl);
+
+            PwEntry customDataResult = await Search("Synthetic custom data value", EntrySearchFields.EntryCustomData);
+            Assert.Empty(customDataResult.CustomData);
+        }
+        finally
+        {
+            entry.ClearSecrets();
+            foreach (var result in returnedEntries) result.ClearSecrets();
+        }
     }
 
     [Fact]

@@ -55,7 +55,9 @@ public sealed class LocalizationTests
             "KdbxUnsupportedHistoryBeyondLimit", "KdbxUnsupportedUsageAndMoveDates",
             "KdbxUnsupportedRecycleBinEntries", "KdbxUnsupportedDatabaseMetadata", "KdbxUnsupportedFolderTags",
             "AdvancedSearchAttachmentNames", "AdvancedSearchAttachmentContent", "AdvancedSearchHistory",
-            "AdvancedSearchXPath",
+            "AdvancedSearchXPath", "AdvancedSearchIcons", "AdvancedSearchColors", "AdvancedSearchDates",
+            "AdvancedSearchOverrideUrl", "AdvancedSearchEntryCustomData", "AdvancedSearchGroupCustomData",
+            "AdvancedSearchGroupSettings",
             "AdvancedSearchXPath",
             "KdbxUnsupportedKeePassUuids"
         ];

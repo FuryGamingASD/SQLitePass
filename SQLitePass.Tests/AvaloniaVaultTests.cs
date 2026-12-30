@@ -807,6 +807,13 @@ public sealed partial class AvaloniaVaultTests
                     Assert.Contains("Group path", searchFields);
                     Assert.Contains("Entry UUID", searchFields);
                     Assert.Contains("Entry and inherited tags", searchFields);
+                    Assert.Contains("Entry and group icons", searchFields);
+                    Assert.Contains("Entry foreground and background colors", searchFields);
+                    Assert.Contains("Entry and group timestamps", searchFields);
+                    Assert.Contains("URL override", searchFields);
+                    Assert.Contains("Entry custom metadata", searchFields);
+                    Assert.Contains("Group custom metadata", searchFields);
+                    Assert.Contains("Group Auto-Type and search settings", searchFields);
                     var searchInput = searchDialog.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "SearchExpression");
                     searchInput.Text = "^Synthetic mail$";
                     searchDialog.GetVisualDescendants().OfType<ComboBox>().First().SelectedIndex = 1;

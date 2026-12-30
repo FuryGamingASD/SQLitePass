@@ -17,8 +17,7 @@ public static class EntrySearchValidation
     }
 }
 
-// Compiled once per page request. Passwords and protected custom values require explicit field selection;
-// XPath searches intentionally project the complete bounded KeePass-shaped entry document.
+// Compiled once per page request. Passwords, protected values, history and attachments require explicit selection.
 internal sealed class EntrySearchMatcher
 {
     internal const int MaximumAttachmentSearchBytes = 4 * 1024 * 1024;
@@ -26,20 +25,20 @@ internal sealed class EntrySearchMatcher
     private readonly List<(string Text, bool Excluded)> _terms = [];
     private readonly Regex? _regex;
     private readonly EntryXPathMatcher? _xpath;
-    public bool NeedsCustomFields => _options.Mode == EntrySearchMode.XPath || (_options.Fields & (EntrySearchFields.CustomNames |
-        EntrySearchFields.CustomValues | EntrySearchFields.ProtectedCustomValues)) != 0;
-    public bool NeedsPassword => _options.Mode == EntrySearchMode.XPath || _options.Fields.HasFlag(EntrySearchFields.Password);
-    public bool NeedsAttachments => _options.Mode == EntrySearchMode.XPath ||
-        (_options.Fields & (EntrySearchFields.AttachmentNames | EntrySearchFields.AttachmentContents)) != 0;
-    public bool NeedsHistory => _options.Mode == EntrySearchMode.XPath || _options.Fields.HasFlag(EntrySearchFields.History);
-    public bool NeedsXPath => _xpath != null;
+    public bool NeedsPassword => _options.Fields.HasFlag(EntrySearchFields.Password);
+    public bool NeedsAttachments => (_options.Fields & (EntrySearchFields.AttachmentNames | EntrySearchFields.AttachmentContents)) != 0;
+    public bool NeedsHistory => _options.Fields.HasFlag(EntrySearchFields.History);
+    public bool NeedsOverrideUrl => _options.Fields.HasFlag(EntrySearchFields.OverrideUrl);
+    public bool NeedsEntryCustomData => _options.Fields.HasFlag(EntrySearchFields.EntryCustomData);
 
     public EntrySearchMatcher(string text, EntrySearchOptions options)
     {
         const EntrySearchFields allowed = EntrySearchFields.Default | EntrySearchFields.Password |
             EntrySearchFields.CustomNames | EntrySearchFields.CustomValues | EntrySearchFields.ProtectedCustomValues |
             EntrySearchFields.GroupNotes | EntrySearchFields.AttachmentNames | EntrySearchFields.AttachmentContents |
-            EntrySearchFields.History | EntrySearchFields.GroupNames | EntrySearchFields.GroupPaths | EntrySearchFields.Uuids;
+            EntrySearchFields.History | EntrySearchFields.GroupNames | EntrySearchFields.GroupPaths | EntrySearchFields.Uuids |
+            EntrySearchFields.Icons | EntrySearchFields.Colors | EntrySearchFields.Dates | EntrySearchFields.OverrideUrl |
+            EntrySearchFields.EntryCustomData | EntrySearchFields.GroupCustomData | EntrySearchFields.GroupSettings;
         if (options.Fields == EntrySearchFields.None || (options.Fields & ~allowed) != 0 ||
             !Enum.IsDefined(options.Mode) || !Enum.IsDefined(options.Scope))
             throw new ArgumentException("Unsupported search options.", nameof(options));
@@ -47,7 +46,7 @@ internal sealed class EntrySearchMatcher
         if (text.Length == 0 || options.Mode == EntrySearchMode.Simple && string.IsNullOrWhiteSpace(text)) return;
         if (options.Mode == EntrySearchMode.XPath)
         {
-            try { _xpath = new EntryXPathMatcher(text); }
+            try { _xpath = new EntryXPathMatcher(text, options.Fields); }
             catch (Exception ex) when (ex is XPathException or InvalidOperationException)
             { throw new ArgumentException("Invalid or unsupported XPath expression.", nameof(text), ex); }
             return;
@@ -126,8 +125,47 @@ internal sealed class EntrySearchMatcher
             var names = GroupAncestors(entry.GroupId, groupsById).Select(group => group.Name ?? string.Empty).Reverse().ToArray();
             yield return names.Length == 0 ? groupName ?? string.Empty : string.Join("\n", names);
         }
-        if (fields.HasFlag(EntrySearchFields.Uuids)) yield return Convert.ToHexString(GuidRfc4122.ToBytes(entry.KeePassUuid ?? entry.Id));
+        if (fields.HasFlag(EntrySearchFields.Uuids))
+        {
+            yield return Convert.ToHexString(GuidRfc4122.ToBytes(entry.KeePassUuid ?? entry.Id));
+            foreach (var group in GroupAncestors(entry.GroupId, groupsById))
+                yield return Convert.ToHexString(GuidRfc4122.ToBytes(group.KeePassUuid ?? group.Id));
+        }
         if (fields.HasFlag(EntrySearchFields.Password)) yield return entry.Password ?? "";
+        if (fields.HasFlag(EntrySearchFields.Icons))
+        {
+            yield return entry.IconIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (entry.CustomIconUuid != Guid.Empty) yield return Convert.ToBase64String(GuidRfc4122.ToBytes(entry.CustomIconUuid));
+            foreach (var group in GroupAncestors(entry.GroupId, groupsById))
+            {
+                yield return group.IconIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                if (group.CustomIconUuid != Guid.Empty) yield return Convert.ToBase64String(GuidRfc4122.ToBytes(group.CustomIconUuid));
+            }
+        }
+        if (fields.HasFlag(EntrySearchFields.Colors))
+        {
+            yield return entry.ForegroundColor ?? string.Empty;
+            yield return entry.BackgroundColor ?? string.Empty;
+        }
+        if (fields.HasFlag(EntrySearchFields.Dates))
+        {
+            yield return entry.CreatedAt.ToUniversalTime().ToString("O");
+            yield return entry.UpdatedAt.ToUniversalTime().ToString("O");
+            yield return entry.LastAccessAt.ToUniversalTime().ToString("O");
+            yield return entry.ExpiryDate?.ToUniversalTime().ToString("O") ?? string.Empty;
+            yield return entry.ExpiryDate.HasValue.ToString();
+            yield return entry.LocationChangedAt?.ToUniversalTime().ToString("O") ?? string.Empty;
+            foreach (var group in GroupAncestors(entry.GroupId, groupsById))
+            {
+                yield return group.CreatedAt.ToUniversalTime().ToString("O");
+                yield return group.UpdatedAt.ToUniversalTime().ToString("O");
+                yield return group.LastAccessAt?.ToUniversalTime().ToString("O") ?? string.Empty;
+                yield return group.ExpiryDate?.ToUniversalTime().ToString("O") ?? string.Empty;
+                yield return group.ExpiryDate.HasValue.ToString();
+                yield return group.LocationChangedAt?.ToUniversalTime().ToString("O") ?? string.Empty;
+            }
+        }
+        if (fields.HasFlag(EntrySearchFields.OverrideUrl)) yield return entry.OverrideUrl ?? string.Empty;
         foreach (var field in entry.CustomFields)
         {
             if (fields.HasFlag(EntrySearchFields.CustomNames)) yield return field.Key ?? "";
@@ -144,6 +182,26 @@ internal sealed class EntrySearchMatcher
                     int length = Math.Min(data.Length, MaximumAttachmentSearchBytes);
                     yield return Encoding.UTF8.GetString(data, 0, length);
                 }
+            }
+        if (fields.HasFlag(EntrySearchFields.EntryCustomData))
+            foreach (var (key, value) in entry.CustomData)
+            {
+                yield return key;
+                yield return value;
+            }
+        if (fields.HasFlag(EntrySearchFields.GroupCustomData))
+            foreach (var group in GroupAncestors(entry.GroupId, groupsById))
+                foreach (var (key, value) in group.CustomData)
+                {
+                    yield return key;
+                    yield return value;
+                }
+        if (fields.HasFlag(EntrySearchFields.GroupSettings))
+            foreach (var group in GroupAncestors(entry.GroupId, groupsById))
+            {
+                yield return group.DefaultAutoTypeSequence ?? string.Empty;
+                yield return group.EnableAutoType?.ToString() ?? string.Empty;
+                yield return group.EnableSearching?.ToString() ?? string.Empty;
             }
         if (fields.HasFlag(EntrySearchFields.History))
             foreach (var snapshot in entry.History)
