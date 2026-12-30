@@ -64,6 +64,20 @@ internal static class Program
         {
             var app = new App(); app.InitializeComponent(); app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             WindowPresentationService.Register();
+            var customFieldCopy = new CustomFieldCopyDialog([new EntryCustomFieldName("Recovery code", IsProtected: true)]);
+            try
+            {
+                ListBox customFieldList = customFieldCopy.FieldList;
+                Button customFieldAccept = customFieldCopy.AcceptButton;
+                if (customFieldAccept.IsEnabled ||
+                    customFieldList.Items.Count != 1 || !customFieldList.Items[0]!.ToString()!.Contains("Recovery code", StringComparison.Ordinal))
+                    throw new InvalidDataException("The WPF custom-field copy dialog did not show only the available field name.");
+                customFieldList.SelectedIndex = 0;
+                if (!customFieldAccept.IsEnabled) throw new InvalidDataException("The WPF custom-field copy action did not require a selected field.");
+                if (!customFieldCopy.TryAcceptSelection()) throw new InvalidDataException("The WPF custom-field picker did not accept a selected field.");
+                if (customFieldCopy.ResultKey != "Recovery code") throw new InvalidDataException("The WPF custom-field picker did not return the selected key.");
+            }
+            finally { customFieldCopy.Close(); }
             File.WriteAllText(Path.Combine(output, "session-lock-results.json"), JsonSerializer.Serialize(await SessionVerification.VerifyAsync(temporary), new JsonSerializerOptions { WriteIndented = true }));
             File.WriteAllText(Path.Combine(output, "multi-vault-results.json"), JsonSerializer.Serialize(await MultiVaultVerification.VerifyAsync(temporary), new JsonSerializerOptions { WriteIndented = true }));
             File.WriteAllText(Path.Combine(output, "editor-results.json"), JsonSerializer.Serialize(await EditingVerification.VerifyAsync(), new JsonSerializerOptions { WriteIndented = true }));
@@ -77,11 +91,17 @@ internal static class Program
             var metadata = new VaultMetadata { SaltBase64 = Convert.ToBase64String(salt), VerificationCanary = crypto.GenerateCanaryToken(), KdfIterations = 1, KdfMemoryKb = 8192, KdfParallelism = 1 };
             var root = new PwGroup { Name = "Synthetic vault", IsRoot = true };
             using var storage = await SqliteStorageProvider.CreateVaultAsync(Path.Combine(temporary, "synthetic.kpd"), metadata, crypto, [root], [], false);
-            var seed = Enumerable.Range(0, 230).Select(index => new PwEntry
+            var seed = Enumerable.Range(0, 230).Select(index =>
             {
-                GroupId = root.Id, Title = $"{index:D3} Mail account — synthetic long title for layout verification",
-                UserName = "synthetic.user@example.invalid", Password = "synthetic-only", Url = "https://example.invalid/login",
-                Notes = "Synthetic notes for layout verification. " + new string('x', 1024)
+                var item = new PwEntry
+                {
+                    GroupId = root.Id, Title = $"{index:D3} Mail account — synthetic long title for layout verification",
+                    UserName = "synthetic.user@example.invalid", Password = "synthetic-only", Url = "https://example.invalid/login",
+                    Notes = "Synthetic notes for layout verification. " + new string('x', 1024)
+                };
+                if (index == 0) item.CustomFields.Add(new PwCustomField
+                { Key = "Recovery code", Value = "Synthetic-recovery-code", IsProtected = true });
+                return item;
             }).ToList();
             await storage.SaveEntriesBatchAsync(seed, crypto);
             foreach (var item in seed) item.ClearSecrets();
@@ -142,6 +162,16 @@ internal static class Program
                 }
                 populated.ApplyVerificationPage(page with { Groups = page.Groups.Select(group => group.DeepClone()).ToList(), Entries = page.Entries.Select(item => item.CreateOverview()).ToList() });
                 populated.DgEntries.SelectedIndex = 0;
+                if (language == "en" && theme == "light" && scale == 1.0)
+                {
+                    string? copiedCustomField = null;
+                    await populated.CopyCustomFieldAsync(fields => fields.Any(field =>
+                        field.Key == "Recovery code" && field.IsProtected) ? "Recovery code" : null,
+                        value => copiedCustomField = value);
+                    if (copiedCustomField != "Synthetic-recovery-code")
+                        throw new InvalidDataException("The WPF custom-field clipboard action did not copy only the explicitly selected synthetic value.");
+                    copiedCustomField = string.Empty;
+                }
                 if (populated.FindName("MenuSwitchVault") is not MenuItem switchVault ||
                     switchVault.Header?.ToString() != LocalizationManager.GetString("MenuSwitchVault"))
                     throw new InvalidDataException("The WPF workspace is missing the localized switch-vault action.");
@@ -445,4 +475,5 @@ internal static class Program
             foreach (string surface in new[] { "AppBg", "CardBg" }) Check(text, surface);
         Check("SelectionFg", "SelectionBg"); Check("AccentForeground", "AccentColor"); Check("AccentForeground", "AccentHover"); Check("BadgeSuccessFg", "BadgeSuccessBg"); Check("ConfirmationForeground", "ConfirmationBg");
     }
+
 }

@@ -191,6 +191,9 @@ internal static class NativeDesktopSessionVerification
                 settings => AppSettingsManager.Save(settings, applyWindowsStartup: false));
             await WaitForAsync(() => operation.IsCompleted || window.OwnedWindows.OfType<SettingsWindow>().Any(), token);
             var settings = window.OwnedWindows.OfType<SettingsWindow>().Single();
+            if (settings.TryGetPlatformHandle() is not { HandleDescriptor: "HWND", Handle: var settingsHandle })
+                throw new InvalidOperationException("The native settings dialog did not expose a Windows HWND for capture verification.");
+            AssertCaptureAffinity(settingsHandle, settings.Settings.ProtectScreenCapture);
             settings.FindControl<CheckBox>("ProtectCapture")!.IsChecked = enabled;
             settings.FindControl<Button>("Save")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await operation.WaitAsync(token);

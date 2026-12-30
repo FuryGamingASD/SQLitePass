@@ -1,5 +1,6 @@
 using Avalonia.Interactivity;
 using SQLitePass.Core.Database;
+using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
 using SQLitePass.Desktop.Services;
 
@@ -27,6 +28,7 @@ public sealed partial class VaultWindow
     private async void CopyTitle_Click(object? sender, RoutedEventArgs e) => await CopyEntryFieldAsync(EntryClipboardField.Title);
     private async void CopyUrl_Click(object? sender, RoutedEventArgs e) => await CopyEntryFieldAsync(EntryClipboardField.Url);
     private async void CopyNotes_Click(object? sender, RoutedEventArgs e) => await CopyEntryFieldAsync(EntryClipboardField.Notes);
+    private async void CopyCustomField_Click(object? sender, RoutedEventArgs e) => await CopyCustomFieldAsync();
     private async void ShowTimeOtp_Click(object? sender, RoutedEventArgs e) => await ShowTimeOtpAsync();
     private async void CopyTimeOtp_Click(object? sender, RoutedEventArgs e) => await CopyTimeOtpAsync();
     private async void ShowHmacOtp_Click(object? sender, RoutedEventArgs e) => await ShowHmacOtpAsync();
@@ -173,6 +175,53 @@ public sealed partial class VaultWindow
         }
         finally { value = string.Empty; }
     });
+
+    private Task CopyCustomFieldAsync(EntryRow? target = null) =>
+        CopyCustomFieldAsync(target, SelectCustomFieldAsync);
+
+    internal Task CopyCustomFieldAsync(EntryRow? target,
+        Func<IReadOnlyList<EntryCustomFieldName>, CancellationToken, Task<string?>> selectField) =>
+        RunOperationAsync(async token =>
+        {
+            ArgumentNullException.ThrowIfNull(selectField);
+            var row = target ?? Entries.SelectedItem as EntryRow;
+            if (_session is not { } session || _clipboard is not { } clipboard || _query.OnlyRecycleBin || row == null) return;
+
+            IReadOnlyList<EntryCustomFieldName> fields = await session.Storage.LoadEntryCustomFieldNamesAsync(
+                row.Id, session.Crypto, row.Revision, token);
+            token.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(_session, session)) return;
+            if (fields.Count == 0)
+            {
+                StatusText.Text = Text("CopyCustomFieldNone");
+                return;
+            }
+
+            string? key = await selectField(fields, token);
+            token.ThrowIfCancellationRequested();
+            if (key == null || !ReferenceEquals(_session, session) || _query.OnlyRecycleBin ||
+                !fields.Any(field => string.Equals(field.Key, key, StringComparison.Ordinal))) return;
+
+            using EntryCustomFieldValue selected = await session.Storage.LoadEntryCustomFieldValueAsync(
+                row.Id, key, session.Crypto, row.Revision, token);
+            token.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(_session, session) || _query.OnlyRecycleBin || selected.Value.Length == 0) return;
+            int seconds = Math.Clamp(_settings.ClipboardClearSeconds, 3, 300);
+            bool copied = await clipboard.CopyAsync(selected.Value, TimeSpan.FromSeconds(seconds), token);
+            token.ThrowIfCancellationRequested();
+            ClipboardStatus.Text = copied
+                ? Text("ClipboardCopiedFor", Text("CopyCustomFieldLabel"), seconds)
+                : ClipboardCopyFailureText(clipboard);
+        });
+
+    private async Task<string?> SelectCustomFieldAsync(IReadOnlyList<EntryCustomFieldName> fields, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        var dialog = new CustomFieldCopyDialog(fields, key => Text(key));
+        if (!await ShowOwnedAsync(dialog)) return null;
+        token.ThrowIfCancellationRequested();
+        return dialog.ResultKey;
+    }
 
     private async void ClearClipboard_Click(object? sender, RoutedEventArgs e) => await RunOperationAsync(async _ =>
     {

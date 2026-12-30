@@ -19,7 +19,8 @@ param(
       # Phase 6.3 adds three KDBX profile round-trip cases, DeletedObjects schema compatibility and producer OTP checks.
       # The external KeePass interop verifier is a manual boundary harness and is intentionally not part of this test count.
       # Phase 6.5 search adds bounded XPath field-selection and sensitive search-projection regressions.
-    [ValidateRange(1, 100000)][int]$ExpectedTests = 1139,
+      # Phase 6.5 clipboard adds revision-checked custom-field name/value projection and dialog regressions.
+    [ValidateRange(1, 100000)][int]$ExpectedTests = 1141,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1740,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )

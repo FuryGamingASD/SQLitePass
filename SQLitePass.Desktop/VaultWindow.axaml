@@ -292,6 +292,7 @@
                             <MenuItem x:Name="CopyTitle" Click="CopyTitle_Click" />
                             <MenuItem x:Name="CopyUrl" Click="CopyUrl_Click" />
                             <MenuItem x:Name="CopyNotes" Click="CopyNotes_Click" />
+                            <MenuItem x:Name="CopyCustomField" Click="CopyCustomField_Click" />
                             <MenuItem x:Name="ShowTimeOtp" Click="ShowTimeOtp_Click" />
                             <MenuItem x:Name="CopyTimeOtp" Click="CopyTimeOtp_Click" />
                             <MenuItem x:Name="ShowHmacOtp" Click="ShowHmacOtp_Click" />
