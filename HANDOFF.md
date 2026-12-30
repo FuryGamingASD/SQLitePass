@@ -2,17 +2,19 @@
 
 ## Prossimo intervento per Luna · Fase 6
 
-**Dopo la PR #281, prepara il dossier 6.4 · revisione indipendente.** La matrice automatizzata KDBX 6.3 copre KeePassLib 2.61.1.0 e 2.62.0.0, Core import/reimport e profili 3.1/4.0/4.1. La GUI KeePass resta un controllo esterno. Non incaricare un revisore né assumere spese senza autorizzazione. Segui il [piano operativo](docs/audit/KEEPASS_PHASE_6_PLAN.md) e il [rapporto KDBX](docs/audit/KEEPASS_PHASE_6_KDBX_REPORT.md). Mantieni separati test automatizzati, prove di prodotto esterne, verifiche fisiche e funzionalità non supportate.
+**Stato verificato su `2ab11ea` dopo #279–#281 · 2/5.** Leggi il [piano operativo](docs/audit/KEEPASS_PHASE_6_PLAN.md) e il [dossier 6.4 già predisposto](docs/audit/KEEPASS_PHASE_6_REVIEW_DOSSIER.md). Verifica le differenze da questo commit prima di riutilizzare i risultati. La prima casella aperta è 6.3. Completa le sole combinazioni desktop mancanti seguendo la [scheda KDBX](docs/audit/KEEPASS_PHASE_6_KDBX_REPORT.md). Se manca una sessione manuale, registra la dipendenza e passa alle attività preparatorie sotto.
 
 | Casella | Stato | Risultato da registrare |
 | --- | --- | --- |
 | 6.1 · Piattaforme | CI verde · PR #279 | Matrice su `2c97e93`, Verify Windows/Linux 52707223533 e 52707228719, suite Debug/Release 1.123/1.123, UI 1.680. Limiti esterni e release-only registrati |
 | 6.2 · Storage | CI verde · PR #280 | Commit verificato `d343944`, Verify Windows/Linux/Assemble 52718624776, Debug/Release 1.126/1.126. Arresto commit/WAL/checkpoint, copie, lock e due fixture benchmark. Un primo errore Windows sul vecchio harness è corretto e registrato nel rapporto |
-| 6.3 · KDBX | Matrice automatizzata completa · PR #281 | Due versioni KeePassLib hanno letto i producer e gli export 3.1/4.0/4.1; Core ha importato e reimportato. GUI KeePass non verificata e resta esterna |
-| 6.4 · Revisione indipendente | In attesa di autorizzazione | Preparare dossier e perimetro. Incarico a un revisore indipendente ed eventuale spesa richiedono autorizzazione |
+| 6.3 · KDBX | Aperta · #281 | Verificate 6 letture delle fixture e 6 degli export con KeePassLib e controlli Core. Restano le aperture in KeePass desktop |
+| 6.4 · Revisione indipendente | Dossier pronto, incarico da autorizzare | Il committente conferma candidato, revisore indipendente, perimetro e condizioni. Servono rapporto e gestione dei rilievi |
 | 6.5 · Riconciliazione finale | Aperta | Archiviare prove, esaminare le 14 parziali e applicare il gate finale di AGENTS prima di dichiarare la parità |
 
-Aggiorna questa tabella e il registro nel piano dopo ogni lotto. Conserva le undici righe permanenti e gli esiti delle fasi precedenti. Il [catalogo](docs/audit/KEEPASS_FEATURE_CATALOG.md) resta a **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. Le caselle 6.1 e 6.2 sono completate. La matrice automatizzata 6.3 è archiviata, con il controllo GUI KeePass distinto. La prossima dipendenza è l’autorizzazione per 6.4.
+**Durante l’attesa** — Conserva le prove riproducibili di 6.1–6.3 e prepara l’inventario delle 14 parziali di 6.5 per gruppi. Per ogni voce indica requisito, prova disponibile, differenza residua, dipendenza e prossimo lotto. Non duplicare il dossier o aprire PR di solo avanzamento. Segnala al committente le decisioni esterne ancora necessarie. Non assegnare incarichi, inviare materiale o impegnare spese senza autorizzazione. Mantieni aperte 6.3–6.5 finché non soddisfano i rispettivi criteri. Nessuna pubblicazione o Fase 7.
+
+La verifica su Windows ha ripetuto entrambe le build Release, 1.130/1.130 test in ciascuna configurazione, il verifier UI, i due benchmark e la matrice KeePassLib. Verificati anche i risultati [CI su main](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52734818319) per Windows e Linux. [Catalogo](docs/audit/KEEPASS_FEATURE_CATALOG.md) invariato a **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. Mantieni le undici righe permanenti e aggiorna i registri dopo ogni lotto.
 
 ## Evidenza automatizzata della Fase 6.3 · KDBX
 
@@ -20,7 +22,7 @@ La PR #281 corregge il nome dell’elemento XML dei tombstone. KeePass usa `Dele
 
 - Suite completa Debug **1.130/1.130** e Release **1.130/1.130**. Build Release `SQLitePass.slnx` e `SQLitePass.LegacyWpf.slnx` passano con `--warnaserror`, zero avvisi. Test mirati KDBX **8/8**. `ExpectedTests=1130`. Format 2 invariato.
 - Hash fixture, hash degli export sintetici temporanei, versioni e limiti sono nel [rapporto](docs/audit/KEEPASS_PHASE_6_KDBX_REPORT.md). Gli export di verifica contengono solo dati sintetici e non sono stati committati.
-- La GUI KeePass non è stata verificata. La skill `computer-use` vieta l’automazione di password manager e i tentativi di avvio in questa sessione non hanno esposto una finestra controllabile. KeePassLib e Core non sostituiscono la verifica GUI. Questo controllo resta esterno e non superato.
+- Nessuna verifica GUI registrata. La prova manuale riguarda esclusivamente file sintetici separati dai vault personali.
 - Il catalogo resta **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. Nessuna voce parziale è promossa. 6.4 richiede mandato e autorizzazione per incaricare un revisore indipendente. La Fase 7 non è iniziata.
 
 ## Chiusura della Fase 6.1 · 30 dicembre 2026
@@ -33,7 +35,7 @@ La [PR #279](https://github.com/FuryGamingASD/SQLitePass/pull/279) completa la m
 
 Su `955a789`, il run push 52705490351 è passato mentre il run PR 52705517826 ha fallito il controllo di ripristino clipboard TCATO su Windows. La verifica del candidato su `2c97e93` ha eseguito la lettura clipboard su un thread STA e separato i tre controlli diagnostici. Entrambi i run finali sopra indicati sono passati. La correzione riguarda il verifier nativo, e non cambia la policy o l’implementazione Auto-Type.
 
-La PR #279 ha chiuso la matrice della Fase 6. La PR #280 ha chiuso 6.2. Il prossimo intervento è 6.3, verifica con KeePass reale e scambio KDBX. Nessuna attività della Fase 7 è avviata.
+La matrice di #279 copre gli scenari automatici. Restano esterni i controlli desktop e di accessibilità descritti nel rapporto.
 
 ## Chiusura della Fase 6.2 · 30 dicembre 2026
 
@@ -164,7 +166,7 @@ Il catalogo del batch Fase 5 conta **33 complete, 14 parziali, 0 mancanti e 1 fu
 
 ## PRIORITÀ E STATO DEL PIANO KEEPass
 
-Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentano i requisiti residui originari. Per la riga 11 distinguere sempre Core e riempimento diretto. Le altre tredici caselle della scaletta erano già completate alla base `dd9681e`. Il controllo 4.0 è passato; 4.1–4.5 sono integrate. La 4.5 è stata introdotta nella PR #267 e corretta nella PR #269, integrata in `60f90be27457790b968cc6084050614a46146d02`. Il follow-up d’idempotenza della PR #271 mantiene 25/25 test di merge e porta le suite complete Debug/Release a **1.083/1.083**. Le due build Release su `8f7cd5e` passano senza avvisi e il verifier UI ha reso 1.680 layout. Format 2 è invariato. I controlli manuali con un server WebDAV reale restano separati e sono descritti nel registro 4.5. Le caselle Fase 6.1 e 6.2 sono ora integrate; 6.3 è il prossimo intervento. Il catalogo resta **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**.
+Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentano i requisiti residui originari. Per la riga 11 distinguere sempre Core e riempimento diretto. Le altre tredici caselle della scaletta erano già completate alla base `dd9681e`. Il controllo 4.0 è passato; 4.1–4.5 sono integrate. La 4.5 è stata introdotta nella PR #267 e corretta nella PR #269, integrata in `60f90be27457790b968cc6084050614a46146d02`. Il follow-up d’idempotenza della PR #271 mantiene 25/25 test di merge e porta le suite complete Debug/Release a **1.083/1.083**. Le due build Release su `8f7cd5e` passano senza avvisi e il verifier UI ha reso 1.680 layout. Format 2 è invariato. I controlli manuali con un server WebDAV reale restano separati e sono descritti nel registro 4.5. Le caselle 6.1 e 6.2 sono integrate. La 6.3 resta aperta per la prova desktop dopo #281. Il catalogo resta **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**.
 
 | Voce | Stato e requisiti esatti | Prove, PR e dipendenze esterne |
 | --- | --- | --- |
@@ -182,7 +184,7 @@ Le quattro righe di Fase 1, le quattro di Fase 2 e le tre di Fase 3 rappresentan
 
 La distinta atomica separata “Impostazioni specifiche del database” resta parziale per: UI/configurazione di `MaintenanceHistoryDays` e uso come default nella manutenzione per età; esposizione/modifica del colore database `Color`; configurazione dei cinque flag `MemoryProtection` come default dei nuovi elementi; scelta e documentazione del KDF nativo oltre Argon2id. SQLitePass usa AES-256-GCM e SQLite; cipher e compressione KeePass appartengono al boundary KDBX. I flag `MemoryProtection` d’interchange non equivalgono a proteggere le stringhe nella memoria gestita.
 
-Mantenere questa tabella permanente a ogni intervento. Le note successive sono storiche. Dopo il merge di #277 sono stati eseguiti 6.0 e la matrice 6.1 in #279. La robustezza storage 6.2 è chiusa nella PR #280. La prossima casella è 6.3. La tabella conserva le undici righe originali senza sostituirle con il solo riepilogo delle fasi successive.
+Mantenere questa tabella permanente a ogni intervento. Le note successive sono storiche. Dopo il merge di #277 sono stati eseguiti 6.0 e la matrice 6.1 in #279. La robustezza storage 6.2 è chiusa nella PR #280. Per 6.3 resta il controllo desktop. Il dossier 6.4 è predisposto. La tabella conserva le undici righe originali senza sostituirle con il solo riepilogo delle fasi successive.
 
 ### Batch Fase 4.1 · PR #263 · sessioni indipendenti e lease fisici
 
