@@ -38,7 +38,7 @@ internal static class NativeAutoTypeVerification
         try
         {
             var input = new WindowsAutoTypeInput();
-            IntPtr target = await WaitForPeerAsync(input, peer, token);
+            IntPtr target = await WaitForPeerAsync(input, peer, path, token);
             if (input.ForegroundWindow != target) throw new InvalidOperationException("The shortcut target lost focus.");
             keybd_event(0x11, 0, 0, IntPtr.Zero);
             keybd_event(0x12, 0, 0, IntPtr.Zero);
@@ -85,10 +85,24 @@ internal static class NativeAutoTypeVerification
             Title = DestinationTitle, Width = 400, Height = 180,
             Content = new StackPanel { Margin = new Thickness(16), Spacing = 12, Children = { username, password } }
         };
+        bool readinessPublished = false;
+        void PublishReadinessWhenFocused()
+        {
+            if (readinessPublished || !target.IsActive || !username.IsFocused) return;
+            string readinessPath = path + ".ready";
+            string temporaryReadinessPath = readinessPath + ".tmp";
+            File.WriteAllText(temporaryReadinessPath, "username-focused");
+            File.Move(temporaryReadinessPath, readinessPath, overwrite: true);
+            readinessPublished = true;
+        }
+
+        target.Activated += (_, _) => PublishReadinessWhenFocused();
+        username.GotFocus += (_, _) => PublishReadinessWhenFocused();
         target.Opened += (_, _) => Dispatcher.UIThread.Post(() =>
         {
             target.Activate();
             username.Focus();
+            PublishReadinessWhenFocused();
         }, DispatcherPriority.Background);
 
         void SaveResult()
@@ -172,7 +186,7 @@ internal static class NativeAutoTypeVerification
         {
             try
             {
-                IntPtr target = await WaitForPeerAsync(input, peer, timeout.Token);
+                IntPtr target = await WaitForPeerAsync(input, peer, completeResult, timeout.Token);
                 if (linuxInput != null)
                 {
                     await ExpectAbortAsync<AutoTypeLayoutException>(async () =>
@@ -193,7 +207,7 @@ internal static class NativeAutoTypeVerification
         {
             try
             {
-                IntPtr target = await WaitForPeerAsync(input, peer, timeout.Token);
+                IntPtr target = await WaitForPeerAsync(input, peer, keyResult, timeout.Token);
                 await SendAsync(new PwEntry
                 {
                     AutoTypeSequence = "{BACKSPACE}{TAB}{LEFT}{RIGHT}{UP}{DOWN}{HOME}{END}{INSERT}{DELETE}{PGUP}{PGDN}{ESC}{F1}{DELAY=25}{F2}{ENTER}"
@@ -210,7 +224,7 @@ internal static class NativeAutoTypeVerification
         {
             try
             {
-                IntPtr target = await WaitForPeerAsync(input, peer, timeout.Token);
+                IntPtr target = await WaitForPeerAsync(input, peer, modifierResult, timeout.Token);
                 await SendAsync(new PwEntry
                 {
                     AutoTypeUseKeePassModifiers = true,
@@ -228,7 +242,7 @@ internal static class NativeAutoTypeVerification
         {
             try
             {
-                IntPtr target = await WaitForPeerAsync(input, peer, timeout.Token);
+                IntPtr target = await WaitForPeerAsync(input, peer, aliasResult, timeout.Token);
                 await SendAsync(new PwEntry { AutoTypeUseKeePassEnterAlias = true, AutoTypeSequence = "a~b~" }, target, peer);
                 if (await ReadResultAsync(aliasResult, timeout.Token) != "ab\n")
                     throw new InvalidOperationException("Auto-Type did not send the KeePass Enter aliases.");
@@ -242,7 +256,7 @@ internal static class NativeAutoTypeVerification
         {
             try
             {
-                IntPtr target = await WaitForPeerAsync(input, peer, timeout.Token);
+                IntPtr target = await WaitForPeerAsync(input, peer, abortResult, timeout.Token);
                 await ExpectAbortAsync<OperationCanceledException>(async () =>
                     await SendAsync(new PwEntry { AutoTypeSequence = "Z{DELAY 500}MustNotType" }, target, peer));
                 if (await ReadResultAsync(abortResult, timeout.Token) != "Z\n")
@@ -258,7 +272,7 @@ internal static class NativeAutoTypeVerification
         {
             try
             {
-                IntPtr target = await WaitForPeerAsync(input, peer, timeout.Token);
+                IntPtr target = await WaitForPeerAsync(input, peer, obfuscatedResult, timeout.Token);
                 var probe = new NativeAutoTypeProbeInput(input);
                 await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
                 {
@@ -306,25 +320,24 @@ internal static class NativeAutoTypeVerification
         async Task VerifyWindowsRestoreAsync()
         {
             string path = Path.Combine(directory.FullName, "autotype-restored.txt");
+            if (await NativeClipboardVerification.ReadFromPeerAsync(timeout.Token) != NativeClipboardVerification.PriorText)
+                throw new InvalidOperationException("Could not seed the synthetic Windows clipboard before starting the native target.");
             using var peer = StartPeer(path, "complete");
             try
             {
-                if (await NativeClipboardVerification.ReadFromPeerAsync(timeout.Token) != NativeClipboardVerification.PriorText)
-                    throw new InvalidOperationException("Could not seed the synthetic Windows clipboard.");
-                IntPtr target = await WaitForPeerAsync(input, peer, timeout.Token);
+                IntPtr target = await WaitForPeerAsync(input, peer, path, timeout.Token);
                 var probe = new NativeAutoTypeProbeInput(input);
                 await AutoTypeService.ExecuteAutoTypeAsync(new PwEntry
                 {
                     UserName = UserName, Password = Password,
                     AutoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}", AutoTypeDataTransferObfuscation = 1
                 }, target, 250, timeout.Token, probe, DestinationTitle, (uint)peer.Id);
-                if (probe.Pastes < 2)
-                    throw new InvalidOperationException("Two-channel Auto-Type did not paste both synthetic fields from the Windows clipboard.");
-                if (await ReadResultAsync(path, timeout.Token) != UserName + "\n" + Password)
-                    throw new InvalidOperationException("Two-channel Auto-Type did not send the expected synthetic fields to the native target.");
+                string actualText = await ReadResultAsync(path, timeout.Token);
+                if (probe.SuccessfulSets != 2 || probe.Pastes != 2 || probe.Clears != 2 || actualText != UserName + "\n" + Password)
+                    throw new InvalidOperationException($"Windows two-channel Auto-Type verification failed. Clipboard sets={probe.SuccessfulSets}, pastes={probe.Pastes}, clears={probe.Clears}, receivedChars={actualText.Length}. {DescribePeer(input, target, peer, path)}");
                 string restoredClipboard = await NativeClipboardVerification.ReadFromPeerAsync(timeout.Token);
                 if (restoredClipboard != NativeClipboardVerification.PriorText)
-                    throw new InvalidOperationException("Two-channel Auto-Type failed to restore the prior Windows clipboard text.");
+                    throw new InvalidOperationException($"Two-channel Auto-Type failed to restore the prior Windows clipboard text. RestoredChars={restoredClipboard.Length}. {DescribePeer(input, target, peer, path)}");
             }
             finally { await StopPeerAsync(peer, CancellationToken.None); }
         }
@@ -336,7 +349,7 @@ internal static class NativeAutoTypeVerification
             Process? clipboardPeer = null;
             try
             {
-                IntPtr target = await WaitForPeerAsync(input, peer, timeout.Token);
+                IntPtr target = await WaitForPeerAsync(input, peer, path, timeout.Token);
                 void ReplaceClipboard()
                 {
                     if (clipboardPeer != null) throw new InvalidOperationException("Unexpected repeated clipboard replacement.");
@@ -405,6 +418,8 @@ internal static class NativeAutoTypeVerification
 
     private static Process StartPeer(string result, string scenario)
     {
+        File.Delete(result + ".ready");
+        File.Delete(result + ".ready.tmp");
         var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
         start.ArgumentList.Add("--verify-autotype-peer");
         start.ArgumentList.Add(result);
@@ -418,8 +433,9 @@ internal static class NativeAutoTypeVerification
         await peer.WaitForExitAsync(token);
     }
 
-    private static async Task<IntPtr> WaitForPeerAsync(IAutoTypeInput input, Process peer, CancellationToken token)
+    private static async Task<IntPtr> WaitForPeerAsync(IAutoTypeInput input, Process peer, string resultPath, CancellationToken token)
     {
+        string readinessPath = resultPath + ".ready";
         using var focusDeadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         focusDeadline.CancelAfter(TimeSpan.FromSeconds(8));
         try
@@ -427,7 +443,8 @@ internal static class NativeAutoTypeVerification
             while (!peer.HasExited)
             {
                 IntPtr window = input.ForegroundWindow;
-                if (window != IntPtr.Zero && input.ProcessId(window) == peer.Id && input.WindowTitle(window) == DestinationTitle) return window;
+                if (window != IntPtr.Zero && input.ProcessId(window) == peer.Id &&
+                    input.WindowTitle(window) == DestinationTitle && File.Exists(readinessPath)) return window;
                 if (OperatingSystem.IsWindows() && window != IntPtr.Zero &&
                     input.ProcessId(window) == (uint)Environment.ProcessId)
                 {
@@ -443,9 +460,18 @@ internal static class NativeAutoTypeVerification
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
         {
-            throw new TimeoutException("Auto-Type did not identify the focused verification window and its process.");
+            throw new TimeoutException($"Auto-Type did not observe the focused username field in the foreground verification window. {DescribePeer(input, peer.MainWindowHandle, peer, resultPath)}");
         }
         throw new InvalidOperationException("The Auto-Type verification peer exited before accepting focus.");
+    }
+
+    private static string DescribePeer(IAutoTypeInput input, IntPtr target, Process peer, string resultPath)
+    {
+        IntPtr foreground = input.ForegroundWindow;
+        uint foregroundPid = foreground == IntPtr.Zero ? 0 : input.ProcessId(foreground);
+        string foregroundTitle = foreground == IntPtr.Zero ? "" : input.WindowTitle(foreground);
+        bool usernameFocusReady = File.Exists(resultPath + ".ready");
+        return $"targetHandle=0x{target.ToInt64():X}, peerPid={peer.Id}, foregroundHandle=0x{foreground.ToInt64():X}, foregroundPid={foregroundPid}, foregroundTitle='{foregroundTitle}', usernameFocusReady={usernameFocusReady}";
     }
 
     private static async Task<string> ReadResultAsync(string path, CancellationToken token)

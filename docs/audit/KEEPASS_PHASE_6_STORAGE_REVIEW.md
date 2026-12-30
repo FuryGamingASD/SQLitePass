@@ -1,8 +1,8 @@
 # Fase 6 · Revisione del recovery SQLite su Windows
 
 **Candidato indipendente iniziale:** `51a20ec9819be87bcffce9ea1533e39eba371a1f`
-**Ultimo commit integrato al momento dell’analisi:** `583fee11cff108a6fbeb9601d986b366cc440631` (PR #290)
-**Stato:** diagnosi intermittente aperta. Nessuna modifica al comportamento di recovery o ai controlli di integrità.
+**Ultimo commit integrato:** `cb36dcc601ae272bc2bfe4c793954fb3ed7e0d98` (PR #291)
+**Stato:** diagnosi intermittente aperta. Dieci cicli pre-fix e dieci post-fix sono passati entrambi 30/30, un run mirato post-diagnostica 3/3 e il workflow post-merge Windows/Linux `52863382574`. Nessuna modifica al comportamento di recovery o ai controlli di integrità.
 
 ## Evidenza CI iniziale
 
@@ -34,7 +34,8 @@ Se l’integrità SQLite fallisce, il test riporta scenario, PID e codice d’us
 - Sul Windows locale `Microsoft Windows 10.0.26300`, i dieci cicli iniziali dei tre casi del test process-boundary hanno passato **30/30** prove.
 - Prima dell’ultima correzione di pubblicazione atomica del marker, il run mirato ha passato **3/3** casi e dieci ulteriori cicli hanno passato **30/30**. I controlli di apertura esclusiva sui file esistenti sono passati in ogni ciclo. Con la pubblicazione atomica, il run mirato ha passato **3/3** casi.
 - Dopo la pubblicazione atomica del marker, suite Debug e Release complete hanno entrambe superato **1.147/1.147** test. Dieci ulteriori cicli in Release hanno superato **30/30** casi, includendo i controlli DB/WAL/SHM. Un nuovo errore `SQLite Error 10` non si è riprodotto localmente.
-- La CI Windows/Linux della PR #290 e il workflow post-merge `main` [52858486806](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52858486806) su `583fee1` sono passati. Un successo locale o di CI non dimostra l’origine del precedente errore intermittente.
+- Dieci cicli Release dopo la pubblicazione atomica del marker hanno superato 30/30 scenari, dopo dieci cicli iniziali pre-fix 30/30. Un run mirato dopo l’ultima modifica diagnostica ha passato 3/3 scenari. Le suite Debug/Release passano 1.147/1.147.
+- La CI Windows/Linux/Assemble della PR #291 e il workflow post-merge `main` [52863382574](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52863382574) su `cb36dcc` sono passati. Un successo locale o di CI non dimostra l’origine del precedente errore intermittente.
 
 ## Valutazione causale corrente
 
