@@ -579,10 +579,12 @@ public sealed class KdbxImportTests
 
         byte[] encryptedSource = File.ReadAllBytes(source);
         Assert.DoesNotContain(password, Encoding.Latin1.GetString(encryptedSource));
+        Assert.DoesNotContain("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", Encoding.Latin1.GetString(encryptedSource));
         using var plan = await KdbxImportService.ReadAsync(source, "synthetic KeePass 2.62 fixture only");
         Assert.Equal(version, plan.Report.FormatVersion);
         Assert.Equal(1, plan.Report.EntriesImported);
         Assert.Equal(1, plan.Report.GroupsImported);
+        Assert.Single(plan.DeletedObjects);
         Assert.Equal(VaultMetadata.DefaultHistoryMaxItems, plan.HistoryMaxItems);
         Assert.Equal(VaultMetadata.DefaultHistoryMaxSize, plan.HistoryMaxSize);
         Assert.Contains("KdbxPreservedAttachments", plan.Report.PreservedData);
@@ -614,6 +616,7 @@ public sealed class KdbxImportTests
         await using var session = created.Session;
         Assert.Equal(VaultMetadata.DefaultHistoryMaxItems, session.Metadata.EffectiveHistoryMaxItems);
         Assert.Equal(VaultMetadata.DefaultHistoryMaxSize, session.Metadata.EffectiveHistoryMaxSize);
+        Assert.Single(session.Metadata.KeePassDeletedObjects);
         var snapshot = await session.Storage.LoadSnapshotAsync(session.Crypto);
         try
         {
@@ -666,8 +669,49 @@ public sealed class KdbxImportTests
             var revision = Assert.Single(item.History);
             Assert.Equal(password, revision.Password);
             // KeePassLib 2.61.1 PwEntry.GetSize on all three independent producer files.
-            Assert.Equal(1225L, revision.KeePassSourceSize);
+            Assert.Equal(1747L, revision.KeePassSourceSize);
             Assert.EndsWith(" historical revision", revision.Notes);
+            var otpSecret = Assert.Single(item.CustomFields, field => field.Key == "TimeOtp-Secret-Base32");
+            Assert.Equal("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", otpSecret.Value);
+            Assert.True(otpSecret.IsProtected);
+            Assert.Equal("30", Assert.Single(item.CustomFields, field => field.Key == "TimeOtp-Period").Value);
+            Assert.Equal("6", Assert.Single(item.CustomFields, field => field.Key == "TimeOtp-Length").Value);
+            Assert.Equal("HMAC-SHA-1", Assert.Single(item.CustomFields, field => field.Key == "TimeOtp-Algorithm").Value);
+            Assert.Equal("{REF:U@T:KeePass 2.62 Ω fixture}",
+                Assert.Single(item.CustomFields, field => field.Key == "reference-template").Value);
+        }
+    }
+
+    [Fact]
+    public void ReadsStandardAndLegacyKeePassDeletedObjectElementNames()
+    {
+        Guid uuid = Guid.Parse("55555555-5555-5555-5555-555555555555");
+        string encodedUuid = Convert.ToBase64String(uuid.ToByteArray());
+        DateTime deletedAt = new(2026, 12, 24, 10, 13, 14, DateTimeKind.Utc);
+        byte[] encodedTimeBytes = new byte[8];
+        BinaryPrimitives.WriteInt64LittleEndian(encodedTimeBytes,
+            (deletedAt.Ticks - DateTime.MinValue.Ticks) / TimeSpan.TicksPerSecond);
+        string encodedTime = Convert.ToBase64String(encodedTimeBytes);
+        foreach (string elementName in new[] { "DeletedObject", "Object" })
+        {
+            string xml = $"""
+                <KeePassFile>
+                  <Meta />
+                  <Root>
+                    <Group><UUID>{Convert.ToBase64String(Guid.Parse("66666666-6666-6666-6666-666666666666").ToByteArray())}</UUID><Name>Root</Name></Group>
+                    <DeletedObjects>
+                      <{elementName}><UUID>{encodedUuid}</UUID><DeletionTime>{encodedTime}</DeletionTime></{elementName}>
+                    </DeletedObjects>
+                  </Root>
+                </KeePassFile>
+                """;
+            var database = new KdbxDatabase();
+            using var protectedStream = new ProtectedStream(ProtectedStreamAlgorithm.ChaCha20, new byte[32]);
+            using var input = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+            new KdbxXmlReader(database, protectedStream, isV4: true).ReadFrom(input);
+            var tombstone = Assert.Single(database.Metadata.DeletedObjects);
+            Assert.Equal(uuid, tombstone.Uuid);
+            Assert.Equal(deletedAt, tombstone.DeletionTime);
         }
     }
 

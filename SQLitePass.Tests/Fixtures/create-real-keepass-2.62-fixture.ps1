@@ -36,12 +36,19 @@ try {
     $entry.Strings.Set('UserName', (New-Object KeePassLib.Security.ProtectedString($false, 'synthetic-user')))
     $entry.Strings.Set('Password', (New-Object KeePassLib.Security.ProtectedString($true, 'synthetic-password-2.62')))
     $entry.Strings.Set('URL', (New-Object KeePassLib.Security.ProtectedString($false, 'https://example.invalid/keepass-2.62')))
+    $entry.Strings.Set('TimeOtp-Secret-Base32', (New-Object KeePassLib.Security.ProtectedString($true, 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ')))
+    $entry.Strings.Set('TimeOtp-Period', (New-Object KeePassLib.Security.ProtectedString($false, '30')))
+    $entry.Strings.Set('TimeOtp-Length', (New-Object KeePassLib.Security.ProtectedString($false, '6')))
+    $entry.Strings.Set('TimeOtp-Algorithm', (New-Object KeePassLib.Security.ProtectedString($false, 'HMAC-SHA-1')))
+    $reference = "{REF:U@T:KeePass 2.62 $omega fixture}"
+    $entry.Strings.Set('reference-template', (New-Object KeePassLib.Security.ProtectedString($false, $reference)))
     $notes = if ($FormatVersion -eq '3.1') { 'Synthetic independent KDBX 3.1 producer fixture' } else { 'Synthetic independent KDBX 4.0 producer fixture' }
     $entry.Strings.Set('Notes', (New-Object KeePassLib.Security.ProtectedString($false, $notes)))
     $entry.Tags.Add('synthetic')
     $entry.AutoType.Enabled = $true
     $entry.AutoType.DefaultSequence = '{USERNAME}{TAB}{PASSWORD}{ENTER}'
     $entry.AutoType.Add((New-Object KeePassLib.Collections.AutoTypeAssociation('KeePass synthetic window', '{USERNAME}{TAB}{PASSWORD}{ENTER}')))
+    $database.DeletedObjects.Add([KeePassLib.PwDeletedObject]::new([KeePassLib.PwUuid]::new($true), [DateTime]::UtcNow))
     if ($FormatVersion -eq '4.0' -or $IncludeRichPayload) {
         $entry.Binaries.Set('synthetic-fixture.txt', (New-Object KeePassLib.Security.ProtectedBinary($true,
             [Text.Encoding]::UTF8.GetBytes('Synthetic attachment payload only.'))))

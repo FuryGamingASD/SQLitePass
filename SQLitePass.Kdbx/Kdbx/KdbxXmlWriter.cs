@@ -42,7 +42,7 @@ public class KdbxXmlWriter {
 		if (objects.Count == 0) return null;
 		var result = new XElement("DeletedObjects");
 		foreach (var deleted in objects)
-			result.Add(new XElement("Object", new XElement("UUID", GuidToBase64(deleted.Uuid)),
+			result.Add(new XElement("DeletedObject", new XElement("UUID", GuidToBase64(deleted.Uuid)),
 				new XElement("DeletionTime", FormatDate(deleted.DeletionTime))));
 		return result;
 	}

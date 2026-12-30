@@ -73,13 +73,13 @@ if (args.Length == 2 && string.Equals(args[0], "verify-kdbx41-residuals", String
 
 if (args.Length > 0 && string.Equals(args[0], "create-export", StringComparison.Ordinal))
 {
-    if (args.Length < 3 || args.Skip(3).Any(arg => arg is not ("--disabled-recycle-bin" or "--templates" or "--kdbx40" or "--kdbx31" or "--residual-properties" or "--argon2-v10")) ||
+    if (args.Length < 3 || args.Skip(3).Any(arg => arg is not ("--disabled-recycle-bin" or "--templates" or "--kdbx40" or "--kdbx31" or "--residual-properties" or "--argon2-v10" or "--interop-payload")) ||
         args.Skip(3).Distinct(StringComparer.Ordinal).Count() != args.Length - 3 ||
         (args.Contains("--kdbx40") && args.Contains("--kdbx31")) ||
         (args.Contains("--residual-properties") && (args.Contains("--kdbx40") || args.Contains("--kdbx31"))) ||
         (args.Contains("--argon2-v10") && args.Contains("--kdbx31")))
     {
-        Console.Error.WriteLine("Usage: SQLitePass.InteropVerifier create-export <sqlite-vault> <kdbx-output> [--disabled-recycle-bin] [--templates] [--kdbx40 | --kdbx31] [--residual-properties] [--argon2-v10]");
+        Console.Error.WriteLine("Usage: SQLitePass.InteropVerifier create-export <sqlite-vault> <kdbx-output> [--disabled-recycle-bin] [--templates] [--kdbx40 | --kdbx31] [--residual-properties] [--argon2-v10] [--interop-payload]");
         return 2;
     }
 
@@ -88,14 +88,14 @@ if (args.Length > 0 && string.Equals(args[0], "create-export", StringComparison.
     string exportPassword = Console.ReadLine() ?? throw new InvalidDataException("The export password must be supplied on stdin.");
     await CreateSyntheticExportAsync(vaultPath, exportPath, exportPassword, args.Contains("--disabled-recycle-bin"), args.Contains("--templates"),
         args.Contains("--kdbx40") ? 40 : args.Contains("--kdbx31") ? 31 : 41, args.Contains("--residual-properties"),
-        args.Contains("--argon2-v10"));
+        args.Contains("--argon2-v10"), args.Contains("--interop-payload"));
     Console.WriteLine(JsonSerializer.Serialize(new { Label = "SQLitePass synthetic export", Path = exportPath }));
     return 0;
 }
 
-if (args.Length != 6)
+if (args.Length is not (6 or 8))
 {
-    Console.Error.WriteLine("Usage: SQLitePass.InteropVerifier <kdbx> <title> <tag> <requireAttachment> <requireHistory> <requireRecycleBin>");
+    Console.Error.WriteLine("Usage: SQLitePass.InteropVerifier <kdbx> <title> <tag> <requireAttachment> <requireHistory> <requireRecycleBin> [requireInteropPayload requireCustomIcons]");
     return 2;
 }
 
@@ -105,6 +105,8 @@ string expectedTag = args[2];
 bool requireAttachment = args[3] == "1";
 bool requireHistory = args[4] == "1";
 bool requireRecycleBin = args[5] == "1";
+bool requireInteropPayload = args.Length == 8 && args[6] == "1";
+bool requireCustomIcons = args.Length == 8 && args[7] == "1";
 string password = Console.ReadLine() ?? throw new InvalidDataException("The KDBX password must be supplied on stdin.");
 
 KdbxImportPlan? plan = null;
@@ -128,6 +130,24 @@ try
         throw new InvalidDataException("SQLitePass import lost history.");
     if (requireRecycleBin && recycleBinEntries.Count == 0)
         throw new InvalidDataException("SQLitePass import lost recycle-bin entries.");
+    if (requireInteropPayload)
+    {
+        string expectedReference = $"{{REF:U@T:{expectedTitle}}}";
+        string? otpSecret = entry.CustomFields.SingleOrDefault(field => field.Key == "TimeOtp-Secret-Base32")?.Value;
+        bool otpProtected = entry.CustomFields.SingleOrDefault(field => field.Key == "TimeOtp-Secret-Base32")?.IsProtected == true;
+        string? groupSequence = entry.SourceGroupDefaultAutoTypeSequences?.FirstOrDefault(sequence => sequence is not null);
+        if (otpSecret != "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ" || !otpProtected ||
+            entry.CustomFields.SingleOrDefault(field => field.Key == "TimeOtp-Period")?.Value != "30" ||
+            entry.CustomFields.SingleOrDefault(field => field.Key == "TimeOtp-Length")?.Value != "6" ||
+            entry.CustomFields.SingleOrDefault(field => field.Key == "TimeOtp-Algorithm")?.Value != "HMAC-SHA-1" ||
+            TimeOtpService.Generate(entry, DateTimeOffset.FromUnixTimeSeconds(59)).Value != "287082" ||
+            entry.CustomFields.SingleOrDefault(field => field.Key == "reference-template")?.Value != expectedReference ||
+            groupSequence != "{USERNAME}{TAB}{PASSWORD}{ENTER}" || plan.DeletedObjects.Count == 0)
+            throw new InvalidDataException("SQLitePass import lost synthetic OTP, reference, inherited Auto-Type or DeletedObjects data.");
+    }
+    if (requireCustomIcons && (plan.CustomIcons.Count == 0 || entry.CustomIconUuid == Guid.Empty ||
+        !plan.CustomIcons.Any(icon => icon.Uuid == entry.CustomIconUuid)))
+        throw new InvalidDataException("SQLitePass import lost the custom icon or its entry reference.");
 
     Console.WriteLine(JsonSerializer.Serialize(new
     {
@@ -138,6 +158,9 @@ try
         History = entry.History.Count,
         HasRecycleBin = recycleBinEntries.Count > 0,
         Tags = entry.Tags.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length,
+        DeletedObjects = plan.DeletedObjects.Count,
+        CustomIcons = plan.CustomIcons.Count,
+        InteropPayload = requireInteropPayload,
         AutoType = entry.AutoTypeSequence,
         CreationTimeUtc = entry.CreatedAt.ToUniversalTime().ToString("O")
     }));
@@ -149,7 +172,7 @@ finally
 }
 
 static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath, string password, bool disableRecycleBin,
-    bool includeTemplates, int profile, bool includeResidualProperties, bool useArgon2Version10)
+    bool includeTemplates, int profile, bool includeResidualProperties, bool useArgon2Version10, bool includeInteropPayload)
 {
     if (File.Exists(vaultPath) || File.Exists(exportPath))
         throw new IOException("The verifier refuses to overwrite an existing file.");
@@ -179,6 +202,23 @@ static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath
     var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
     PwGroup general = groups.Single(group => !group.IsRoot && !group.IsRecycleBin);
     PwGroup recycleBin = groups.Single(group => group.IsRecycleBin);
+    if (includeInteropPayload)
+    {
+        general.EnableAutoType = true;
+        general.DefaultAutoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}";
+        if (profile == 41)
+        {
+            var icon = new PwCustomIcon
+            {
+                Name = "Synthetic interop icon",
+                Data = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+            };
+            await session.Storage.SaveCustomIconsAsync([icon]);
+            session.Metadata.CustomIcons.Add(icon.DeepClone());
+            general.CustomIconUuid = icon.Uuid;
+        }
+        await session.Storage.SaveGroupAsync(general, session.Crypto);
+    }
     if (disableRecycleBin)
     {
         await session.Storage.SaveKeePassRecycleBinEnabledAsync(false);
@@ -218,6 +258,22 @@ static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath
     };
     if (includeResidualProperties)
         entry.CustomData["SQLitePass.Interop.Entry"] = "synthetic entry value";
+    if (includeInteropPayload)
+    {
+        entry.CustomIconUuid = profile == 41 ? general.CustomIconUuid : Guid.Empty;
+        entry.CustomFields.Add(new PwCustomField { Key = "TimeOtp-Secret-Base32", Value = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", IsProtected = true });
+        entry.CustomFields.Add(new PwCustomField { Key = "TimeOtp-Period", Value = "30" });
+        entry.CustomFields.Add(new PwCustomField { Key = "TimeOtp-Length", Value = "6" });
+        entry.CustomFields.Add(new PwCustomField { Key = "TimeOtp-Algorithm", Value = "HMAC-SHA-1" });
+        entry.CustomFields.Add(new PwCustomField { Key = "reference-template", Value = "{REF:U@T:SQLitePass interop fixture}" });
+        var deletedObject = new KeePassDeletedObject
+        {
+            Uuid = Guid.Parse("44444444-4444-4444-4444-444444444444"),
+            DeletedAt = new DateTime(2026, 12, 24, 10, 14, 15, DateTimeKind.Utc)
+        };
+        await session.Storage.SaveKeePassDatabaseProvenanceAsync(null, null, null, deletedObjects: [deletedObject]);
+        await session.Storage.SaveMasterKeyChangePolicyAsync(365, 730, forceOnce: true, crypto: session.Crypto);
+    }
     entry.Attachments.Add(new PwAttachment
     {
         FileName = "synthetic-attachment.txt",
@@ -277,8 +333,8 @@ static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath
         exportOptions = (exportOptions ?? new KdbxExportOptions()) with { Argon2Version = Argon2Version.Version10 };
     await session.Storage.ExportKdbxAsync(exportPath, session.Crypto, password, options: exportOptions);
     using var exportedPolicy = await KdbxImportService.ReadAsync(exportPath, password);
-    if (exportedPolicy.MasterKeyChangeRec != 365 || exportedPolicy.MasterKeyChangeForce != 730 ||
-        !exportedPolicy.MasterKeyChangeForceOnce)
+    if (profile == 41 && (exportedPolicy.MasterKeyChangeRec != 365 || exportedPolicy.MasterKeyChangeForce != 730 ||
+        !exportedPolicy.MasterKeyChangeForceOnce))
         throw new InvalidDataException("SQLitePass KDBX export did not preserve the synthetic master-key policy.");
     if (includeResidualProperties)
     {
@@ -287,5 +343,19 @@ static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath
         if (imported.KeePassQualityCheck != false || imported.KeePassPreviousParentGroupUuid != previousParentUuid ||
             imported.CustomData.GetValueOrDefault("SQLitePass.Interop.Entry") != "synthetic entry value")
             throw new InvalidDataException("SQLitePass KDBX 4.1 export failed its residual-property readback.");
+    }
+    if (includeInteropPayload)
+    {
+        using var interop = await KdbxImportService.ReadAsync(exportPath, password);
+        PwEntry imported = interop.Entries.Single(item => item.Title == "SQLitePass interop fixture");
+        string? otpSecret = imported.CustomFields.SingleOrDefault(field => field.Key == "TimeOtp-Secret-Base32")?.Value;
+        bool otpProtected = imported.CustomFields.SingleOrDefault(field => field.Key == "TimeOtp-Secret-Base32")?.IsProtected == true;
+        if (otpSecret != "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ" || !otpProtected ||
+            TimeOtpService.Generate(imported, DateTimeOffset.FromUnixTimeSeconds(59)).Value != "287082" ||
+            imported.CustomFields.SingleOrDefault(field => field.Key == "reference-template")?.Value != "{REF:U@T:SQLitePass interop fixture}" ||
+            interop.DeletedObjects.Count != 1 ||
+            interop.Groups.Single(group => group.Path[^1] == "General").DefaultAutoTypeSequence != "{USERNAME}{TAB}{PASSWORD}{ENTER}" ||
+            profile == 41 && !interop.CustomIcons.Any(icon => icon.Uuid == imported.CustomIconUuid))
+            throw new InvalidDataException("SQLitePass KDBX export failed the synthetic OTP, reference, inherited Auto-Type, icon or DeletedObjects readback.");
     }
 }

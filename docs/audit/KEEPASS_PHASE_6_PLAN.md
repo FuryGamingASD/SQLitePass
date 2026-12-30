@@ -1,6 +1,6 @@
 # Fase 6 · Parità di release e verifica
 
-**Prossima azione per Luna** — 6.0 e 6.1 sono chiuse, e 6.2 è integrata nella PR #280. Prosegui con **6.3 · KDBX reale**, partendo dalle versioni KeePass effettivamente installate e dalla provenienza delle fixture. Mantieni aperte 6.4 e 6.5 e non iniziare la Fase 7.
+**Prossima azione per Luna** — 6.0–6.2 sono chiuse. La matrice automatizzata KDBX 6.3 è archiviata nella PR #281. KeePassLib e Core hanno superato le combinazioni documentate. La GUI KeePass resta un controllo esterno. Prepara il dossier 6.4, ma non incaricare un revisore né assumere spese senza autorizzazione. Mantieni aperta 6.5 e non iniziare la Fase 7.
 
 Leggi [AGENTS.md](../../AGENTS.md) e il registro permanente di [HANDOFF.md](../../HANDOFF.md). Segui [catalogo](KEEPASS_FEATURE_CATALOG.md), [roadmap](KEEPASS_GAP_ROADMAP.md) e [scaletta](KEEPASS_PARITY.md) in quest’ordine.
 
@@ -12,8 +12,8 @@ Le cinque righe corrispondono alle cinque caselle della scaletta. 6.0 è un cont
 | --- | --- | --- | --- |
 | 6.1 · Matrice Windows/Linux | CI verde · PR #279 | Matrice su `2c97e93`, Windows x64 e Linux x64. Suite Debug/Release 1.123/1.123, 1.680 layout, test CLI idle stdin, deadline estensione dopo ACK, Auto-Type Windows/XWayland, Clipman. [Rapporto](KEEPASS_PHASE_6_PLATFORM_MATRIX.md) · [Verify 52707223533](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707223533) · [Verify 52707228719](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707228719) | 6.0 |
 | 6.2 · Robustezza dello storage | CI verde · PR #280 | Carico, annullamento, contesa, revisione obsoleta, interruzione prima/dopo commit, checkpoint e recovery. Debug/Release locali 1.126/1.126. Verify Windows/Linux e Assemble 52718624776. [Rapporto](KEEPASS_PHASE_6_STORAGE_REPORT.md) | 6.1 per le piattaforme provate |
-| 6.3 · KDBX reale | Aperta | Scambi bidirezionali con versioni KeePass distinte, fixture e provenienza | 6.2 |
-| 6.4 · Revisione indipendente | Aperta | Mandato, revisore indipendente, perimetro, esito e ripetizione delle prove dopo le correzioni | Perimetro preparato in 6.0. Includere le evidenze 6.1–6.3. L’incarico e l’eventuale spesa richiedono autorizzazione |
+| 6.3 · KDBX reale | Matrice automatizzata completa · PR #281 | KeePassLib 2.61.1.0/2.62.0.0, import/export Core e profili 3.1/4.0/4.1. La GUI KeePass non è stata verificata e resta esterna. [Rapporto](KEEPASS_PHASE_6_KDBX_REPORT.md) | 6.2 |
+| 6.4 · Revisione indipendente | In attesa di autorizzazione | Preparare dossier, perimetro ed evidenze. Registrare revisore, mandato, rapporto e nuove prove dopo ogni correzione | Perimetro preparato in 6.0. L’incarico e l’eventuale spesa richiedono autorizzazione |
 | 6.5 · Riconciliazione e verifica finale | Aperta | Inventario con riferimenti alle prove, cronologia e risultati della verifica finale | 6.1–6.4 e requisiti implementabili del catalogo |
 
 ## 6.0 · Preparazione
@@ -66,6 +66,8 @@ Usa la [provenienza delle fixture](../../SQLitePass.Tests/Fixtures/KDBX-PRODUCER
 3. Verifica errori e limiti dichiarati, incluso il rifiuto di perdite non consentite. Registra hash delle fixture sintetiche, strumenti, versioni, esito e differenze senza credenziali o valori dei record. Usa la procedura delle fixture per l’input sintetico.
 
 **Chiusura** — Ogni direzione richiesta ha prove riconducibili a produttore e lettore. Se manca una versione o un’applicazione reale, mantieni aperta quella combinazione. Un round-trip interno non sostituisce la verifica esterna.
+
+**Esito automatizzato 6.3** — KeePass 2.62 ha prodotto fixture 3.1 e 4.0, mentre KeePass 2.61.1 ha prodotto la fixture 4.1 derivata dal KDBX 4.0. KeePassLib 2.61.1.0 e 2.62.0.0 hanno letto le tre fixture e i tre profili esportati da SQLitePass. Core ha importato ogni fixture in un nuovo vault autenticato e ha reimportato ogni export. I controlli coprono gruppi, Cestino, template negli export, cronologia, allegati, campi protetti, riferimenti, sequenza di gruppo, OTP, tombstone e icona 4.1. La correzione del nome XML di `DeletedObject` mantiene la lettura del vecchio `Object` usato da export SQLitePass precedenti. Debug e Release passano **1.130/1.130** test; build Release shared e Legacy WPF passano con `--warnaserror`, zero avvisi. Format 2 non cambia. La GUI KeePass non è stata verificata. La skill `computer-use` vieta l’automazione di password manager e i tentativi di avvio in questa sessione non hanno esposto una finestra controllabile. KeePassLib/Core non sostituiscono la verifica GUI, che resta esterna. Dettagli, hash e prove nella [relazione](KEEPASS_PHASE_6_KDBX_REPORT.md).
 
 ## 6.4 · Revisione indipendente
 

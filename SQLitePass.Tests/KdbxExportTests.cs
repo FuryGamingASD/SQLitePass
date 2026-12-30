@@ -463,6 +463,113 @@ public sealed class KdbxExportTests
         Assert.Contains("KdbxPreservedDeletedObjects", plan.Report.PreservedData);
     }
 
+    [Theory]
+    [InlineData("3.1")]
+    [InlineData("4.0")]
+    [InlineData("4.1")]
+    public async Task KdbxProfilesPreserveOtpReferencesAndDeletedObjectsAndKdbx41CustomIcons(string profile)
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic KDBX interoperability test");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "vault.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        PwGroup general = (await session.Storage.LoadAllGroupsAsync(session.Crypto)).Single(group => group.Name == "General");
+        PwCustomIcon? icon = profile == "4.1" ? new PwCustomIcon
+        {
+            Name = "Synthetic interoperability icon",
+            Data = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+        } : null;
+        if (icon is not null)
+        {
+            await session.Storage.SaveCustomIconsAsync([icon]);
+            session.Metadata.CustomIcons.Add(icon.DeepClone());
+            general.CustomIconUuid = icon.Uuid;
+        }
+        general.EnableAutoType = true;
+        general.DefaultAutoTypeSequence = "{USERNAME}{ENTER}";
+        await session.Storage.SaveGroupAsync(general, session.Crypto);
+
+        var entry = new PwEntry
+        {
+            GroupId = general.Id,
+            Title = "Synthetic KDBX interoperability entry",
+            UserName = "synthetic-user",
+            Password = "synthetic-password",
+            AutoTypeEnabled = false,
+            CustomIconUuid = icon?.Uuid ?? Guid.Empty
+        };
+        entry.CustomFields.Add(new PwCustomField { Key = "TimeOtp-Secret-Base32", Value = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", IsProtected = true });
+        entry.CustomFields.Add(new PwCustomField { Key = "TimeOtp-Period", Value = "30" });
+        entry.CustomFields.Add(new PwCustomField { Key = "TimeOtp-Length", Value = "6" });
+        entry.CustomFields.Add(new PwCustomField { Key = "TimeOtp-Algorithm", Value = "HMAC-SHA-1" });
+        entry.CustomFields.Add(new PwCustomField
+        {
+            Key = "reference-template",
+            Value = "{REF:U@T:Synthetic KDBX interoperability entry}"
+        });
+        try { await session.Storage.SaveEntryAsync(entry, session.Crypto); }
+        finally { entry.ClearSecrets(); }
+        var tombstone = new KeePassDeletedObject
+        {
+            Uuid = Guid.Parse("33333333-3333-3333-3333-333333333333"),
+            DeletedAt = new DateTime(2026, 12, 24, 10, 13, 14, DateTimeKind.Utc)
+        };
+        await session.Storage.SaveKeePassDatabaseProvenanceAsync(null, null, null, deletedObjects: [tombstone]);
+
+        KdbxExportOptions? options = profile switch
+        {
+            "3.1" => new KdbxExportOptions
+            {
+                Format = KdbxFormat.Kdbx3,
+                Cipher = CipherAlgorithm.Aes256Cbc,
+                InnerStreamAlgorithm = ProtectedStreamAlgorithm.Salsa20,
+                KeyDerivation = KdbxExportKeyDerivation.Aes,
+                AesKdfRounds = 1
+            },
+            "4.0" => new KdbxExportOptions { Kdbx4MinorVersion = 0 },
+            _ => null
+        };
+        string destination = System.IO.Path.Combine(scratch.Path, $"interop-{profile}.kdbx");
+        await session.Storage.ExportKdbxAsync(destination, session.Crypto, "Synthetic export password", options: options);
+
+        using var plan = await KdbxImportService.ReadAsync(destination, "Synthetic export password");
+        Assert.Equal(profile, plan.Report.FormatVersion);
+        Assert.Equal(tombstone.Uuid, Assert.Single(plan.DeletedObjects).Uuid);
+        PwEntry planned = Assert.Single(plan.Entries);
+        Assert.Equal(icon?.Uuid ?? Guid.Empty, planned.CustomIconUuid);
+        if (icon is null) Assert.Empty(plan.CustomIcons);
+        else Assert.Equal(icon.Uuid, Assert.Single(plan.CustomIcons).Uuid);
+        Assert.Equal("{REF:U@T:Synthetic KDBX interoperability entry}",
+            Assert.Single(planned.CustomFields, field => field.Key == "reference-template").Value);
+        Assert.True(Assert.Single(planned.CustomFields, field => field.Key == "TimeOtp-Secret-Base32").IsProtected);
+        Assert.Equal("287082", TimeOtpService.Generate(planned, DateTimeOffset.FromUnixTimeSeconds(59)).Value);
+
+        using var destinationMaster = new MasterKey("Synthetic reimport destination key");
+        var created = await KdbxImportService.CreateNewVaultAsync(plan, System.IO.Path.Combine(scratch.Path, "reimported.kpd"),
+            destinationMaster, new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        await using var importedSession = created.Session;
+        Assert.Equal(tombstone.Uuid, Assert.Single(importedSession.Metadata.KeePassDeletedObjects).Uuid);
+        var snapshot = await importedSession.Storage.LoadSnapshotAsync(importedSession.Crypto);
+        try
+        {
+            PwEntry imported = Assert.Single(snapshot.Entries);
+            Assert.Equal(icon?.Uuid ?? Guid.Empty, imported.CustomIconUuid);
+            if (icon is null) Assert.Empty(snapshot.Metadata.CustomIcons);
+            else Assert.Equal(icon.Uuid, Assert.Single(snapshot.Metadata.CustomIcons).Uuid);
+            Assert.Equal("287082", TimeOtpService.Generate(imported, DateTimeOffset.FromUnixTimeSeconds(59)).Value);
+            Assert.Equal("{USERNAME}{ENTER}", await importedSession.Storage.LoadInheritedAutoTypeSequenceAsync(
+                imported.GroupId, importedSession.Crypto));
+            Assert.Equal("{REF:U@T:Synthetic KDBX interoperability entry}",
+                Assert.Single(imported.CustomFields, field => field.Key == "reference-template").Value);
+        }
+        finally
+        {
+            foreach (PwEntry item in snapshot.Entries) item.ClearSecrets();
+            foreach (PwGroup group in snapshot.Groups) group.ClearNotes();
+            foreach (PwCustomIcon item in snapshot.Metadata.CustomIcons) item.Clear();
+        }
+    }
+
     [Fact]
     public async Task SchemeOverridesUseBaseComponentsAndRespectEntryPrecedence()
     {

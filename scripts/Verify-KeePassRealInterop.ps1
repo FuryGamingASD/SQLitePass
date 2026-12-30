@@ -7,15 +7,21 @@ param(
     [string]$SQLitePassPassword,
     [string]$ExpectedTitle = 'SQLitePass interop fixture',
     [string]$ExpectedTag = 'synthetic',
+    [string]$ExpectedExportTitle,
+    [string]$ExpectedExportTag,
     [switch]$RequireAttachment,
     [switch]$RequireHistory,
     [switch]$RequireRecycleBin,
+    [switch]$RequireExportRecycleBin,
     [long]$ExpectedSourceHistoryBytes = -1,
     [switch]$RequireDisabledRecycleBin,
     [switch]$RequireSystemNavigation,
     [switch]$RequireTemplates,
+    [switch]$RequireExportTemplates,
     [switch]$RequireMasterKeyPolicy,
-    [switch]$RequireKdbx41Residuals
+    [switch]$RequireKdbx41Residuals,
+    [switch]$RequireInteropPayload,
+    [switch]$RequireCustomIcons
 )
 
 Set-StrictMode -Version Latest
@@ -43,7 +49,8 @@ function Open-KeePassDatabase([string]$path, [string]$password) {
 }
 
 function Assert-KeePassPayload($database, [string]$label, [string]$title, [string]$tag,
-    [bool]$requireAttachment, [bool]$requireHistory, [bool]$requireRecycleBin, [long]$expectedSize = -1) {
+    [bool]$requireAttachment, [bool]$requireHistory, [bool]$requireRecycleBin, [long]$expectedSize = -1,
+    [bool]$requireInteropPayload = $false, [bool]$requireCustomIcons = $false) {
     $entries = @($database.RootGroup.GetEntries($true))
     $entry = $entries | Where-Object { (Read-KeePassString $_ 'Title') -eq $title } | Select-Object -First 1
     Assert-Interop ($null -ne $entry) "${label}: entry '$title' was not found"
@@ -74,6 +81,23 @@ function Assert-KeePassPayload($database, [string]$label, [string]$title, [strin
         Assert-Interop ($null -ne $recycleBin) "${label}: recycle bin group is missing"
         Assert-Interop (@($recycleBin.GetEntries($true)).Count -gt 0) "${label}: recycle bin entry is missing"
     }
+    if ($requireInteropPayload) {
+        $otpSecret = Read-KeePassString $entry 'TimeOtp-Secret-Base32'
+        $expectedReference = "{REF:U@T:$title}"
+        Assert-Interop ($otpSecret -eq 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ') "${label}: protected OTP secret changed"
+        Assert-Interop $entry.Strings.Get('TimeOtp-Secret-Base32').IsProtected "${label}: OTP secret is not protected"
+        Assert-Interop ((Read-KeePassString $entry 'TimeOtp-Period') -eq '30') "${label}: OTP period changed"
+        Assert-Interop ((Read-KeePassString $entry 'TimeOtp-Length') -eq '6') "${label}: OTP length changed"
+        Assert-Interop ((Read-KeePassString $entry 'TimeOtp-Algorithm') -eq 'HMAC-SHA-1') "${label}: OTP algorithm changed"
+        Assert-Interop ((Read-KeePassString $entry 'reference-template') -ceq $expectedReference) "${label}: reference template changed"
+        Assert-Interop ($entry.ParentGroup.DefaultAutoTypeSequence -ceq '{USERNAME}{TAB}{PASSWORD}{ENTER}') "${label}: inherited group sequence changed"
+        Assert-Interop (@($database.DeletedObjects).Count -gt 0) "${label}: DeletedObjects tombstone is missing"
+    }
+    if ($requireCustomIcons) {
+        Assert-Interop (@($database.CustomIcons).Count -eq 1) "${label}: expected one custom icon"
+        Assert-Interop ($database.GetCustomIconIndex($entry.CustomIconUuid) -ge 0) "${label}: entry custom icon is unresolved"
+        Assert-Interop ($database.GetCustomIconIndex($entry.ParentGroup.CustomIconUuid) -ge 0) "${label}: group custom icon is unresolved"
+    }
 
     [pscustomobject]@{
         Label = $label
@@ -86,6 +110,9 @@ function Assert-KeePassPayload($database, [string]$label, [string]$title, [strin
         Tags = @($entry.Tags).Count
         AutoType = $entry.AutoType.DefaultSequence
         PasswordProtected = [bool]$entry.Strings.Get('Password').IsProtected
+        HasInteropPayload = $requireInteropPayload
+        DeletedObjects = @($database.DeletedObjects).Count
+        CustomIcons = @($database.CustomIcons).Count
         CreationTimeUtc = ([DateTime]$entry.CreationTime).ToUniversalTime().ToString('O')
     }
 }
@@ -168,6 +195,8 @@ function Assert-Kdbx41Residuals($database, [string]$label) {
 $keepassPath = (Resolve-Path -LiteralPath $KeePassExePath).ProviderPath
 $sourcePath = (Resolve-Path -LiteralPath $KeePassKdbxPath).ProviderPath
 $script:KeePassVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($keepassPath).ProductVersion
+[string]$effectiveExportTitle = if ([string]::IsNullOrWhiteSpace($ExpectedExportTitle)) { $ExpectedTitle } else { $ExpectedExportTitle }
+[string]$effectiveExportTag = if ([string]::IsNullOrWhiteSpace($ExpectedExportTag)) { $ExpectedTag } else { $ExpectedExportTag }
 [Reflection.Assembly]::LoadFrom($keepassPath) | Out-Null
 
 $results = [System.Collections.Generic.List[object]]::new()
@@ -188,7 +217,7 @@ try {
         Assert-Interop (-not $bin[0].IsExpanded) 'expected a collapsed recycle bin'
         Assert-Interop ($bin[0].Tags -contains 'synthetic-trash') 'missing recycle bin tag'
     }
-    $results.Add((Assert-KeePassPayload $sourceDatabase 'KeePass source -> KeePassLib' $ExpectedTitle $ExpectedTag $RequireAttachment.IsPresent $RequireHistory.IsPresent $RequireRecycleBin.IsPresent $ExpectedSourceHistoryBytes))
+    $results.Add((Assert-KeePassPayload $sourceDatabase 'KeePass source -> KeePassLib' $ExpectedTitle $ExpectedTag $RequireAttachment.IsPresent $RequireHistory.IsPresent $RequireRecycleBin.IsPresent $ExpectedSourceHistoryBytes $RequireInteropPayload.IsPresent $RequireCustomIcons.IsPresent))
 }
 finally {
     if ($null -ne $sourceDatabase) { $sourceDatabase.Close() }
@@ -201,9 +230,10 @@ if (-not [string]::IsNullOrWhiteSpace($SQLitePassKdbxPath)) {
         $exportDatabase = Open-KeePassDatabase $SQLitePassKdbxPath $SQLitePassPassword
         if ($RequireSystemNavigation) { Assert-SystemNavigation $exportDatabase 'SQLitePass export' }
         if ($RequireTemplates) { Assert-Templates $exportDatabase 'SQLitePass export' }
+        if ($RequireExportTemplates) { Assert-Templates $exportDatabase 'SQLitePass export' }
         if ($RequireMasterKeyPolicy) { Assert-MasterKeyPolicy $exportDatabase 'SQLitePass export' }
         if ($RequireKdbx41Residuals) { Assert-Kdbx41Residuals $exportDatabase 'SQLitePass export' }
-        $results.Add((Assert-KeePassPayload $exportDatabase 'SQLitePass KDBX -> KeePassLib' $ExpectedTitle $ExpectedTag $RequireAttachment.IsPresent $RequireHistory.IsPresent $RequireRecycleBin.IsPresent))
+        $results.Add((Assert-KeePassPayload $exportDatabase 'SQLitePass KDBX -> KeePassLib' $effectiveExportTitle $effectiveExportTag $RequireAttachment.IsPresent $RequireHistory.IsPresent ($RequireRecycleBin.IsPresent -or $RequireExportRecycleBin.IsPresent) -1 $RequireInteropPayload.IsPresent $RequireCustomIcons.IsPresent))
     }
     finally {
         if ($null -ne $exportDatabase) { $exportDatabase.Close() }
@@ -219,11 +249,29 @@ $verifierArgs = @(
     $ExpectedTag,
     $(if ($RequireAttachment) { '1' } else { '0' }),
     $(if ($RequireHistory) { '1' } else { '0' }),
-    $(if ($RequireRecycleBin -or $RequireDisabledRecycleBin) { '1' } else { '0' })
+    $(if ($RequireRecycleBin -or $RequireDisabledRecycleBin) { '1' } else { '0' }),
+    $(if ($RequireInteropPayload) { '1' } else { '0' }),
+    $(if ($RequireCustomIcons) { '1' } else { '0' })
 )
 $importOutput = @($KeePassPassword | & dotnet $verifierArgs)
 if ($LASTEXITCODE -ne 0) { throw 'SQLitePass import verification failed. See the verifier diagnostic above; no password is printed.' }
 $results.Add(($importOutput -join [Environment]::NewLine | ConvertFrom-Json))
+if (-not [string]::IsNullOrWhiteSpace($SQLitePassKdbxPath)) {
+    $exportVerifierArgs = @(
+        $verifierPath,
+        (Resolve-Path -LiteralPath $SQLitePassKdbxPath).ProviderPath,
+        $effectiveExportTitle,
+        $effectiveExportTag,
+        $(if ($RequireAttachment) { '1' } else { '0' }),
+        $(if ($RequireHistory) { '1' } else { '0' }),
+        $(if ($RequireRecycleBin -or $RequireExportRecycleBin -or $RequireDisabledRecycleBin) { '1' } else { '0' }),
+        $(if ($RequireInteropPayload) { '1' } else { '0' }),
+        $(if ($RequireCustomIcons) { '1' } else { '0' })
+    )
+    $exportImportOutput = @($SQLitePassPassword | & dotnet $exportVerifierArgs)
+    if ($LASTEXITCODE -ne 0) { throw 'SQLitePass reimport verification failed. See the verifier diagnostic above; no password is printed.' }
+    $results.Add(($exportImportOutput -join [Environment]::NewLine | ConvertFrom-Json))
+}
 if ($RequireKdbx41Residuals) {
     $residualOutput = @($KeePassPassword | & dotnet $verifierPath verify-kdbx41-residuals $sourcePath)
     if ($LASTEXITCODE -ne 0) { throw 'SQLitePass KDBX 4.1 residual-property import verification failed. See the verifier diagnostic above; no password is printed.' }
