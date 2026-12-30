@@ -389,6 +389,14 @@ Backups should be tested periodically. Synthetic checks cover a committed record
 
 Do not wait until a real failure occurs.
 
+## Controlled Process-Interruption Verification
+
+The Phase 6.2 synthetic tests use a separate TestHost process and a vault created under a unique temporary test directory. The host rejects paths outside that fixture shape. Its only credential and record values are synthetic.
+
+The tests stop that child process at the storage callback immediately before commit, after a committed write remains in WAL while an older read snapshot is held, and while a `wal_checkpoint(RESTART)` operation is waiting for a reader. A separate existing test stops recovery after validation and before publication. Each case then checks the allowed state by reopening the vault, running SQLite integrity checks, authenticating the contents, checking Format 2 and `user_version=2`, and ensuring that confirmed records remain present.
+
+The test does not power off Windows or Linux, terminate the kernel, cut power to a storage controller, or model a device that loses flushed writes. SQLite and the operating system still rely on storage devices honoring their flush and ordering guarantees. Timing and heap observations in [the storage report](audit/KEEPASS_PHASE_6_STORAGE_REPORT.md) are local measurements, not performance thresholds. Forced recovery termination can leave an encrypted staging directory that was never published. Preserve the source vault and sidecars while checking such a directory.
+
 Recommended process:
 
 1. Copy the current vault.

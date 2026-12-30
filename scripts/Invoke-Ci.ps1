@@ -17,6 +17,28 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Shared application build failed.' }
     & (Join-Path $PSScriptRoot 'Invoke-CoreTests.ps1')
 
+    $testHost = Join-Path $root 'SQLitePass.TestHost/bin/Release/net10.0/SQLitePass.TestHost.dll'
+    if (-not (Test-Path -LiteralPath $testHost -PathType Leaf)) { throw 'The synthetic storage benchmark host was not built.' }
+    $benchmarkDirectory = Join-Path $root 'artifacts/verification/storage-benchmark'
+    New-Item -ItemType Directory -Path $benchmarkDirectory -Force | Out-Null
+    foreach ($profile in @(
+        @{ Name = 'ordinary-attachment-history'; Argument = '--benchmark'; ExpectedEntries = 96 },
+        @{ Name = 'large-entry-count'; Argument = '--benchmark-many'; ExpectedEntries = 10000 }
+    )) {
+        $benchmarkLines = @(& dotnet $testHost $profile.Argument)
+        if ($LASTEXITCODE -ne 0) { throw "The synthetic $($profile.Name) storage benchmark failed." }
+        $benchmarkJson = $benchmarkLines -join [Environment]::NewLine
+        $benchmark = $benchmarkJson | ConvertFrom-Json
+        if ($benchmark.SyntheticOnly -ne $true -or $benchmark.Fixture.EntryCount -ne $profile.ExpectedEntries -or
+            $benchmark.Full.Entries -ne $profile.ExpectedEntries -or $benchmark.ReopenedEntryCount -ne $profile.ExpectedEntries -or
+            $benchmark.Cancellation.CancelledAfterFirstRead -ne $true -or $benchmark.Cancellation.VaultRemainedReadable -ne $true) {
+            throw "The synthetic $($profile.Name) benchmark did not preserve its fixture and cancellation checks."
+        }
+        $benchmarkPath = Join-Path $benchmarkDirectory "$($profile.Name).json"
+        [System.IO.File]::WriteAllText($benchmarkPath, $benchmarkJson + [Environment]::NewLine, [System.Text.UTF8Encoding]::new($false))
+        Write-Output "Verified synthetic storage benchmark $($profile.Name) with $($profile.ExpectedEntries) entries."
+    }
+
     $cliRuntime = if ($IsWindows) { 'win-x64' } else { 'linux-x64' }
     $cliOutput = Join-Path $root "artifacts/verification/cli-package-$cliRuntime"
     dotnet publish 'SQLitePass.Cli/SQLitePass.Cli.csproj' -c Release -r $cliRuntime `

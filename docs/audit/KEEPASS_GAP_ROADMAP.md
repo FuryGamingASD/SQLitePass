@@ -1,12 +1,12 @@
 # SQLitePass hardening and KeePass migration history
 
-**Current handoff · 30 December 2026.** Phase 5 passed [independent review](KEEPASS_PHASE_5_REVIEW.md) at `f3b4c37` after #277. Phase 6.1 passed on `2c97e93` in [Verify run 52707223533](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707223533). The Windows/Linux evidence, external limits and preview-only skips are recorded in the [platform matrix](KEEPASS_PHASE_6_PLATFORM_MATRIX.md). Continue with 6.2 in the [Phase 6 plan](KEEPASS_PHASE_6_PLAN.md) and [handoff](../../HANDOFF.md). The catalog remains 33 complete, 14 partial, 0 missing and 1 out of scope. The [live WebDAV audit](../WEBDAV_REMOTE_VAULTS.md) remains open.
+**Current handoff · 30 December 2026.** Phase 5 passed [independent review](KEEPASS_PHASE_5_REVIEW.md) at `f3b4c37` after #277. Phase 6.1 passed on `2c97e93` in [Verify runs 52707223533](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707223533) and 52707228719. Phase 6.2 passed on `d343944` in [Verify run 52718624776](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52718624776), with 1,126 Release tests on Windows and Linux. Its [storage report](KEEPASS_PHASE_6_STORAGE_REPORT.md) records synthetic load, WAL interruption, recovery, machine-specific metrics and limitations. Continue with 6.3 in the [Phase 6 plan](KEEPASS_PHASE_6_PLAN.md) and [handoff](../../HANDOFF.md). The catalog remains 33 complete, 14 partial, 0 missing and 1 out of scope. The [live WebDAV audit](../WEBDAV_REMOTE_VAULTS.md) remains open.
 
 | Order | Work | Condition for advancing |
 | --- | --- | --- |
-| 6.0 → 6.1 | CI green · PR #279 | Windows/Linux matrix records build, 1,123 tests, native desktop probes, CLI idle input, extension deadline and external limits. Final Verify runs 52707223533 and 52707228719 pass on `2c97e93` |
-| 6.2 | Next | Large vaults, WAL, checkpoint, contention and recovery. Compare authenticated state against confirmed commits after controlled interruptions |
-| 6.3 | Real KeePass interoperability | Archive producer and reader versions, fixture provenance and both directions of exchange |
+| 6.0 → 6.1 | CI verde · PR #279 | Matrice Windows/Linux, 1.123 test, probe desktop, CLI, estensioni e limiti esterni. Verify 52707223533 e 52707228719 passano su `2c97e93` |
+| 6.2 | CI verde · PR #280 | Verify 52718624776 passa Windows/Linux/Assemble su `d343944`; 1.126 test Release per sistema, due fixture sintetiche, WAL/checkpoint e copia autenticata. [Rapporto](KEEPASS_PHASE_6_STORAGE_REPORT.md) |
+| 6.3 | Prossima | Archiviare produttori/lettori, versioni, provenienza delle fixture e scambio nelle due direzioni |
 | 6.4 | Independent review | Record scope, reviewer, findings, resolution and retest |
 | 6.5 | Catalog and final verification | Reconcile partial items against archived evidence and apply the final gate in AGENTS |
 

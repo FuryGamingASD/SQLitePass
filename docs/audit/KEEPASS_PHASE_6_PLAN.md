@@ -1,19 +1,19 @@
 # Fase 6 · Parità di release e verifica
 
-**Prossima azione per Luna** — La [revisione della Fase 5](KEEPASS_PHASE_5_REVIEW.md) è passata su `f3b4c37` dopo la PR #277. Esegui 6.0 e avvia 6.1 nello stesso ciclo. Il primo risultato atteso è una matrice Windows/Linux riferita a un commit preciso, con una prova ripetibile per ogni controllo automatizzabile.
+**Prossima azione per Luna** — 6.0 e 6.1 sono chiuse, e 6.2 è integrata nella PR #280. Prosegui con **6.3 · KDBX reale**, partendo dalle versioni KeePass effettivamente installate e dalla provenienza delle fixture. Mantieni aperte 6.4 e 6.5 e non iniziare la Fase 7.
 
 Leggi [AGENTS.md](../../AGENTS.md) e il registro permanente di [HANDOFF.md](../../HANDOFF.md). Segui [catalogo](KEEPASS_FEATURE_CATALOG.md), [roadmap](KEEPASS_GAP_ROADMAP.md) e [scaletta](KEEPASS_PARITY.md) in quest’ordine.
 
-## Registro · 1/5
+## Registro · 2/5
 
 Le cinque righe corrispondono alle cinque caselle della scaletta. 6.0 è un controllo preliminare. Aggiorna il registro dopo ogni lotto con commit, PR, prove, limiti residui e prossima dipendenza.
 
 | Ordine | Stato | Risultato da archiviare | Dipendenza |
 | --- | --- | --- | --- |
 | 6.1 · Matrice Windows/Linux | CI verde · PR #279 | Matrice su `2c97e93`, Windows x64 e Linux x64. Suite Debug/Release 1.123/1.123, 1.680 layout, test CLI idle stdin, deadline estensione dopo ACK, Auto-Type Windows/XWayland, Clipman. [Rapporto](KEEPASS_PHASE_6_PLATFORM_MATRIX.md) · [Verify 52707223533](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707223533) · [Verify 52707228719](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707228719) | 6.0 |
-| 6.2 · Robustezza dello storage | Prossima | Carico, concorrenza, interruzione WAL/checkpoint e recupero ripetibile | 6.1 per le piattaforme provate |
+| 6.2 · Robustezza dello storage | CI verde · PR #280 | Carico, annullamento, contesa, revisione obsoleta, interruzione prima/dopo commit, checkpoint e recovery. Debug/Release locali 1.126/1.126. Verify Windows/Linux e Assemble 52718624776. [Rapporto](KEEPASS_PHASE_6_STORAGE_REPORT.md) | 6.1 per le piattaforme provate |
 | 6.3 · KDBX reale | Aperta | Scambi bidirezionali con versioni KeePass distinte, fixture e provenienza | 6.2 |
-| 6.4 · Revisione indipendente | Aperta | Mandato, revisore indipendente, perimetro, esito e ripetizione delle prove dopo le correzioni | Preparare il mandato in 6.0, includere le evidenze 6.1–6.3 |
+| 6.4 · Revisione indipendente | Aperta | Mandato, revisore indipendente, perimetro, esito e ripetizione delle prove dopo le correzioni | Perimetro preparato in 6.0. Includere le evidenze 6.1–6.3. L’incarico e l’eventuale spesa richiedono autorizzazione |
 | 6.5 · Riconciliazione e verifica finale | Aperta | Inventario con riferimenti alle prove, cronologia e risultati della verifica finale | 6.1–6.4 e requisiti implementabili del catalogo |
 
 ## 6.0 · Preparazione
@@ -54,6 +54,8 @@ Riusa `scripts/Invoke-Ci.ps1`, `scripts/Verify-AvaloniaWindowsSessionLock.ps1`, 
 - Verifica contesa sullo stesso file e sugli alias, indipendenza delle copie, revisione obsoleta, recupero da backup e fallimento della recovery. Alla riapertura controlla integrità SQLite e autenticazione Core, Format 2, contenuti attesi, assenza di scritture parziali e rilascio del lease. Confronta gli stati ammessi rispetto all’ultimo commit confermato.
 
 **Chiusura** — Su Windows e Linux gli scenari sono ripetibili e non producono perdita di commit confermati, duplicazioni o pubblicazioni incomplete. Registra separatamente gli eventuali residui cifrati di staging dopo arresto forzato. Segui [backup e recupero](../BACKUP_AND_RECOVERY.md).
+
+**Esito 6.2** — PR #280 integra il commit di codice `d343944e7438e3082c222605c8b6022cb4f1cc77`. Verify [52718624776](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52718624776) è passato su Windows x64, Linux x64 e Assemble. Entrambi i job hanno eseguito 1.126/1.126 test Release e hanno archiviato i JSON dei profili sintetici. Le suite locali Debug e Release passano 1.126/1.126 e i tre test d’interruzione passano 3/3. Un primo run, 52716837264, ha fallito Windows nel controllo d’integrità dopo l’uccisione del writer mentre il lettore precedente apparteneva allo stesso figlio. Il test mantiene ora il lettore nello stesso processo xUnit, attesta il WAL e lo rilascia prima della riapertura. La coppia prima/dopo commit ha passato otto ripetizioni Release locali. Nessun formato o comportamento di storage prodotto è cambiato. La prova non simula guasti di alimentazione o hardware. Il report Cobertura resta non disponibile per l’errore XML `0x01`, già presente nella baseline di #279, senza gate percentuale. [Rapporto completo](KEEPASS_PHASE_6_STORAGE_REPORT.md).
 
 ## 6.3 · Interoperabilità KDBX reale
 
