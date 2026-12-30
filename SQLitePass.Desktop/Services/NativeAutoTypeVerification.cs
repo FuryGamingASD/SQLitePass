@@ -68,6 +68,14 @@ internal static class NativeAutoTypeVerification
     [DllImport("user32.dll")]
     private static extern void keybd_event(byte key, byte scanCode, uint flags, IntPtr extraInfo);
 
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AllowSetForegroundWindow(uint processId);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(IntPtr window);
+
     internal static Window CreatePeerWindow(string path, string scenario)
     {
         var username = new TextBox { TabIndex = 0 };
@@ -116,7 +124,9 @@ internal static class NativeAutoTypeVerification
             int enters = 0;
             target.AddHandler(InputElement.KeyDownEvent, (_, args) =>
             {
-                if (args.Key == Key.Enter && ++enters == 2) SaveResult();
+                if (args.Key != Key.Enter) return;
+                args.Handled = true;
+                if (++enters == 2) SaveResult();
             }, RoutingStrategies.Tunnel, handledEventsToo: true);
         }
         else if (scenario == "modifiers")
@@ -414,6 +424,16 @@ internal static class NativeAutoTypeVerification
             {
                 IntPtr window = input.ForegroundWindow;
                 if (window != IntPtr.Zero && input.ProcessId(window) == peer.Id && input.WindowTitle(window) == DestinationTitle) return window;
+                if (OperatingSystem.IsWindows() && window != IntPtr.Zero &&
+                    input.ProcessId(window) == (uint)Environment.ProcessId)
+                {
+                    peer.Refresh();
+                    if (peer.MainWindowHandle != IntPtr.Zero)
+                    {
+                        _ = AllowSetForegroundWindow((uint)peer.Id);
+                        _ = SetForegroundWindow(peer.MainWindowHandle);
+                    }
+                }
                 await Task.Delay(50, focusDeadline.Token);
             }
         }
