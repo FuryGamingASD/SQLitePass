@@ -433,7 +433,7 @@ internal static class Program
             File.WriteAllText(Path.Combine(output, "ui-render-results.json"), JsonSerializer.Serialize(new { SyntheticOnly = true, WindowsShown = false, SendInputUsed = false, SettingsIsolated = true, NativeDpiValidated = false, NativeAssistiveTechnologyValidated = false, NativeHighContrastValidated = false, HighContrastPaletteSimulated = true, PagedMainWindowIncluded = true, Cases = results.Count, Results = results }, new JsonSerializerOptions { WriteIndented = true }));
             File.WriteAllText(Path.Combine(output, "theme-contrast-results.json"), JsonSerializer.Serialize(contrastResults, new JsonSerializerOptions { WriteIndented = true }));
 
-            Console.WriteLine($"Rendered {results.Count} in-memory layout cases; no windows shown or desktop input sent.");
+            Console.WriteLine($"Rendered {results.Count} in-memory layout cases; hidden WPF lifecycle dialogs were tested and no desktop input was sent.");
             return 0;
         }
         catch (Exception exception) { Console.Error.WriteLine(exception); return 1; }

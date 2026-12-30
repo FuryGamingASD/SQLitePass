@@ -32,6 +32,7 @@ public sealed partial class AvaloniaVaultTests
             owner.Show();
             var source = new PwEntry { Title = "Synthetic attachment marker" };
             source.Attachments.Add(new PwAttachment { EntryId = source.Id, FileName = "synthetic.bin", Data = [1, 2, 3] });
+            source.Attachments.Add(new PwAttachment { EntryId = source.Id, FileName = "synthetic-protected.bin", Data = [4, 5, 6], IsProtected = true });
             using var draft = EntryEditDraft.Create(source);
             source.ClearSecrets();
             PwAttachment attachment = Assert.Single(draft.Current.Attachments);
@@ -43,9 +44,16 @@ public sealed partial class AvaloniaVaultTests
             Assert.False(protection.IsChecked);
             protection.IsChecked = true;
             Assert.True(attachment.IsProtected);
+            var attachments = editor.FindControl<ListBox>("Attachments")!;
+            var existingProtected = editor.FindControl<CheckBox>("ProtectAttachment")!;
+            attachments.SelectedIndex = 1;
+            Assert.True(existingProtected.IsChecked);
+            existingProtected.IsChecked = false;
+            attachments.SelectedIndex = 0;
+            Assert.True(existingProtected.IsChecked);
             editor.FindControl<Button>("Save")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.True(await operation.WaitAsync(timeout.Token));
-            Assert.True(Assert.Single(draft.Current.Attachments).IsProtected);
+            Assert.Equal(new[] { true, false }, draft.Current.Attachments.Select(item => item.IsProtected));
             owner.Close();
         }, timeout.Token);
     }

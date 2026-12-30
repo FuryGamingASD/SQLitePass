@@ -19,6 +19,7 @@ namespace SQLitePass.UI.Dialogs
         private readonly IReadOnlyList<PwCustomIcon> _customIcons;
         public PwEntry ResultEntry => _entry;
         private bool _isPasswordRevealed = false;
+        private bool _syncingAttachmentProtection;
         private bool _closed;
         private bool _closing;
         private bool _cancelCloseRequested;
@@ -90,7 +91,7 @@ namespace SQLitePass.UI.Dialogs
                 _passwordReveal.Dispose();
                 if (!_fileOperationBusy) DisposeLifetime();
                 TxtPasswordMasked.Clear(); TxtPasswordPlain.Clear(); TxtNotes.Clear(); TxtUserName.Clear(); TxtOverrideUrl.Clear();
-                ChkAttachmentProtected.IsChecked = false;
+                SetAttachmentProtectionControl(null);
                 if (DialogResult != true)
                 {
                     _original.Title = _original.Password = _original.Notes = _original.UserName = _original.Url = _original.SnapshotJson = string.Empty;
@@ -295,12 +296,19 @@ namespace SQLitePass.UI.Dialogs
         {
             PwAttachment? selected = LstAttachments.SelectedItem as PwAttachment;
             ChkAttachmentProtected.IsEnabled = selected is not null;
-            ChkAttachmentProtected.IsChecked = selected?.IsProtected == true;
+            SetAttachmentProtectionControl(selected);
+        }
+
+        private void SetAttachmentProtectionControl(PwAttachment? selected)
+        {
+            _syncingAttachmentProtection = true;
+            try { ChkAttachmentProtected.IsChecked = selected?.IsProtected == true; }
+            finally { _syncingAttachmentProtection = false; }
         }
 
         private void AttachmentProtection_Changed(object sender, RoutedEventArgs e)
         {
-            if (LstAttachments.SelectedItem is PwAttachment selected)
+            if (!_closed && !_syncingAttachmentProtection && LstAttachments.SelectedItem is PwAttachment selected)
                 selected.IsProtected = ChkAttachmentProtected.IsChecked == true;
         }
 

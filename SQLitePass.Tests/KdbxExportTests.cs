@@ -805,7 +805,10 @@ public sealed class KdbxExportTests
         Assert.Equal(new byte[] { 0x22, 0x33, 0x44 }, exportedEntry.Binaries.Single(binary => binary.Name == "plain.bin").Data);
         Assert.False(exportedEntry.Binaries.Single(binary => binary.Name == "plain.bin").IsProtected);
         using var imported = await KdbxImportService.ReadAsync(destination, "KDBX 3 export password");
-        Assert.Equal("KDBX 3 export", Assert.Single(imported.Entries).Title);
+        var importedEntry = Assert.Single(imported.Entries);
+        Assert.Equal("KDBX 3 export", importedEntry.Title);
+        Assert.True(importedEntry.Attachments.Single(attachment => attachment.FileName == "protected.bin").IsProtected);
+        Assert.False(importedEntry.Attachments.Single(attachment => attachment.FileName == "plain.bin").IsProtected);
         Assert.DoesNotContain(imported.Report.UnsupportedData,
             item => item.TextKey.Contains("Kdf", StringComparison.OrdinalIgnoreCase));
     }

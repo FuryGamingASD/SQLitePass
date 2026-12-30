@@ -22,6 +22,7 @@ param(
       # Phase 6.5 clipboard adds revision-checked custom-field name/value projection and dialog regressions.
       # Phase 6.5 generator adds shared bounded previews and WPF-derived profile coverage.
       # Phase 6.5 browser/URL and KeePass CSV export add URL and standard-header regressions.
+      # WPF attachment lifecycle remains in UI Verification and does not change the xUnit count.
     [ValidateRange(1, 100000)][int]$ExpectedTests = 1147,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1740,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
