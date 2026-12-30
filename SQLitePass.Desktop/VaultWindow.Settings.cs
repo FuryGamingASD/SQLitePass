@@ -14,23 +14,22 @@ public sealed partial class VaultWindow
     internal Task OpenVaultDefaultsAsync() => RunOperationAsync(async token =>
     {
         if (_session is not { } session) return;
-        var groups = await session.Storage.LoadAllGroupsAsync(session.Crypto);
+        using var settingsSnapshot = await session.Storage.LoadVaultDefaultsSnapshotAsync(session.Crypto, token);
         token.ThrowIfCancellationRequested();
-        var root = groups.SingleOrDefault(group => group.IsRoot)
-            ?? throw new InvalidDataException("Gruppo radice mancante.");
-        var dialog = new VaultDefaultsWindow(session.Metadata.DefaultUserName, root, Text,
-            session.Metadata.EffectiveHistoryMaxItems, session.Metadata.EffectiveHistoryMaxSize,
-            session.Metadata.Description, session.Metadata.VaultName, session.Metadata.UseKeePassHistorySize,
-            session.Metadata.KeePassMasterKeyChangeRec ?? -1,
-            session.Metadata.KeePassMasterKeyChangeForce ?? -1,
-            session.Metadata.KeePassMasterKeyChangeForceOnce);
+        var dialog = new VaultDefaultsWindow(settingsSnapshot.DefaultUserName, settingsSnapshot.RootGroup, Text,
+            settingsSnapshot.HistoryMaxItems, settingsSnapshot.HistoryMaxSize,
+            settingsSnapshot.Description, settingsSnapshot.DatabaseName, settingsSnapshot.UseKeePassHistorySize,
+            settingsSnapshot.MasterKeyChangeRec, settingsSnapshot.MasterKeyChangeForce,
+            settingsSnapshot.MasterKeyChangeForceOnce, settingsSnapshot.MaintenanceHistoryDays,
+            settingsSnapshot.DatabaseColor, settingsSnapshot.MemoryProtection);
         if (!await ShowOwnedAsync(dialog)) return;
         token.ThrowIfCancellationRequested();
         await session.Storage.SaveVaultDefaultsAsync(dialog.Value,
             dialog.RootDraft ?? throw new InvalidOperationException("Impostazioni predefinite mancanti."), session.Crypto, token,
             dialog.HistoryMaxItemsValue, dialog.HistoryMaxSizeValue, dialog.DatabaseDescriptionValue,
             dialog.DatabaseNameValue, dialog.MasterKeyChangeRecValue, dialog.MasterKeyChangeForceValue,
-            dialog.MasterKeyChangeForceOnceValue);
+            dialog.MasterKeyChangeForceOnceValue, dialog.KeePassMaintenanceHistoryDaysValue,
+            dialog.KeePassDatabaseColorValue, dialog.KeePassMemoryProtectionValue, settingsSnapshot.SnapshotStamp);
         token.ThrowIfCancellationRequested();
         if (_session != session) return;
         session.Metadata.DefaultUserName = dialog.Value;
@@ -42,6 +41,10 @@ public sealed partial class VaultWindow
         session.Metadata.KeePassMasterKeyChangeRec = dialog.MasterKeyChangeRecValue < 0 ? null : dialog.MasterKeyChangeRecValue;
         session.Metadata.KeePassMasterKeyChangeForce = dialog.MasterKeyChangeForceValue < 0 ? null : dialog.MasterKeyChangeForceValue;
         session.Metadata.KeePassMasterKeyChangeForceOnce = dialog.MasterKeyChangeForceOnceValue;
+        session.Metadata.KeePassMaintenanceHistoryDays = dialog.KeePassMaintenanceHistoryDaysValue;
+        session.Metadata.KeePassDatabaseColor = string.IsNullOrEmpty(dialog.KeePassDatabaseColorValue)
+            ? null : dialog.KeePassDatabaseColorValue;
+        session.Metadata.KeePassMemoryProtection = dialog.KeePassMemoryProtectionValue;
         if (session.Metadata.KeePassMasterKeyChanged == null &&
             (dialog.MasterKeyChangeRecValue >= 0 || dialog.MasterKeyChangeForceValue >= 0 || dialog.MasterKeyChangeForceOnceValue))
             session.Metadata.KeePassMasterKeyChanged = DateTime.UtcNow;

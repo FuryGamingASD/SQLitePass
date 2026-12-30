@@ -168,15 +168,32 @@ internal static class Program
                 if (await invalidAutoType.PrepareFormForSaveAsync()) throw new InvalidDataException("Invalid Auto-Type render setup was accepted.");
                 var protectedSource = entry.DeepClone(); protectedSource.CustomFields.Add(new PwCustomField { Key = "PIN", Value = "synthetic token", IsProtected = true });
                 var fields = new EntryEditDialog(protectedSource); fields.EntryTabs.SelectedIndex = 1; protectedSource.ClearSecrets();
-                var attachmentSource = entry.DeepClone(); attachmentSource.Attachments.Add(new PwAttachment { FileName = "Synthetic attachment with a longer descriptive filename.bin", Data = new byte[1024] });
-                var attachments = new EntryEditDialog(attachmentSource); attachments.EntryTabs.SelectedIndex = 3; attachmentSource.ClearSecrets();
+                var attachmentSource = entry.DeepClone();
+                var attachment = new PwAttachment { FileName = "Synthetic attachment with a longer descriptive filename.bin", Data = new byte[1024] };
+                attachmentSource.Attachments.Add(attachment);
+                var attachments = new EntryEditDialog(attachmentSource);
+                attachments.EntryTabs.SelectedIndex = 3;
+                attachmentSource.ClearSecrets();
+                PwAttachment editorAttachment = attachments.ResultEntry.Attachments.Single();
+                attachments.LstAttachments.SelectedItem = editorAttachment;
+                if (attachments.FindName("ChkAttachmentProtected") is not CheckBox attachmentProtection)
+                    throw new InvalidDataException("The WPF attachment editor is missing its protection control.");
+                if (!attachmentProtection.IsEnabled || attachmentProtection.IsChecked != false)
+                    throw new InvalidDataException("The WPF attachment protection control did not reflect the selected attachment.");
+                if (attachments.FindName("TxtAttachmentProtectionHint") is not TextBlock attachmentHint || string.IsNullOrWhiteSpace(attachmentHint.Text))
+                    throw new InvalidDataException("The WPF attachment editor is missing its protection limitation.");
+                attachmentProtection.IsChecked = true;
+                if (!editorAttachment.IsProtected)
+                    throw new InvalidDataException("The WPF attachment protection control did not update its KeePass marker.");
                 var defaultsRoot = root.DeepClone();
                 defaultsRoot.DefaultAutoTypeSequence = "{USERNAME}{TAB}{PASSWORD}{ENTER}";
                 defaultsRoot.EnableAutoType = false;
                 defaultsRoot.EnableSearching = true;
                 var vaultDefaults = new VaultDefaultsDialog("synthetic.user@example.invalid", defaultsRoot,
                     description: "Synthetic database description for layout verification",
-                    masterKeyChangeRec: 30, masterKeyChangeForce: 90, masterKeyChangeForceOnce: true);
+                    masterKeyChangeRec: 30, masterKeyChangeForce: 90, masterKeyChangeForceOnce: true,
+                    maintenanceHistoryDays: 42, databaseColor: "#123456",
+                    memoryProtection: PwStandardFieldProtection.Title | PwStandardFieldProtection.Password);
                 if (vaultDefaults.FindName("TxtDefaultUserName") is not TextBox defaultUserName || defaultUserName.Text != "synthetic.user@example.invalid" ||
                     vaultDefaults.FindName("TxtDatabaseDescription") is not TextBox databaseDescription || databaseDescription.Text != "Synthetic database description for layout verification" ||
                     vaultDefaults.FindName("TxtDefaultAutoTypeSequence") is not TextBox defaultAutoTypeSequence || defaultAutoTypeSequence.Text != defaultsRoot.DefaultAutoTypeSequence ||
@@ -188,6 +205,19 @@ internal static class Program
                     vaultDefaults.FindName("TxtMasterKeyChangeForce") is not TextBox masterKeyChangeForce || masterKeyChangeForce.Text != "90" ||
                     vaultDefaults.FindName("ChkMasterKeyChangeForceOnce") is not CheckBox masterKeyChangeForceOnce || masterKeyChangeForceOnce.IsChecked != true)
                     throw new InvalidDataException("Vault-default controls do not reflect the synthetic root settings.");
+                if (vaultDefaults.FindName("TxtMaintenanceHistoryDays") is not TextBox maintenanceDays || maintenanceDays.Text != "42")
+                    throw new InvalidDataException("Vault defaults are missing the configured KeePass maintenance age.");
+                if (vaultDefaults.FindName("TxtDatabaseColor") is not TextBox databaseColor || databaseColor.Text != "#123456")
+                    throw new InvalidDataException("Vault defaults are missing the configured KeePass database color.");
+                if (vaultDefaults.FindName("ChkProtectTitle") is not CheckBox protectTitle || protectTitle.IsChecked != true ||
+                    vaultDefaults.FindName("ChkProtectUserName") is not CheckBox protectUserName || protectUserName.IsChecked != false ||
+                    vaultDefaults.FindName("ChkProtectPassword") is not CheckBox protectPassword || protectPassword.IsChecked != true ||
+                    vaultDefaults.FindName("ChkProtectUrl") is not CheckBox protectUrl || protectUrl.IsChecked != false ||
+                    vaultDefaults.FindName("ChkProtectNotes") is not CheckBox protectNotes || protectNotes.IsChecked != false)
+                    throw new InvalidDataException("Vault defaults are missing one or more KeePass field-protection values.");
+                if (vaultDefaults.FindName("TxtKeePassMemoryProtectionExplanation") is not TextBlock protectionExplanation ||
+                    string.IsNullOrWhiteSpace(protectionExplanation.Text))
+                    throw new InvalidDataException("Vault defaults are missing the memory-protection limitation.");
                 var changeMaster = new ChangeMasterPasswordDialog(crypto, page.Metadata);
                 if (changeMaster.FindName("BtnKdfSettings") is not Button configureKdf ||
                     configureKdf.Content?.ToString() != LocalizationManager.GetString("ConfigureKdf") ||
@@ -244,7 +274,7 @@ internal static class Program
                 if (((ListBox)probeControls["Paths"]).Items.Count != 0 || !((Button)probeControls["Save"]).IsEnabled || recentProbe.Changes != null)
                     throw new InvalidDataException("The recent-vault dialog did not stage its changes.");
                 recentProbe.Close();
-                Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, historyEditor, invalid, invalidAutoType, fields, attachments, new SettingsDialog(), changeMaster, new PasswordGeneratorDialog(), new BatchEntryEditDialog(2), new GroupEditDialog("Synthetic group", groupNotes: "Synthetic group notes for layout verification"), vaultDefaults, new HistoryMaintenanceDialog(), customIconMaintenance, groupBatchEdit, autoTypeAssociations, webDavTransfer, existingKdf, new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id), new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"), new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false), populated, recentVaults];
+                Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, historyEditor, invalid, invalidAutoType, fields, attachments, new SettingsDialog(), changeMaster, new PasswordGeneratorDialog(), new BatchEntryEditDialog(2), new GroupEditDialog("Synthetic group", groupNotes: "Synthetic group notes for layout verification"), vaultDefaults, new HistoryMaintenanceDialog(42), customIconMaintenance, groupBatchEdit, autoTypeAssociations, webDavTransfer, existingKdf, new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id), new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"), new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false), populated, recentVaults];
                 GroupEditDialog groupEditor = windows.OfType<GroupEditDialog>().Single();
                 var settingsDialog = windows.OfType<SettingsDialog>().Single();
                 if (settingsDialog.FindName("TxtUrlOverrides") is not TextBox urlOverrides ||
@@ -254,17 +284,17 @@ internal static class Program
                     groupNotes.Text != "Synthetic group notes for layout verification" || groupNotes.MaxLength != PwGroup.MaximumNotesLength)
                     throw new InvalidDataException("The group editor is missing its bounded notes field.");
                 var historyMaintenance = windows.OfType<HistoryMaintenanceDialog>().Single();
-                if (historyMaintenance.DaysValue != 365 ||
+                if (historyMaintenance.DaysValue != 42 ||
                     historyMaintenance.FindName("TxtDescription") is not TextBlock historyDescription || string.IsNullOrWhiteSpace(historyDescription.Text) ||
                     historyMaintenance.FindName("TxtWarning") is not TextBlock historyWarning || string.IsNullOrWhiteSpace(historyWarning.Text) ||
                     historyMaintenance.FindName("TxtDays") is not TextBox historyDays ||
                     historyMaintenance.FindName("BtnRun") is not Button historyRun ||
                     historyMaintenance.FindName("TxtValidation") is not TextBlock historyValidation)
                     throw new InvalidDataException("The history maintenance dialog is missing its default value or accessible guidance.");
-                historyDays.Text = "0";
+                historyDays.Text = "-1";
                 historyRun.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 if (historyValidation.Visibility != Visibility.Visible || string.IsNullOrWhiteSpace(historyValidation.Text))
-                    throw new InvalidDataException("The history maintenance dialog accepted an age below its supported range.");
+                    throw new InvalidDataException("The history maintenance dialog accepted a negative age.");
                 var customIconDialog = windows.OfType<CustomIconMaintenanceDialog>().Single();
                 if (customIconDialog.FindName("IconList") is not ListBox iconList || iconList.Items.Count != 1 ||
                     customIconDialog.FindName("BtnRemove") is not Button iconRemove ||

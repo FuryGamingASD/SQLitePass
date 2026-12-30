@@ -22,6 +22,35 @@ public sealed partial class AvaloniaVaultTests
     }
 
     [Fact]
+    public async Task EntryEditorCanChangeTheKeePassAttachmentProtectionMarker()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            var owner = new Window();
+            owner.Show();
+            var source = new PwEntry { Title = "Synthetic attachment marker" };
+            source.Attachments.Add(new PwAttachment { EntryId = source.Id, FileName = "synthetic.bin", Data = [1, 2, 3] });
+            using var draft = EntryEditDraft.Create(source);
+            source.ClearSecrets();
+            PwAttachment attachment = Assert.Single(draft.Current.Attachments);
+            var editor = new EntryEditor(draft, (key, _) => key);
+            Task<bool> operation = editor.ShowDialog<bool>(owner);
+            editor.FindControl<ListBox>("Attachments")!.SelectedItem = attachment;
+            var protection = editor.FindControl<CheckBox>("ProtectAttachment")!;
+            Assert.True(protection.IsEnabled);
+            Assert.False(protection.IsChecked);
+            protection.IsChecked = true;
+            Assert.True(attachment.IsProtected);
+            editor.FindControl<Button>("Save")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.True(await operation.WaitAsync(timeout.Token));
+            Assert.True(Assert.Single(draft.Current.Attachments).IsProtected);
+            owner.Close();
+        }, timeout.Token);
+    }
+
+    [Fact]
     public async Task NewEntryUsesTheConfiguredAutomaticPasswordProfileWithoutSavingIt()
     {
         const string password = "Synthetic-auto-entry-profile!";
@@ -58,6 +87,13 @@ public sealed partial class AvaloniaVaultTests
                     defaults.FindControl<TextBox>("AutoTypeSequence")!.Text = "{USERNAME}{TAB}{PASSWORD}{ENTER}";
                     defaults.FindControl<TextBox>("HistoryMaxItems")!.Text = "3";
                     defaults.FindControl<TextBox>("HistoryMaxSizeMiB")!.Text = "1.5";
+                    defaults.FindControl<TextBox>("MaintenanceHistoryDays")!.Text = "42";
+                    defaults.FindControl<TextBox>("DatabaseColor")!.Text = "#123456";
+                    defaults.FindControl<CheckBox>("ProtectTitle")!.IsChecked = true;
+                    defaults.FindControl<CheckBox>("ProtectUserName")!.IsChecked = false;
+                    defaults.FindControl<CheckBox>("ProtectPassword")!.IsChecked = true;
+                    defaults.FindControl<CheckBox>("ProtectUrl")!.IsChecked = false;
+                    defaults.FindControl<CheckBox>("ProtectNotes")!.IsChecked = false;
                     defaults.FindControl<TextBox>("MasterKeyChangeRec")!.Text = "30";
                     defaults.FindControl<TextBox>("MasterKeyChangeForce")!.Text = "90";
                     defaults.FindControl<CheckBox>("MasterKeyChangeForceOnce")!.IsChecked = true;
@@ -84,6 +120,10 @@ public sealed partial class AvaloniaVaultTests
                         Assert.Equal(30, persisted.Metadata.KeePassMasterKeyChangeRec);
                         Assert.Equal(90, persisted.Metadata.KeePassMasterKeyChangeForce);
                         Assert.True(persisted.Metadata.KeePassMasterKeyChangeForceOnce);
+                        Assert.Equal(42, persisted.Metadata.KeePassMaintenanceHistoryDays);
+                        Assert.Equal("#123456", persisted.Metadata.KeePassDatabaseColor);
+                        Assert.Equal(PwStandardFieldProtection.Title | PwStandardFieldProtection.Password,
+                            persisted.Metadata.KeePassMemoryProtection);
                         var persistedRoot = (await persisted.Storage.LoadAllGroupsAsync(persisted.Crypto)).Single(item => item.IsRoot);
                         Assert.Equal("{USERNAME}{TAB}{PASSWORD}{ENTER}", persistedRoot.DefaultAutoTypeSequence);
                     }
@@ -93,6 +133,8 @@ public sealed partial class AvaloniaVaultTests
                     Assert.Equal("synthetic-default-user", editor.FindControl<TextBox>("UserName")!.Text);
                     Assert.Equal(12, generated.Length);
                     Assert.All(generated, character => Assert.Contains(character, "0123456789ABCDEF"));
+                    Assert.Equal(PwStandardFieldProtection.Title | PwStandardFieldProtection.Password,
+                        editor.StandardFieldProtectionDraft);
                     editor.FindControl<Button>("Cancel")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     await creating;
                 }
@@ -107,8 +149,7 @@ public sealed partial class AvaloniaVaultTests
 
             await using var reopened = await VaultSession.OpenAsync(path, master, settings, () => Task.FromResult(false));
             Assert.NotNull(reopened);
-            var group = (await reopened!.Storage.LoadAllGroupsAsync(reopened.Crypto)).Single(item => item.Name == "General");
-            Assert.Empty(await reopened.Storage.LoadEntriesAsync(group.Id, reopened.Crypto));
+            Assert.Empty(await reopened!.Storage.LoadEntriesAsync(null, reopened.Crypto));
 
         }
         finally

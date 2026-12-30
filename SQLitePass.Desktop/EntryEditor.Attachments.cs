@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -14,6 +15,9 @@ public sealed partial class EntryEditor
         AddAttachment.Content = _text("AddAttachment", []);
         SaveAttachment.Content = _text("SaveAttachment", []);
         RemoveAttachment.Content = _text("Delete", []);
+        ProtectAttachment.Content = _text("KeePassProtectAttachment", []);
+        AttachmentProtectionHint.Text = _text("AttachmentProtectionHint", []);
+        AutomationProperties.SetName(ProtectAttachment, _text("KeePassProtectAttachment", []));
         Attachments.ItemsSource = _draft.Attachments;
     }
 
@@ -21,6 +25,18 @@ public sealed partial class EntryEditor
     {
         SaveAttachment.IsEnabled = Attachments.SelectedItem is PwAttachment && !_machinePolicy.DisableExport;
         RemoveAttachment.IsEnabled = Attachments.SelectedItem is PwAttachment;
+        PwAttachment? selected = Attachments.SelectedItem as PwAttachment;
+        ProtectAttachment.IsEnabled = selected is not null && !_readOnly;
+        ProtectAttachment.IsChecked = selected?.IsProtected == true;
+    }
+
+    private void ProtectAttachment_Changed(object? sender, RoutedEventArgs e)
+    {
+        if (Attachments.SelectedItem is not PwAttachment selected) return;
+        bool isProtected = ProtectAttachment.IsChecked == true;
+        if (selected.IsProtected == isProtected) return;
+        selected.IsProtected = isProtected;
+        MarkEdited();
     }
 
     private async void AddAttachment_Click(object? sender, RoutedEventArgs e) => await AddAttachmentAsync(PickAttachmentAsync);

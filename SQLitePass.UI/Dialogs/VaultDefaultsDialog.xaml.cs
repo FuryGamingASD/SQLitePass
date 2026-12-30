@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Globalization;
+using System.IO;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
 using SQLitePass.UI.Services;
@@ -20,6 +21,9 @@ public partial class VaultDefaultsDialog : Window
     public int MasterKeyChangeRec { get; private set; } = -1;
     public int MasterKeyChangeForce { get; private set; } = -1;
     public bool MasterKeyChangeForceOnce { get; private set; }
+    public int KeePassMaintenanceHistoryDays { get; private set; } = 365;
+    public string KeePassDatabaseColor { get; private set; } = string.Empty;
+    public PwStandardFieldProtection KeePassMemoryProtection { get; private set; } = PwStandardFieldProtection.Password;
 
     public VaultDefaultsDialog(string defaultUserName, PwGroup rootGroup,
         int historyMaxItems = VaultMetadata.DefaultHistoryMaxItems,
@@ -29,9 +33,24 @@ public partial class VaultDefaultsDialog : Window
         bool useKeePassHistorySize = false,
         int masterKeyChangeRec = -1,
         int masterKeyChangeForce = -1,
-        bool masterKeyChangeForceOnce = false)
+        bool masterKeyChangeForceOnce = false,
+        int maintenanceHistoryDays = 365,
+        string databaseColor = "",
+        PwStandardFieldProtection? memoryProtection = null)
     {
         InitializeComponent();
+        TxtKeePassDatabaseSettingsHeading.Text = LocalizationManager.GetString("KeePassDatabaseSettingsTitle");
+        TxtMaintenanceHistoryDaysLabel.Text = LocalizationManager.GetString("KeePassMaintenanceHistoryDaysLabel");
+        TxtDatabaseColorLabel.Text = LocalizationManager.GetString("KeePassDatabaseColorLabel");
+        TxtKeePassMemoryProtectionTitle.Text = LocalizationManager.GetString("KeePassMemoryProtectionTitle");
+        ChkProtectTitle.Content = LocalizationManager.GetString("KeePassProtectTitle");
+        ChkProtectUserName.Content = LocalizationManager.GetString("KeePassProtectUserName");
+        ChkProtectPassword.Content = LocalizationManager.GetString("KeePassProtectPassword");
+        ChkProtectUrl.Content = LocalizationManager.GetString("KeePassProtectUrl");
+        ChkProtectNotes.Content = LocalizationManager.GetString("KeePassProtectNotes");
+        TxtKeePassMemoryProtectionExplanation.Text = LocalizationManager.GetString("KeePassMemoryProtectionExplanation");
+        System.Windows.Automation.AutomationProperties.SetName(TxtMaintenanceHistoryDays, TxtMaintenanceHistoryDaysLabel.Text);
+        System.Windows.Automation.AutomationProperties.SetName(TxtDatabaseColor, TxtDatabaseColorLabel.Text);
         if (useKeePassHistorySize)
             HistorySizeLabel.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "KeePassHistoryMaxSizeLabel");
         _rootGroup = rootGroup.DeepClone();
@@ -49,6 +68,14 @@ public partial class VaultDefaultsDialog : Window
         TxtMasterKeyChangeRec.Text = masterKeyChangeRec.ToString(CultureInfo.InvariantCulture);
         TxtMasterKeyChangeForce.Text = masterKeyChangeForce.ToString(CultureInfo.InvariantCulture);
         ChkMasterKeyChangeForceOnce.IsChecked = masterKeyChangeForceOnce;
+        TxtMaintenanceHistoryDays.Text = maintenanceHistoryDays.ToString(CultureInfo.InvariantCulture);
+        TxtDatabaseColor.Text = databaseColor;
+        PwStandardFieldProtection initialProtection = memoryProtection ?? PwStandardFieldProtection.Password;
+        ChkProtectTitle.IsChecked = initialProtection.HasFlag(PwStandardFieldProtection.Title);
+        ChkProtectUserName.IsChecked = initialProtection.HasFlag(PwStandardFieldProtection.UserName);
+        ChkProtectPassword.IsChecked = initialProtection.HasFlag(PwStandardFieldProtection.Password);
+        ChkProtectUrl.IsChecked = initialProtection.HasFlag(PwStandardFieldProtection.Url);
+        ChkProtectNotes.IsChecked = initialProtection.HasFlag(PwStandardFieldProtection.Notes);
         UpdateRetentionControls();
         TxtDefaultAutoTypeSequence.Text = rootGroup.DefaultAutoTypeSequence ?? string.Empty;
         string[] ruleOptions = [LocalizationManager.GetString("GroupRuleInherit"),
@@ -67,7 +94,14 @@ public partial class VaultDefaultsDialog : Window
             TxtHistoryMaxSizeMiB.Clear();
             TxtMasterKeyChangeRec.Clear();
             TxtMasterKeyChangeForce.Clear();
+            TxtMaintenanceHistoryDays.Clear();
+            TxtDatabaseColor.Clear();
             ChkMasterKeyChangeForceOnce.IsChecked = false;
+            ChkProtectTitle.IsChecked = false;
+            ChkProtectUserName.IsChecked = false;
+            ChkProtectPassword.IsChecked = false;
+            ChkProtectUrl.IsChecked = false;
+            ChkProtectNotes.IsChecked = false;
             CmbAutoTypeRule.ItemsSource = null;
             CmbSearchRule.ItemsSource = null;
         };
@@ -158,6 +192,23 @@ public partial class VaultDefaultsDialog : Window
             return;
         }
 
+        if (!int.TryParse(TxtMaintenanceHistoryDays.Text, NumberStyles.None, CultureInfo.InvariantCulture,
+                out int maintenanceHistoryDays))
+        {
+            TxtValidation.Text = LocalizationManager.GetString("KeePassMaintenanceHistoryDaysInvalid");
+            TxtValidation.Visibility = Visibility.Visible;
+            TxtMaintenanceHistoryDays.Focus();
+            return;
+        }
+        try { PwEntry.ValidateColor(TxtDatabaseColor.Text, nameof(TxtDatabaseColor)); }
+        catch (InvalidDataException)
+        {
+            TxtValidation.Text = LocalizationManager.GetString("KeePassDatabaseColorInvalid");
+            TxtValidation.Visibility = Visibility.Visible;
+            TxtDatabaseColor.Focus();
+            return;
+        }
+
         DefaultUserName = TxtDefaultUserName.Text;
         DatabaseName = TxtDatabaseName.Text;
         DatabaseDescription = TxtDatabaseDescription.Text;
@@ -166,7 +217,17 @@ public partial class VaultDefaultsDialog : Window
         MasterKeyChangeRec = masterKeyChangeRec;
         MasterKeyChangeForce = masterKeyChangeForce;
         MasterKeyChangeForceOnce = ChkMasterKeyChangeForceOnce.IsChecked == true;
+        KeePassMaintenanceHistoryDays = maintenanceHistoryDays;
+        KeePassDatabaseColor = TxtDatabaseColor.Text;
+        KeePassMemoryProtection = ReadMemoryProtection();
         RootDraft = CreateRootDraft();
         DialogResult = true;
     }
+
+    private PwStandardFieldProtection ReadMemoryProtection() =>
+        (ChkProtectTitle.IsChecked == true ? PwStandardFieldProtection.Title : PwStandardFieldProtection.None) |
+        (ChkProtectUserName.IsChecked == true ? PwStandardFieldProtection.UserName : PwStandardFieldProtection.None) |
+        (ChkProtectPassword.IsChecked == true ? PwStandardFieldProtection.Password : PwStandardFieldProtection.None) |
+        (ChkProtectUrl.IsChecked == true ? PwStandardFieldProtection.Url : PwStandardFieldProtection.None) |
+        (ChkProtectNotes.IsChecked == true ? PwStandardFieldProtection.Notes : PwStandardFieldProtection.None);
 }

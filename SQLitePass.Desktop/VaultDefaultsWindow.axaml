@@ -14,6 +14,20 @@
         <TextBox x:Name="DefaultUserName" MaxLength="1024" />
         <TextBlock x:Name="DescriptionLabel" Margin="0,8,0,0" />
         <TextBox x:Name="DatabaseDescription" MaxLength="16384" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" />
+        <TextBlock x:Name="KeePassDatabaseSettingsHeading" FontWeight="SemiBold" Margin="0,12,0,0" />
+        <TextBlock x:Name="MaintenanceHistoryDaysLabel" TextWrapping="Wrap" />
+        <TextBox x:Name="MaintenanceHistoryDays" Width="140" MaxLength="10" HorizontalAlignment="Left" />
+        <TextBlock x:Name="DatabaseColorLabel" TextWrapping="Wrap" Margin="0,6,0,0" />
+        <TextBox x:Name="DatabaseColor" MaxLength="7" />
+        <TextBlock x:Name="MemoryProtectionHeading" Margin="0,6,0,0" />
+        <StackPanel Margin="8,0,0,0">
+          <CheckBox x:Name="ProtectTitle" />
+          <CheckBox x:Name="ProtectUserName" />
+          <CheckBox x:Name="ProtectPassword" />
+          <CheckBox x:Name="ProtectUrl" />
+          <CheckBox x:Name="ProtectNotes" />
+        </StackPanel>
+        <TextBlock x:Name="MemoryProtectionExplanation" TextWrapping="Wrap" Classes="muted" />
         <TextBlock x:Name="AutoTypeSequenceLabel" Margin="0,8,0,0" />
         <TextBox x:Name="AutoTypeSequence" MaxLength="4096" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" />
         <TextBlock x:Name="AutoTypeRuleLabel" Margin="0,8,0,0" />

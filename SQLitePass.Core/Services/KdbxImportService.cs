@@ -97,7 +97,7 @@ public static class KdbxImportService
                 plan.MaintenanceHistoryDays, plan.DatabaseColor, plan.DatabaseNameChanged,
                 plan.DatabaseDescriptionChanged, plan.SettingsChanged, plan.MetadataCustomData,
                 plan.DeletedObjects, plan.PublicCustomData, plan.HeaderComment, plan.MasterKeyChangeForceOnce,
-                plan.MetadataCustomDataModificationTimes).ConfigureAwait(false);
+                plan.MetadataCustomDataModificationTimes, replaceProvenance: true).ConfigureAwait(false);
             staging.Metadata.KeePassGenerator = plan.Generator;
             staging.Metadata.KeePassMaintenanceHistoryDays = plan.MaintenanceHistoryDays;
             staging.Metadata.KeePassDatabaseColor = plan.DatabaseColor;

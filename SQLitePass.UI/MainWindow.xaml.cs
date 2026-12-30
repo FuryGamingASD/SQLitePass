@@ -1563,16 +1563,14 @@ namespace SQLitePass.UI
             int generation = _sessionGeneration;
             try
             {
-                var groups = await _storage.LoadAllGroupsAsync(_crypto);
+                using var settingsSnapshot = await _storage.LoadVaultDefaultsSnapshotAsync(_crypto);
                 if (_isLocked || generation != _sessionGeneration) return;
-                var root = groups.SingleOrDefault(group => group.IsRoot)
-                    ?? throw new InvalidDataException("Gruppo radice mancante.");
-                var dialog = new VaultDefaultsDialog(_metadata.DefaultUserName, root,
-                    _metadata.EffectiveHistoryMaxItems, _metadata.EffectiveHistoryMaxSize,
-                    _metadata.Description, _metadata.VaultName, _metadata.UseKeePassHistorySize,
-                    _metadata.KeePassMasterKeyChangeRec ?? -1,
-                    _metadata.KeePassMasterKeyChangeForce ?? -1,
-                    _metadata.KeePassMasterKeyChangeForceOnce) { Owner = this };
+                var dialog = new VaultDefaultsDialog(settingsSnapshot.DefaultUserName, settingsSnapshot.RootGroup,
+                    settingsSnapshot.HistoryMaxItems, settingsSnapshot.HistoryMaxSize,
+                    settingsSnapshot.Description, settingsSnapshot.DatabaseName, settingsSnapshot.UseKeePassHistorySize,
+                    settingsSnapshot.MasterKeyChangeRec, settingsSnapshot.MasterKeyChangeForce,
+                    settingsSnapshot.MasterKeyChangeForceOnce, settingsSnapshot.MaintenanceHistoryDays,
+                    settingsSnapshot.DatabaseColor, settingsSnapshot.MemoryProtection) { Owner = this };
                 if (dialog.ShowDialog() != true || _isLocked || generation != _sessionGeneration) return;
                 await _storage.SaveVaultDefaultsAsync(dialog.DefaultUserName,
                     dialog.RootDraft ?? throw new InvalidOperationException("Impostazioni predefinite mancanti."), _crypto,
@@ -1580,7 +1578,11 @@ namespace SQLitePass.UI
                     description: dialog.DatabaseDescription, vaultName: dialog.DatabaseName,
                     masterKeyChangeRec: dialog.MasterKeyChangeRec,
                     masterKeyChangeForce: dialog.MasterKeyChangeForce,
-                    masterKeyChangeForceOnce: dialog.MasterKeyChangeForceOnce);
+                    masterKeyChangeForceOnce: dialog.MasterKeyChangeForceOnce,
+                    maintenanceHistoryDays: dialog.KeePassMaintenanceHistoryDays,
+                    databaseColor: dialog.KeePassDatabaseColor,
+                    memoryProtection: dialog.KeePassMemoryProtection,
+                    expectedSnapshotStamp: settingsSnapshot.SnapshotStamp);
                 if (_isLocked || generation != _sessionGeneration) return;
                 _metadata.DefaultUserName = dialog.DefaultUserName;
                 _metadata.Description = dialog.DatabaseDescription;
@@ -1591,6 +1593,9 @@ namespace SQLitePass.UI
                 _metadata.KeePassMasterKeyChangeRec = dialog.MasterKeyChangeRec < 0 ? null : dialog.MasterKeyChangeRec;
                 _metadata.KeePassMasterKeyChangeForce = dialog.MasterKeyChangeForce < 0 ? null : dialog.MasterKeyChangeForce;
                 _metadata.KeePassMasterKeyChangeForceOnce = dialog.MasterKeyChangeForceOnce;
+                _metadata.KeePassMaintenanceHistoryDays = dialog.KeePassMaintenanceHistoryDays;
+                _metadata.KeePassDatabaseColor = string.IsNullOrEmpty(dialog.KeePassDatabaseColor) ? null : dialog.KeePassDatabaseColor;
+                _metadata.KeePassMemoryProtection = dialog.KeePassMemoryProtection;
                 if (_metadata.KeePassMasterKeyChanged == null &&
                     (dialog.MasterKeyChangeRec >= 0 || dialog.MasterKeyChangeForce >= 0 || dialog.MasterKeyChangeForceOnce))
                     _metadata.KeePassMasterKeyChanged = DateTime.UtcNow;

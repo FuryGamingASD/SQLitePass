@@ -14,6 +14,9 @@ public sealed partial class VaultDefaultsWindow : Window
     private readonly string _initialHistoryMaxSizeMiBText;
     internal string DatabaseNameValue { get; private set; } = string.Empty;
     internal string DatabaseDescriptionValue { get; private set; } = string.Empty;
+    internal int KeePassMaintenanceHistoryDaysValue { get; private set; } = 365;
+    internal string KeePassDatabaseColorValue { get; private set; } = string.Empty;
+    internal PwStandardFieldProtection KeePassMemoryProtectionValue { get; private set; } = PwStandardFieldProtection.Password;
 
     public VaultDefaultsWindow() : this(string.Empty, new PwGroup { IsRoot = true }, (key, _) => key) { }
 
@@ -25,7 +28,10 @@ public sealed partial class VaultDefaultsWindow : Window
         bool useKeePassHistorySize = false,
         int masterKeyChangeRec = -1,
         int masterKeyChangeForce = -1,
-        bool masterKeyChangeForceOnce = false)
+        bool masterKeyChangeForceOnce = false,
+        int maintenanceHistoryDays = 365,
+        string databaseColor = "",
+        PwStandardFieldProtection? memoryProtection = null)
     {
         _text = text;
         _rootGroup = rootGroup.DeepClone();
@@ -43,6 +49,18 @@ public sealed partial class VaultDefaultsWindow : Window
         DatabaseDescription.Text = description;
         DescriptionLabel.Text = text("VaultDescriptionLabel", []);
         AutomationProperties.SetName(DatabaseDescription, DescriptionLabel.Text);
+        KeePassDatabaseSettingsHeading.Text = text("KeePassDatabaseSettingsTitle", []);
+        MaintenanceHistoryDaysLabel.Text = text("KeePassMaintenanceHistoryDaysLabel", []);
+        DatabaseColorLabel.Text = text("KeePassDatabaseColorLabel", []);
+        MemoryProtectionHeading.Text = text("KeePassMemoryProtectionTitle", []);
+        ProtectTitle.Content = text("KeePassProtectTitle", []);
+        ProtectUserName.Content = text("KeePassProtectUserName", []);
+        ProtectPassword.Content = text("KeePassProtectPassword", []);
+        ProtectUrl.Content = text("KeePassProtectUrl", []);
+        ProtectNotes.Content = text("KeePassProtectNotes", []);
+        MemoryProtectionExplanation.Text = text("KeePassMemoryProtectionExplanation", []);
+        AutomationProperties.SetName(MaintenanceHistoryDays, MaintenanceHistoryDaysLabel.Text);
+        AutomationProperties.SetName(DatabaseColor, DatabaseColorLabel.Text);
         HistoryMaxItems.Text = Math.Max(0, historyMaxItems).ToString(CultureInfo.InvariantCulture);
         UnlimitedHistoryItems.Content = text("HistoryUnlimited", []);
         UnlimitedHistoryItems.IsChecked = historyMaxItems < 0;
@@ -61,6 +79,14 @@ public sealed partial class VaultDefaultsWindow : Window
         MasterKeyChangeForce.Text = masterKeyChangeForce.ToString(CultureInfo.InvariantCulture);
         MasterKeyChangeForceOnce.Content = text("MasterKeyChangeForceOnce", []);
         MasterKeyChangeForceOnce.IsChecked = masterKeyChangeForceOnce;
+        MaintenanceHistoryDays.Text = maintenanceHistoryDays.ToString(CultureInfo.InvariantCulture);
+        DatabaseColor.Text = databaseColor;
+        PwStandardFieldProtection initialProtection = memoryProtection ?? PwStandardFieldProtection.Password;
+        ProtectTitle.IsChecked = initialProtection.HasFlag(PwStandardFieldProtection.Title);
+        ProtectUserName.IsChecked = initialProtection.HasFlag(PwStandardFieldProtection.UserName);
+        ProtectPassword.IsChecked = initialProtection.HasFlag(PwStandardFieldProtection.Password);
+        ProtectUrl.IsChecked = initialProtection.HasFlag(PwStandardFieldProtection.Url);
+        ProtectNotes.IsChecked = initialProtection.HasFlag(PwStandardFieldProtection.Notes);
         AutomationProperties.SetName(MasterKeyChangeRec, MasterKeyChangeRecLabel.Text);
         AutomationProperties.SetName(MasterKeyChangeForce, MasterKeyChangeForceLabel.Text);
         UnlimitedHistoryItems.Click += (_, _) => UpdateRetentionControls();
@@ -84,12 +110,30 @@ public sealed partial class VaultDefaultsWindow : Window
             DefaultUserName.Clear();
             DatabaseName.Clear();
             DatabaseDescription.Clear();
+            DatabaseColor.Clear();
+            MemoryProtectionExplanation.Text = string.Empty;
+            MemoryProtectionHeading.Text = string.Empty;
+            KeePassDatabaseSettingsHeading.Text = string.Empty;
+            MaintenanceHistoryDaysLabel.Text = string.Empty;
+            DatabaseColorLabel.Text = string.Empty;
             AutoTypeSequence.Clear();
             HistoryMaxItems.Clear();
             HistoryMaxSizeMiB.Clear();
             MasterKeyChangeRec.Clear();
             MasterKeyChangeForce.Clear();
+            MaintenanceHistoryDays.Clear();
+            DatabaseColor.Clear();
             MasterKeyChangeForceOnce.IsChecked = false;
+            ProtectTitle.IsChecked = false;
+            ProtectUserName.IsChecked = false;
+            ProtectPassword.IsChecked = false;
+            ProtectUrl.IsChecked = false;
+            ProtectNotes.IsChecked = false;
+            ProtectTitle.Content = null;
+            ProtectUserName.Content = null;
+            ProtectPassword.Content = null;
+            ProtectUrl.Content = null;
+            ProtectNotes.Content = null;
             AutoTypeRule.ItemsSource = null;
             SearchRule.ItemsSource = null;
         };
@@ -188,6 +232,23 @@ public sealed partial class VaultDefaultsWindow : Window
             return;
         }
 
+        if (!int.TryParse(MaintenanceHistoryDays.Text, NumberStyles.None, CultureInfo.InvariantCulture,
+                out int maintenanceHistoryDays))
+        {
+            Validation.Text = _text("KeePassMaintenanceHistoryDaysInvalid", []);
+            Validation.IsVisible = true;
+            MaintenanceHistoryDays.Focus();
+            return;
+        }
+        try { PwEntry.ValidateColor(DatabaseColor.Text, nameof(DatabaseColor)); }
+        catch (InvalidDataException)
+        {
+            Validation.Text = _text("KeePassDatabaseColorInvalid", []);
+            Validation.IsVisible = true;
+            DatabaseColor.Focus();
+            return;
+        }
+
         Value = DefaultUserName.Text ?? string.Empty;
         DatabaseNameValue = DatabaseName.Text ?? string.Empty;
         DatabaseDescriptionValue = DatabaseDescription.Text ?? string.Empty;
@@ -196,7 +257,17 @@ public sealed partial class VaultDefaultsWindow : Window
         MasterKeyChangeRecValue = masterKeyChangeRec;
         MasterKeyChangeForceValue = masterKeyChangeForce;
         MasterKeyChangeForceOnceValue = MasterKeyChangeForceOnce.IsChecked == true;
+        KeePassMaintenanceHistoryDaysValue = maintenanceHistoryDays;
+        KeePassDatabaseColorValue = DatabaseColor.Text ?? string.Empty;
+        KeePassMemoryProtectionValue = ReadMemoryProtection();
         RootDraft = CreateRootDraft();
         Close(true);
     }
+
+    private PwStandardFieldProtection ReadMemoryProtection() =>
+        (ProtectTitle.IsChecked == true ? PwStandardFieldProtection.Title : PwStandardFieldProtection.None) |
+        (ProtectUserName.IsChecked == true ? PwStandardFieldProtection.UserName : PwStandardFieldProtection.None) |
+        (ProtectPassword.IsChecked == true ? PwStandardFieldProtection.Password : PwStandardFieldProtection.None) |
+        (ProtectUrl.IsChecked == true ? PwStandardFieldProtection.Url : PwStandardFieldProtection.None) |
+        (ProtectNotes.IsChecked == true ? PwStandardFieldProtection.Notes : PwStandardFieldProtection.None);
 }

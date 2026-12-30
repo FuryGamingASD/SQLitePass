@@ -10,6 +10,7 @@ public sealed partial class EntryEditor : Window
 {
     private readonly EntryEditDraft _editDraft;
     private PwEntry _draft => _editDraft.Current;
+    internal PwStandardFieldProtection? StandardFieldProtectionDraft => _draft.StandardFieldProtection;
     private readonly Func<string, object[], string> _text;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly string? _vaultPath;

@@ -31,11 +31,16 @@ public sealed class VaultMasterKeyChangePolicyTests
         var root = (await session.Storage.LoadAllGroupsAsync(session.Crypto)).Single(group => group.IsRoot);
 
         await session.Storage.SaveVaultDefaultsAsync("", root, session.Crypto,
-            masterKeyChangeRec: 0, masterKeyChangeForce: 42, masterKeyChangeForceOnce: true);
+            masterKeyChangeRec: 0, masterKeyChangeForce: 42, masterKeyChangeForceOnce: true,
+            maintenanceHistoryDays: 42, databaseColor: "#123456",
+            memoryProtection: PwStandardFieldProtection.Title | PwStandardFieldProtection.Password);
         var stored = await session.Storage.LoadVaultMetadataAsync();
         Assert.Equal(0, stored!.KeePassMasterKeyChangeRec);
         Assert.Equal(42, stored.KeePassMasterKeyChangeForce);
         Assert.True(stored.KeePassMasterKeyChangeForceOnce);
+        Assert.Equal(42, stored.KeePassMaintenanceHistoryDays);
+        Assert.Equal("#123456", stored.KeePassDatabaseColor);
+        Assert.Equal(PwStandardFieldProtection.Title | PwStandardFieldProtection.Password, stored.KeePassMemoryProtection);
         Assert.NotNull(stored.KeePassMasterKeyChanged);
 
         string kdbxPath = Path.Combine(scratch.Path, "policy.kdbx");
@@ -48,6 +53,9 @@ public sealed class VaultMasterKeyChangePolicyTests
             Assert.Equal(42, kdbx.MasterKeyChangeForce);
             Assert.True(kdbx.MasterKeyChangeForceOnce);
             Assert.NotNull(kdbx.MasterKeyChanged);
+            Assert.Equal(42, kdbx.MaintenanceHistoryDays);
+            Assert.Equal("#123456", kdbx.DatabaseColor);
+            Assert.Equal(PwStandardFieldProtection.Title | PwStandardFieldProtection.Password, kdbx.MemoryProtection);
         }
         using (var xml = ImportExportService.ImportKeePassXmlWithMetadata(await File.ReadAllTextAsync(xmlPath), root.Id))
         {
@@ -56,6 +64,9 @@ public sealed class VaultMasterKeyChangePolicyTests
             Assert.Equal(42, metadata.MasterKeyChangeForce);
             Assert.True(metadata.MasterKeyChangeForceOnce);
             Assert.NotNull(metadata.MasterKeyChanged);
+            Assert.Equal(42, metadata.MaintenanceHistoryDays);
+            Assert.Equal("#123456", metadata.DatabaseColor);
+            Assert.Equal(PwStandardFieldProtection.Title | PwStandardFieldProtection.Password, metadata.MemoryProtection);
         }
 
         using var replacement = new MasterKey("Synthetic master-key-policy replacement");
@@ -69,10 +80,16 @@ public sealed class VaultMasterKeyChangePolicyTests
         Assert.False(afterRotation!.KeePassMasterKeyChangeForceOnce);
         Assert.Equal(0, afterRotation.KeePassMasterKeyChangeRec);
         Assert.Equal(42, afterRotation.KeePassMasterKeyChangeForce);
+        Assert.Equal(42, afterRotation.KeePassMaintenanceHistoryDays);
+        Assert.Equal("#123456", afterRotation.KeePassDatabaseColor);
+        Assert.Equal(PwStandardFieldProtection.Title | PwStandardFieldProtection.Password, afterRotation.KeePassMemoryProtection);
         await using var reopened = await VaultSession.OpenAsync(vaultPath, replacement,
             new AppSettings { EnableDualFileBackup = false }, () => Task.FromResult(false));
         Assert.NotNull(reopened);
         Assert.False(reopened!.Metadata.KeePassMasterKeyChangeForceOnce);
+        Assert.Equal(42, reopened.Metadata.KeePassMaintenanceHistoryDays);
+        Assert.Equal("#123456", reopened.Metadata.KeePassDatabaseColor);
+        Assert.Equal(PwStandardFieldProtection.Title | PwStandardFieldProtection.Password, reopened.Metadata.KeePassMemoryProtection);
         await Assert.ThrowsAsync<System.Security.Cryptography.CryptographicException>(() => VaultSession.OpenAsync(vaultPath,
             original, new AppSettings { EnableDualFileBackup = false }, () => Task.FromResult(false)));
 

@@ -85,19 +85,16 @@ public sealed partial class AvaloniaVaultTests
         {
             var owner = new Window();
             owner.Show();
-            var dialog = new HistoryMaintenanceWindow((key, _) => key);
+            var dialog = new HistoryMaintenanceWindow((key, _) => key, 42);
             Task<bool> operation = dialog.ShowDialog<bool>(owner);
-            Assert.Equal(365, dialog.DaysValue);
+            Assert.Equal(42, dialog.DaysValue);
+            Assert.Equal("42", dialog.FindControl<TextBox>("Days")!.Text);
             Assert.Equal("HistoryMaintenanceTitle", AutomationProperties.GetName(dialog));
 
             dialog.FindControl<TextBox>("Days")!.Text = "0";
             dialog.FindControl<Button>("Run")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Assert.True(dialog.FindControl<TextBlock>("Validation")!.IsVisible);
-
-            dialog.FindControl<TextBox>("Days")!.Text = "30";
-            dialog.FindControl<Button>("Run")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.True(await operation.WaitAsync(timeout.Token));
-            Assert.Equal(30, dialog.DaysValue);
+            Assert.Equal(0, dialog.DaysValue);
             owner.Close();
         }, timeout.Token);
     }

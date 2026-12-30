@@ -26,6 +26,24 @@
             <TextBlock Text="{DynamicResource VaultDescriptionLabel}" Foreground="{DynamicResource TextPrimary}" Margin="0,12,0,0" />
             <TextBox x:Name="TxtDatabaseDescription" MaxLength="16384" AcceptsReturn="True" TextWrapping="Wrap"
                      MinHeight="72" Margin="0,4,0,0" AutomationProperties.Name="{DynamicResource VaultDescriptionLabel}" />
+            <TextBlock x:Name="TxtKeePassDatabaseSettingsHeading" Text="{DynamicResource KeePassDatabaseSettingsTitle}" FontWeight="Bold"
+                       Foreground="{DynamicResource TextPrimary}" Margin="0,18,0,2" />
+            <TextBlock x:Name="TxtMaintenanceHistoryDaysLabel" Text="{DynamicResource KeePassMaintenanceHistoryDaysLabel}" Foreground="{DynamicResource TextPrimary}" />
+            <TextBox x:Name="TxtMaintenanceHistoryDays" Width="140" MaxLength="10" HorizontalAlignment="Left" Margin="0,4,0,0"
+                     AutomationProperties.Name="{DynamicResource KeePassMaintenanceHistoryDaysLabel}" />
+            <TextBlock x:Name="TxtDatabaseColorLabel" Text="{DynamicResource KeePassDatabaseColorLabel}" Foreground="{DynamicResource TextPrimary}" Margin="0,10,0,0" />
+            <TextBox x:Name="TxtDatabaseColor" MaxLength="7" Margin="0,4,0,0"
+                     AutomationProperties.Name="{DynamicResource KeePassDatabaseColorLabel}" />
+            <TextBlock x:Name="TxtKeePassMemoryProtectionTitle" Text="{DynamicResource KeePassMemoryProtectionTitle}" Foreground="{DynamicResource TextPrimary}" Margin="0,10,0,0" />
+            <StackPanel Margin="8,4,0,0">
+                <CheckBox x:Name="ChkProtectTitle" Content="{DynamicResource KeePassProtectTitle}" />
+                <CheckBox x:Name="ChkProtectUserName" Content="{DynamicResource KeePassProtectUserName}" />
+                <CheckBox x:Name="ChkProtectPassword" Content="{DynamicResource KeePassProtectPassword}" />
+                <CheckBox x:Name="ChkProtectUrl" Content="{DynamicResource KeePassProtectUrl}" />
+                <CheckBox x:Name="ChkProtectNotes" Content="{DynamicResource KeePassProtectNotes}" />
+            </StackPanel>
+            <TextBlock x:Name="TxtKeePassMemoryProtectionExplanation" Text="{DynamicResource KeePassMemoryProtectionExplanation}" TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" />
             <TextBlock Text="{DynamicResource LblGroupAutoTypeSequence}" Foreground="{DynamicResource TextPrimary}" Margin="0,12,0,0" />
             <TextBox x:Name="TxtDefaultAutoTypeSequence" MaxLength="4096" AcceptsReturn="True" TextWrapping="Wrap"
                      MinHeight="64" Margin="0,4,0,0" AutomationProperties.Name="{DynamicResource LblGroupAutoTypeSequence}" />

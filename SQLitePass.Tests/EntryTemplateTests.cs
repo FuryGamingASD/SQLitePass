@@ -45,6 +45,22 @@ public sealed class EntryTemplateTests
     }
 
     [Fact]
+    public void NewStandardEntryDraftUsesTheVaultKeePassMemoryProtectionDefaults()
+    {
+        PwStandardFieldProtection protection = PwStandardFieldProtection.Title | PwStandardFieldProtection.Url;
+        using var draft = EntryDraftFactory.CreateNew(Guid.NewGuid(), "Synthetic title", string.Empty, [], protection);
+        Assert.Equal(protection, draft.Current.StandardFieldProtection);
+        Assert.Equal(string.Empty, draft.Current.UserName);
+        Assert.Empty(draft.Current.CustomFields);
+        var unprotectedCustom = new PwCustomField { Key = "synthetic", Value = "synthetic value", IsProtected = false };
+        var unprotectedAttachment = new PwAttachment { FileName = "synthetic.bin", Data = [1, 2, 3], IsProtected = false };
+        draft.Current.CustomFields.Add(unprotectedCustom);
+        draft.Current.Attachments.Add(unprotectedAttachment);
+        Assert.False(draft.Current.CustomFields[0].IsProtected);
+        Assert.False(draft.Current.Attachments[0].IsProtected);
+    }
+
+    [Fact]
     public async Task TemplateAndDuplicateDoNotReuseTheSourceKeePassUuid()
     {
         using var scratch = new Scratch();
@@ -143,9 +159,11 @@ public sealed class EntryTemplateTests
         var nested = new PwGroup { Name = "Nested", ParentId = templates.Id };
         await vault.Storage.SaveGroupAsync(nested, vault.Crypto);
         await vault.Storage.SetEntryTemplatesGroupAsync(templates.Id, templates.Revision, null, vault.Crypto);
-        var source = new PwEntry { GroupId = nested.Id, Title = "Example", UserName = "user", Password = "synthetic-secret" };
+        await vault.Storage.SaveKeePassMemoryProtectionAsync(PwStandardFieldProtection.All);
+        var source = new PwEntry { GroupId = nested.Id, Title = "Example", UserName = "user", Password = "synthetic-secret",
+            StandardFieldProtection = PwStandardFieldProtection.Title | PwStandardFieldProtection.Url };
         source.CustomFields.Add(new PwCustomField { EntryId = source.Id, Key = "pin", Value = "1234", IsProtected = true });
-        source.Attachments.Add(new PwAttachment { EntryId = source.Id, FileName = "test.bin", Data = [1, 2, 3] });
+        source.Attachments.Add(new PwAttachment { EntryId = source.Id, FileName = "test.bin", Data = [1, 2, 3], IsProtected = true });
         source.AutoTypeAssociations.Add(new() { Window = "Example*", Sequence = "{PASSWORD}" });
         source.History.Add(source.CreateHistorySnapshot());
         await vault.Storage.SaveEntryAsync(source, vault.Crypto);
@@ -157,10 +175,13 @@ public sealed class EntryTemplateTests
             Assert.Equal(0, draft.Current.Revision);
             Assert.Equal(general.Id, draft.Current.GroupId);
             Assert.Equal(source.Password, draft.Current.Password);
+            Assert.Equal(PwStandardFieldProtection.Title | PwStandardFieldProtection.Url, draft.Current.StandardFieldProtection);
+            Assert.True(draft.Current.CustomFields[0].IsProtected);
             Assert.Empty(draft.Current.History);
             Assert.NotEqual(source.CustomFields[0].Id, draft.Current.CustomFields[0].Id);
             Assert.NotEqual(source.Attachments[0].Id, draft.Current.Attachments[0].Id);
             Assert.Equal(new byte[] { 1, 2, 3 }, draft.Current.Attachments[0].Data);
+            Assert.True(draft.Current.Attachments[0].IsProtected);
             Assert.Single(draft.Current.AutoTypeAssociations);
         }
         Assert.Single((await vault.Storage.LoadSnapshotAsync(vault.Crypto)).Entries);

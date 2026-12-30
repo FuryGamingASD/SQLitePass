@@ -160,6 +160,43 @@ public sealed partial class SqliteStorageProvider : IDisposable
     }
     public Task<VaultMetadata?> LoadVaultMetadataAsync() => Task.Run(() => { using var c = Open(true); return ReadMetadata(c); });
 
+    /// <summary>Loads all values shown by the vault-defaults editor in one authenticated snapshot.</summary>
+    public Task<VaultDefaultsSnapshot> LoadVaultDefaultsSnapshotAsync(CryptoEngine crypto,
+        CancellationToken cancellationToken = default)
+    {
+        CheckCrypto(crypto);
+        return ReadAsync((connection, transaction, key, metadata) =>
+        {
+            string defaultUserName = metadata.DefaultUserNameProtected is null
+                ? string.Empty : key.DecryptString(metadata.DefaultUserNameProtected, DefaultUserNameContext(metadata));
+            string description = metadata.DescriptionProtected is null
+                ? string.Empty : key.DecryptString(metadata.DescriptionProtected, DescriptionContext(metadata));
+            Guid rootId = metadata.RootGroupId ?? throw new InvalidDataException("Gruppo radice mancante.");
+            PwGroup storedRoot = ReadGroup(connection, transaction, key, metadata, rootId)
+                ?? throw new InvalidDataException("Gruppo radice mancante.");
+            try
+            {
+                if (storedRoot.ParentId.HasValue) throw new InvalidDataException("Il gruppo radice ha un genitore non valido.");
+                var rootProjection = new PwGroup
+                {
+                    Id = storedRoot.Id,
+                    Revision = storedRoot.Revision,
+                    IsRoot = true,
+                    DefaultAutoTypeSequence = storedRoot.DefaultAutoTypeSequence,
+                    EnableAutoType = storedRoot.EnableAutoType,
+                    EnableSearching = storedRoot.EnableSearching
+                };
+                return new VaultDefaultsSnapshot(SnapshotStamp(connection, transaction), defaultUserName, description, metadata.VaultName,
+                    metadata.EffectiveHistoryMaxItems, metadata.EffectiveHistoryMaxSize, metadata.UseKeePassHistorySize,
+                    metadata.KeePassMasterKeyChangeRec ?? -1, metadata.KeePassMasterKeyChangeForce ?? -1,
+                    metadata.KeePassMasterKeyChangeForceOnce, metadata.KeePassMaintenanceHistoryDays ?? 365,
+                    metadata.KeePassDatabaseColor ?? string.Empty,
+                    metadata.KeePassMemoryProtection ?? PwStandardFieldProtection.Password, rootProjection);
+            }
+            finally { ClearTransientGroupValues(storedRoot); }
+        }, cancellationToken);
+    }
+
     private static string DefaultUserNameContext(VaultMetadata metadata) => $"SQLitePass/default-username/{metadata.VaultId:D}";
     private static string DescriptionContext(VaultMetadata metadata) => $"SQLitePass/vault-description/{metadata.VaultId:D}";
     private static string CustomIconsContext(VaultMetadata metadata) => $"SQLitePass/custom-icons/{metadata.VaultId:D}";
@@ -390,10 +427,13 @@ public sealed partial class SqliteStorageProvider : IDisposable
     public Task SaveVaultDefaultsAsync(string? defaultUserName, PwGroup rootGroup, CryptoEngine crypto,
         CancellationToken cancellationToken = default, int? historyMaxItems = null, long? historyMaxSize = null,
         string? description = null, string? vaultName = null, int? masterKeyChangeRec = null,
-        int? masterKeyChangeForce = null, bool? masterKeyChangeForceOnce = null)
+        int? masterKeyChangeForce = null, bool? masterKeyChangeForceOnce = null,
+        int? maintenanceHistoryDays = null, string? databaseColor = null,
+        PwStandardFieldProtection? memoryProtection = null, string? expectedSnapshotStamp = null)
     {
         ArgumentNullException.ThrowIfNull(rootGroup);
         CheckCrypto(crypto);
+        if (expectedSnapshotStamp is not null) ArgumentException.ThrowIfNullOrEmpty(expectedSnapshotStamp);
         if (historyMaxItems.HasValue && historyMaxItems.Value < -1)
             throw new ArgumentOutOfRangeException(nameof(historyMaxItems), "Il numero massimo di revisioni deve essere almeno -1.");
         if (historyMaxSize.HasValue && historyMaxSize.Value < -1)
@@ -402,6 +442,11 @@ public sealed partial class SqliteStorageProvider : IDisposable
             Services.KeePassMasterKeyChangePolicy.ValidateDays(masterKeyChangeRec, nameof(masterKeyChangeRec));
         if (masterKeyChangeForce.HasValue)
             Services.KeePassMasterKeyChangePolicy.ValidateDays(masterKeyChangeForce, nameof(masterKeyChangeForce));
+        VaultMetadata.ValidateKeePassMemoryProtection(memoryProtection);
+        if (maintenanceHistoryDays.HasValue)
+            VaultMetadata.ValidateKeePassDatabaseProvenance(null, null, null, maintenanceHistoryDays: maintenanceHistoryDays);
+        if (databaseColor is not null)
+            VaultMetadata.ValidateKeePassDatabaseProvenance(null, null, null, databaseColor: databaseColor);
         defaultUserName ??= string.Empty;
         if (defaultUserName.Length > 1024)
             throw new ArgumentOutOfRangeException(nameof(defaultUserName), "Il nome utente predefinito supera 1024 unità UTF-16.");
@@ -414,20 +459,27 @@ public sealed partial class SqliteStorageProvider : IDisposable
         string value = defaultUserName;
         string? descriptionValue = description;
         string? vaultNameValue = vaultName;
+        string? databaseColorValue = databaseColor;
         return WriteAsync((connection, transaction, key, metadata) =>
         {
-            if (metadata.RootGroupId != rootGroup.Id)
+            if (expectedSnapshotStamp is not null && SnapshotStamp(connection, transaction) != expectedSnapshotStamp)
+                throw new VaultConflictException("Le impostazioni del vault sono cambiate altrove. Ricaricare e riprovare.");
+            if (metadata.RootGroupId is not Guid rootId || rootId != rootGroup.Id)
                 throw new VaultConflictException("Il gruppo radice è cambiato. Aggiornare le impostazioni del vault.");
-            var storedRoot = ReadGroups(connection, transaction, key, metadata)
-                .SingleOrDefault(group => group.Id == metadata.RootGroupId)
+            var storedRoot = ReadGroup(connection, transaction, key, metadata, rootId)
                 ?? throw new InvalidDataException("Gruppo radice mancante.");
-            if (storedRoot.Revision != rootGroup.Revision)
-                throw new VaultConflictException("Le impostazioni del vault sono state modificate altrove. Ricaricare e riprovare.");
+            try
+            {
+                if (storedRoot.ParentId.HasValue) throw new InvalidDataException("Il gruppo radice ha un genitore non valido.");
+                if (storedRoot.Revision != rootGroup.Revision)
+                    throw new VaultConflictException("Le impostazioni del vault sono state modificate altrove. Ricaricare e riprovare.");
 
-            storedRoot.DefaultAutoTypeSequence = rootGroup.DefaultAutoTypeSequence;
-            storedRoot.EnableAutoType = rootGroup.EnableAutoType;
-            storedRoot.EnableSearching = rootGroup.EnableSearching;
-            WriteGroup(connection, transaction, storedRoot, key, metadata);
+                storedRoot.DefaultAutoTypeSequence = rootGroup.DefaultAutoTypeSequence;
+                storedRoot.EnableAutoType = rootGroup.EnableAutoType;
+                storedRoot.EnableSearching = rootGroup.EnableSearching;
+                WriteGroup(connection, transaction, storedRoot, key, metadata);
+            }
+            finally { ClearTransientGroupValues(storedRoot); }
             metadata.DefaultUserNameProtected = value.Length == 0
                 ? null : key.EncryptString(value, DefaultUserNameContext(metadata));
             if (descriptionValue is not null)
@@ -445,6 +497,25 @@ public sealed partial class SqliteStorageProvider : IDisposable
                 metadata.KeePassMasterKeyChangeForce = masterKeyChangeForce.Value == -1 ? null : masterKeyChangeForce.Value;
             if (masterKeyChangeForceOnce.HasValue)
                 metadata.KeePassMasterKeyChangeForceOnce = masterKeyChangeForceOnce.Value;
+            bool keePassSettingsChanged = false;
+            if (maintenanceHistoryDays.HasValue && metadata.KeePassMaintenanceHistoryDays != maintenanceHistoryDays.Value)
+            {
+                metadata.KeePassMaintenanceHistoryDays = maintenanceHistoryDays.Value;
+                keePassSettingsChanged = true;
+            }
+            if (databaseColorValue is not null &&
+                !StringComparer.Ordinal.Equals(metadata.KeePassDatabaseColor, databaseColorValue.Length == 0 ? null : databaseColorValue))
+            {
+                metadata.KeePassDatabaseColor = databaseColorValue.Length == 0 ? null : databaseColorValue;
+                keePassSettingsChanged = true;
+            }
+            if (memoryProtection.HasValue && metadata.KeePassMemoryProtection != memoryProtection.Value)
+            {
+                metadata.KeePassMemoryProtection = memoryProtection.Value;
+                keePassSettingsChanged = true;
+            }
+            if (keePassSettingsChanged)
+                metadata.KeePassSettingsChanged = DateTime.UtcNow;
             if (metadata.KeePassMasterKeyChanged == null &&
                 (metadata.KeePassMasterKeyChangeRec.HasValue || metadata.KeePassMasterKeyChangeForce.HasValue ||
                  metadata.KeePassMasterKeyChangeForceOnce))
@@ -470,10 +541,20 @@ public sealed partial class SqliteStorageProvider : IDisposable
     }
 
     public Task SaveKeePassMemoryProtectionAsync(PwStandardFieldProtection? protection,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, string? expectedSnapshotStamp = null)
     {
         VaultMetadata.ValidateKeePassMemoryProtection(protection);
-        return WriteAsync((_, _, _, metadata) => metadata.KeePassMemoryProtection = protection, cancellationToken);
+        if (expectedSnapshotStamp is not null) ArgumentException.ThrowIfNullOrEmpty(expectedSnapshotStamp);
+        return WriteAsync((connection, transaction, _, metadata) =>
+        {
+            if (expectedSnapshotStamp is not null && SnapshotStamp(connection, transaction) != expectedSnapshotStamp)
+                throw new VaultConflictException("Le impostazioni del vault sono cambiate altrove. Ricaricare e riprovare.");
+            if (metadata.KeePassMemoryProtection != protection)
+            {
+                metadata.KeePassMemoryProtection = protection;
+                metadata.KeePassSettingsChanged = DateTime.UtcNow;
+            }
+        }, cancellationToken);
     }
 
     public Task SaveKeePassNavigationAsync(Guid? lastSelectedGroupId, Guid? lastTopVisibleGroupId,
@@ -516,7 +597,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
         DateTime? settingsChanged = null, IReadOnlyDictionary<string, string>? customData = null,
         IReadOnlyList<KeePassDeletedObject>? deletedObjects = null, byte[]? publicCustomData = null, string? headerComment = null,
         bool? masterKeyChangeForceOnce = null,
-        IReadOnlyDictionary<string, DateTime>? customDataModificationTimes = null)
+        IReadOnlyDictionary<string, DateTime>? customDataModificationTimes = null,
+        bool replaceProvenance = false)
     {
         VaultMetadata.ValidateKeePassDatabaseProvenance(generator, masterKeyChanged, masterKeyChangeRec, masterKeyChangeForce,
             maintenanceHistoryDays, databaseColor);
@@ -529,20 +611,34 @@ public sealed partial class SqliteStorageProvider : IDisposable
         VaultMetadata.ValidateKeePassHeaderComment(headerComment);
         return WriteAsync((_, _, _, metadata) =>
         {
-            metadata.KeePassGenerator = string.IsNullOrEmpty(generator) ? null : generator;
-            metadata.KeePassMaintenanceHistoryDays = maintenanceHistoryDays;
-            metadata.KeePassDatabaseColor = string.IsNullOrEmpty(databaseColor) ? null : databaseColor;
-            metadata.KeePassDatabaseNameChanged = databaseNameChanged;
-            metadata.KeePassDatabaseDescriptionChanged = databaseDescriptionChanged;
-            metadata.KeePassSettingsChanged = settingsChanged;
-            metadata.KeePassMasterKeyChanged = masterKeyChanged;
-            metadata.KeePassMasterKeyChangeRec = masterKeyChangeRec;
-            metadata.KeePassMasterKeyChangeForce = masterKeyChangeForce;
+            if (replaceProvenance || generator is not null)
+                metadata.KeePassGenerator = string.IsNullOrEmpty(generator) ? null : generator;
+            if (replaceProvenance || maintenanceHistoryDays.HasValue)
+                metadata.KeePassMaintenanceHistoryDays = maintenanceHistoryDays;
+            if (replaceProvenance || databaseColor is not null)
+                metadata.KeePassDatabaseColor = string.IsNullOrEmpty(databaseColor) ? null : databaseColor;
+            if (replaceProvenance || databaseNameChanged.HasValue)
+                metadata.KeePassDatabaseNameChanged = databaseNameChanged;
+            if (replaceProvenance || databaseDescriptionChanged.HasValue)
+                metadata.KeePassDatabaseDescriptionChanged = databaseDescriptionChanged;
+            if (replaceProvenance || settingsChanged.HasValue)
+                metadata.KeePassSettingsChanged = settingsChanged;
+            if (replaceProvenance || masterKeyChanged.HasValue)
+                metadata.KeePassMasterKeyChanged = masterKeyChanged;
+            if (replaceProvenance || masterKeyChangeRec.HasValue)
+                metadata.KeePassMasterKeyChangeRec = masterKeyChangeRec;
+            if (replaceProvenance || masterKeyChangeForce.HasValue)
+                metadata.KeePassMasterKeyChangeForce = masterKeyChangeForce;
             if (masterKeyChangeForceOnce.HasValue)
                 metadata.KeePassMasterKeyChangeForceOnce = masterKeyChangeForceOnce.Value;
-            metadata.KeePassDefaultUserNameChanged = defaultUserNameChanged;
-            metadata.KeePassRecycleBinChanged = recycleBinChanged;
-            metadata.KeePassEntryTemplatesGroupChanged = entryTemplatesGroupChanged;
+            else if (replaceProvenance)
+                metadata.KeePassMasterKeyChangeForceOnce = false;
+            if (replaceProvenance || defaultUserNameChanged.HasValue)
+                metadata.KeePassDefaultUserNameChanged = defaultUserNameChanged;
+            if (replaceProvenance || recycleBinChanged.HasValue)
+                metadata.KeePassRecycleBinChanged = recycleBinChanged;
+            if (replaceProvenance || entryTemplatesGroupChanged.HasValue)
+                metadata.KeePassEntryTemplatesGroupChanged = entryTemplatesGroupChanged;
             if (customData != null)
             {
                 Dictionary<string, DateTime>? modificationTimes = customDataModificationTimes is not null
@@ -797,30 +893,61 @@ public sealed partial class SqliteStorageProvider : IDisposable
     private void CheckCrypto(CryptoEngine crypto)
     { if (!ReferenceEquals(_crypto, crypto) || crypto.IsDisposed || _locked) throw new InvalidOperationException("Sessione del vault non valida."); }
 
+    private static void ClearTransientGroupValues(PwGroup group)
+    {
+        group.ClearNotes();
+        group.Name = string.Empty;
+        group.Tags = string.Empty;
+        group.DefaultAutoTypeSequence = null;
+        group.CustomData.Clear();
+    }
+
+    private static PwGroup? ReadGroup(SqliteConnection c, SqliteTransaction tx, CryptoEngine crypto, VaultMetadata m, Guid groupId)
+    {
+        using var cmd = c.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "SELECT id,parent_id,revision,payload FROM sp_groups WHERE id=$id";
+        cmd.Parameters.AddWithValue("$id", groupId.ToString("D"));
+        using var reader = cmd.ExecuteReader();
+        return reader.Read() ? ReadGroupRow(reader, crypto, m, null) : null;
+    }
+
+    private static PwGroup ReadGroupRow(SqliteDataReader reader, CryptoEngine crypto, VaultMetadata metadata,
+        JsonSerializerOptions? projection)
+    {
+        var id = Guid.Parse(reader.GetString(0));
+        Guid? parent = reader.IsDBNull(1) ? null : Guid.Parse(reader.GetString(1));
+        long revision = reader.GetInt64(2);
+        byte[] plain = crypto.DecryptBytes((byte[])reader[3], Context(metadata, "groups", id, parent, revision));
+        PwGroup? group = null;
+        try
+        {
+            group = JsonSerializer.Deserialize<PwGroup>(plain, projection ?? EntrySerialization.Options)
+                ?? throw new InvalidDataException("Gruppo vuoto.");
+            if (group.Id != id || group.ParentId != parent || group.Revision != revision)
+                throw new InvalidDataException("Identità del gruppo non valida.");
+            if ((group.Notes ?? string.Empty).Length > PwGroup.MaximumNotesLength)
+                throw new InvalidDataException($"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
+            if ((group.Tags ?? string.Empty).Length > PwGroup.MaximumTagsLength || (group.Tags ?? string.Empty).Any(char.IsControl))
+                throw new InvalidDataException("I tag del gruppo non sono validi.");
+            group.IsRoot = id == metadata.RootGroupId;
+            group.IsRecycleBin = id == metadata.RecycleBinGroupId;
+            return group;
+        }
+        catch
+        {
+            if (group is not null) ClearTransientGroupValues(group);
+            throw;
+        }
+        finally { CryptographicOperations.ZeroMemory(plain); }
+    }
+
     private static List<PwGroup> ReadGroups(SqliteConnection c, SqliteTransaction tx, CryptoEngine crypto, VaultMetadata m,
         JsonSerializerOptions? projection = null)
     {
         using var cmd = c.CreateCommand(); cmd.Transaction = tx; cmd.CommandText = "SELECT id,parent_id,revision,payload FROM sp_groups";
         using var r = cmd.ExecuteReader(); var result = new List<PwGroup>();
-        while (r.Read())
-        {
-            var id = Guid.Parse(r.GetString(0)); Guid? parent = r.IsDBNull(1) ? null : Guid.Parse(r.GetString(1)); long revision = r.GetInt64(2);
-            byte[] plain = crypto.DecryptBytes((byte[])r[3], Context(m, "groups", id, parent, revision));
-            try
-            {
-                var g = JsonSerializer.Deserialize<PwGroup>(plain, projection ?? EntrySerialization.Options) ?? throw new InvalidDataException("Gruppo vuoto.");
-                if (g.Id != id || g.ParentId != parent || g.Revision != revision) throw new InvalidDataException("Identità del gruppo non valida.");
-                if ((g.Notes ?? string.Empty).Length > PwGroup.MaximumNotesLength)
-                {
-                    g.ClearNotes();
-                    throw new InvalidDataException($"Le note del gruppo superano {PwGroup.MaximumNotesLength} unità UTF-16.");
-                }
-                if ((g.Tags ?? string.Empty).Length > PwGroup.MaximumTagsLength || (g.Tags ?? string.Empty).Any(char.IsControl))
-                    throw new InvalidDataException("I tag del gruppo non sono validi.");
-                g.IsRoot = id == m.RootGroupId; g.IsRecycleBin = id == m.RecycleBinGroupId; result.Add(g);
-            }
-            finally { CryptographicOperations.ZeroMemory(plain); }
-        }
+        while (r.Read()) result.Add(ReadGroupRow(r, crypto, m, projection));
         // A recycled subtree remains physically in SQLite. Derive this flag from
         // authenticated parent links, never from the serialized UI flag.
         var children = result.Where(group => group.ParentId.HasValue)
@@ -1229,8 +1356,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
         CancellationToken cancellationToken = default, IProgress<HistoryMaintenanceProgress>? progress = null)
     {
         CheckCrypto(crypto);
-        if (days is < 1 or > 365_000)
-            throw new ArgumentOutOfRangeException(nameof(days), "Il numero di giorni deve essere compreso tra 1 e 365000.");
+        if (days is < 0 or > 365_000)
+            throw new ArgumentOutOfRangeException(nameof(days), "Il numero di giorni deve essere compreso tra 0 e 365000.");
 
         DateTime cutoffUtc = DateTime.UtcNow.AddDays(-days);
         HistoryMaintenanceResult? result = null;
