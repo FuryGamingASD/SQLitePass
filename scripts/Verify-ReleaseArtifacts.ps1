@@ -20,7 +20,8 @@ param(
       # The external KeePass interop verifier is a manual boundary harness and is intentionally not part of this test count.
       # Phase 6.5 search adds bounded XPath field-selection and sensitive search-projection regressions.
       # Phase 6.5 clipboard adds revision-checked custom-field name/value projection and dialog regressions.
-    [ValidateRange(1, 100000)][int]$ExpectedTests = 1141,
+      # Phase 6.5 generator adds shared bounded previews and WPF-derived profile coverage.
+    [ValidateRange(1, 100000)][int]$ExpectedTests = 1144,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1740,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )

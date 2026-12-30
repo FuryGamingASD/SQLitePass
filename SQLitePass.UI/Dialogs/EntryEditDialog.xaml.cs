@@ -173,7 +173,7 @@ namespace SQLitePass.UI.Dialogs
 
         private void BtnGenerate_Click(object sender, RoutedEventArgs e)
         {
-            var genDlg = new PasswordGeneratorDialog { Owner = this };
+            var genDlg = new PasswordGeneratorDialog(CurrentPassword) { Owner = this };
             if (genDlg.ShowDialog() == true)
             {
                 SetPassword(genDlg.ResultPassword);
