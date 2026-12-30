@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 
 # Only extend the checked-in synthetic KeePass 2.62 database.
 $source = Join-Path $PSScriptRoot 'real-keepass-2.62-fixture.kdbx'
-if ((Get-FileHash -LiteralPath $source).Hash -ne 'CAA5BD9DE2C863CC2F30354856B3A356E47D7D9558830EA5A280CA33B046523D') {
+if ((Get-FileHash -LiteralPath $source).Hash -ne 'B77DE8F32998CE628C9B9C571F3F7149439E23A06121E438AA8539387AC20426') {
     throw 'Unexpected source fixture.'
 }
 $destination = [IO.Path]::GetFullPath($OutputPath)

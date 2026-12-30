@@ -141,12 +141,14 @@ public class KdbxXmlReader {
 			["MemoryProtection"] = "ProtectTitle ProtectUserName ProtectPassword ProtectURL ProtectNotes",
 			["CustomIcons"] = "Icon", ["Icon"] = "UUID Name Data LastModificationTime",
 			["CustomData"] = "Item", ["Item"] = "Key Value LastModificationTime", ["Binaries"] = "Binary",
-			["DeletedObjects"] = "Object", ["Object"] = "UUID DeletionTime"
+			["DeletedObjects"] = "Object DeletedObject", ["Object"] = "UUID DeletionTime",
+			["DeletedObject"] = "UUID DeletionTime"
 		};
 		var repeated = new HashSet<(string Parent, string Child)> {
 			("Group", "Entry"), ("Group", "Group"), ("Entry", "String"), ("Entry", "Binary"),
 			("History", "Entry"), ("AutoType", "Association"), ("CustomIcons", "Icon"),
-			("CustomData", "Item"), ("Binaries", "Binary"), ("DeletedObjects", "Object")
+			("CustomData", "Item"), ("Binaries", "Binary"),
+			("DeletedObjects", "Object"), ("DeletedObjects", "DeletedObject")
 		};
 		int count = 0;
 		void Visit(XElement el, int depth) {
@@ -235,7 +237,7 @@ public class KdbxXmlReader {
 	private List<DeletedObject> ParseDeletedObjects(XElement? el) {
 		var result = new List<DeletedObject>();
 		if (el == null) return result;
-		foreach (var item in el.Elements("Object")) {
+		foreach (var item in el.Elements().Where(item => item.Name == "Object" || item.Name == "DeletedObject")) {
 			Guid uuid = ParseUuid(item.Element("UUID")?.Value);
 			DateTime deletionTime = ParseDate(item.Element("DeletionTime")?.Value);
 			if (uuid == Guid.Empty || deletionTime == DateTime.MinValue || result.Any(existing => existing.Uuid == uuid))

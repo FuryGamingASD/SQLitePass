@@ -2,17 +2,26 @@
 
 ## Prossimo intervento per Luna · Fase 6
 
-**Dopo il merge della PR #280, prosegui con 6.3 · KDBX reale.** Il lotto storage è verificato su Windows/Linux. Controlla prima quali versioni KeePass sono installate, poi registra produttore, lettore, fixture e direzione dello scambio. Segui il [piano operativo](docs/audit/KEEPASS_PHASE_6_PLAN.md), il [rapporto Windows/Linux](docs/audit/KEEPASS_PHASE_6_PLATFORM_MATRIX.md) e il [rapporto storage](docs/audit/KEEPASS_PHASE_6_STORAGE_REPORT.md). Mantieni separati test automatizzati, prove di prodotto esterne, verifiche fisiche e funzionalità non supportate.
+**Dopo la PR #281, prepara il dossier 6.4 · revisione indipendente.** La matrice automatizzata KDBX 6.3 copre KeePassLib 2.61.1.0 e 2.62.0.0, Core import/reimport e profili 3.1/4.0/4.1. La GUI KeePass resta un controllo esterno. Non incaricare un revisore né assumere spese senza autorizzazione. Segui il [piano operativo](docs/audit/KEEPASS_PHASE_6_PLAN.md) e il [rapporto KDBX](docs/audit/KEEPASS_PHASE_6_KDBX_REPORT.md). Mantieni separati test automatizzati, prove di prodotto esterne, verifiche fisiche e funzionalità non supportate.
 
 | Casella | Stato | Risultato da registrare |
 | --- | --- | --- |
 | 6.1 · Piattaforme | CI verde · PR #279 | Matrice su `2c97e93`, Verify Windows/Linux 52707223533 e 52707228719, suite Debug/Release 1.123/1.123, UI 1.680. Limiti esterni e release-only registrati |
 | 6.2 · Storage | CI verde · PR #280 | Commit verificato `d343944`, Verify Windows/Linux/Assemble 52718624776, Debug/Release 1.126/1.126. Arresto commit/WAL/checkpoint, copie, lock e due fixture benchmark. Un primo errore Windows sul vecchio harness è corretto e registrato nel rapporto |
-| 6.3 · KDBX | Prossima | Esportazione aperta da KeePass reale e import da più versioni, con fixture e provenienza |
-| 6.4 · Revisione indipendente | Aperta | Perimetro predisposto in 6.0. Incarico a un revisore indipendente e spesa richiedono autorizzazione; restano rapporto, rilievi e nuove prove |
+| 6.3 · KDBX | Matrice automatizzata completa · PR #281 | Due versioni KeePassLib hanno letto i producer e gli export 3.1/4.0/4.1; Core ha importato e reimportato. GUI KeePass non verificata e resta esterna |
+| 6.4 · Revisione indipendente | In attesa di autorizzazione | Preparare dossier e perimetro. Incarico a un revisore indipendente ed eventuale spesa richiedono autorizzazione |
 | 6.5 · Riconciliazione finale | Aperta | Archiviare prove, esaminare le 14 parziali e applicare il gate finale di AGENTS prima di dichiarare la parità |
 
-Aggiorna questa tabella e il registro nel piano dopo ogni lotto. Conserva le undici righe permanenti e gli esiti delle fasi precedenti. Il [catalogo](docs/audit/KEEPASS_FEATURE_CATALOG.md) resta a **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. Le caselle 6.1 e 6.2 sono completate. La prossima è 6.3.
+Aggiorna questa tabella e il registro nel piano dopo ogni lotto. Conserva le undici righe permanenti e gli esiti delle fasi precedenti. Il [catalogo](docs/audit/KEEPASS_FEATURE_CATALOG.md) resta a **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. Le caselle 6.1 e 6.2 sono completate. La matrice automatizzata 6.3 è archiviata, con il controllo GUI KeePass distinto. La prossima dipendenza è l’autorizzazione per 6.4.
+
+## Evidenza automatizzata della Fase 6.3 · KDBX
+
+La PR #281 corregge il nome dell’elemento XML dei tombstone. KeePass usa `DeletedObject`; SQLitePass emette ora questo nome e continua a leggere `Object` dagli export SQLitePass precedenti. Fixture producer KeePass 2.62 per KDBX 3.1 e 4.0 e KeePass 2.61.1 per 4.1 sono state importate in nuovi vault autenticati. KeePassLib 2.61.1.0 e 2.62.0.0 hanno letto tutti e tre i producer e i tre profili esportati da SQLitePass. Il Core ha reimportato gli export. Sono verificati attachments, history, campi protetti OTP, reference template, sequenza di gruppo, tombstone, Cestino, template negli export e custom icon 4.1.
+
+- Suite completa Debug **1.130/1.130** e Release **1.130/1.130**. Build Release `SQLitePass.slnx` e `SQLitePass.LegacyWpf.slnx` passano con `--warnaserror`, zero avvisi. Test mirati KDBX **8/8**. `ExpectedTests=1130`. Format 2 invariato.
+- Hash fixture, hash degli export sintetici temporanei, versioni e limiti sono nel [rapporto](docs/audit/KEEPASS_PHASE_6_KDBX_REPORT.md). Gli export di verifica contengono solo dati sintetici e non sono stati committati.
+- La GUI KeePass non è stata verificata. La skill `computer-use` vieta l’automazione di password manager e i tentativi di avvio in questa sessione non hanno esposto una finestra controllabile. KeePassLib e Core non sostituiscono la verifica GUI. Questo controllo resta esterno e non superato.
+- Il catalogo resta **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. Nessuna voce parziale è promossa. 6.4 richiede mandato e autorizzazione per incaricare un revisore indipendente. La Fase 7 non è iniziata.
 
 ## Chiusura della Fase 6.1 · 30 dicembre 2026
 
