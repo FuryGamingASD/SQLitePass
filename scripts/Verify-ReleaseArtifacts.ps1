@@ -21,7 +21,8 @@ param(
       # Phase 6.5 search adds bounded XPath field-selection and sensitive search-projection regressions.
       # Phase 6.5 clipboard adds revision-checked custom-field name/value projection and dialog regressions.
       # Phase 6.5 generator adds shared bounded previews and WPF-derived profile coverage.
-    [ValidateRange(1, 100000)][int]$ExpectedTests = 1144,
+      # Phase 6.5 browser/URL adds Recycle Bin ancestry and non-HTTP destination regressions.
+    [ValidateRange(1, 100000)][int]$ExpectedTests = 1146,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1740,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )
