@@ -6,7 +6,7 @@ namespace SQLitePass.Core.Services;
 public static partial class ImportExportService
 {
     // Own a stable snapshot of the supplied entries until this task completes.
-    // Stream rows off the UI thread and replace the destination only after flush/cancellation checks.
+    // Stream KeePass-escaped CSV rows off the UI thread and replace only after flush and cancellation checks.
     public static Task ExportToKeePassCsvFileAsync(string path, IEnumerable<PwEntry> entries,
         IDictionary<Guid, string> groupNames, CancellationToken cancellationToken = default,
         IProgress<int>? progress = null, KeePassCsvExportOptions? options = null) =>
@@ -28,10 +28,10 @@ public static partial class ImportExportService
                 {
                     using (var writer = new StreamWriter(stream, new UTF8Encoding(false), 65536, leaveOpen: true))
                     {
-                        string[] headers = [.. (options.IncludeGroupPath ? new[] { "Group" } : []), "Title", "Username", "Password",
-                            .. (options.IncludeUrl ? new[] { "URL" } : []), .. (options.IncludeNotes ? new[] { "Notes" } : []),
+                        string[] headers = [.. (options.IncludeGroupPath ? new[] { "Group" } : []), "Account", "Login Name", "Password",
+                            .. (options.IncludeUrl ? new[] { "Web Site" } : []), .. (options.IncludeNotes ? new[] { "Comments" } : []),
                             .. (options.IncludeCustomFields ? new[] { KeePassCsvCustomFieldCodec.ColumnName } : [])];
-                        writer.WriteLine(string.Join(',', headers.Select(EscapeCsvQuoted)));
+                        writer.WriteLine(string.Join(',', headers.Select(EscapeKeePassCsvQuoted)));
                         int count = 0;
                         foreach (var entry in entries)
                         {
@@ -42,7 +42,7 @@ public static partial class ImportExportService
                             if (options.IncludeUrl) values.Add(entry.Url);
                             if (options.IncludeNotes) values.Add(entry.Notes);
                             if (options.IncludeCustomFields) values.Add(KeePassCsvCustomFieldCodec.Encode(entry));
-                            string row = string.Join(',', values.Select(EscapeCsvQuoted));
+                            string row = string.Join(',', values.Select(EscapeKeePassCsvQuoted));
                             writer.WriteLine(row);
                             count++; if (count == 1 || count % 100 == 0) progress?.Report(count);
                         }
