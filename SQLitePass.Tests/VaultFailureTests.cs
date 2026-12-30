@@ -313,19 +313,51 @@ public partial class VaultSecurityTests
         string path = vault.Storage.FilePath;
         string signal = Path.Combine(vault.DirectoryPath, "commit-boundary.signal");
         vault.Storage.Dispose();
-
-        using var child = StartTestHost("--commit-boundary-pause", boundary, path, signal);
+        SqliteConnection? walAnchor = null;
+        SqliteTransaction? olderReadSnapshot = null;
         try
         {
-            await WaitForTestHostSignalAsync(child, signal, TimeSpan.FromSeconds(20));
-            Assert.False(child.HasExited);
             if (expectNewEntry)
             {
-                Assert.True(File.Exists(path + "-wal"));
-                Assert.True(new FileInfo(path + "-wal").Length > 32);
+                walAnchor = new SqliteConnection(new SqliteConnectionStringBuilder
+                    { DataSource = path, Mode = SqliteOpenMode.ReadWrite, Pooling = false }.ToString());
+                walAnchor.Open();
+                using (var disableAutoCheckpoint = walAnchor.CreateCommand())
+                {
+                    disableAutoCheckpoint.CommandText = "PRAGMA wal_autocheckpoint=0";
+                    disableAutoCheckpoint.ExecuteNonQuery();
+                }
+                olderReadSnapshot = walAnchor.BeginTransaction(deferred: true);
+                using (var establishReadSnapshot = walAnchor.CreateCommand())
+                {
+                    establishReadSnapshot.Transaction = olderReadSnapshot;
+                    establishReadSnapshot.CommandText = "SELECT COUNT(*) FROM sp_entries";
+                    Assert.Equal(1L, (long)establishReadSnapshot.ExecuteScalar()!);
+                }
             }
-            child.Kill(entireProcessTree: true);
-            await child.WaitForExitAsync();
+
+            using var child = StartTestHost("--commit-boundary-pause", boundary, path, signal);
+            try
+            {
+                await WaitForTestHostSignalAsync(child, signal, TimeSpan.FromSeconds(20));
+                Assert.False(child.HasExited);
+                if (expectNewEntry)
+                {
+                    Assert.True(File.Exists(path + "-wal"));
+                    Assert.True(new FileInfo(path + "-wal").Length > 32);
+                }
+                child.Kill(entireProcessTree: true);
+                await child.WaitForExitAsync();
+            }
+            finally
+            {
+                if (!child.HasExited) { child.Kill(entireProcessTree: true); await child.WaitForExitAsync(); }
+            }
+
+            olderReadSnapshot?.Dispose();
+            olderReadSnapshot = null;
+            walAnchor?.Dispose();
+            walAnchor = null;
 
             using var reopened = new SqliteStorageProvider(path, enableBackup: false);
             Assert.True(await reopened.CheckDatabaseIntegrityAsync());
@@ -344,7 +376,8 @@ public partial class VaultSecurityTests
         }
         finally
         {
-            if (!child.HasExited) { child.Kill(entireProcessTree: true); await child.WaitForExitAsync(); }
+            olderReadSnapshot?.Dispose();
+            walAnchor?.Dispose();
         }
 
         await AssertVaultFileReleasedAsync(path);

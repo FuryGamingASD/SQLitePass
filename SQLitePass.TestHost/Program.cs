@@ -33,15 +33,6 @@ if (args.Length == 4 && args[0] == "--commit-boundary-pause")
     if (boundary is not ("before-commit" or "after-commit") || !TestHostPath.IsTestVault(commitPath) ||
         !TestHostPath.IsSiblingSignal(commitPath, signal)) return 3;
 
-    using var walAnchor = TestHostPath.OpenWalAnchor(commitPath);
-    using var preCommitReader = boundary == "after-commit" ? walAnchor.BeginTransaction(deferred: true) : null;
-    if (preCommitReader is not null)
-    {
-        using var establishReadSnapshot = walAnchor.CreateCommand();
-        establishReadSnapshot.Transaction = preCommitReader;
-        establishReadSnapshot.CommandText = "SELECT COUNT(*) FROM sp_entries";
-        _ = establishReadSnapshot.ExecuteScalar();
-    }
     var storage = new SqliteStorageProvider(commitPath, enableBackup: false);
     var metadata = (await storage.LoadVaultMetadataAsync()) ?? throw new InvalidDataException("Synthetic vault metadata is missing.");
     using var master = new MasterKey("test-only-password");
@@ -184,16 +175,6 @@ internal static class TestHostPath
             OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal) &&
         Path.GetFileName(signal).EndsWith(".signal", StringComparison.Ordinal);
 
-    public static SqliteConnection OpenWalAnchor(string path)
-    {
-        var connection = new SqliteConnection(new SqliteConnectionStringBuilder
-            { DataSource = path, Mode = SqliteOpenMode.ReadWrite, Pooling = false }.ToString());
-        connection.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = "PRAGMA wal_autocheckpoint=0";
-        command.ExecuteNonQuery();
-        return connection;
-    }
 }
 
 internal static class RecoveryCopyPause
