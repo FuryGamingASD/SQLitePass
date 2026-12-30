@@ -149,10 +149,33 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends squashfs-tools xvfb xauth xclip dbus python3-dbus python3-gi openbox x11-utils x11-xkb-utils libx11-xcb1 libxkbcommon0 libxres1 libxtst6 libfuse2t64
+          sudo apt-get install -y --no-install-recommends squashfs-tools xvfb xauth xclip dbus python3-dbus python3-gi openbox x11-utils x11-xkb-utils libx11-xcb1 libxkbcommon0 libxres1 libxtst6 libfuse2t64 xfce4-clipman xfce4-clipman-plugin
       - name: Build the Avalonia Linux candidate
         id: avalonia-linux
         run: ./scripts/Build-AvaloniaCandidate.ps1 -Runtime linux-x64 -PackageIdentity $env:PACKAGE_IDENTITY -VerifyNativeLaunch -VerifyDesktopIntegrations
+      - name: Verify Linux clipboard manager retention and guard
+        env:
+          CANDIDATE_PATH: ${{ steps.avalonia-linux.outputs.candidate_path }}
+        run: |
+          $manifest = Get-Content -LiteralPath (Join-Path $env:CANDIDATE_PATH 'candidate-verification.json') -Raw | ConvertFrom-Json
+          if ($manifest.Runtime -cne 'linux-x64' -or $manifest.NativeClipboardVerified -ne $true) {
+              throw 'The clipboard-manager probe requires a native Linux candidate with clipboard verification.'
+          }
+          $app = Join-Path $env:CANDIDATE_PATH $manifest.Distribution
+          $reportRoot = Join-Path $PWD 'artifacts/verification/linux-clipboard-manager'
+          $null = New-Item -ItemType Directory -Path $reportRoot -Force
+          $report = Join-Path $reportRoot "$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          if (Test-Path -LiteralPath $report) { throw 'The Linux clipboard-manager report directory already exists.' }
+          bash scripts/Verify-LinuxClipboardManagerRetention.sh $app $report
+          if ($LASTEXITCODE -ne 0) { throw 'Linux clipboard-manager retention or fail-closed guard verification failed.' }
+      - name: Preserve Linux clipboard manager evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verification-linux-clipboard-manager-${{ github.sha }}
+          path: artifacts/verification/linux-clipboard-manager/
+          if-no-files-found: error
+          retention-days: 14
       - name: Verify in-place AppImage upgrade and restart
         if: needs.release-plan.outputs.package_identity == 'release'
         env:
