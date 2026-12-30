@@ -1071,6 +1071,39 @@ public sealed partial class SqliteStorageProvider : IDisposable
     public Task<string> LoadEntryPasswordAsync(Guid entryId, CryptoEngine crypto, long expectedRevision,
         CancellationToken cancellationToken = default) => LoadEntryCredentialAsync(entryId, crypto, expectedRevision, password: true, cancellationToken);
 
+    public async Task<IReadOnlyList<EntryCustomFieldName>> LoadEntryCustomFieldNamesAsync(Guid entryId,
+        CryptoEngine crypto, long expectedRevision, CancellationToken cancellationToken = default)
+    {
+        var entry = await LoadEntryAsync(entryId, crypto, expectedRevision, EntrySerialization.CustomFieldNameOptions,
+            cancellationToken, rejectRecycleBinDescendant: true).ConfigureAwait(false);
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return entry.CustomFields.Select(field => new EntryCustomFieldName(field.Key, field.IsProtected)).ToArray();
+        }
+        finally { entry.ClearSecrets(); }
+    }
+
+    public async Task<EntryCustomFieldValue> LoadEntryCustomFieldValueAsync(Guid entryId, string fieldKey,
+        CryptoEngine crypto, long expectedRevision, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(fieldKey);
+        var entry = await LoadEntryAsync(entryId, crypto, expectedRevision,
+            EntrySerialization.CreateCustomFieldValueOptions(fieldKey), cancellationToken,
+            rejectRecycleBinDescendant: true).ConfigureAwait(false);
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            PwCustomField[] matches = entry.CustomFields.Where(field =>
+                string.Equals(field.Key, fieldKey, StringComparison.Ordinal)).ToArray();
+            if (matches.Length != 1)
+                throw new VaultConflictException("Il campo personalizzato non è più disponibile. Aggiornare il vault.");
+            PwCustomField field = matches[0];
+            return new EntryCustomFieldValue(field.Key, field.Value, field.IsProtected);
+        }
+        finally { entry.ClearSecrets(); }
+    }
+
     private async Task<string> LoadEntryCredentialAsync(Guid entryId, CryptoEngine crypto, long expectedRevision,
         bool password, CancellationToken cancellationToken)
     {
@@ -1085,16 +1118,32 @@ public sealed partial class SqliteStorageProvider : IDisposable
     }
 
     private Task<PwEntry> LoadEntryAsync(Guid entryId, CryptoEngine crypto, long? expectedRevision,
-        JsonSerializerOptions? projection, CancellationToken cancellationToken)
+        JsonSerializerOptions? projection, CancellationToken cancellationToken, bool rejectRecycleBinDescendant = false)
     {
         CheckCrypto(crypto);
         return ReadAsync((c, tx, key, m) =>
         {
             var entry = ReadEntries(c, tx, key, m, entryId: entryId, cancellationToken: cancellationToken, projection: projection).SingleOrDefault()
                 ?? throw new VaultConflictException("La voce non esiste più. Aggiornare il vault.");
-            if (expectedRevision.HasValue && entry.Revision != expectedRevision.Value)
-            { entry.ClearSecrets(); throw new VaultConflictException("La voce è cambiata in un'altra sessione. Aggiornare e riprovare."); }
-            return entry;
+            try
+            {
+                if (expectedRevision.HasValue && entry.Revision != expectedRevision.Value)
+                    throw new VaultConflictException("La voce è cambiata in un'altra sessione. Aggiornare e riprovare.");
+                if (rejectRecycleBinDescendant)
+                {
+                    var groups = ReadGroups(c, tx, key, m, EntrySerialization.RecycleBinAncestryOptions);
+                    try
+                    {
+                        ValidateTree(groups, [entry]);
+                        ValidateSystemGroups(groups, m);
+                        if (groups.Single(group => group.Id == entry.GroupId).IsRecycleBin)
+                            throw new VaultConflictException("Le voci nel Cestino non possono essere copiate. Aggiornare il vault.");
+                    }
+                    finally { foreach (PwGroup group in groups) ClearTransientGroupValues(group); }
+                }
+                return entry;
+            }
+            catch { entry.ClearSecrets(); throw; }
         }, cancellationToken);
     }
     public Task<VaultSnapshot> LoadSnapshotAsync(CryptoEngine crypto, bool includeDetails = true,

@@ -113,6 +113,7 @@ public sealed partial class VaultWindow
         CopyTitle.Header = Text("TbCopyTitle");
         CopyUrl.Header = Text("TbCopyUrl");
         CopyNotes.Header = Text("TbCopyNotes");
+        CopyCustomField.Header = Text("CopyCustomField");
         ShowTimeOtp.Header = Text("ShowTimeOtp");
         CopyTimeOtp.Header = Text("CopyTimeOtp");
         ShowHmacOtp.Header = Text("ShowHmacOtp");
@@ -148,6 +149,7 @@ public sealed partial class VaultWindow
         CopyTitle.IsEnabled = canCopy && !string.IsNullOrEmpty(selected?.Title);
         CopyUrl.IsEnabled = canCopy && !string.IsNullOrEmpty(selected?.Url);
         CopyNotes.IsEnabled = canCopy && !string.IsNullOrEmpty(selected?.Notes);
+        CopyCustomField.IsEnabled = canCopy;
         ShowTimeOtp.IsEnabled = _session != null && oneEntry && !_query.OnlyRecycleBin;
         CopyTimeOtp.IsEnabled = canCopy;
         bool canGenerateHmacOtp = _session is { Storage.IsReadOnly: false } && oneEntry && !_query.OnlyRecycleBin;

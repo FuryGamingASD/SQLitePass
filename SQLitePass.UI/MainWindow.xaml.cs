@@ -558,6 +558,7 @@ namespace SQLitePass.UI
             CmCopyTitle.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.Title);
             CmCopyUrl.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.Url);
             CmCopyNotes.IsEnabled = singleSelection && !string.IsNullOrWhiteSpace(_selectedEntry?.Notes);
+            CmCopyCustomField.IsEnabled = singleSelection && !inTrash;
             CmOpenUrl.IsEnabled = singleSelection && !inTrash && !string.IsNullOrWhiteSpace(_selectedEntry?.Url);
             CmAutoType.IsEnabled = singleSelection && !inTrash && (!string.IsNullOrWhiteSpace(_selectedEntry?.UserName) || !string.IsNullOrWhiteSpace(_selectedEntry?.Password));
 
@@ -566,6 +567,7 @@ namespace SQLitePass.UI
             CmCopyTitle.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
             CmCopyUrl.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
             CmCopyNotes.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
+            CmCopyCustomField.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
             CmOpenUrl.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
             CmAutoType.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
             CmSep1.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
@@ -1370,6 +1372,45 @@ namespace SQLitePass.UI
         {
             if (_isLocked || _isLocking || DgEntries.SelectedItems.Count != 1 || string.IsNullOrEmpty(value)) return;
             _clipboardCoordinator.CopyWithAutoClear(value, LocalizationManager.GetString(descriptionKey));
+        }
+
+        private async void BtnCopyCustomField_Click(object sender, RoutedEventArgs e) =>
+            await CopyCustomFieldAsync(fields =>
+            {
+                var dialog = new CustomFieldCopyDialog(fields) { Owner = this };
+                return dialog.ShowDialog() == true ? dialog.ResultKey : null;
+            }, value => _clipboardCoordinator.CopyWithAutoClear(value,
+                LocalizationManager.GetString("CopyCustomFieldLabel")));
+
+        internal async Task CopyCustomFieldAsync(Func<IReadOnlyList<EntryCustomFieldName>, string?> selectField,
+            Action<string> copyValue)
+        {
+            ArgumentNullException.ThrowIfNull(selectField);
+            ArgumentNullException.ThrowIfNull(copyValue);
+            if (_isLocked || _isLocking || DgEntries.SelectedItems.Count != 1 ||
+                _selectedEntry is not { } entry || IsInTrash(entry)) return;
+            int generation = _sessionGeneration;
+            try
+            {
+                IReadOnlyList<EntryCustomFieldName> fields = await _storage.LoadEntryCustomFieldNamesAsync(
+                    entry.Id, _crypto, entry.Revision);
+                if (_isLocked || _isLocking || generation != _sessionGeneration || _selectedEntry?.Id != entry.Id || fields.Count == 0) return;
+                string? key = selectField(fields);
+                if (key == null || !fields.Any(field => string.Equals(field.Key, key, StringComparison.Ordinal)) ||
+                    _isLocked || _isLocking || generation != _sessionGeneration || _selectedEntry?.Id != entry.Id) return;
+
+                using EntryCustomFieldValue selected = await _storage.LoadEntryCustomFieldValueAsync(
+                    entry.Id, key, _crypto, entry.Revision);
+                if (_isLocked || _isLocking || generation != _sessionGeneration || _selectedEntry?.Id != entry.Id ||
+                    selected.Value.Length == 0) return;
+                copyValue(selected.Value);
+            }
+            catch (Exception error) when (error is not OperationCanceledException)
+            {
+                if (!_isLocked && !_isLocking && generation == _sessionGeneration)
+                    MessageBox.Show(this, UiErrorMessages.GetText(error), LocalizationManager.GetString("OperationFailed"),
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
         }
 
         private void BtnClearClipboard_Click(object sender, RoutedEventArgs e)

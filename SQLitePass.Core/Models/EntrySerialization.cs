@@ -33,6 +33,7 @@ public static class EntrySerialization
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.UserName));
     internal static readonly JsonSerializerOptions PasswordOptions = Only(
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.Password));
+    internal static readonly JsonSerializerOptions CustomFieldNameOptions = CustomFieldProjection(includeSelectedValue: false);
     internal static readonly JsonSerializerOptions BrowserBindingOptions = Only(
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.Url));
     internal static readonly JsonSerializerOptions BrowserCandidateOptions = Only(
@@ -44,6 +45,8 @@ public static class EntrySerialization
     internal static readonly JsonSerializerOptions ExtensionCountOptions = Only(
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision));
     internal static readonly JsonSerializerOptions ExtensionCountGroupOptions = GroupProjection(
+        nameof(PwGroup.Id), nameof(PwGroup.ParentId), nameof(PwGroup.Revision), nameof(PwGroup.IsEntryTemplatesGroup));
+    internal static readonly JsonSerializerOptions RecycleBinAncestryOptions = GroupProjection(
         nameof(PwGroup.Id), nameof(PwGroup.ParentId), nameof(PwGroup.Revision), nameof(PwGroup.IsEntryTemplatesGroup));
     internal static readonly JsonSerializerOptions BrowserGroupOptions = GroupProjection(
         nameof(PwGroup.Id), nameof(PwGroup.ParentId), nameof(PwGroup.Revision), nameof(PwGroup.Name),
@@ -162,6 +165,84 @@ public static class EntrySerialization
         var options = new JsonSerializerOptions(Options) { TypeInfoResolver = resolver };
         if (includeCustomFields) options.Converters.Add(new SearchCustomFieldConverter(fields));
         return options;
+    }
+
+    internal static JsonSerializerOptions CreateCustomFieldValueOptions(string selectedKey)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(selectedKey);
+        var options = CustomFieldProjection(includeSelectedValue: true);
+        options.Converters.Add(new SelectedCustomFieldValueConverter(selectedKey));
+        return options;
+    }
+
+    private static JsonSerializerOptions CustomFieldProjection(bool includeSelectedValue)
+    {
+        var resolver = new DefaultJsonTypeInfoResolver();
+        resolver.Modifiers.Add(info =>
+        {
+            if (info.Type == typeof(PwEntry))
+            {
+                var allowed = new HashSet<string>(StringComparer.Ordinal)
+                {
+                    nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.CustomFields)
+                };
+                foreach (var property in info.Properties.Where(property => !allowed.Contains(property.Name)).ToArray())
+                    info.Properties.Remove(property);
+            }
+            else if (info.Type == typeof(PwCustomField))
+            {
+                var allowed = includeSelectedValue
+                    ? new HashSet<string>([nameof(PwCustomField.Key), nameof(PwCustomField.Value), nameof(PwCustomField.IsProtected)], StringComparer.Ordinal)
+                    : new HashSet<string>([nameof(PwCustomField.Key), nameof(PwCustomField.IsProtected)], StringComparer.Ordinal);
+                foreach (var property in info.Properties.Where(property => !allowed.Contains(property.Name)).ToArray())
+                    info.Properties.Remove(property);
+            }
+        });
+        return new JsonSerializerOptions(Options) { TypeInfoResolver = resolver };
+    }
+
+    private sealed class SelectedCustomFieldValueConverter(string selectedKey) : JsonConverter<PwCustomField>
+    {
+        public override PwCustomField Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType != JsonTokenType.StartObject) throw new JsonException("Expected a custom field object.");
+            Utf8JsonReader metadataScan = reader;
+            string key = string.Empty;
+            bool isProtected = false;
+            while (metadataScan.Read())
+            {
+                if (metadataScan.TokenType == JsonTokenType.EndObject) break;
+                if (metadataScan.TokenType != JsonTokenType.PropertyName) throw new JsonException("Invalid custom field object.");
+                string? name = metadataScan.GetString();
+                if (!metadataScan.Read()) throw new JsonException("Incomplete custom field object.");
+                if (name == nameof(PwCustomField.Key)) key = metadataScan.GetString() ?? string.Empty;
+                else if (name == nameof(PwCustomField.IsProtected)) isProtected = metadataScan.TokenType == JsonTokenType.True;
+                else metadataScan.Skip();
+            }
+            if (metadataScan.TokenType != JsonTokenType.EndObject) throw new JsonException("Incomplete custom field object.");
+
+            string value = string.Empty;
+            if (string.Equals(key, selectedKey, StringComparison.Ordinal))
+            {
+                Utf8JsonReader valueScan = reader;
+                while (valueScan.Read())
+                {
+                    if (valueScan.TokenType == JsonTokenType.EndObject) break;
+                    if (valueScan.TokenType != JsonTokenType.PropertyName) throw new JsonException("Invalid custom field object.");
+                    string? name = valueScan.GetString();
+                    if (!valueScan.Read()) throw new JsonException("Incomplete custom field object.");
+                    if (name == nameof(PwCustomField.Value)) value = valueScan.GetString() ?? string.Empty;
+                    else valueScan.Skip();
+                }
+                if (valueScan.TokenType != JsonTokenType.EndObject) throw new JsonException("Incomplete custom field object.");
+            }
+
+            reader = metadataScan;
+            return new PwCustomField { Key = key, Value = value, IsProtected = isProtected };
+        }
+
+        public override void Write(Utf8JsonWriter writer, PwCustomField value, JsonSerializerOptions options) =>
+            throw new NotSupportedException("Custom field clipboard projections are read-only.");
     }
 
     private static bool IncludeEntryProperty(string name, bool includeCustomFields, bool includeAttachments,

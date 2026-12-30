@@ -45,6 +45,31 @@ public sealed partial class AvaloniaVaultTests
     }
 
     [Fact]
+    public async Task CustomFieldCopyDialogRequiresANameSelectionAndNeverShowsValues()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(() =>
+        {
+            var dialog = new CustomFieldCopyDialog(
+                [new EntryCustomFieldName("Recovery code", IsProtected: true)], key => key);
+            try
+            {
+                var list = dialog.FieldList;
+                var accept = dialog.AcceptButton;
+                Assert.False(accept.IsEnabled);
+                Assert.Equal("Recovery code (CopyCustomFieldProtected)", Assert.Single(list.Items)?.ToString());
+                list.SelectedIndex = 0;
+                Assert.True(accept.IsEnabled);
+                accept.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal("Recovery code", dialog.ResultKey);
+            }
+            finally { dialog.Close(); }
+            return true;
+        }, timeout.Token);
+    }
+
+    [Fact]
     public async Task WorkspaceThemeTextMeetsContrastInAllSupportedVariants()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -152,6 +177,10 @@ public sealed partial class AvaloniaVaultTests
                 item.CustomFields.Add(new PwCustomField
                 {
                     Key = "HmacOtp-Secret-Base32", Value = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", IsProtected = true
+                });
+                item.CustomFields.Add(new PwCustomField
+                {
+                    Key = "Recovery code", Value = "Synthetic-recovery-code", IsProtected = true
                 });
                 try { await seed.Storage.SaveEntryAsync(item, seed.Crypto); }
                 finally { item.ClearSecrets(); }
@@ -280,6 +309,20 @@ public sealed partial class AvaloniaVaultTests
                         window.FindControl<MenuItem>("ClearClipboard")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                         await WaitAsync(() => backend.Text == null, timeout.Token);
                     }
+                    var copyCustomField = window.FindControl<MenuItem>("CopyCustomField")!;
+                    Assert.True(copyCustomField.IsEnabled);
+                    Assert.Contains(entries.ContextMenu!.Items.OfType<MenuItem>(), item => Equals(item.Header, copyCustomField.Header));
+                    IReadOnlyList<EntryCustomFieldName>? offeredFields = null;
+                    await window.CopyCustomFieldAsync(row, (fields, token) =>
+                    {
+                        token.ThrowIfCancellationRequested();
+                        offeredFields = fields;
+                        return Task.FromResult<string?>("Recovery code");
+                    });
+                    Assert.Contains(offeredFields!, field => field.Key == "Recovery code" && field.IsProtected);
+                    await WaitAsync(() => backend.Text == "Synthetic-recovery-code", timeout.Token);
+                    window.FindControl<MenuItem>("ClearClipboard")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                    await WaitAsync(() => backend.Text == null, timeout.Token);
                     var copyTimeOtp = window.FindControl<MenuItem>("CopyTimeOtp")!;
                     Assert.True(copyTimeOtp.IsEnabled);
                     Assert.Contains(entries.ContextMenu!.Items.OfType<MenuItem>(), item => Equals(item.Header, copyTimeOtp.Header));

@@ -82,6 +82,63 @@ public partial class VaultSecurityTests
     }
 
     [Fact]
+    public async Task CustomFieldClipboardReadsNamesAndOneRevisionCheckedValue()
+    {
+        using var vault = await TestVault.Create();
+        var entry = await DetailedEntry(vault);
+        entry.CustomFields.Clear();
+        entry.CustomFields.Add(new PwCustomField { Key = "Recovery code", Value = "synthetic-protected-value", IsProtected = true });
+        entry.CustomFields.Add(new PwCustomField { Key = "Label", Value = "synthetic-public-value", IsProtected = false });
+        entry.Password = "synthetic-unrelated-password";
+        entry.Notes = "synthetic-unrelated-notes";
+        await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
+        long revision = entry.Revision;
+
+        IReadOnlyList<EntryCustomFieldName> names = await vault.Storage.LoadEntryCustomFieldNamesAsync(entry.Id, vault.Crypto, revision);
+        Assert.Collection(names,
+            name => { Assert.Equal("Recovery code", name.Key); Assert.True(name.IsProtected); },
+            name => { Assert.Equal("Label", name.Key); Assert.False(name.IsProtected); });
+        var namesOnly = JsonSerializer.Deserialize<PwEntry>(EntrySerialization.Serialize(entry), EntrySerialization.CustomFieldNameOptions)!;
+        Assert.All(namesOnly.CustomFields, field => Assert.Empty(field.Value));
+        Assert.Empty(namesOnly.Password);
+        namesOnly.ClearSecrets();
+
+        var selectedProjection = JsonSerializer.Deserialize<PwEntry>(EntrySerialization.Serialize(entry),
+            EntrySerialization.CreateCustomFieldValueOptions("Recovery code"))!;
+        Assert.Equal("synthetic-protected-value", Assert.Single(selectedProjection.CustomFields,
+            field => field.Key == "Recovery code").Value);
+        Assert.All(selectedProjection.CustomFields.Where(field => field.Key != "Recovery code"), field => Assert.Empty(field.Value));
+        Assert.Empty(selectedProjection.Password);
+        selectedProjection.ClearSecrets();
+
+        EntryCustomFieldValue selected = await vault.Storage.LoadEntryCustomFieldValueAsync(
+            entry.Id, "Recovery code", vault.Crypto, revision);
+        Assert.Equal("Recovery code", selected.Key);
+        Assert.True(selected.IsProtected);
+        Assert.Equal("synthetic-protected-value", selected.Value);
+        selected.Dispose();
+        Assert.Empty(selected.Value);
+
+        entry.Notes = "changed to advance the revision";
+        await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
+        await Assert.ThrowsAsync<VaultConflictException>(() =>
+            vault.Storage.LoadEntryCustomFieldValueAsync(entry.Id, "Recovery code", vault.Crypto, revision));
+        await Assert.ThrowsAsync<VaultConflictException>(() =>
+            vault.Storage.LoadEntryCustomFieldNamesAsync(entry.Id, vault.Crypto, revision));
+        Assert.False(vault.Storage.IsReadOnly);
+
+        var nested = new PwGroup { Name = "Synthetic protected folder", ParentId = vault.Root.Id };
+        await vault.Storage.SaveGroupAsync(nested, vault.Crypto);
+        long nestedRevision = await vault.Storage.MoveEntryAsync(entry.Id, entry.Revision, nested.Id, vault.Crypto);
+        await vault.Storage.TrashGroupAsync(nested.Id, vault.Crypto);
+        await Assert.ThrowsAsync<VaultConflictException>(() =>
+            vault.Storage.LoadEntryCustomFieldNamesAsync(entry.Id, vault.Crypto, nestedRevision));
+        await Assert.ThrowsAsync<VaultConflictException>(() =>
+            vault.Storage.LoadEntryCustomFieldValueAsync(entry.Id, "Recovery code", vault.Crypto, nestedRevision));
+        Assert.False(vault.Storage.IsReadOnly);
+    }
+
+    [Fact]
     public async Task PartialModelsCannotSilentlyOverwriteStoredDetails()
     {
         using var vault = await TestVault.Create(); var original = await DetailedEntry(vault);
