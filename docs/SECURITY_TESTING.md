@@ -810,7 +810,7 @@ High-risk modifications should receive additional review.
 Potential future additions:
 
 - Fuzz testing
-- Coverage trend reporting and selected percentage gates; CI currently summarizes Cobertura line and branch coverage but does not enforce a project-wide threshold
+- Coverage trend reporting and selected percentage gates; Verify currently summarizes Coverlet JSON line and reachable-branch coverage, validates the report, and does not enforce a project-wide threshold
 - Dynamic Application Security Testing (DAST)
 - External penetration testing
 - Independent cryptographic review
