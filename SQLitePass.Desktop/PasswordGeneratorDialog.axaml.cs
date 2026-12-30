@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -8,8 +7,6 @@ namespace SQLitePass.Desktop;
 
 public sealed partial class PasswordGeneratorDialog : Window
 {
-    private const int MaximumPreviewPasswordCount = 50;
-    private static readonly TimeSpan PreviewTimeLimit = TimeSpan.FromMilliseconds(1500);
     private readonly Func<string, object[], string> _text;
     private readonly Func<string, Task<string>>? _copy;
     private readonly Func<IReadOnlyList<PasswordGeneratorProfile>> _loadProfiles;
@@ -352,18 +349,12 @@ public sealed partial class PasswordGeneratorDialog : Window
     {
         try
         {
-            PreviewGenerationResult result = await Task.Run(
-                () => GeneratePreviewPasswords(options, cancellation.Token), cancellation.Token).ConfigureAwait(false);
+            PasswordGeneratorPreviewResult result = await Task.Run(
+                () => PasswordGeneratorPreview.Generate(options, cancellation.Token), cancellation.Token).ConfigureAwait(false);
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 if (!IsCurrentPreviewGeneration(version, cancellation)) return;
-                if (result.RejectedOptions)
-                {
-                    Quality.Text = GetGenerationErrorMessage(validCustomCharacters, validExcludedCharacters, patternMode, rejectedOptions: true);
-                    return;
-                }
-
-                _previewPasswords = result.Passwords;
+                _previewPasswords = result.Passwords.ToArray();
                 _updatingPreviewSelection = true;
                 try
                 {
@@ -379,11 +370,20 @@ public sealed partial class PasswordGeneratorDialog : Window
                 }
 
                 SetSelectedPassword(_previewPasswords[0]);
-                AverageQuality.Text = result.QualityAvailable ? _text("QualityAverageScore", [result.AverageQuality]) :
-                    _text("QualityNotEstimated", []);
+                AverageQuality.Text = result.AverageQualityBits is double averageQuality
+                    ? _text("QualityAverageScore", [averageQuality])
+                    : _text("QualityNotEstimated", []);
             });
         }
         catch (OperationCanceledException) { }
+        catch (ArgumentException)
+        {
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                if (!IsCurrentPreviewGeneration(version, cancellation)) return;
+                Quality.Text = GetGenerationErrorMessage(validCustomCharacters, validExcludedCharacters, patternMode, rejectedOptions: true);
+            });
+        }
         catch (Exception error)
         {
             AppLogger.LogError("Unable to generate password previews", error);
@@ -400,36 +400,6 @@ public sealed partial class PasswordGeneratorDialog : Window
                 _previewGenerationCancellation = null;
             cancellation.Dispose();
         }
-    }
-
-    private static PreviewGenerationResult GeneratePreviewPasswords(PasswordGeneratorOptions options, CancellationToken cancellationToken)
-    {
-        var passwords = new List<string>(MaximumPreviewPasswordCount);
-        double qualityTotal = 0;
-        int generatedCount = 0;
-        bool qualityAvailable = true;
-        var elapsed = Stopwatch.StartNew();
-        try
-        {
-            while (true)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (generatedCount >= 2 && elapsed.Elapsed >= PreviewTimeLimit) break;
-                string password = PasswordGenerator.Generate(options);
-                if (passwords.Count < MaximumPreviewPasswordCount) passwords.Add(password);
-                if (password.Length <= PasswordGenerator.MaximumQualityEstimateLength)
-                    qualityTotal += PasswordGenerator.EstimateQualityBits(password);
-                else qualityAvailable = false;
-                generatedCount++;
-            }
-        }
-        catch (ArgumentException)
-        {
-            return new PreviewGenerationResult([], 0, true, false);
-        }
-
-        return new PreviewGenerationResult(passwords.ToArray(), generatedCount == 0 ? 0 : qualityTotal / generatedCount,
-            false, qualityAvailable);
     }
 
     private bool IsCurrentPreviewGeneration(long version, CancellationTokenSource cancellation) =>
@@ -474,9 +444,6 @@ public sealed partial class PasswordGeneratorDialog : Window
             rejectedOptions && !patternMode && EachCharacterAtMostOnce.IsChecked == true ? "GenEachCharacterAtMostOnceInvalid" :
             patternMode ? "GenPatternInvalid" :
             rejectedOptions && !string.IsNullOrEmpty(ExcludedCharacters.Text) ? "GenExcludedCharactersNoChoices" : "GeneratorChooseClass", []);
-
-    private sealed record PreviewGenerationResult(string[] Passwords, double AverageQuality, bool RejectedOptions,
-        bool QualityAvailable);
 
     private void SetSelectedPassword(string password)
     {

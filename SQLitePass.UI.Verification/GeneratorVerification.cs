@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using SQLitePass.Core.Services;
 using SQLitePass.UI.Dialogs;
+using SQLitePass.UI.Services;
 
 namespace SQLitePass.UI.Verification;
 
@@ -34,6 +35,17 @@ internal static class GeneratorVerification
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dialog.Dispatcher));
         try
         {
+            var previewPasswords = dialog.FindName("LstPreviewPasswords").As<ListBox>();
+            await WaitForAsync(() => previewPasswords.Items.Count > 1);
+            Require(previewPasswords.Items.Count <= PasswordGeneratorPreview.MaximumPasswordCount,
+                "The WPF password preview exceeded the shared result limit.");
+            var previewText = previewPasswords.Items[^1] as string ??
+                throw new InvalidDataException("The WPF password preview did not contain text results.");
+            previewPasswords.SelectedIndex = previewPasswords.Items.Count - 1;
+            Require(dialog.ResultPassword == previewText, "Selecting a WPF preview did not select that exact password.");
+            Require(dialog.FindName("TxtAverageEntropy").As<TextBlock>().Text.Length > 0,
+                "The WPF password preview did not show the shared average quality estimate.");
+
             dialog.FindName("ChkPattern").As<CheckBox>().IsChecked = true;
             dialog.FindName("TxtPattern").As<TextBox>().Text = "H{12}";
             dialog.FindName("ChkUnique").As<CheckBox>().IsChecked = true;
@@ -46,9 +58,11 @@ internal static class GeneratorVerification
             Require(profile.UseForNewEntries && profile.Options.UsePattern && profile.Options.Pattern == "H{12}" &&
                 profile.Options.EachCharacterAtMostOnce, "WPF profile did not preserve generator options.");
             dialog.FindName("TxtPattern").As<TextBox>().Text = "{";
-            Require(dialog.ResultPassword.Length == 0, "A stale password remained usable after editing.");
+            Require(dialog.ResultPassword.Length == 0 && previewPasswords.Items.Count == 0,
+                "A stale WPF password or preview remained usable after editing.");
             await Task.Delay(500);
-            Require(dialog.ResultPassword.Length == 0, "Invalid pattern produced a password.");
+            Require(dialog.ResultPassword.Length == 0 && previewPasswords.Items.Count == 0,
+                "An invalid pattern produced a password or preview.");
             dialog.FindName("ProfileSelector").As<ComboBox>().SelectedIndex = -1;
             dialog.FindName("ProfileSelector").As<ComboBox>().SelectedIndex = 0;
             Require(dialog.FindName("TxtPattern").As<TextBox>().Text == "H{12}" &&
@@ -57,8 +71,26 @@ internal static class GeneratorVerification
             dialog.FindName("BtnDeleteProfile").As<Button>().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Require(!AppSettingsManager.GetPasswordGeneratorProfiles().Any(p => p.Name == "Synthetic verifier"),
                 "Profile deletion did not persist.");
+            int profilesBeforeDerivation = AppSettingsManager.GetPasswordGeneratorProfiles().Count;
+            var derivedDialog = new PasswordGeneratorDialog("A1");
+            try
+            {
+                Require(object.Equals(derivedDialog.FindName("ProfileSelector").As<ComboBox>().SelectedValue,
+                        LocalizationManager.GetString("GenDeriveFromPrevious")) &&
+                    derivedDialog.FindName("ProfileName").As<TextBox>().Text.Length == 0 &&
+                    derivedDialog.FindName("ChkAutomatic").As<CheckBox>().IsChecked == false &&
+                    derivedDialog.FindName("SliderLength").As<Slider>().Minimum == 1,
+                    "WPF did not select a non-persistent profile derived from the previous password.");
+                await WaitForAsync(() => derivedDialog.ResultPassword.Length == 2);
+                Require(AppSettingsManager.GetPasswordGeneratorProfiles().Count == profilesBeforeDerivation,
+                    "The derived generator profile was persisted without an explicit save.");
+            }
+            finally { derivedDialog.Close(); }
             return new { SyntheticOnly = true, SettingsIsolated = true, WindowsShown = false,
-                ProfileRoundTrip = true, AutomaticDefault = true, InvalidPatternRejected = true, StalePasswordCleared = true };
+                ProfileRoundTrip = true, AutomaticDefault = true, InvalidPatternRejected = true,
+                StalePasswordCleared = true, MultiplePreviewSelection = true, PreviewBounded = true,
+                SharedQualityEstimate = true, DerivedPreviousPasswordProfile = true,
+                DerivedProfileWasNotPersisted = true };
         }
         finally
         {

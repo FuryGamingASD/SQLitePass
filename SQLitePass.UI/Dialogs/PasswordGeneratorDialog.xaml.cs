@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -15,10 +18,19 @@ namespace SQLitePass.UI.Dialogs
         private bool _isInitialized;
         private long _generation;
         private bool _closed;
+        private bool _updatingPreviewSelection;
+        private CancellationTokenSource? _generationCancellation;
+        private string[] _previewPasswords = Array.Empty<string>();
+        private PasswordGeneratorOptions? _derivedPreviousOptions;
+        private string _derivedPreviousProfileName = string.Empty;
         public string ResultPassword { get; private set; } = string.Empty;
 
-        public PasswordGeneratorDialog()
+        public PasswordGeneratorDialog() : this(null) { }
+
+        public PasswordGeneratorDialog(string? previousPassword)
         {
+            if (PasswordGenerator.TryDeriveOptionsFromPreviousPassword(previousPassword, out PasswordGeneratorOptions derivedOptions))
+                _derivedPreviousOptions = derivedOptions;
             _generationTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             _generationTimer.Tick += async (_, _) =>
             {
@@ -36,11 +48,19 @@ namespace SQLitePass.UI.Dialogs
                 _closed = true;
                 _generation++;
                 _generationTimer.Stop();
+                CancelGeneration();
                 TxtGeneratedPassword.Clear();
+                LstPreviewPasswords.ItemsSource = null;
+                LstPreviewPasswords.SelectedIndex = -1;
+                _previewPasswords = Array.Empty<string>();
                 TxtCustom.Clear();
                 TxtExcluded.Clear();
                 TxtPattern.Clear();
                 ProfileName.Clear();
+                if (_derivedPreviousOptions is not null) _derivedPreviousOptions.CustomCharacters = string.Empty;
+                _derivedPreviousOptions = null;
+                _derivedPreviousProfileName = string.Empty;
+                ProfileSelector.ItemsSource = null;
                 if (DialogResult != true) ResultPassword = string.Empty;
             };
         }
@@ -95,10 +115,15 @@ namespace SQLitePass.UI.Dialogs
         {
             if (!_isInitialized || _closed) return;
             _generation++;
+            CancelGeneration();
             ResultPassword = string.Empty;
             TxtGeneratedPassword.Clear();
+            LstPreviewPasswords.ItemsSource = null;
+            LstPreviewPasswords.SelectedIndex = -1;
+            _previewPasswords = Array.Empty<string>();
             PbEntropy.Value = 0;
             TxtEntropy.Text = string.Empty;
+            TxtAverageEntropy.Text = string.Empty;
             ProfileStatus.Text = string.Empty;
             bool pattern = ChkPattern.IsChecked == true;
             SliderLength.IsEnabled = ChkUpper.IsEnabled = ChkLower.IsEnabled = ChkDigits.IsEnabled =
@@ -113,56 +138,123 @@ namespace SQLitePass.UI.Dialogs
         private async Task GenerateNewPasswordAsync(long generation)
         {
             var options = CurrentOptions();
+            var cancellation = new CancellationTokenSource();
+            _generationCancellation = cancellation;
             try
             {
-                string password = await Task.Run(() => PasswordGenerator.Generate(options));
-                if (_closed || generation != _generation) return;
-                ResultPassword = password;
-                TxtGeneratedPassword.Text = password;
-                if (password.Length <= PasswordGenerator.MaximumQualityEstimateLength)
+                PasswordGeneratorPreviewResult preview = await Task.Run(
+                    () => PasswordGeneratorPreview.Generate(options, cancellation.Token), cancellation.Token);
+                if (!IsCurrentGeneration(generation, cancellation)) return;
+
+                _previewPasswords = preview.Passwords.ToArray();
+                _updatingPreviewSelection = true;
+                try
                 {
-                    double entropy = PasswordGenerator.EstimateQualityBits(password);
-                    PbEntropy.Value = Math.Min(entropy, 128);
-                    TxtEntropy.Text = LocalizationManager.GetString("QualityScore", entropy);
+                    LstPreviewPasswords.ItemsSource = _previewPasswords;
+                    LstPreviewPasswords.SelectedIndex = _previewPasswords.Length > 0 ? 0 : -1;
                 }
-                else TxtEntropy.Text = LocalizationManager.GetString("QualityNotEstimated");
+                finally { _updatingPreviewSelection = false; }
+
+                if (_previewPasswords.Length == 0) return;
+                SetSelectedPassword(_previewPasswords[0]);
+                TxtAverageEntropy.Text = preview.AverageQualityBits is double averageQuality
+                    ? LocalizationManager.GetString("QualityAverageScore", averageQuality)
+                    : LocalizationManager.GetString("QualityNotEstimated");
             }
+            catch (OperationCanceledException) { }
             catch (ArgumentException)
             {
-                if (_closed || generation != _generation) return;
+                if (!IsCurrentGeneration(generation, cancellation)) return;
                 TxtGeneratedPassword.Text = LocalizationManager.GetString(options.UsePattern ? "GenPatternInvalid" : "GeneratorChooseClass");
             }
             catch (InvalidOperationException)
             {
-                if (_closed || generation != _generation) return;
+                if (!IsCurrentGeneration(generation, cancellation)) return;
                 TxtGeneratedPassword.Text = LocalizationManager.GetString("GenPreviewFailed");
             }
+            finally
+            {
+                if (ReferenceEquals(_generationCancellation, cancellation)) _generationCancellation = null;
+                cancellation.Dispose();
+            }
+        }
+
+        private bool IsCurrentGeneration(long generation, CancellationTokenSource cancellation) =>
+            !_closed && generation == _generation && ReferenceEquals(_generationCancellation, cancellation) &&
+            !cancellation.IsCancellationRequested;
+
+        private void CancelGeneration()
+        {
+            CancellationTokenSource? previous = _generationCancellation;
+            _generationCancellation = null;
+            if (previous is null) return;
+            try { previous.Cancel(); }
+            catch (ObjectDisposedException) { }
+        }
+
+        private void LstPreviewPasswords_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_isInitialized && !_updatingPreviewSelection && LstPreviewPasswords.SelectedItem is string password)
+                SetSelectedPassword(password);
+        }
+
+        private void SetSelectedPassword(string password)
+        {
+            ResultPassword = password;
+            TxtGeneratedPassword.Text = password;
+            if (password.Length <= PasswordGenerator.MaximumQualityEstimateLength)
+            {
+                double entropy = PasswordGenerator.EstimateQualityBits(password);
+                PbEntropy.Value = Math.Min(entropy, 128);
+                TxtEntropy.Text = LocalizationManager.GetString("QualityScore", entropy);
+            }
+            else TxtEntropy.Text = LocalizationManager.GetString("QualityNotEstimated");
         }
 
         private void RefreshProfiles(string? selected = null)
         {
-            var profiles = AppSettingsManager.GetPasswordGeneratorProfiles();
-            ProfileSelector.ItemsSource = profiles;
-            ProfileSelector.SelectedItem = profiles is null ? null :
-                System.Linq.Enumerable.FirstOrDefault(profiles, p => string.Equals(p.Name, selected, StringComparison.OrdinalIgnoreCase));
+            PasswordGeneratorProfile[] profiles = AppSettingsManager.GetPasswordGeneratorProfiles().Select(profile => profile.Copy()).ToArray();
+            var choices = new List<ProfileChoice>(profiles.Length + (_derivedPreviousOptions is null ? 0 : 1));
+            if (_derivedPreviousOptions is not null)
+            {
+                string baseName = LocalizationManager.GetString("GenDeriveFromPrevious");
+                string candidate = baseName;
+                int suffix = 2;
+                while (profiles.Any(profile => string.Equals(profile.Name, candidate, StringComparison.OrdinalIgnoreCase)))
+                    candidate = $"{baseName} ({suffix++})";
+                _derivedPreviousProfileName = candidate;
+                choices.Add(new ProfileChoice(candidate, null));
+                selected ??= candidate;
+            }
+            choices.AddRange(profiles.Select(profile => new ProfileChoice(profile.Name, profile)));
+            ProfileSelector.ItemsSource = choices;
+            ProfileSelector.SelectedItem = selected is null ? null :
+                choices.FirstOrDefault(choice => string.Equals(choice.Name, selected, StringComparison.OrdinalIgnoreCase));
             UpdateDeleteAction();
         }
 
         private void UpdateDeleteAction() => BtnDeleteProfile.IsEnabled =
-            ProfileSelector.SelectedItem is PasswordGeneratorProfile profile &&
-            string.Equals(ProfileName.Text.Trim(), profile.Name, StringComparison.OrdinalIgnoreCase);
+            ProfileSelector.SelectedItem is ProfileChoice { Profile: not null } choice &&
+            string.Equals(ProfileName.Text.Trim(), choice.Profile.Name, StringComparison.OrdinalIgnoreCase);
 
         private void Profile_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (!_isInitialized) return;
-            if (ProfileSelector.SelectedItem is PasswordGeneratorProfile profile)
+            if (ProfileSelector.SelectedItem is ProfileChoice choice)
             {
+                bool deriving = choice.Profile is null && _derivedPreviousOptions is not null &&
+                    string.Equals(choice.Name, _derivedPreviousProfileName, StringComparison.Ordinal);
+                if (!deriving && choice.Profile is null) return;
+                PasswordGeneratorOptions options = deriving ? _derivedPreviousOptions! : choice.Profile!.Options;
                 _isInitialized = false;
                 try
                 {
-                    ProfileName.Text = profile.Name;
-                    ChkAutomatic.IsChecked = profile.UseForNewEntries;
-                    SetOptions(profile.Options);
+                    ProfileName.Text = deriving ? string.Empty : choice.Profile!.Name;
+                    ChkAutomatic.IsChecked = !deriving && choice.Profile!.UseForNewEntries;
+                    SliderLength.Minimum = deriving ? 1 : 6;
+                    SliderLength.Maximum = deriving ? Math.Max(64, options.Length) : 64;
+                    TxtCustom.MaxLength = deriving ? Math.Max(256, options.CustomCharacters.Length) : 256;
+                    SetOptions(options);
                 }
                 finally { _isInitialized = true; }
                 QueueGeneration();
@@ -188,6 +280,12 @@ namespace SQLitePass.UI.Dialogs
                 ProfileStatus.Text = LocalizationManager.GetString("GenProfileInvalid");
                 return;
             }
+            if (_derivedPreviousOptions is not null &&
+                string.Equals(normalized.Name, _derivedPreviousProfileName, StringComparison.OrdinalIgnoreCase))
+            {
+                ProfileStatus.Text = LocalizationManager.GetString("GenProfileInvalid");
+                return;
+            }
             if (string.IsNullOrEmpty(ResultPassword))
             {
                 ProfileStatus.Text = LocalizationManager.GetString("GenAutomaticProfileInvalid");
@@ -207,7 +305,8 @@ namespace SQLitePass.UI.Dialogs
 
         private void DeleteProfile_Click(object sender, RoutedEventArgs e)
         {
-            if (!BtnDeleteProfile.IsEnabled || ProfileSelector.SelectedItem is not PasswordGeneratorProfile profile) return;
+            if (!BtnDeleteProfile.IsEnabled || ProfileSelector.SelectedItem is not ProfileChoice { Profile: not null } choice) return;
+            PasswordGeneratorProfile profile = choice.Profile;
             try
             {
                 if (!AppSettingsManager.DeletePasswordGeneratorProfile(profile.Name)) return;
@@ -241,5 +340,7 @@ namespace SQLitePass.UI.Dialogs
         }
 
         private void BtnCancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;
+
+        private sealed record ProfileChoice(string Name, PasswordGeneratorProfile? Profile);
     }
 }
