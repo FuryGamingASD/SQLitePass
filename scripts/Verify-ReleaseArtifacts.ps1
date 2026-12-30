@@ -15,8 +15,9 @@ param(
       # WebDAV adds 12 provider cases and one Avalonia login/transfer action test.
       # Phase 5.2 adds bounded trigger service and rule-manager regressions.
       # Phase 5 review corrections add six CLI and trigger regression cases.
+      # Phase 6.2 adds before/after-commit process interruption and a blocked WAL checkpoint interruption case.
       # The external KeePass interop verifier is a manual boundary harness and is intentionally not part of this test count.
-    [ValidateRange(1, 100000)][int]$ExpectedTests = 1123,
+    [ValidateRange(1, 100000)][int]$ExpectedTests = 1126,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1680,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )

@@ -301,6 +301,167 @@ public partial class VaultSecurityTests
         }
     }
 
+    [Theory]
+    [InlineData("before-commit", false)]
+    [InlineData("after-commit", true)]
+    public async Task AbruptExitAtCommitBoundaryReopensToTheLastConfirmedState(string boundary, bool expectNewEntry)
+    {
+        using var vault = await TestVault.Create();
+        PwEntry baseline = await vault.Add("synthetic-baseline");
+        Guid baselineId = baseline.Id;
+        baseline.ClearSecrets();
+        string path = vault.Storage.FilePath;
+        string signal = Path.Combine(vault.DirectoryPath, "commit-boundary.signal");
+        vault.Storage.Dispose();
+
+        using var child = StartTestHost("--commit-boundary-pause", boundary, path, signal);
+        try
+        {
+            await WaitForTestHostSignalAsync(child, signal, TimeSpan.FromSeconds(20));
+            Assert.False(child.HasExited);
+            if (expectNewEntry)
+            {
+                Assert.True(File.Exists(path + "-wal"));
+                Assert.True(new FileInfo(path + "-wal").Length > 32);
+            }
+            child.Kill(entireProcessTree: true);
+            await child.WaitForExitAsync();
+
+            using var reopened = new SqliteStorageProvider(path, enableBackup: false);
+            Assert.True(await reopened.CheckDatabaseIntegrityAsync());
+            using var crypto = await CreateTestCryptoAsync(reopened);
+            await reopened.AuthenticateAsync(crypto);
+            var snapshot = await reopened.LoadSnapshotAsync(crypto);
+            try
+            {
+                Assert.Equal(2, ReadUserVersion(path));
+                Assert.Contains(snapshot.Entries, item => item.Id == baselineId);
+                Assert.Equal(expectNewEntry ? 2 : 1, snapshot.Entries.Count);
+                Assert.Equal(expectNewEntry,
+                    snapshot.Entries.Any(item => item.Title == "Synthetic process-boundary commit"));
+            }
+            finally { foreach (PwEntry entry in snapshot.Entries) entry.ClearSecrets(); }
+        }
+        finally
+        {
+            if (!child.HasExited) { child.Kill(entireProcessTree: true); await child.WaitForExitAsync(); }
+        }
+
+        await AssertVaultFileReleasedAsync(path);
+    }
+
+    [Fact]
+    public async Task AbruptExitWhileWalCheckpointWaitsForReaderPreservesCommittedVault()
+    {
+        using var vault = await TestVault.Create();
+        PwEntry baseline = await vault.Add("synthetic-checkpoint-baseline");
+        Guid baselineId = baseline.Id;
+        baseline.ClearSecrets();
+        string path = vault.Storage.FilePath;
+        string signal = Path.Combine(vault.DirectoryPath, "checkpoint.signal");
+        vault.Storage.Dispose();
+        using var checkpointAnchor = new SqliteConnection(new SqliteConnectionStringBuilder
+            { DataSource = path, Mode = SqliteOpenMode.ReadWrite, Pooling = false }.ToString());
+        checkpointAnchor.Open();
+        using (var retainAuthenticatedWalFrame = checkpointAnchor.CreateCommand())
+        {
+            retainAuthenticatedWalFrame.CommandText = "PRAGMA wal_autocheckpoint=0; REINDEX sp_entries_group";
+            retainAuthenticatedWalFrame.ExecuteNonQuery();
+        }
+        Assert.True(File.Exists(path + "-wal"));
+        Assert.True(new FileInfo(path + "-wal").Length > 32);
+
+        using var reader = new SqliteConnection(new SqliteConnectionStringBuilder
+            { DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+        reader.Open();
+        using var readTransaction = reader.BeginTransaction(deferred: true);
+        using (var read = reader.CreateCommand())
+        {
+            read.Transaction = readTransaction;
+            read.CommandText = "SELECT COUNT(*) FROM sp_entries";
+            Assert.Equal(1L, (long)read.ExecuteScalar()!);
+        }
+
+        using var child = StartTestHost("--checkpoint-pause", path, signal);
+        try
+        {
+            await WaitForTestHostSignalAsync(child, signal, TimeSpan.FromSeconds(20));
+            Assert.Equal("checkpoint-in-flight", await File.ReadAllTextAsync(signal));
+            Assert.False(child.HasExited);
+            await Task.Delay(200);
+            Assert.False(child.HasExited, "The child completed the WAL checkpoint while the reader still held its snapshot.");
+            child.Kill(entireProcessTree: true);
+            await child.WaitForExitAsync();
+        }
+        finally
+        {
+            if (!child.HasExited) { child.Kill(entireProcessTree: true); await child.WaitForExitAsync(); }
+        }
+
+        readTransaction.Dispose();
+        reader.Dispose();
+        checkpointAnchor.Dispose();
+        using (var reopened = new SqliteStorageProvider(path, enableBackup: false))
+        {
+            Assert.True(await reopened.CheckDatabaseIntegrityAsync());
+            using var crypto = await CreateTestCryptoAsync(reopened);
+            await reopened.AuthenticateAsync(crypto);
+            var snapshot = await reopened.LoadSnapshotAsync(crypto, includeDetails: false);
+            try
+            {
+                Assert.Equal(2, ReadUserVersion(path));
+                Assert.Equal(baselineId, Assert.Single(snapshot.Entries).Id);
+            }
+            finally { foreach (PwEntry entry in snapshot.Entries) entry.ClearSecrets(); }
+        }
+
+        await AssertVaultFileReleasedAsync(path);
+    }
+
+    private static System.Diagnostics.Process StartTestHost(params string[] arguments)
+    {
+        string testAssembly = typeof(VaultSecurityTests).Assembly.Location;
+        var start = new System.Diagnostics.ProcessStartInfo("dotnet") { UseShellExecute = false, CreateNoWindow = true };
+        foreach (string argument in new[] { "exec", "--runtimeconfig", Path.ChangeExtension(testAssembly, ".runtimeconfig.json"),
+            "--depsfile", Path.ChangeExtension(testAssembly, ".deps.json"), typeof(SQLitePass.TestHost.Marker).Assembly.Location }
+            .Concat(arguments)) start.ArgumentList.Add(argument);
+        return System.Diagnostics.Process.Start(start) ?? throw new InvalidOperationException("Could not start the synthetic test host.");
+    }
+
+    private static async Task WaitForTestHostSignalAsync(System.Diagnostics.Process child, string signal, TimeSpan timeout)
+    {
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        while (!File.Exists(signal) && !child.HasExited && timer.Elapsed < timeout)
+            await Task.Delay(25);
+        Assert.True(File.Exists(signal), child.HasExited
+            ? $"The synthetic child exited before its checkpoint signal with code {child.ExitCode}."
+            : "The synthetic child did not reach its checkpoint signal.");
+    }
+
+    private static async Task AssertVaultFileReleasedAsync(string path)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var timeout = System.Diagnostics.Stopwatch.StartNew();
+        while (timeout.Elapsed < TimeSpan.FromSeconds(5))
+        {
+            try
+            {
+                using var probe = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+                return;
+            }
+            catch (IOException) { await Task.Delay(50); }
+        }
+        Assert.Fail("The vault file remained open after the interrupted recovery session was disposed.");
+    }
+
+    private static async Task<CryptoEngine> CreateTestCryptoAsync(SqliteStorageProvider storage)
+    {
+        var metadata = (await storage.LoadVaultMetadataAsync()) ?? throw new InvalidDataException("Synthetic vault metadata is missing.");
+        using var master = new MasterKey("test-only-password");
+        return CryptoEngine.FromMasterKey(master, Convert.FromBase64String(metadata.SaltBase64),
+            metadata.KdfIterations, metadata.KdfMemoryKb, metadata.KdfParallelism);
+    }
+
     private static int ReadUserVersion(string path)
     {
         using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
