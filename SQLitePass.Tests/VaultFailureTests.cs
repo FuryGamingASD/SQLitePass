@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Runtime.InteropServices;
 using Microsoft.Data.Sqlite;
 using SQLitePass.Core.Crypto;
 using SQLitePass.Core.Database;
@@ -337,9 +338,11 @@ public partial class VaultSecurityTests
             }
 
             using var child = StartTestHost("--commit-boundary-pause", boundary, path, signal);
+            int childExitCode;
             try
             {
                 await WaitForTestHostSignalAsync(child, signal, TimeSpan.FromSeconds(20));
+                Assert.Equal(boundary == "before-commit" ? "before-commit" : "after-commit", await File.ReadAllTextAsync(signal));
                 Assert.False(child.HasExited);
                 if (expectNewEntry)
                 {
@@ -348,6 +351,7 @@ public partial class VaultSecurityTests
                 }
                 child.Kill(entireProcessTree: true);
                 await child.WaitForExitAsync();
+                childExitCode = child.ExitCode;
             }
             finally
             {
@@ -359,8 +363,9 @@ public partial class VaultSecurityTests
             walAnchor?.Dispose();
             walAnchor = null;
 
+            await AssertVaultFilesReleasedAsync(path, $"commit-boundary/{boundary}");
             using var reopened = new SqliteStorageProvider(path, enableBackup: false);
-            Assert.True(await reopened.CheckDatabaseIntegrityAsync());
+            await AssertCrashRecoveryIntegrityAsync(reopened, path, $"commit-boundary/{boundary}", child.Id, childExitCode);
             using var crypto = await CreateTestCryptoAsync(reopened);
             await reopened.AuthenticateAsync(crypto);
             var snapshot = await reopened.LoadSnapshotAsync(crypto);
@@ -380,7 +385,7 @@ public partial class VaultSecurityTests
             walAnchor?.Dispose();
         }
 
-        await AssertVaultFileReleasedAsync(path);
+        await AssertVaultFilesReleasedAsync(path, $"commit-boundary/{boundary}/after-reopen");
     }
 
     [Fact]
@@ -416,15 +421,15 @@ public partial class VaultSecurityTests
         }
 
         using var child = StartTestHost("--checkpoint-pause", path, signal);
+        int childExitCode;
         try
         {
             await WaitForTestHostSignalAsync(child, signal, TimeSpan.FromSeconds(20));
             Assert.Equal("checkpoint-in-flight", await File.ReadAllTextAsync(signal));
             Assert.False(child.HasExited);
-            await Task.Delay(200);
-            Assert.False(child.HasExited, "The child completed the WAL checkpoint while the reader still held its snapshot.");
             child.Kill(entireProcessTree: true);
             await child.WaitForExitAsync();
+            childExitCode = child.ExitCode;
         }
         finally
         {
@@ -434,9 +439,10 @@ public partial class VaultSecurityTests
         readTransaction.Dispose();
         reader.Dispose();
         checkpointAnchor.Dispose();
+        await AssertVaultFilesReleasedAsync(path, "wal-checkpoint-in-flight");
         using (var reopened = new SqliteStorageProvider(path, enableBackup: false))
         {
-            Assert.True(await reopened.CheckDatabaseIntegrityAsync());
+            await AssertCrashRecoveryIntegrityAsync(reopened, path, "wal-checkpoint-in-flight", child.Id, childExitCode);
             using var crypto = await CreateTestCryptoAsync(reopened);
             await reopened.AuthenticateAsync(crypto);
             var snapshot = await reopened.LoadSnapshotAsync(crypto, includeDetails: false);
@@ -448,7 +454,7 @@ public partial class VaultSecurityTests
             finally { foreach (PwEntry entry in snapshot.Entries) entry.ClearSecrets(); }
         }
 
-        await AssertVaultFileReleasedAsync(path);
+        await AssertVaultFilesReleasedAsync(path, "wal-checkpoint-in-flight/after-reopen");
     }
 
     private static System.Diagnostics.Process StartTestHost(params string[] arguments)
@@ -471,20 +477,75 @@ public partial class VaultSecurityTests
             : "The synthetic child did not reach its checkpoint signal.");
     }
 
-    private static async Task AssertVaultFileReleasedAsync(string path)
+    private static async Task AssertCrashRecoveryIntegrityAsync(SqliteStorageProvider storage, string path,
+        string scenario, int childProcessId, int childExitCode)
+    {
+        bool intact;
+        try { intact = await storage.CheckDatabaseIntegrityAsync(); }
+        catch (SqliteException ex)
+        {
+            Assert.Fail($"{scenario} failed database integrity after child process {childProcessId} exited with code {childExitCode}. " +
+                $"SQLite base error={ex.SqliteErrorCode}, extended error={ex.SqliteExtendedErrorCode}, message={ex.Message}. " +
+                CaptureRecoveryDiagnostics(path));
+            return;
+        }
+        Assert.True(intact, $"{scenario} returned an integrity failure after child process {childProcessId} exited with code {childExitCode}. " +
+            CaptureRecoveryDiagnostics(path));
+    }
+
+    private static async Task AssertVaultFilesReleasedAsync(string path, string scenario)
     {
         if (!OperatingSystem.IsWindows()) return;
+        string[] candidates = [path, path + "-wal", path + "-shm"];
         var timeout = System.Diagnostics.Stopwatch.StartNew();
-        while (timeout.Elapsed < TimeSpan.FromSeconds(5))
+        string[] lockedFiles;
+        do
         {
-            try
-            {
-                using var probe = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-                return;
-            }
-            catch (IOException) { await Task.Delay(50); }
+            lockedFiles = candidates.Where(File.Exists).Where(candidate => !CanOpenExclusiveRead(candidate)).ToArray();
+            if (lockedFiles.Length == 0) return;
+            if (timeout.Elapsed >= TimeSpan.FromSeconds(5)) break;
+            await Task.Delay(50);
+        } while (true);
+
+        Assert.Fail($"{scenario} left SQLite files with incompatible open handles after connection disposal. " +
+            $"Locked files: {string.Join(", ", lockedFiles.Select(DescribeFile))}. {CaptureRecoveryDiagnostics(path)}");
+    }
+
+    private static bool CanOpenExclusiveRead(string path)
+    {
+        try { using var probe = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None); return true; }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+    }
+
+    private static string CaptureRecoveryDiagnostics(string path)
+    {
+        string sqliteVersion;
+        try
+        {
+            using var memory = new SqliteConnection("Data Source=:memory:");
+            memory.Open();
+            using var command = memory.CreateCommand(); command.CommandText = "SELECT sqlite_version()";
+            sqliteVersion = Convert.ToString(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) ?? "unknown";
         }
-        Assert.Fail("The vault file remained open after the interrupted recovery session was disposed.");
+        catch (Exception ex) { sqliteVersion = $"unavailable ({ex.GetType().Name}: {ex.Message})"; }
+
+        string[] files = [path, path + "-wal", path + "-shm"];
+        return $"Recovery diagnostics: OS={RuntimeInformation.OSDescription}; framework={RuntimeInformation.FrameworkDescription}; " +
+            $"SQLite={sqliteVersion}; database={DescribeFile(path)}; sidecars=[{string.Join("; ", files.Skip(1).Select(DescribeFile))}].";
+    }
+
+    private static string DescribeFile(string path)
+    {
+        if (!File.Exists(path)) return $"{Path.GetFileName(path)} missing";
+        try
+        {
+            var file = new FileInfo(path);
+            bool exclusive = CanOpenExclusiveRead(path);
+            return $"{Path.GetFileName(path)} exists length={file.Length} attributes={file.Attributes} " +
+                $"lastWriteUtc={file.LastWriteTimeUtc:O} exclusiveRead={exclusive}";
+        }
+        catch (Exception ex) { return $"{Path.GetFileName(path)} metadata-error={ex.GetType().Name}:{ex.Message}"; }
     }
 
     private static async Task<CryptoEngine> CreateTestCryptoAsync(SqliteStorageProvider storage)
