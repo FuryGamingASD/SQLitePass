@@ -116,17 +116,112 @@ public static class EntrySerialization
         return new JsonSerializerOptions(Options) { TypeInfoResolver = resolver };
     }
 
-    internal static JsonSerializerOptions CreateSearchProjection(EntrySearchFields fields, bool forGrid, bool sortByPassword,
+    internal static JsonSerializerOptions CreateSearchProjection(EntrySearchFields fields, bool sortByPassword,
         bool includeOverrideUrl = false)
     {
         bool includeCustomFields = (fields & (EntrySearchFields.CustomNames | EntrySearchFields.CustomValues |
             EntrySearchFields.ProtectedCustomValues)) != 0;
         bool includeAttachments = (fields & (EntrySearchFields.AttachmentNames | EntrySearchFields.AttachmentContents)) != 0;
         bool includeHistory = fields.HasFlag(EntrySearchFields.History);
-        return forGrid
-            ? GridProjection(sortByPassword, includeCustomFields, includeAttachments, includeHistory, includeOverrideUrl)
-            : WithProperties(name => IsOverviewProperty(name) || includeCustomFields && name == nameof(PwEntry.CustomFields) ||
-                includeAttachments && name == nameof(PwEntry.Attachments) || includeHistory && name == nameof(PwEntry.History));
+        bool includePassword = sortByPassword || fields.HasFlag(EntrySearchFields.Password);
+        bool includeEntryCustomData = fields.HasFlag(EntrySearchFields.EntryCustomData);
+        var resolver = new DefaultJsonTypeInfoResolver();
+        resolver.Modifiers.Add(info =>
+        {
+            if (info.Type == typeof(PwEntry))
+            {
+                foreach (var property in info.Properties.Where(property =>
+                    !IncludeEntryProperty(property.Name, includeCustomFields, includeAttachments, includeHistory,
+                        includeOverrideUrl, includeEntryCustomData)).ToArray())
+                    info.Properties.Remove(property);
+                if (!includePassword) ReplaceWithLength(info, nameof(PwEntry.Password),
+                    (entry, length) => entry.GridPasswordLength = length);
+            }
+            else if (info.Type == typeof(PwCustomField))
+            {
+                if (!fields.HasFlag(EntrySearchFields.CustomNames))
+                {
+                    var key = info.Properties.FirstOrDefault(property => property.Name == nameof(PwCustomField.Key));
+                    if (key != null) info.Properties.Remove(key);
+                }
+                if ((fields & (EntrySearchFields.CustomValues | EntrySearchFields.ProtectedCustomValues)) == 0)
+                {
+                    var value = info.Properties.FirstOrDefault(property => property.Name == nameof(PwCustomField.Value));
+                    if (value != null) info.Properties.Remove(value);
+                }
+            }
+            else if (info.Type == typeof(PwAttachment))
+            {
+                foreach (var property in info.Properties.Where(property =>
+                    !IncludeAttachmentProperty(property.Name, fields)).ToArray())
+                {
+                    info.Properties.Remove(property);
+                }
+            }
+        });
+        var options = new JsonSerializerOptions(Options) { TypeInfoResolver = resolver };
+        if (includeCustomFields) options.Converters.Add(new SearchCustomFieldConverter(fields));
+        return options;
+    }
+
+    private static bool IncludeEntryProperty(string name, bool includeCustomFields, bool includeAttachments,
+        bool includeHistory, bool includeOverrideUrl, bool includeCustomData)
+    {
+        if (name == nameof(PwEntry.CustomFields)) return includeCustomFields;
+        if (name == nameof(PwEntry.Attachments)) return includeAttachments;
+        if (name == nameof(PwEntry.History)) return includeHistory;
+        if (name == nameof(PwEntry.OverrideUrl)) return includeOverrideUrl;
+        if (name == nameof(PwEntry.CustomData)) return includeCustomData;
+        if (name == nameof(PwEntry.Password)) return true;
+        return IsOverviewProperty(name);
+    }
+
+    private static bool IncludeAttachmentProperty(string name, EntrySearchFields fields) =>
+        name == nameof(PwAttachment.FileName) && fields.HasFlag(EntrySearchFields.AttachmentNames) ||
+        name == nameof(PwAttachment.Data) && fields.HasFlag(EntrySearchFields.AttachmentContents);
+
+    private sealed class SearchCustomFieldConverter(EntrySearchFields fields) : JsonConverter<PwCustomField>
+    {
+        public override PwCustomField Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType != JsonTokenType.StartObject) throw new JsonException("Expected a custom field object.");
+            Utf8JsonReader protectedScan = reader;
+            bool isProtected = false;
+            while (protectedScan.Read())
+            {
+                if (protectedScan.TokenType == JsonTokenType.EndObject) break;
+                if (protectedScan.TokenType != JsonTokenType.PropertyName) throw new JsonException("Invalid custom field object.");
+                string? name = protectedScan.GetString();
+                if (!protectedScan.Read()) throw new JsonException("Incomplete custom field object.");
+                if (name == nameof(PwCustomField.IsProtected))
+                    isProtected = protectedScan.TokenType == JsonTokenType.True;
+                else protectedScan.Skip();
+            }
+            if (protectedScan.TokenType != JsonTokenType.EndObject) throw new JsonException("Incomplete custom field object.");
+
+            bool includeValue = isProtected
+                ? fields.HasFlag(EntrySearchFields.ProtectedCustomValues)
+                : fields.HasFlag(EntrySearchFields.CustomValues);
+            var result = new PwCustomField { IsProtected = isProtected };
+            Utf8JsonReader valueScan = reader;
+            while (valueScan.Read())
+            {
+                if (valueScan.TokenType == JsonTokenType.EndObject) break;
+                if (valueScan.TokenType != JsonTokenType.PropertyName) throw new JsonException("Invalid custom field object.");
+                string? name = valueScan.GetString();
+                if (!valueScan.Read()) throw new JsonException("Incomplete custom field object.");
+                if (name == nameof(PwCustomField.Key) && fields.HasFlag(EntrySearchFields.CustomNames))
+                    result.Key = valueScan.GetString() ?? string.Empty;
+                else if (name == nameof(PwCustomField.Value) && includeValue)
+                    result.Value = valueScan.GetString() ?? string.Empty;
+                else valueScan.Skip();
+            }
+            reader = protectedScan;
+            return result;
+        }
+
+        public override void Write(Utf8JsonWriter writer, PwCustomField value, JsonSerializerOptions options) =>
+            throw new NotSupportedException("Search projections are read-only.");
     }
 
     private static JsonSerializerOptions GridProjection(bool sortByPassword, bool includeCustomFields = false,

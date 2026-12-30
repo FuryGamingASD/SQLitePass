@@ -274,8 +274,25 @@ internal static class Program
                 if (((ListBox)probeControls["Paths"]).Items.Count != 0 || !((Button)probeControls["Save"]).IsEnabled || recentProbe.Changes != null)
                     throw new InvalidDataException("The recent-vault dialog did not stage its changes.");
                 recentProbe.Close();
-                Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, historyEditor, invalid, invalidAutoType, fields, attachments, new SettingsDialog(), changeMaster, new PasswordGeneratorDialog(), new BatchEntryEditDialog(2), new GroupEditDialog("Synthetic group", groupNotes: "Synthetic group notes for layout verification"), vaultDefaults, new HistoryMaintenanceDialog(42), customIconMaintenance, groupBatchEdit, autoTypeAssociations, webDavTransfer, existingKdf, new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id), new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"), new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false), populated, recentVaults];
+                Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, historyEditor, invalid, invalidAutoType, fields, attachments,
+                    new AdvancedSearchDialog("", new EntrySearchOptions()), new SettingsDialog(), changeMaster, new PasswordGeneratorDialog(),
+                    new BatchEntryEditDialog(2), new GroupEditDialog("Synthetic group", groupNotes: "Synthetic group notes for layout verification"),
+                    vaultDefaults, new HistoryMaintenanceDialog(42), customIconMaintenance, groupBatchEdit, autoTypeAssociations, webDavTransfer,
+                    existingKdf, new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id),
+                    new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"),
+                    new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false),
+                    populated, recentVaults];
                 GroupEditDialog groupEditor = windows.OfType<GroupEditDialog>().Single();
+                var advancedSearch = windows.OfType<AdvancedSearchDialog>().Single();
+                string[] requiredSearchFields = [
+                    LocalizationManager.GetString("AdvancedSearchIcons"), LocalizationManager.GetString("AdvancedSearchColors"),
+                    LocalizationManager.GetString("AdvancedSearchDates"), LocalizationManager.GetString("AdvancedSearchOverrideUrl"),
+                    LocalizationManager.GetString("AdvancedSearchEntryCustomData"), LocalizationManager.GetString("AdvancedSearchGroupCustomData"),
+                    LocalizationManager.GetString("AdvancedSearchGroupSettings")];
+                var visibleSearchFields = LogicalDescendants(advancedSearch).OfType<CheckBox>()
+                    .Select(checkBox => checkBox.Content?.ToString() ?? string.Empty).ToHashSet(StringComparer.Ordinal);
+                if (requiredSearchFields.Any(field => !visibleSearchFields.Contains(field)))
+                    throw new InvalidDataException("The WPF advanced search dialog is missing one or more bounded XPath field controls.");
                 var settingsDialog = windows.OfType<SettingsDialog>().Single();
                 if (settingsDialog.FindName("TxtUrlOverrides") is not TextBox urlOverrides ||
                     urlOverrides.MaxLength != UrlSchemeOverrides.MaximumSettingsLength)

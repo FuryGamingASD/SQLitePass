@@ -9,7 +9,9 @@ public enum EntrySearchFields
     None = 0, Title = 1, UserName = 2, Url = 4, Notes = 8, Tags = 16,
     Password = 32, CustomNames = 64, CustomValues = 128, ProtectedCustomValues = 256,
     GroupNotes = 512, AttachmentNames = 1024, AttachmentContents = 2048, History = 4096,
-    GroupNames = 8192, GroupPaths = 16384, Uuids = 32768,
+    GroupNames = 8192, GroupPaths = 16384, Uuids = 32768, Icons = 65536, Colors = 131072,
+    Dates = 262144, OverrideUrl = 524288, EntryCustomData = 1048576, GroupCustomData = 2097152,
+    GroupSettings = 4194304,
     Default = Title | UserName | Url | Notes | Tags
 }
 public enum EntrySearchMode { Simple, RegularExpression, XPath }

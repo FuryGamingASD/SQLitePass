@@ -125,7 +125,8 @@ public sealed partial class SqliteStorageProvider
             throw new ArgumentException("Unsupported entry query.", nameof(query));
         if (query.Expiry != EntryExpiryFilter.All && query.ExpiryReferenceDate == null)
             query = query with { ExpiryReferenceDate = DateOnly.FromDateTime(DateTime.Today) };
-        if (query.AdvancedSearch == null && !string.IsNullOrWhiteSpace(query.SearchText))
+        bool isQuickSearch = query.AdvancedSearch == null && !string.IsNullOrWhiteSpace(query.SearchText);
+        if (isQuickSearch)
         {
             var quick = QuickEntrySearch.Parse(query.SearchText);
             query = query with { SearchText = quick.Text, AdvancedSearch = quick.Options };
@@ -134,21 +135,13 @@ public sealed partial class SqliteStorageProvider
             throw new ArgumentException("Current-group search requires a group identity.", nameof(query));
         var matcher = query.AdvancedSearch == null ? null : new EntrySearchMatcher(query.SearchText, query.AdvancedSearch);
         JsonSerializerOptions? projection = null;
-        if (matcher?.NeedsXPath == true)
-            projection = EntrySerialization.CreateSearchProjection(
-                EntrySearchFields.Default | EntrySearchFields.Password | EntrySearchFields.CustomNames |
-                EntrySearchFields.CustomValues | EntrySearchFields.ProtectedCustomValues | EntrySearchFields.GroupNotes |
-                EntrySearchFields.AttachmentNames | EntrySearchFields.AttachmentContents | EntrySearchFields.History,
-                forGrid, sortByPassword: true, includeOverrideUrl: true);
-        else if (matcher != null && (matcher.NeedsAttachments || matcher.NeedsHistory))
-            projection = EntrySerialization.CreateSearchProjection(query.AdvancedSearch!.Fields, forGrid,
-                query.SortBy == EntrySortField.Password || matcher.NeedsPassword);
+        if (matcher != null && !isQuickSearch)
+            projection = EntrySerialization.CreateSearchProjection(query.AdvancedSearch!.Fields,
+                query.SortBy == EntrySortField.Password || matcher.NeedsPassword,
+                includeOverrideUrl: matcher.NeedsOverrideUrl);
         else if (forGrid)
-            projection = matcher?.NeedsCustomFields == true
-                ? (query.SortBy == EntrySortField.Password || matcher.NeedsPassword ? EntrySerialization.SearchGridOptions : EntrySerialization.CustomSearchGridOptions)
-                : query.SortBy == EntrySortField.Password || matcher?.NeedsPassword == true
-                    ? EntrySerialization.PasswordSortedGridOptions : EntrySerialization.GridOptions;
-        else if (matcher?.NeedsCustomFields == true) projection = EntrySerialization.SearchOverviewOptions;
+            projection = query.SortBy == EntrySortField.Password || matcher?.NeedsPassword == true
+                ? EntrySerialization.PasswordSortedGridOptions : EntrySerialization.GridOptions;
         CheckCrypto(crypto);
         return ReadAsync((connection, transaction, key, metadata) =>
         {
@@ -205,13 +198,12 @@ public sealed partial class SqliteStorageProvider
                             groupsById.GetValueOrDefault(entry.GroupId)?.Notes,
                             groupsById.GetValueOrDefault(entry.GroupId)?.Name, groupsById)) continue;
                         ClearSearchOnlyData(entry, matcher);
-                        if (forGrid || matcher?.NeedsXPath == true) entry.OverrideUrl = string.Empty;
                         // Search-only fields never leave the scan. Preserve only the password needed for sorting.
                         foreach (var field in entry.CustomFields) field.Value = string.Empty;
                         entry.CustomFields.Clear();
-                        if ((forGrid && matcher?.NeedsPassword == true || matcher?.NeedsXPath == true) && query.SortBy != EntrySortField.Password)
+                        if ((forGrid || matcher != null && !isQuickSearch) && query.SortBy != EntrySortField.Password)
                         {
-                            entry.GridPasswordLength = entry.Password?.Length ?? 0;
+                            entry.GridPasswordLength ??= entry.Password?.Length ?? 0;
                             entry.Password = string.Empty;
                         }
                         matched++;
@@ -242,7 +234,7 @@ public sealed partial class SqliteStorageProvider
                     next = new(selected[^1].Id, stamp, queryStamp);
                 if (firstIndex > 1)
                     previous = new(selected[0].Id, stamp, queryStamp, Backward: true);
-                if (forGrid || matcher?.NeedsXPath == true)
+                if (forGrid || matcher != null && !isQuickSearch)
                 {
                     foreach (var entry in selected)
                     {
@@ -268,6 +260,8 @@ public sealed partial class SqliteStorageProvider
 
     private static void ClearSearchOnlyData(PwEntry entry, EntrySearchMatcher? matcher)
     {
+        if (matcher?.NeedsOverrideUrl == true) entry.OverrideUrl = string.Empty;
+        if (matcher?.NeedsEntryCustomData == true) entry.CustomData.Clear();
         if (matcher?.NeedsAttachments == true)
         {
             foreach (var attachment in entry.Attachments)

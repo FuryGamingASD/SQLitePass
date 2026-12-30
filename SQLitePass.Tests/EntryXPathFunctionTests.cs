@@ -22,26 +22,28 @@ public partial class VaultSecurityTests
         var nested = new PwEntry { GroupId = child.Id, Title = "Nested" };
         var unrelated = new PwEntry { GroupId = sibling.Id, Title = "Unrelated" };
         await vault.Storage.SaveEntriesBatchAsync([direct, nested, unrelated], vault.Crypto);
-        var options = new EntrySearchOptions(EntrySearchFields.Title, EntrySearchMode.XPath);
-        async Task<Guid[]> Search(string expression, Guid? group = null) =>
+        async Task<Guid[]> Search(string expression, EntrySearchFields fields, Guid? group = null) =>
             (await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, new EntryPageQuery(SearchText: expression,
-                GroupId: group, AdvancedSearch: group.HasValue ? options with { Scope = EntrySearchScope.CurrentGroup } : options)))
+                GroupId: group, AdvancedSearch: new(fields, EntrySearchMode.XPath,
+                    group.HasValue ? EntrySearchScope.CurrentGroup : EntrySearchScope.AllActive))))
                 .Entries.Select(entry => entry.Id).Order().ToArray();
         try
         {
             Assert.Equal(new[] { direct.Id, nested.Id }.Order(),
-                await Search("//Group[Name='Parent' and Notes='ancestor note']/descendant::Entry"));
-            Assert.Equal(direct.Id, Assert.Single(await Search("//Group[Name='Parent']/Entry")));
-            Assert.Equal(nested.Id, Assert.Single(await Search("//Group[Name='Parent']/Group[Name='Child']/Entry")));
-            Assert.Equal(nested.Id, Assert.Single(await Search("//Group[Name='Parent']/descendant::Entry", child.Id)));
-            Assert.Empty(await Search("//Group[Name='Parent']"));
-            Assert.Equal(nested.Id, Assert.Single(await Search("//Entry/String[Key='Title' and Value='Nested']/Value")));
-            Assert.Empty(await Search("//Entry/.."));
-            Assert.Empty(await Search("//Group[Name='Missing']/descendant::Entry"));
+                await Search("//Group[Name='Parent' and Notes='ancestor note']/descendant::Entry",
+                    EntrySearchFields.GroupNames | EntrySearchFields.GroupNotes));
+            Assert.Equal(direct.Id, Assert.Single(await Search("//Group[Name='Parent']/Entry", EntrySearchFields.GroupNames)));
+            Assert.Equal(nested.Id, Assert.Single(await Search("//Group[Name='Parent']/Group[Name='Child']/Entry", EntrySearchFields.GroupNames)));
+            Assert.Equal(nested.Id, Assert.Single(await Search("//Group[Name='Parent']/descendant::Entry", EntrySearchFields.GroupNames, child.Id)));
+            Assert.Empty(await Search("//Group[Name='Parent']", EntrySearchFields.GroupNames));
+            Assert.Equal(nested.Id, Assert.Single(await Search("//Entry/String[Key='Title' and Value='Nested']/Value", EntrySearchFields.Title)));
+            Assert.Empty(await Search("//Entry/..", EntrySearchFields.Title));
+            Assert.Empty(await Search("//Group[Name='Missing']/descendant::Entry", EntrySearchFields.GroupNames));
             Assert.Equal(new[] { direct.Id, nested.Id }.Order(), await Search(
-                "//Group[Tags='fleet' and CustomData/Item[Key='category' and Value='synthetic']]/descendant::Entry"));
+                "//Group[Tags='fleet' and CustomData/Item[Key='category' and Value='synthetic']]/descendant::Entry",
+                EntrySearchFields.GroupNames | EntrySearchFields.Tags | EntrySearchFields.GroupCustomData));
             string uuid = Convert.ToBase64String(GuidRfc4122.ToBytes(parent.KeePassUuid!.Value));
-            Assert.Equal(new[] { direct.Id, nested.Id }.Order(), await Search($"//Group[UUID='{uuid}']/descendant::Entry"));
+            Assert.Equal(new[] { direct.Id, nested.Id }.Order(), await Search($"//Group[UUID='{uuid}']/descendant::Entry", EntrySearchFields.Uuids));
             Assert.False(vault.Storage.IsReadOnly);
         }
         finally { direct.ClearSecrets(); nested.ClearSecrets(); unrelated.ClearSecrets(); }
@@ -68,10 +70,30 @@ public partial class VaultSecurityTests
             entry.CustomFields.Add(new PwCustomField { Key = "Field" + i, Value = value });
         try
         {
-            var matcher = new EntryXPathMatcher("true()");
+            var matcher = new EntryXPathMatcher("true()", EntrySearchFields.CustomValues);
             Assert.Throws<ArgumentException>(() => matcher.Matches(entry, "Group", ""));
         }
         finally { entry.ClearSecrets(); }
+    }
+
+    [Fact]
+    public void XPathRejectsOptionalSubtreesBeyondTheirDocumentBounds()
+    {
+        var fields = new PwEntry { Title = "Synthetic" };
+        for (int i = 0; i < 257; i++) fields.CustomFields.Add(new PwCustomField { Key = "field" + i, Value = "value" });
+        Assert.Throws<ArgumentException>(() => new EntryXPathMatcher("//Entry", EntrySearchFields.CustomValues)
+            .Matches(fields, "Group", string.Empty));
+
+        fields.CustomFields.Clear();
+        for (int i = 0; i < 257; i++) fields.History.Add(new PwEntryHistory { EntryId = fields.Id, Title = "Synthetic history" });
+        Assert.Throws<ArgumentException>(() => new EntryXPathMatcher("//Entry", EntrySearchFields.History)
+            .Matches(fields, "Group", string.Empty));
+
+        fields.History.Clear();
+        fields.Attachments.Add(new PwAttachment { EntryId = fields.Id, FileName = "synthetic.bin", Data = new byte[4 * 1024 * 1024 + 1] });
+        Assert.Throws<ArgumentException>(() => new EntryXPathMatcher("//Entry", EntrySearchFields.AttachmentContents)
+            .Matches(fields, "Group", string.Empty));
+        fields.ClearSecrets();
     }
 
     [Fact]
@@ -80,7 +102,8 @@ public partial class VaultSecurityTests
         var entry = new PwEntry { KeePassUuid = Guid.NewGuid(), CustomIconUuid = Guid.NewGuid() };
         string icon = Convert.ToBase64String(GuidRfc4122.ToBytes(entry.CustomIconUuid));
         string uuid = Convert.ToBase64String(GuidRfc4122.ToBytes(entry.KeePassUuid.Value));
-        var matcher = new EntryXPathMatcher($"//Entry[CustomIconUUID = '{icon}' and UUID = '{uuid}']");
+        var matcher = new EntryXPathMatcher($"//Entry[CustomIconUUID = '{icon}' and UUID = '{uuid}']",
+            EntrySearchFields.Icons | EntrySearchFields.Uuids);
         Assert.True(matcher.Matches(entry, "Group", ""));
     }
 
@@ -96,7 +119,9 @@ public partial class VaultSecurityTests
         try
         {
             await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
-            var options = new EntrySearchOptions(EntrySearchFields.Title, EntrySearchMode.XPath);
+            var options = new EntrySearchOptions(EntrySearchFields.Title | EntrySearchFields.Notes |
+                EntrySearchFields.Uuids | EntrySearchFields.Colors | EntrySearchFields.Icons |
+                EntrySearchFields.OverrideUrl, EntrySearchMode.XPath);
             string uuid = Convert.ToBase64String(GuidRfc4122.ToBytes(entry.KeePassUuid!.Value));
             string[] matches =
             [
@@ -138,6 +163,49 @@ public partial class VaultSecurityTests
             Assert.False(vault.Storage.IsReadOnly);
         }
         finally { entry.ClearSecrets(); }
+    }
+
+    [Fact]
+    public async Task KeePassSearchHelpExamplesUseSelectedBoundedFields()
+    {
+        using var vault = await TestVault.Create();
+        var group = new PwGroup { Name = "Synthetic credentials", ParentId = vault.Root.Id, Notes = "Private group notes" };
+        await vault.Storage.SaveGroupAsync(group, vault.Crypto);
+        var entry = new PwEntry
+        {
+            GroupId = group.Id,
+            Title = "Synthetic account",
+            IconIndex = 3,
+            ExpiryDate = new DateTime(2025, 3, 4, 5, 6, 7, DateTimeKind.Utc),
+            BackgroundColor = "#CCFFCC",
+            Tags = "Home;Private"
+        };
+        entry.CustomFields.Add(new PwCustomField { Key = "Telephone", Value = "12345-67890" });
+        entry.Attachments.Add(new PwAttachment { EntryId = entry.Id, FileName = "synthetic.pdf", Data = [1, 2, 3] });
+        entry.History.Add(new PwEntryHistory { EntryId = entry.Id, Title = "Synthetic previous" });
+        await vault.Storage.SaveEntryAsync(entry, vault.Crypto);
+
+        async Task AssertMatch(string expression, EntrySearchFields fields)
+        {
+            var page = await vault.Storage.LoadEntryGridPageAsync(vault.Crypto,
+                new EntryPageQuery(SearchText: expression, AdvancedSearch: new(fields, EntrySearchMode.XPath)));
+            Assert.Equal(entry.Id, Assert.Single(page.Entries).Id);
+        }
+
+        await AssertMatch("//Entry[(IconID = '3') and not(CustomIconUUID)]", EntrySearchFields.Icons);
+        await AssertMatch("//Entry/Times[(Expires = 'True') and starts-with(ExpiryTime, '2025-')]/..", EntrySearchFields.Dates);
+        await AssertMatch("//Entry/Times[(Expires = 'True') and (kp:string-compare(ExpiryTime, '2025-01-02T03:04') >= 0) and (kp:string-compare(ExpiryTime, '2025-12-31T23:59') <= 0)]/..",
+            EntrySearchFields.Dates);
+        await AssertMatch("//Entry/String[(Key = 'Telephone') and contains(Value, '12345')]/..",
+            EntrySearchFields.CustomNames | EntrySearchFields.CustomValues);
+        await AssertMatch("//Entry/Binary/Key[(string-length(.) >= 4) and (substring(., string-length(.) - 3) = '.pdf')]/../..",
+            EntrySearchFields.AttachmentNames);
+        await AssertMatch("//Entry[BackgroundColor = '#CCFFCC']", EntrySearchFields.Colors);
+        await AssertMatch("//Entry[contains(concat(';', Tags, ';'), ';Home;') and contains(concat(';', Tags, ';'), ';Private;')]",
+            EntrySearchFields.Tags);
+        await AssertMatch("//Entry[count(History/Entry) >= 1]", EntrySearchFields.History);
+        await AssertMatch("//Group[contains(Notes, 'Private')]/Entry", EntrySearchFields.GroupNotes);
+        entry.ClearSecrets();
     }
 
     [Theory]

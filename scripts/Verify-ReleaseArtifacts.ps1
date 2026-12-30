@@ -18,8 +18,9 @@ param(
       # Phase 6.2 adds before/after-commit process interruption and a blocked WAL checkpoint interruption case.
       # Phase 6.3 adds three KDBX profile round-trip cases, DeletedObjects schema compatibility and producer OTP checks.
       # The external KeePass interop verifier is a manual boundary harness and is intentionally not part of this test count.
-    [ValidateRange(1, 100000)][int]$ExpectedTests = 1135,
-    [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1680,
+      # Phase 6.5 search adds bounded XPath field-selection and sensitive search-projection regressions.
+    [ValidateRange(1, 100000)][int]$ExpectedTests = 1139,
+    [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1740,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )
 Set-StrictMode -Version Latest
