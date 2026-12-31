@@ -214,7 +214,7 @@ L'allineamento CSV può iniziare con l'audit esterno sintetico del mapping senza
 
 ### KeePass desktop · Fase 6.3
 
-Ambiente verificato il **30 dicembre 2026 alle 13:47 UTC**. La sessione Windows è interattiva, SessionId 1. Non è presente un’installazione KeePass o un processo `KeePass`, e non esiste `KeePass.exe` nel `PATH`. Gli archivi portatili ufficiali 2.61.1 e 2.62 sono stati scaricati dalla pagina KeePass, verificati per dimensione e SHA-256 e estratti in directory temporanee. Il tentativo dello strumento UI di avviare entrambi i binari è stato rifiutato dalla policy del prodotto prima dell’apertura di una finestra. KeePassXC non è un sostituto della prova richiesta.
+Ambiente verificato il **31 dicembre 2026 alle 12:31 UTC**. KeePass Password Safe 2.62 risulta installato con eseguibile versione `2.62.0.0`; non è in esecuzione e `KeePass.exe` non è nel `PATH`. KeePass 2.61.1 non risulta installato. Il tentativo dello strumento UI di avviare l’applicazione ufficiale installata è stato bloccato dalla policy del prodotto prima dell’apertura di una finestra. Il blocco non viene aggirato con un altro metodo di avvio. Gli archivi portatili ufficiali 2.61.1 e 2.62 erano stati verificati per dimensione e SHA-256 e in precedenza era stato respinto anche il loro avvio. KeePassXC non sostituisce la prova richiesta.
 
 | Profilo prodotto da SQLitePass | KeePass 2.61.1 | KeePass 2.62 |
 | --- | --- | --- |
