@@ -1,8 +1,21 @@
 # Fase 6 · Revisione del recovery SQLite su Windows
 
 **Candidato indipendente iniziale:** `51a20ec9819be87bcffce9ea1533e39eba371a1f`
-**Ultimo commit integrato:** `cb36dcc601ae272bc2bfe4c793954fb3ed7e0d98` (PR #291)
-**Stato:** diagnosi intermittente aperta. Dieci cicli pre-fix e dieci post-fix sono passati entrambi 30/30, un run mirato post-diagnostica 3/3 e il workflow post-merge Windows/Linux `52863382574`. Nessuna modifica al comportamento di recovery o ai controlli di integrità.
+**Diagnostica integrata in** `cb36dcc601ae272bc2bfe4c793954fb3ed7e0d98` (PR #291), verificata nuovamente su `6c5d31e`.
+**Stato** — Le prove di recupero passano. La causa dell’errore intermittente del 30 dicembre resta aperta. Non sono cambiati recovery, autenticazione o controlli di integrità di produzione.
+
+## Ripetizione del 31 dicembre 2026
+
+Su Windows, build Release isolata di `6c5d31e`, 30 cicli seriali, **90/90** casi riusciti. Per ogni ciclo eseguire `dotnet test SQLitePass.Tests/SQLitePass.Tests.csproj -c Release --no-build --no-restore` con il filtro seguente e una directory risultati distinta. I primi 25 cicli sono ordinari, gli ultimi cinque aggiungono `--collect "XPlat Code Coverage;Format=json"`.
+
+```text
+--filter "FullyQualifiedName~AbruptExitAtCommitBoundaryReopensToTheLastConfirmedState|FullyQualifiedName~AbruptExitWhileWalCheckpointWaitsForReaderPreservesCommittedVault"
+```
+
+- I tre casi coprono arresto prima del commit, dopo il commit con WAL e durante il checkpoint bloccato. I test attendono il rilascio degli handle e verificano l’integrità una volta sola. Tenere separati i binari dalle altre sessioni di test e da altri collector.
+- **Controllo supplementare, 10/10.** Su copie separate del vault sintetico, seguire il [protocollo del rapporto storage](KEEPASS_PHASE_6_STORAGE_REPORT.md). Alla lettura di `checkpoint-in-flight`, senza l’attesa aggiuntiva di 200 ms, un checkpoint concorrente `PASSIVE` ha restituito `(1, -1, -1)`. Terminato il figlio e rilasciati i lettori, `integrity_check`, `user_version=2` e il conteggio delle voci sono rimasti corretti.
+- **Controllo di confronto, 3/3.** Rilasciando prima il lettore, `PASSIVE` è passato da `(1, -1, -1)` a `(0, 1, 1)` mentre il figlio era ancora vivo. Il TestHost attende indefinitamente dopo il segnale. La sola presenza del processo non dimostra che il checkpoint sia ancora occupato. Conservare questa distinzione nel test permanente.
+- Se l’errore ricompare, raccogliere nella stessa esecuzione codice esteso, fase, stato del figlio, accesso esclusivo e metadati dei file DB/WAL/SHM. Non ripetere automaticamente l’integrity check e non archiviare valori del vault.
 
 ## Evidenza CI iniziale
 

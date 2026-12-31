@@ -1,5 +1,9 @@
 # Revisione Auto-Type Windows · Fase 6.5
 
+## Verifica su `6c5d31e` · 31 dicembre 2026
+
+[Verify 52931038232](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52931038232) è stato avviato su main con `release_rehearsal=false`. Il job Windows ha completato la prova nativa a due canali, il fallback e la sostituzione esterna della clipboard. Il verifier aggiornato controlla focus, identità della finestra, due trasferimenti, testo al destinatario e ripristino del testo precedente. Anche il [run post-merge #294](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52882297772) era riuscito. L’esito attuale lascia aperta l’attribuzione retrospettiva del singolo errore di #289.
+
 ## Evento osservato
 
 Il primo tentativo del workflow [Verify PR #289, run 52844506965](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52844506965), sul commit `8a40b63714e9ed19427e49b831178d9ead509a94`, ha superato i probe di clipboard, tasti speciali e modificatori. È poi fallito in `VerifyWindowsRestoreAsync` con “Two-channel Auto-Type did not send the expected synthetic fields to the native target.” Il controllo interrompeva il caso prima dell’asserzione di ripristino clipboard. Il tentativo successivo dello stesso workflow è passato. Quel rerun da solo non identifica né elimina una race.

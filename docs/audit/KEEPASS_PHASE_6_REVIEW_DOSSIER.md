@@ -1,6 +1,6 @@
 # Fase 6.4 · Dossier per la revisione indipendente
 
-**In attesa di mandato.** Candidato integrato aggiornato al 31 dicembre 2026, PR #293, [`e4141043a941f491b7e49d85446ceeaac493922f`](https://github.com/FuryGamingASD/SQLitePass/commit/e4141043a941f491b7e49d85446ceeaac493922f). Il riferimento storico della baseline 6.3 resta `2ab11ea`; le correzioni WPF, storage e Auto-Type e il lotto browser/Firefox sono indicizzati sotto. Il Verify post-merge su main [52879703400](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52879703400) è passato su Windows, Linux e Assemble. Le suite Debug/Release del candidato passano 1.154/1.154, i build Release sono senza warning, UI Verification rende 1.740 layout, Node passa 11/11 e i test browser .NET mirati passano 18/18. Chrome, Edge e Firefox non hanno ancora osservato il flusso installato completo con approvazione autenticata dell’app. L’Error 10 storico di `51a20ec` resta senza causa dimostrata. Nessun revisore è stato incaricato, nessun materiale è stato inviato a terzi e nessuna spesa è stata sostenuta. Questo dossier verifica esiti e tracciabilità delle prove. La revisione indipendente prevista dal [piano](KEEPASS_PHASE_6_PLAN.md) resta da commissionare.
+**In attesa di mandato · 31 dicembre 2026.** Il candidato verificato è [`6c5d31e571559ca689a51e3b7e54904dcdf11155`](https://github.com/FuryGamingASD/SQLitePass/commit/6c5d31e571559ca689a51e3b7e54904dcdf11155). La PR #294 cambia solo documentazione rispetto a `e414104`. La base storica della 6.3 è `2ab11ea`. Il controllo delle regressioni è distinto dalla revisione indipendente del [piano](KEEPASS_PHASE_6_PLAN.md). Nessun revisore incaricato, materiale inviato a terzi o spesa sostenuta.
 
 ## Scopo e perimetro proposto
 
@@ -20,6 +20,21 @@ Valutare i confini di sicurezza e affidabilità tra storage Format 2, transazion
 | Browser diretto e riconciliazione 6.5 | PR #293, `e414104`, [inventario 14 voci](KEEPASS_PHASE_6_PARTIALS_INVENTORY.md) | Verify post-merge [52879703400](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52879703400) verde su Windows/Linux/Assemble. Firefox supportato dal codice e dai test Node/.NET; nessuna sessione installata ha verificato il flusso autenticato. Conteggio motivato 39 complete, 8 parziali, 0 mancanti e 1 fuori ambito |
 | Limiti di parità | [catalogo](KEEPASS_FEATURE_CATALOG.md), [parità](KEEPASS_PARITY.md), [roadmap](KEEPASS_GAP_ROADMAP.md) | 39 complete, 8 parziali, 0 mancanti e 1 fuori ambito. Le otto voci mantengono decisioni o verifiche residue esplicite; nessuna promozione deriva dalla sola CI |
 
+## Ripetizione delle prove su `6c5d31e` · 31 dicembre 2026
+
+Le PR [#290](https://github.com/FuryGamingASD/SQLitePass/pull/290), [#291](https://github.com/FuryGamingASD/SQLitePass/pull/291), [#292](https://github.com/FuryGamingASD/SQLitePass/pull/292), [#293](https://github.com/FuryGamingASD/SQLitePass/pull/293) e [#294](https://github.com/FuryGamingASD/SQLitePass/pull/294) sono integrate. Per ogni PR, i file del commit integrato coincidono con quelli dell’ultimo commit del branch. Per ciascuna, 11 controlli riusciti prima del passaggio a ready, riepilogo CodeQL neutro e due attestazioni di release escluse. Verify, CodeQL e Semgrep sono riusciti su main dopo ogni merge.
+
+| Prova | Risultato osservato |
+| --- | --- |
+| Allegati WPF | Ripetuto due volte il programma sintetico che riproduceva il difetto su `51a20ec`. I casi con protezione appena attivata, preesistente o allegato deselezionato mantengono `IsProtected=true` dopo la chiusura e alla riapertura. Il verifier permanente passa anche rimozione intenzionale, cambio selezione, annullamento e lock |
+| Interruzioni SQLite | [30 cicli di tre casi e controllo diretto del checkpoint](KEEPASS_PHASE_6_STORAGE_REVIEW.md). La causa dell’errore 10 originale rimane aperta |
+| Input nativo | [Auto-Type](KEEPASS_PHASE_6_AUTOTYPE_REVIEW.md) ripetuto in ambiente GitHub isolato. Confrontare [Verify dopo il merge](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52882297772) con [Verify 52931038232](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52931038232) sullo stesso SHA. Passano anche Linux e la sessione XWayland |
+| CI sullo stesso SHA | Windows e Linux 1.154/1.154 ciascuno, nessun test saltato. Coverlet JSON su Windows rileva 22.776/31.347 linee e 14.328/24.256 rami raggiungibili, su Linux 22.787/31.347 e 14.341/24.256. Assemblaggio riuscito. Nessuna prova di rilascio o attestazione richiesta in questa esecuzione |
+| Suite Windows locale | SDK 10.0.404, restore locked, due build Release con `--warnaserror` senza avvisi. TRX Debug e Release 1.154/1.154 ciascuno, inclusi 18 casi BrowserDirectFill. UI Release 1.740 layout, 105 confronti di contrasto e dieci verifiche multi-vault positive |
+| Estensione | Node 11/11 con simulazione dei worker Chromium e Firefox. Servono ancora prove del flusso autenticato su Chrome, Edge e Firefox installati |
+
+Le compilazioni concorrenti del progetto WPF condividono i file generati. Eseguirle in sequenza nella stessa copia. Per i cicli con Coverlet usare una directory di build dedicata oppure attendere la fine degli altri test sui medesimi binari. I tentativi sovrapposti che hanno prodotto errori di compilazione XAML o di caricamento delle assembly sono esclusi dalle misure. Le ripetizioni mirate restano separate dal totale della suite.
+
 ## Controllo delle PR integrate · 30 dicembre 2026
 
 | PR | Ultimo commit PR → squash | Ultimo check riuscito → ready → merge, UTC | Verify su main |
@@ -30,7 +45,7 @@ Valutare i confini di sicurezza e affidabilità tra storage Format 2, transazion
 
 Per ogni PR, i file dell’ultimo commit coincidono con quelli integrati. Le differenze da `2c97e93` e `d343944` alle rispettive versioni finali riguardano solo Markdown. Su ciascuna PR risultano 11 controlli riusciti, incluso Analyze C#, due attestazioni di release escluse e il riepilogo CodeQL neutro per una configurazione mancante. Verify, CodeQL e Semgrep sono riusciti su ciascuno dei tre commit di main. Nessuna review GitHub registrata sulle tre PR. Restano distinti il controllo degli esiti e la futura revisione del prodotto.
 
-## Verifiche ripetute su una copia pulita del candidato
+## Verifiche storiche sul candidato 6.3 · `2ab11ea`
 
 Windows x64, SDK 10.0.404, restore locked. Sulla CI del candidato sono stati esaminati anche i due TRX Release (1.130/1.130 ciascuno), i quattro JSON dei benchmark, il rapporto Clipman, il manifest Linux e i log dei verifier di estensione. Il verifier UI locale ha prodotto 1.680 layout, 105 confronti di contrasto e dieci verifiche multi-vault positive. Per le misure e le esclusioni consultare i tre rapporti sopra.
 
@@ -50,12 +65,12 @@ Il primo tentativo PR #289 [52844506965](https://github.com/FuryGamingASD/SQLite
 
 - La prova [KeePass desktop](KEEPASS_PHASE_6_KDBX_REPORT.md) resta aperta. Registrare le combinazioni effettivamente osservate.
 - Gli accessi con screen reader, alto contrasto/DPI, session lock nativo, altri prodotti KeePass, server WebDAV reali e hardware restano separati nei rispettivi rapporti.
-- Le 14 voci parziali contengono requisiti implementabili, limiti di formato/policy e controlli esterni. Consultare ogni voce prima di dichiarare la parità.
-- I test di processo non simulano guasti di alimentazione o hardware. Il report Cobertura non è disponibile per l’errore XML `0x01` già presente in #279.
+- Otto voci restano parziali. Per le differenze implementabili e le verifiche esterne consultare la [matrice delle 14 voci iniziali](KEEPASS_PHASE_6_PARTIALS_INVENTORY.md).
+- Gli arresti di processo non simulano guasti di alimentazione o hardware. Per la copertura usare i report JSON introdotti da #283 dopo l’errore XML di Cobertura.
 
 ## Decisioni del committente e consegna
 
-1. Confermare il commit candidato corrente `0b7feb5` e il perimetro. Aggiornare lo SHA dopo ogni lotto integrato e confrontarlo con la base storica `2ab11ea`. Dichiarare le prove esterne mancanti.
+1. Confermare il commit da revisionare e il perimetro. Documentare le differenze rispetto a `6c5d31e` e alla base storica `2ab11ea`. Dichiarare le prove esterne mancanti.
 2. Scegliere o approvare un revisore competente indipendente dagli autori del lavoro esaminato. Registrare ruolo, eventuali conflitti e modalità per garantire l’indipendenza. Il piano non impone un fornitore a pagamento. L’autovalutazione di Luna e un altro passaggio della CI non soddisfano la voce.
 3. Concordare incarico, tempi, accessi minimi, condizioni di riservatezza, materiali condivisibili e costo eventuale. Chiedere autorizzazione esplicita prima di affidare l’incarico, trasmettere materiale o impegnare spese. Usare solo dati sintetici e riferimenti a prove privi di segreti.
 4. Richiedere un rapporto datato con commit, perimetro effettivo, metodi, evidenze, limiti e rilievi ordinati per impatto. Registrare anche un eventuale esito senza rilievi. Per ogni correzione ottenere e archiviare la nuova prova.
@@ -66,4 +81,4 @@ Il primo tentativo PR #289 [52844506965](https://github.com/FuryGamingASD/SQLite
 | Import ed export | Compatibilità dichiarata, gestione delle perdite, limiti di risorse, protezione dei dati e pubblicazione atomica |
 | Estensioni e automazione | Autorizzazione e revoca, sandbox, scadenze, separazione delle sessioni, trigger, CLI, broker browser e riempimento diretto |
 
-**Registro da compilare dopo autorizzazione** — Inserire committente, riferimento al mandato, data, revisore e dichiarazione di indipendenza, commit e rapporto. Per ciascun rilievo conservare `ID | impatto | evidenza | responsabile | decisione motivata | PR e SHA | nuova prova | stato`. Oggi mancano incarico e rapporto. La 6.4 resta aperta. In attesa delle decisioni si possono consolidare le evidenze e classificare le 14 parziali senza chiudere 6.5.
+**Registro da compilare dopo autorizzazione** — Inserire committente, riferimento al mandato, data, revisore e dichiarazione di indipendenza, commit e rapporto. Per ciascun rilievo conservare `ID | impatto | evidenza | responsabile | decisione motivata | PR e SHA | nuova prova | stato`. Oggi mancano incarico e rapporto. La 6.4 resta aperta. In attesa delle decisioni si possono consolidare le evidenze e proseguire le verifiche delle otto parziali senza chiudere 6.5.

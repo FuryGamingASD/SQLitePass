@@ -1,6 +1,6 @@
 # Catalogo di compatibilità KeePass
 
-**Riconciliazione Fase 6.5 · PR #293 in corso dopo #292.** Debug e Release passano **1.154/1.154**; i build Release shared e Legacy WPF passano con `--warnaserror`, zero warning. UI Verification rende **1.740** layout, l’estensione Node passa **11/11** e i test .NET browser mirati **18/18**. Coverlet JSON valida **22.740/31.344 linee (72,5%)** e **14.290/24.254 branch raggiungibili (58,9%)**, senza esclusioni o soglia. La correzione del verifier Auto-Type è stata osservata nei job isolati di PR #292 e nel Verify post-merge [52867599568](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52867599568). L’errore SQLite 10 del run [52847440313](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52847440313) non ha ancora una causa dimostrata: il TRX archiviato non include lo stato dei sidecar al failure e i run successivi non lo riproducono. Firefox ha ora un percorso MV3 condiviso e test automatizzati, ma Chrome/Edge/Firefox installati e il flusso completo di autorizzazione non sono ancora osservati. La riconciliazione chiude sei voci con requisiti implementabili verificati nel perimetro documentato. Restano **39 complete, 8 parziali, 0 mancanti e 1 fuori ambito**. Le sei aperture GUI KeePass, receiver drag/clipboard, cattura reale, Wayland nativo, CSV con produttori reali e dossier 6.4 restano separati. Format 2 invariato.
+**Riconciliazione 6.5 · PR #290–#294 integrate.** La [verifica del 31 dicembre](KEEPASS_PHASE_6_REVIEW_DOSSIER.md) su `6c5d31e` conferma i risultati degli allegati WPF, dei test di recupero e di Auto-Type. Il conteggio sotto segue le 48 marcature. Le sei promozioni riguardano il perimetro documentato di impostazioni, protezione dei campi e degli allegati, generatore, Auto-Type, offuscamento a due canali e hotkey. Restano aperte le [otto voci parziali](KEEPASS_PHASE_6_PARTIALS_INVENTORY.md).
 
 **Lotto F 6.5 · PR #289 con CI verde.** E è integrato in `26e1032`. F allinea intestazioni ed escaping al contratto KeePass, mantenendo gli alias d’importazione legacy. Debug/Release passano **1.147/1.147**, entrambi i build Release sono senza warning e UI Verification rende **1.740** casi. Coverlet JSON valida **22.778/31.324 linee (72,7%)** e **14.311/24.222 branch raggiungibili (59,1%)**, senza esclusioni o soglia. Il test nuovo è stato verificato in rosso sul codice precedente. Verify Windows/Linux/Assemble, Analyze C# e Semgrep sono passati dopo il rerun Windows; CodeQL e attestazione release sono stati saltati per preview. KeePass CSV GUI 2.61.1/2.62 non è stata osservata. Le marcature restano **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**.
 
@@ -408,17 +408,17 @@ La verifica è stata fatta su sorgenti, test, documentazione e release notes. I 
 
 ## Riepilogo dell’audit
 
-Le 48 unità tracciate si distribuiscono in **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. Il conteggio è una somma semplice delle voci atomiche: non pesa la complessità o l’impatto e non rappresenta una percentuale di parità.
+Le 48 unità tracciate si distribuiscono in **39 complete, 8 parziali, 0 mancanti e 1 fuori ambito**. La somma attribuisce lo stesso peso a ciascuna voce. La verifica complessiva della Fase 6 segue criteri separati.
 
 | Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Database e protezione | 7 | 2 | 0 | 0 | 9 |
-| Voci, gruppi e organizzazione | 8 | 1 | 0 | 0 | 9 |
+| Database e protezione | 8 | 1 | 0 | 0 | 9 |
+| Voci, gruppi e organizzazione | 9 | 0 | 0 | 0 | 9 |
 | Navigazione e uso quotidiano | 4 | 3 | 0 | 0 | 7 |
-| Password, codici e Auto-Type | 2 | 6 | 0 | 0 | 8 |
+| Password, codici e Auto-Type | 6 | 2 | 0 | 0 | 8 |
 | Importazione, esportazione e portabilità | 7 | 1 | 0 | 0 | 8 |
 | Configurazione, automazione ed estensioni | 5 | 1 | 0 | 1 | 7 |
-| **Totale** | **33** | **14** | **0** | **1** | **48** |
+| **Totale** | **39** | **8** | **0** | **1** | **48** |
 
 ## Database e protezione
 

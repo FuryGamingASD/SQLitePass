@@ -2,6 +2,8 @@
 
 ## Unreleased · Phase 6.5 browser batch and reconciliation
 
+- Rechecked the WPF attachment regression, Windows recovery tests and native Auto-Type after #294. Reconciled the two audit tables with all 48 catalog markers. The [verification record](docs/audit/KEEPASS_PHASE_6_REVIEW_DOSSIER.md) tracks remaining external checks and the unresolved historical SQLite I/O error.
+
 - Add Firefox native messaging to the direct-fill extension and native host, preserving the existing authenticated Avalonia picker, exact-origin confirmation, revision checks, lock behavior and no-submit contract. Chrome and Edge keep their packaged Chromium identity. Tests cover each browser identity, Firefox's manifest-path launch arguments, context recheck and a synthetic worker run using only its browser API.
 - The extension suite passes **11/11**, and targeted browser .NET tests pass **18/18**. UI Verification renders **1,740** cases in `artifacts/verification/phase6-browser-reconciliation-20261231-020714`. Installed-browser checks have not yet observed the complete authenticated SQLitePass flow. Firefox is not installed in the current environment. No store publication is included.
 - Reconcile all 14 Phase 6.5 entries. Six now meet their documented implementation criteria, while eight remain partial for a KDF-format decision, XPath document scope, external transfer/capture checks, live browser/URL behavior and real KeePass CSV acceptance. The counts are **39 complete, 8 partial, 0 missing and 1 out of scope**. This does not close Phase 6.3, 6.4 or 6.5.
