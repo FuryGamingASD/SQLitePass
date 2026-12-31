@@ -421,6 +421,7 @@
   "ExtensionClientSandboxUnavailable": "The external client was not started because the required sandbox is unavailable.",
   "ExtensionClientTimeout": "The external client did not complete its request before the time limit.",
   "BrowserFillMenu": "Browser extension setup",
+  "BrowserFillAction": "Fill credentials in browser...",
   "BrowserFillMenuHelp": "Start the SQLitePass extension from the browser toolbar. SQLitePass will ask you to select and confirm an entry before sending credentials. The extension fills an unambiguous visible login form and does not submit it.",
   "BrowserFillTitle": "Fill credentials in browser",
   "BrowserFillInstructions": "Choose the entry to use for this browser origin. Only visible, unambiguous login fields are filled. The form is not submitted.",

@@ -421,6 +421,7 @@
   "ExtensionClientSandboxUnavailable": "Il client esterno non è stato avviato perché il sandbox richiesto non è disponibile.",
   "ExtensionClientTimeout": "Il client esterno non ha completato la richiesta entro il limite di tempo.",
   "BrowserFillMenu": "Configurazione estensione browser",
+  "BrowserFillAction": "Compila credenziali nel browser...",
   "BrowserFillMenuHelp": "Avvia l’estensione SQLitePass dalla barra del browser. SQLitePass chiederà di selezionare e confermare una voce prima di inviare le credenziali. L’estensione compila un modulo di accesso visibile e non ambiguo senza inviarlo.",
   "BrowserFillTitle": "Compila le credenziali nel browser",
   "BrowserFillInstructions": "Scegli la voce da usare per questa origine. Verranno compilati solo i campi di accesso visibili e non ambigui. Il modulo non verrà inviato.",

@@ -421,6 +421,7 @@
   "ExtensionClientSandboxUnavailable": "No se inició el cliente externo porque el entorno aislado requerido no está disponible.",
   "ExtensionClientTimeout": "El cliente externo no completó la solicitud dentro del límite de tiempo.",
   "BrowserFillMenu": "Configurar extensión del navegador",
+  "BrowserFillAction": "Rellenar credenciales en el navegador...",
   "BrowserFillMenuHelp": "Inicia la extensión SQLitePass desde la barra del navegador. SQLitePass te pedirá seleccionar y confirmar una entrada antes de enviar las credenciales. La extensión rellena un formulario de acceso visible y sin ambigüedades, y no lo envía.",
   "BrowserFillTitle": "Rellenar credenciales en el navegador",
   "BrowserFillInstructions": "Elige la entrada que se usará para este origen. Solo se rellenan campos de acceso visibles y sin ambigüedades. El formulario no se envía.",

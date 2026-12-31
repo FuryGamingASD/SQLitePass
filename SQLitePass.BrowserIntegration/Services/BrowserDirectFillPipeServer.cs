@@ -2,16 +2,17 @@ using System.IO.Pipes;
 using System.Security.Cryptography;
 using SQLitePass.Core.Services;
 
-namespace SQLitePass.Desktop.Services;
+namespace SQLitePass.BrowserIntegration.Services;
 
-internal sealed class BrowserDirectFillPipeServer : IAsyncDisposable
+/// <summary>Current-user-only named-pipe transport shared by supported desktop clients.</summary>
+public sealed class BrowserDirectFillPipeServer : IAsyncDisposable
 {
     private readonly Func<BrowserDirectFillRequest, Func<CancellationToken, ValueTask<BrowserFillContext>>,
         CancellationToken, Task<BrowserCredentialMaterial?>> _handleRequest;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly Task _loop;
 
-    internal BrowserDirectFillPipeServer(Func<BrowserDirectFillRequest,
+    public BrowserDirectFillPipeServer(Func<BrowserDirectFillRequest,
         Func<CancellationToken, ValueTask<BrowserFillContext>>, CancellationToken, Task<BrowserCredentialMaterial?>> handleRequest)
     {
         _handleRequest = handleRequest ?? throw new ArgumentNullException(nameof(handleRequest));

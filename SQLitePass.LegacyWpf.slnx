@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="SQLitePass.BrowserIntegration/SQLitePass.BrowserIntegration.csproj" />
   <Project Path="SQLitePass.Core/SQLitePass.Core.csproj" />
   <Project Path="SQLitePass.Cli/SQLitePass.Cli.csproj" />
   <Project Path="SQLitePass.Kdbx/SQLitePass.Kdbx.csproj" />

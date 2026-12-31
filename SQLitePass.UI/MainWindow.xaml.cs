@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -14,6 +15,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using SQLitePass.BrowserIntegration.Services;
 using SQLitePass.Core.Crypto;
 using SQLitePass.Core.Database;
 using SQLitePass.Core.Models;
@@ -26,6 +28,9 @@ namespace SQLitePass.UI
     public partial class MainWindow : Window
     {
         private static MainWindow? _desktopIntegrationOwner;
+        private static readonly System.Threading.SemaphoreSlim BrowserFillPipeGate = new(1, 1);
+        private static BrowserDirectFillPipeServer? _browserFillPipeServer;
+        private static MainWindow? _browserFillPipeOwner;
         private SqliteStorageProvider _storage;
         private CryptoEngine _crypto;
         private VaultMetadata _metadata;
@@ -61,6 +66,9 @@ namespace SQLitePass.UI
         private PwEntry? _pendingAutoTypeEntry;
         private int _sessionGeneration;
         private bool _unlockPromptOpen;
+        private bool _browserFillCloseAfterStopPending;
+        private bool _browserFillStopComplete;
+        private Window? _ownedBrowserFillDialog;
         private bool _refreshing;
         private bool _refreshAgain;
         private Guid? _entryToSelectAfterRefresh;
@@ -171,6 +179,17 @@ namespace SQLitePass.UI
                 }
             }
 
+            if (ReferenceEquals(_browserFillPipeOwner, this) && _browserFillPipeServer != null && !_browserFillStopComplete)
+            {
+                e.Cancel = true;
+                if (!_browserFillCloseAfterStopPending)
+                {
+                    _browserFillCloseAfterStopPending = true;
+                    _ = CloseAfterBrowserFillPipeStopsAsync();
+                }
+                return;
+            }
+
             StopExternalChangeMonitoring();
             _isLocked = true; _sessionGeneration++; _refreshAgain = false; ResetEntryBrowsing();
             HideRevealedSecrets(); CloseSensitiveDialogs();
@@ -232,6 +251,7 @@ namespace SQLitePass.UI
             {
                 Dispatcher.Invoke(() => HandleGlobalAutoType(foregroundWin, winTitle));
             }, () => TxtOperationStatus.Text = LocalizationManager.GetString("HotkeyUnavailableStatus"));
+            _ = StartBrowserFillPipeServerAsync();
         }
 
         private void ReleaseDesktopIntegrationOwnership()
@@ -241,6 +261,57 @@ namespace SQLitePass.UI
             _hotkeyCoordinator = null;
             _clipboardCoordinator.SetStatusCallback(_ => { });
             _desktopIntegrationOwner = null;
+            _ = StopBrowserFillPipeServerAsync(this);
+        }
+
+        private static bool IsBrowserFillOwner(MainWindow window) =>
+            ReferenceEquals(_desktopIntegrationOwner, window) && !window._isLocked && !window._isLocking &&
+            ReferenceEquals(_browserFillPipeOwner, window);
+
+        private async Task StartBrowserFillPipeServerAsync()
+        {
+            await BrowserFillPipeGate.WaitAsync();
+            try
+            {
+                if (!_ownsSession || _isLocked || _isLocking || !IsLoaded ||
+                    !ReferenceEquals(_desktopIntegrationOwner, this)) return;
+                if (ReferenceEquals(_browserFillPipeOwner, this) && _browserFillPipeServer != null) return;
+
+                BrowserDirectFillPipeServer? previous = _browserFillPipeServer;
+                _browserFillPipeServer = null;
+                _browserFillPipeOwner = null;
+                if (previous != null) await previous.DisposeAsync();
+                if (_isLocked || _isLocking || !IsLoaded || !ReferenceEquals(_desktopIntegrationOwner, this)) return;
+
+                _browserFillPipeServer = new BrowserDirectFillPipeServer(HandleBrowserFillRequestAsync);
+                _browserFillPipeOwner = this;
+            }
+            finally { BrowserFillPipeGate.Release(); }
+        }
+
+        private static async Task StopBrowserFillPipeServerAsync(MainWindow owner)
+        {
+            await BrowserFillPipeGate.WaitAsync();
+            try
+            {
+                if (!ReferenceEquals(_browserFillPipeOwner, owner)) return;
+                BrowserDirectFillPipeServer? server = _browserFillPipeServer;
+                _browserFillPipeServer = null;
+                _browserFillPipeOwner = null;
+                if (server != null) await server.DisposeAsync();
+            }
+            finally { BrowserFillPipeGate.Release(); }
+        }
+
+        private async Task CloseAfterBrowserFillPipeStopsAsync()
+        {
+            await StopBrowserFillPipeServerAsync(this);
+            if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
+            await Dispatcher.InvokeAsync(() =>
+            {
+                _browserFillStopComplete = true;
+                Close();
+            });
         }
 
         private const int MaximumGlobalAutoTypeCandidates = 100;
@@ -1503,8 +1574,10 @@ namespace SQLitePass.UI
             StopExternalChangeMonitoring();
             _isLocked = true;
             _isLocking = true;
+            _sessionGeneration++;
             ResetEntryBrowsing();
             HideRevealedSecrets();
+            CloseSensitiveDialogs();
             foreach (var entry in _visibleEntries) entry.ClearSecrets();
             foreach (var group in _rootGroups) group.ClearNotes();
             foreach (var icon in _metadata.CustomIcons) icon.Clear();
@@ -1513,7 +1586,11 @@ namespace SQLitePass.UI
             _rootGroups.Clear();
             _storage.BackupStatusChanged -= StorageBackupStatusChanged;
             _storage.SessionFileReplaced -= StorageSessionFileReplaced;
-            try { await _storage.CloseAsync(); }
+            try
+            {
+                await StopBrowserFillPipeServerAsync(this);
+                await _storage.CloseAsync();
+            }
             finally
             {
                 _storage.Dispose();
@@ -1701,6 +1778,7 @@ namespace SQLitePass.UI
                 _storage.BackupStatusChanged -= StorageBackupStatusChanged;
                 _storage.SessionFileReplaced -= StorageSessionFileReplaced;
                 FlushViewPreferences();
+                await StopBrowserFillPipeServerAsync(this);
                 await _storage.CloseAsync();
                 _sessionLease?.Dispose(); _sessionLease = null;
                 ReleaseDesktopIntegrationOwnership();

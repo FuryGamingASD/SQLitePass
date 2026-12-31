@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using SQLitePass.BrowserIntegration.Services;
 using SQLitePass.Core.Services;
 using SQLitePass.Desktop.Services;
 

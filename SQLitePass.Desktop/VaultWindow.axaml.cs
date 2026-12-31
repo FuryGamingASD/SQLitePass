@@ -10,6 +10,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.Media.Imaging;
 using Microsoft.Data.Sqlite;
+using SQLitePass.BrowserIntegration.Services;
 using SQLitePass.Core.Crypto;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;

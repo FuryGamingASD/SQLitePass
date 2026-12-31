@@ -2,7 +2,9 @@
 
 **31 dicembre 2026 · PR [#299](https://github.com/FuryGamingASD/SQLitePass/pull/299) verificata su `a46d96d`.** Il controllo indipendente passa da 4/8 a 8/8. Le verifiche automatiche sono nel [dossier](KEEPASS_PHASE_6_REVIEW_DOSSIER.md). La fase resta **2/5**. Per 6.3 confermare l’eseguibile effettivo nella sessione di prova e seguire il [rapporto KDBX](KEEPASS_PHASE_6_KDBX_REPORT.md). Per 6.4 serve il mandato del committente.
 
-**Prossimo lotto 6.5 · voce 11** — Applica la [guida browser](../BROWSER_FORM_FILL.md) su profili isolati autorizzati. Registra separatamente Chrome, Edge e Firefox su Windows e Linux. Verifica prima il percorso consentito e l’annullamento, poi cambio scheda e finestra, redirect, revisione obsoleta, lock e riconnessione. Controlla che il modulo non sia inviato automaticamente. Separa installazione iniziale e aggiornamento. Per ogni risultato indica SHA, versioni, hash degli artefatti caricati e comportamento osservato. La prova Chrome 159 di #296 precede la correzione. Per le combinazioni non osservabili conserva il limite e passa a un’altra voce disponibile.
+**31 dicembre 2026 · direct fill WPF, [PR #301](https://github.com/FuryGamingASD/SQLitePass/pull/301), candidato `9bdf3fa345d264d774e475803b505bc09fdc3832`.** Il pipe autenticato è condiviso fra Avalonia e WPF. Il verifier UI rende 1.860 casi, inclusa la chiusura del picker sul lock. I test Browser .NET passano 86/86, Node 51/51 e Debug/Release 1.156/1.156. Chrome 159 ha osservato il worker aggiornato su un form localhost sintetico senza invio. La voce 11 resta parziale perché la matrice browser installata e la sessione WPF live non sono state completate.
+
+**Prossimo lotto 6.5 · voce 11** — Continua dalla [guida browser](../BROWSER_FORM_FILL.md) con profili isolati autorizzati. Il fill corretto è stato osservato in Chrome Windows con Avalonia; la build WPF è coperta da UI Verification. Verifica ora Edge e Firefox su Windows, quindi Chrome/Edge/Firefox Linux dove disponibili e un fill reale con WPF. Registra separatamente installazione iniziale e aggiornamento. Nei casi live verifica tab/finestra, redirect, revisione obsoleta, lock e riconnessione, mantenendo il submit count a zero. Per ogni risultato indica SHA, versioni, hash degli artefatti caricati e comportamento osservato. Per le combinazioni non osservabili registra il limite e passa alla prossima attività indipendente disponibile.
 
 Leggi [AGENTS.md](../../AGENTS.md) e il registro permanente di [HANDOFF.md](../../HANDOFF.md). Segui [catalogo](KEEPASS_FEATURE_CATALOG.md), [roadmap](KEEPASS_GAP_ROADMAP.md) e [scaletta](KEEPASS_PARITY.md) in quest’ordine.
 
@@ -16,7 +18,7 @@ Le cinque righe corrispondono alle cinque caselle della scaletta. 6.0 è un cont
 | 6.2 · Robustezza dello storage | CI verde · PR #280 | Carico, annullamento, contesa, revisione obsoleta, interruzione prima/dopo commit, checkpoint e recovery. Debug/Release locali 1.126/1.126. Verify Windows/Linux e Assemble 52718624776. [Rapporto](KEEPASS_PHASE_6_STORAGE_REPORT.md) | 6.1 per le piattaforme provate |
 | 6.3 · KDBX reale | Aperta · KeePassLib/Core validati · 0/6 GUI osservate | KeePassLib 2.61.1.0/2.62.0.0, import/export Core e profili 3.1/4.0/4.1. Archivi portatili verificati, avvio desktop rifiutato dallo strumento UI. [Matrice e procedura manuale](KEEPASS_PHASE_6_KDBX_REPORT.md) | 6.2 |
 | 6.4 · Revisione indipendente | Dossier pronto, mandato in attesa | Registrare incarico, revisore, rapporto, decisioni e nuove prove | Autorizzazione del committente. Includere le prove 6.1–6.3 e dichiarare le esclusioni |
-| 6.5 · Riconciliazione e verifica finale | Aperta · 39 complete, 8 parziali | La [matrice delle 14 voci iniziali](KEEPASS_PHASE_6_PARTIALS_INVENTORY.md) ne chiude sei nei rispettivi perimetri. Archiviare prove e limiti per le altre otto | 6.1–6.4, requisiti implementabili e verifica finale |
+| 6.5 · Riconciliazione e verifica finale | Aperta · 39 complete, 8 parziali | La [matrice delle 14 voci iniziali](KEEPASS_PHASE_6_PARTIALS_INVENTORY.md) ne chiude sei nei rispettivi perimetri. Direct fill è implementato in Avalonia/WPF. Restano install/upgrade, Edge/Firefox/Linux e lifecycle live, più le altre sette parziali | 6.1–6.4, requisiti implementabili e verifica finale |
 
 ## 6.0 · Preparazione
 
@@ -87,7 +89,7 @@ Il conteggio iniziale alla chiusura della Fase 5 era **33 complete, 14 parziali,
 | --- | --- | --- |
 | Database e protezione · 1 | 1 · Derivazione della chiave | Mantenere Argon2id per Format 2. Distinguere le prove dei profili KDBX da eventuali nuovi requisiti nativi. Nessuna migrazione implicita |
 | Navigazione · 3 | 4 · Ricerca, 5 · Clipboard, 6 · Trascinamento | Verificare i limiti della proiezione XPath, i destinatari desktop, la scadenza e il rispetto della proprietà della clipboard |
-| Password e accesso · 2 | 11 · Riempimento browser, 12 · Override URL | Verificare installazione e aggiornamento, conferma Avalonia, origine, scheda, lock e mancato invio. Distinguere broker #254, riempimento #258/#293 e apertura URL confermata |
+| Password e accesso · 2 | 11 · Riempimento browser, 12 · Override URL | Verificare installazione e aggiornamento, conferma Avalonia/WPF, origine, scheda, lock e mancato invio. Distinguere broker #254, riempimento #258/#293 e apertura URL confermata |
 | Portabilità · 1 | 13 · Esportazione CSV | Confrontare il mapping con i due client KeePass reali in una prova distinta da KDBX |
 | Configurazione · 1 | 14 · Protezione dalla cattura dello schermo | Acquisizioni sintetiche su Windows, limiti documentati per GNOME e KDE |
 

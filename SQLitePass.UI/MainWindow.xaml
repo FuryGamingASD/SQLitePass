@@ -358,6 +358,7 @@
                 <MenuItem x:Name="MenuTriggerRules" Header="{DynamicResource TriggerRulesMenu}" Click="MenuTriggerRules_Click"/>
                 <MenuItem x:Name="MenuAutoTypeCommand" Header="{DynamicResource MenuAutoType}" InputGestureText="Ctrl+V" Click="BtnAutoType_Click"
                           IsEnabled="{Binding SelectedItem, ElementName=DgEntries, Converter={StaticResource CanAutoTypeConverter}}"/>
+                <MenuItem x:Name="BrowserDirectFillCommand" Header="{DynamicResource BrowserFillAction}" Click="BrowserDirectFill_Click"/>
                 <Separator Background="{DynamicResource BorderColor}"/>
                 <MenuItem Header="{DynamicResource MenuClearClipboard}" Click="BtnClearClipboard_Click"/>
             </MenuItem>
