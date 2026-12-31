@@ -1,6 +1,6 @@
 # Fase 6.4 · Dossier per la revisione indipendente
 
-**In attesa di mandato · 31 dicembre 2026.** Il candidato integrato attuale è [`e19573991b973a23dd6e7267dbd0a278f79cf457`](https://github.com/FuryGamingASD/SQLitePass/commit/e19573991b973a23dd6e7267dbd0a278f79cf457), che include PR #296. I check PR Verify Windows/Linux/Assemble, Analyze C# e Semgrep sono passati. Sul merge, Verify [52956233326](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52956233326), CodeQL [52956233340](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52956233340) e Semgrep [52956233317](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52956233317) sono riusciti. Il riepilogo CodeQL della PR è rimasto neutro e le attestazioni release sono state saltate per la preview/non-release. Il controllo delle regressioni resta distinto dalla revisione indipendente del [piano](KEEPASS_PHASE_6_PLAN.md). Nessun revisore incaricato, materiale inviato a terzi o spesa sostenuta.
+**In attesa di mandato · 31 dicembre 2026.** Il codice verificato è [`a46d96dd870f5dced4a0de7daad2cdf885a8760a`](https://github.com/FuryGamingASD/SQLitePass/commit/a46d96dd870f5dced4a0de7daad2cdf885a8760a), integrato con la PR [#299](https://github.com/FuryGamingASD/SQLitePass/pull/299). I file coincidono con quelli del commit `dca826b` verificato sulla PR. Undici controlli superati prima del merge, riepilogo CodeQL neutro e due attestazioni di release escluse. Su main sono riusciti [Verify](https://github.com/FuryGamingASD/SQLitePass/actions/runs/53008841021), [CodeQL](https://github.com/FuryGamingASD/SQLitePass/actions/runs/53008841032) e [Semgrep](https://github.com/FuryGamingASD/SQLitePass/actions/runs/53008841016). Il mandato 6.4 resta da autorizzare. Nessun revisore incaricato, materiale inviato a terzi o spesa sostenuta.
 
 ## Scopo e perimetro proposto
 
@@ -17,8 +17,8 @@ Valutare i confini di sicurezza e affidabilità tra storage Format 2, transazion
 | Diagnostica recovery Windows | PR #291, `cb36dcc`, [rapporto storage](KEEPASS_PHASE_6_STORAGE_REVIEW.md) | Diagnostica estesa SQLite e handle DB/WAL/SHM, marker atomici, nessun retry. Dieci cicli Release post-fix 30/30 e run mirato 3/3, dopo dieci cicli pre-fix 30/30; suite Debug/Release 1.147/1.147. Verify post-merge [52863382574](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52863382574) verde. Causa dell’Error 10 ancora aperta |
 | Auto-Type peer Windows | PR #292, `0b7feb5`, [rapporto Auto-Type](KEEPASS_PHASE_6_AUTOTYPE_REVIEW.md) | Marker atomico dopo finestra attiva e focus effettivo, attesa per HWND/PID/titolo e assert su set/paste/clear/ripristino. I due Verify PR e Verify post-merge [52867599568](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52867599568) sono verdi. Il gate locale continua a richiedere desktop GitHub-hosted isolato |
 | Automatizzazioni Fase 5 | PR #277, `f3b4c37`, [revisione Fase 5](KEEPASS_PHASE_5_REVIEW.md) | Quattro regressioni indipendenti e correzioni passate. La copertura del rapporto è limitata ai casi elencati lì |
-| Browser diretto e riconciliazione 6.5 | PR #293, `e414104`, PR #296 integrata in `e195739`, follow-up lifecycle in `codex/phase6-browser-active-tab`, [inventario 14 voci](KEEPASS_PHASE_6_PARTIALS_INVENTORY.md) | Il probe indipendente delle schede attive falliva 4/8 sul codice di `e823544` e passa 8/8 dopo la correzione. Node passa 51/51, Browser .NET 19/19, Debug/Release 1.155/1.155, entrambi i build Release sono senza warning. Chrome 159 ha una precedente prova sintetica; il worker corretto non è ancora stato osservato su browser installati. KeePass installato è 2.62.0.0, GUI 0/6. Conteggio 39 complete, 8 parziali, 0 mancanti e 1 fuori ambito |
-| Coverlet sul candidato integrato | `e195739`, `scripts/Invoke-CoreTests.ps1` | Run `artifacts/verification/phase6-coverage-post296-20261231-01`: Release **1.155/1.155**, una JSON valida, 22.810/31.382 linee (72,7%) e 14.339/24.256 branch raggiungibili (59,1%). Nessun filtro, esclusione o gate percentuale |
+| Browser diretto e riconciliazione 6.5 | PR #293, #296 e #299, [inventario](KEEPASS_PHASE_6_PARTIALS_INVENTORY.md) | La verifica indipendente su scheda attiva passa 8/8. La prova Chrome 159 di #296 precede la correzione. Restano aperte le prove del worker installato indicate nella [guida](../BROWSER_FORM_FILL.md) |
+| Coverlet dopo #296 | `e195739`, `scripts/Invoke-CoreTests.ps1` | Run `artifacts/verification/phase6-coverage-post296-20261231-01`: Release **1.155/1.155**, una JSON valida, 22.810/31.382 linee (72,7%) e 14.339/24.256 branch raggiungibili (59,1%). Nessun filtro, esclusione o gate percentuale |
 | Limiti di parità | [catalogo](KEEPASS_FEATURE_CATALOG.md), [parità](KEEPASS_PARITY.md), [roadmap](KEEPASS_GAP_ROADMAP.md) | 39 complete, 8 parziali, 0 mancanti e 1 fuori ambito. Le otto voci mantengono decisioni o verifiche residue esplicite; nessuna promozione deriva dalla sola CI |
 
 ## Ripetizione delle prove su `6c5d31e` · 31 dicembre 2026
@@ -50,11 +50,25 @@ Quando il vault era bloccato, il desktop pipe server non esisteva e il native ho
 
 La sessione Chrome ha usato una copia unpacked temporanea dell’estensione e un host staged, senza verificare il flusso dell’installer né l’aggiornamento da un’installazione precedente. I risultati non attestano Edge, Firefox, Linux, i casi live di tab/origine/revisione cambiati, le prove di aggiornamento o l’intera matrice. I check della PR e i workflow post-merge sono passati. Un successivo tentativo di avviare Edge in profilo isolato con estensione temporanea è stato respinto dall’auto-review locale prima dell’avvio e non produce evidenza. La voce 11 resta parziale e il dossier non dichiara completata la revisione indipendente 6.4.
 
-## Follow-up lifecycle active-tab · candidato da `e823544`
+## Cambio della scheda attiva · PR #299 verificata su `a46d96d`
 
-La regressione indipendente riproduceva un riempimento sulla pagina originale dopo uno switch avvenuto prima o dopo il challenge desktop. Il worker ora controlla il tab attivo del last-focused window e il tab originario con `tabs.get()` prima dell’autorizzazione, al challenge, dopo il ritorno delle credenziali e immediatamente prima di `executeScript`. Il test indipendente passa 8/8; i test permanenti Node passano 51/51 e Browser .NET 19/19. Debug e Release passano 1.155/1.155, con build Release shared e Legacy WPF a zero warning. Tab, finestra, redirect, chiusura, query e lettura non disponibili, cambio durante la decodifica, cancel e disconnessione sono testati con API sintetiche. Queste prove non equivalgono a una sessione con Chrome, Edge o Firefox installati. Nessun permesso persistente è stato aggiunto e l’invio automatico resta assente.
+Il 31 dicembre 2026 la stessa prova locale `active-tab.test.mjs` è stata eseguita con Node 24.22.1 su due copie isolate del repository. Il worker e il codice che modifica i campi sono quelli di ciascun commit. API browser, messaggi, pagina e dati sono sintetici.
 
-Le compilazioni concorrenti del progetto WPF condividono i file generati. Eseguirle in sequenza nella stessa copia. Per i cicli con Coverlet usare una directory di build dedicata oppure attendere la fine degli altri test sui medesimi binari. I tentativi sovrapposti che hanno prodotto errori di compilazione XAML o di caricamento delle assembly sono esclusi dalle misure. Le ripetizioni mirate restano separate dal totale della suite.
+| Scenario per Chromium e Firefox | `e823544` | `a46d96d` |
+| --- | --- | --- |
+| Scheda invariata | Una compilazione per browser | Una compilazione per browser |
+| Redirect verso altra origine | Nessuna compilazione | Nessuna compilazione |
+| Altra scheda prima della richiesta di controllo desktop | Compilazione sulla scheda inattiva | `page-changed`, zero chiamate a `executeScript`, campi invariati |
+| Altra scheda dopo la risposta di contesto | Compilazione sulla scheda inattiva | `page-changed`, zero chiamate a `executeScript`, campi invariati |
+
+Le ultime due righe coprono i quattro fallimenti originali. Ripetuti anche separatamente, passano **4/4**. Il totale della prova passa da **4/8** a **8/8**. Se rileva il cambio prima di confermare il contesto, il worker interrompe la richiesta senza rispondere al desktop. Dopo la risposta, se arrivano dati, li scarta prima della compilazione. I controlli della scheda e l’iniezione nel browser sono operazioni distinte.
+
+- La versione finale di [active-tab.test.js](../../browser/extension/test/active-tab.test.js) passa 8/39 sul vecchio worker e 39/39 sul nuovo. La prima versione di sviluppo aveva 33 casi. I 39 test permanenti sono inclusi nei 51/51 test Node. Per ripeterli dalla radice usare `node --test browser/extension/test/active-tab.test.js`.
+- Windows, SDK 10.0.404, restore in modalità locked, due build Release con `--warnaserror` senza avvisi. Test BrowserDirectFill 19/19, suite Debug e Release 1.155/1.155 ciascuna. Coverlet JSON misura 22.809/31.382 linee (72,7%) e 14.339/24.256 rami raggiungibili (59,1%), senza soglia.
+- Le prove locali sono archiviate in `artifacts/verification/phase6-review-a46d96d`, fuori da Git. Il manifest dell’estensione è invariato. Il blob Git di `service-worker.js` con terminatori LF ha SHA-256 `ce97c6d4cc1ec7da85632366bb2529babe3cf637bd5c13f7b9793d9181d699e2`. Per le prove su browser installati annotare separatamente gli hash dei file caricati.
+- Nessuna osservazione su browser installati per il nuovo worker. Il [rapporto KDBX](KEEPASS_PHASE_6_KDBX_REPORT.md) distingue le due versioni di KeePass rilevate in sessioni diverse. Le verifiche desktop rimangono 0/6.
+
+**Nota operativa** — Eseguire in sequenza le due build che condividono file generati. Evitare collector Coverlet concorrenti sugli stessi binari. Le prove mirate sono conteggiate a parte.
 
 ## Controllo delle PR integrate · 30 dicembre 2026
 
@@ -91,7 +105,7 @@ Il primo tentativo PR #289 [52844506965](https://github.com/FuryGamingASD/SQLite
 
 ## Decisioni del committente e consegna
 
-1. Confermare il commit da revisionare e il perimetro. Documentare le differenze rispetto a `6c5d31e` e alla base storica `2ab11ea`. Dichiarare le prove esterne mancanti.
+1. Confermare il commit da revisionare e il perimetro. Documentare le differenze rispetto al codice verificato in `a46d96d` e alla base storica `2ab11ea`. Dichiarare le prove esterne mancanti.
 2. Scegliere o approvare un revisore competente indipendente dagli autori del lavoro esaminato. Registrare ruolo, eventuali conflitti e modalità per garantire l’indipendenza. Il piano non impone un fornitore a pagamento. L’autovalutazione di Luna e un altro passaggio della CI non soddisfano la voce.
 3. Concordare incarico, tempi, accessi minimi, condizioni di riservatezza, materiali condivisibili e costo eventuale. Chiedere autorizzazione esplicita prima di affidare l’incarico, trasmettere materiale o impegnare spese. Usare solo dati sintetici e riferimenti a prove privi di segreti.
 4. Richiedere un rapporto datato con commit, perimetro effettivo, metodi, evidenze, limiti e rilievi ordinati per impatto. Registrare anche un eventuale esito senza rilievi. Per ogni correzione ottenere e archiviare la nuova prova.
