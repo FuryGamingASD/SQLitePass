@@ -1,6 +1,6 @@
 # Fase 6.4 · Dossier per la revisione indipendente
 
-**In attesa di mandato.** Candidato tecnico esaminato il 30 dicembre 2026 dopo #281, [`2ab11ea5d9ac1b07adaf0b01a7d22bb81b0d46a8`](https://github.com/FuryGamingASD/SQLitePass/commit/2ab11ea5d9ac1b07adaf0b01a7d22bb81b0d46a8). Nessun revisore incaricato, materiale inviato a terzi o spesa sostenuta. Questo controllo delle PR verifica esiti e tracciabilità delle prove. La revisione indipendente prevista dal [piano](KEEPASS_PHASE_6_PLAN.md) resta da commissionare.
+**In attesa di mandato.** Candidato integrato aggiornato al 31 dicembre 2026, PR #291, [`cb36dcc601ae272bc2bfe4c793954fb3ed7e0d98`](https://github.com/FuryGamingASD/SQLitePass/commit/cb36dcc601ae272bc2bfe4c793954fb3ed7e0d98). Il riferimento storico 6.3 resta `2ab11ea`; le successive correzioni storage e WPF sono indicizzate sotto. Nessun revisore è stato incaricato, nessun materiale è stato inviato a terzi e nessuna spesa è stata sostenuta. Questo dossier verifica esiti e tracciabilità delle prove. La revisione indipendente prevista dal [piano](KEEPASS_PHASE_6_PLAN.md) resta da commissionare. La correzione Auto-Type in branch è ancora in attesa di CI e non fa parte del candidato `main` fino alla sua integrazione.
 
 ## Scopo e perimetro proposto
 
@@ -13,6 +13,9 @@ Valutare i confini di sicurezza e affidabilità tra storage Format 2, transazion
 | Matrice Windows/Linux 6.1 | PR #279, `2c97e93`, [rapporto piattaforme](KEEPASS_PHASE_6_PLATFORM_MATRIX.md) | Verify Windows/Linux [52707223533](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707223533) e [52707228719](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707228719). Accessibilità nativa, session lock e altri limiti sono distinti |
 | Storage 6.2 | PR #280, `d343944`, [rapporto storage](KEEPASS_PHASE_6_STORAGE_REPORT.md) | Verify [52718624776](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52718624776), Windows/Linux/Assemble, 1.126 test Release per sistema. Copie, WAL, interruzione, autenticazione e recovery |
 | Interoperabilità KDBX 6.3 | PR #281, `2ab11ea`, [rapporto KDBX](KEEPASS_PHASE_6_KDBX_REPORT.md) | Import Core e KeePassLib 2.61.1.0/2.62.0.0, export e reimport profili 3.1/4.0/4.1, test 1.130/1.130. GUI KeePass resta non verificata |
+| Correzione attachment WPF | PR #290, `583fee1`, [lifecycle verifier](../KDBX_INTEROPERABILITY.md) | Regressione riprodotta prima del fix. WPF salva, chiude e riapre il vault, Avalonia prova selezione/rimozione e KDBX 3.1 conserva il marker nel reimport. Verify su main [52858486806](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52858486806) verde |
+| Diagnostica recovery Windows | PR #291, `cb36dcc`, [rapporto storage](KEEPASS_PHASE_6_STORAGE_REVIEW.md) | Diagnostica estesa SQLite e handle DB/WAL/SHM, marker atomici, nessun retry. Dieci cicli Release post-fix 30/30 e run mirato 3/3, dopo dieci cicli pre-fix 30/30; suite Debug/Release 1.147/1.147. Verify post-merge [52863382574](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52863382574) verde. Causa dell’Error 10 ancora aperta |
+| Auto-Type peer Windows | Branch `codex/f6-review-autotype`, [rapporto Auto-Type](KEEPASS_PHASE_6_AUTOTYPE_REVIEW.md) | Nuovo marker di readiness e asserzioni di trasferimento/ripristino in attesa dei job PR. Il gate locale è limitato a desktop GitHub-hosted isolati |
 | Automatizzazioni Fase 5 | PR #277, `f3b4c37`, [revisione Fase 5](KEEPASS_PHASE_5_REVIEW.md) | Quattro regressioni indipendenti e correzioni passate. La copertura del rapporto è limitata ai casi elencati lì |
 | Limiti di parità | [catalogo](KEEPASS_FEATURE_CATALOG.md), [parità](KEEPASS_PARITY.md), [roadmap](KEEPASS_GAP_ROADMAP.md) | 33 complete, 14 parziali, 0 mancanti e 1 fuori ambito. Nessuna promozione da CI o interoperabilità circoscritta |
 
@@ -36,6 +39,12 @@ Windows x64, SDK 10.0.404, restore locked. Sulla CI del candidato sono stati esa
 - `ExpectedTests=1130` verificato sulla suite rilevata.
 - Format 2, schema SQLite e `user_version` non cambiano.
 
+## Aggiornamenti dopo il candidato 6.3
+
+Il candidato `cb36dcc` contiene PR #290 e #291. PR #290 ha chiuso la regressione WPF del marker allegato con una riproduzione red sul codice precedente e un round-trip persistente. PR #291 non cambia recovery di produzione o autenticazione. Il test di checkpoint osserva il task non completato e pubblica il segnale con rename atomico; i processi `before-commit`, `after-commit` e checkpoint usano signal file atomici. Dopo l’uscita del processo vengono controllati accesso esclusivo, file e sidecar. Al fallimento, vengono registrati errore SQLite primario/esteso, runtime, sistema e stato/attributi del DB/WAL/SHM. Il test continua a propagare Error 10 in `CheckDatabaseIntegrityAsync`; non aggiunge retry, skip o ritardi fissi. Dieci cicli Release post-fix passano 30/30 e il run mirato successivo 3/3, dopo dieci cicli iniziali pre-fix 30/30. Il workflow post-merge Windows/Linux è verde. La causa del failure GitHub precedente non è stata riprodotta e resta non determinata fra sincronizzazione storica del test, SQLite/VFS, handles Windows e runner/storage.
+
+Il primo tentativo PR #289 [52844506965](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52844506965) ha superato i probe special keys e modifier, poi fallito nella ricezione dei due campi TCATO Windows. Il vecchio log non conserva contatori e stato di focus. Il peer accodava focus a priorità `Background`, mentre il padre sincronizzava soltanto foreground/PID/titolo. Il rapporto Auto-Type espone questa causa come ipotesi test-side supportata dal codice, non come fatto retroattivo. La modifica su `codex/f6-review-autotype` aggiunge marker atomico dopo focus reale, pulizia dei marker stantii, attesa con identità finestra completa e diagnosi di set/paste/clear/ripristino. Il desktop locale ha rifiutato il probe per il guard `RUNNER_ENVIRONMENT=github-hosted`; non è stato aggirato. Nessun risultato dei job del nuovo candidato è ancora disponibile in questa revisione. Aggiornare questo dossier dopo merge con SHA e workflow post-merge. KeePass GUI 0/6 rimane aperta.
+
 ## Limiti da mantenere espliciti
 
 - La prova [KeePass desktop](KEEPASS_PHASE_6_KDBX_REPORT.md) resta aperta. Registrare le combinazioni effettivamente osservate.
@@ -45,7 +54,7 @@ Windows x64, SDK 10.0.404, restore locked. Sulla CI del candidato sono stati esa
 
 ## Decisioni del committente e consegna
 
-1. Confermare il commit candidato e il perimetro. Se cambia il codice, allegare il confronto con `2ab11ea` e aggiornare le verifiche interessate. Dichiarare le prove esterne mancanti.
+1. Confermare il commit candidato corrente `cb36dcc` e il perimetro. Dopo l’eventuale merge della correzione Auto-Type, aggiornare SHA e confrontare con la base storica `2ab11ea`. Dichiarare le prove esterne mancanti.
 2. Scegliere o approvare un revisore competente indipendente dagli autori del lavoro esaminato. Registrare ruolo, eventuali conflitti e modalità per garantire l’indipendenza. Il piano non impone un fornitore a pagamento. L’autovalutazione di Luna e un altro passaggio della CI non soddisfano la voce.
 3. Concordare incarico, tempi, accessi minimi, condizioni di riservatezza, materiali condivisibili e costo eventuale. Chiedere autorizzazione esplicita prima di affidare l’incarico, trasmettere materiale o impegnare spese. Usare solo dati sintetici e riferimenti a prove privi di segreti.
 4. Richiedere un rapporto datato con commit, perimetro effettivo, metodi, evidenze, limiti e rilievi ordinati per impatto. Registrare anche un eventuale esito senza rilievi. Per ogni correzione ottenere e archiviare la nuova prova.
