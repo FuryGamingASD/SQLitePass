@@ -59,7 +59,7 @@ public partial class MainWindow
 
         var picker = new BrowserFillEntryDialog(origin.ToString(), candidates) { Owner = this };
         _ownedBrowserFillDialog = picker;
-        using (cancellationToken.Register(() => CloseBrowserFillDialog(picker)))
+        using (BrowserFillDialogCancellation.Register(picker, cancellationToken))
         {
             bool? selected;
             try { selected = picker.ShowDialog(); }
@@ -70,7 +70,7 @@ public partial class MainWindow
 
             var confirmation = new BrowserFillConfirmDialog(origin.ToString(), candidate) { Owner = this };
             _ownedBrowserFillDialog = confirmation;
-            using (cancellationToken.Register(() => CloseBrowserFillDialog(confirmation)))
+            using (BrowserFillDialogCancellation.Register(confirmation, cancellationToken))
             {
                 bool? confirmed;
                 try { confirmed = confirmation.ShowDialog(); }
@@ -117,15 +117,6 @@ public partial class MainWindow
         SQLitePass.Core.Crypto.CryptoEngine crypto, int generation) =>
         IsBrowserFillOwner(this) && generation == _sessionGeneration &&
         ReferenceEquals(storage, _storage) && ReferenceEquals(crypto, _crypto);
-
-    private void CloseBrowserFillDialog(Window dialog)
-    {
-        if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
-        _ = Dispatcher.BeginInvoke(new Action(() =>
-        {
-            if (dialog.IsVisible) dialog.Close();
-        }));
-    }
 
     private void BrowserDirectFill_Click(object sender, RoutedEventArgs e)
     {

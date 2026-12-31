@@ -43,6 +43,26 @@ internal static class BrowserFillVerification
         }
         finally { confirmation.Close(); }
 
+        var cancellation = new CancellationTokenSource();
+        var cancellablePicker = new BrowserFillEntryDialog("https://example.invalid", [first]);
+        bool pickerClosed = false;
+        cancellablePicker.Closed += (_, _) => pickerClosed = true;
+        cancellablePicker.Loaded += (_, _) => cancellation.Cancel();
+        try
+        {
+            using (BrowserFillDialogCancellation.Register(cancellablePicker, cancellation.Token))
+            {
+                bool? result = cancellablePicker.ShowDialog();
+                if (result == true || !pickerClosed || cancellablePicker.Result != null)
+                    throw new InvalidDataException("Cancelling WPF browser-fill authorization did not close the picker without returning a selection.");
+            }
+        }
+        finally
+        {
+            if (cancellablePicker.IsVisible) cancellablePicker.Close();
+            cancellation.Dispose();
+        }
+
         return new
         {
             SyntheticOnly = true,
@@ -50,6 +70,7 @@ internal static class BrowserFillVerification
             SingleCandidateCanBeSelected = true,
             ConfirmationShowsOriginTitleAndUserName = true,
             ConfirmationDoesNotContainPasswordData = true,
+            CancellationClosesPickerWithoutSelection = true,
             NoAutomaticSubmission = true
         };
     }

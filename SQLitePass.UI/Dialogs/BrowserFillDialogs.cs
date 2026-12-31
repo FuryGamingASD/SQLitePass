@@ -146,3 +146,20 @@ internal sealed class BrowserFillConfirmDialog : Window
         WindowSecurityService.ApplyProtection(this, AppSettingsManager.Load().ProtectScreenCapture);
     }
 }
+
+internal static class BrowserFillDialogCancellation
+{
+    internal static CancellationTokenRegistration Register(Window dialog, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(dialog);
+        return cancellationToken.Register(() =>
+        {
+            System.Windows.Threading.Dispatcher dispatcher = dialog.Dispatcher;
+            if (dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished) return;
+            _ = dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (dialog.IsVisible) dialog.Close();
+            }));
+        });
+    }
+}
