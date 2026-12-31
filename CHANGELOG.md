@@ -3,7 +3,7 @@
 ## Unreleased · Phase 6 browser active-context reliability
 
 - The independent `active-tab.test.mjs` reproduction on the `e823544` baseline failed **4/8** cases. The extension worker now rechecks the active tab and window before desktop authorization, when answering the desktop context challenge, after credentials return and immediately before page-script compilation. Tab/window switches, closure, redirects and unverifiable state fail closed. Late and protocol-invalid credential payloads are cleared, cancellation and native-host disconnects remain handled, and no persistent extension permission was added.
-- Permanent lifecycle tests cover Chromium and Firefox, **49 Node tests pass** and the targeted Browser .NET suite passes **19/19**. Full Debug and Release suites pass **1,155/1,155**. The shared and Legacy WPF Release builds pass with `--warnaserror`, zero warnings and zero errors. Installed-browser lifecycle tests for the corrected worker remain separate from the simulated tests.
+- Permanent lifecycle tests cover Chromium and Firefox, **51 Node tests pass** and the targeted Browser .NET suite passes **19/19**. Full Debug and Release suites pass **1,155/1,155**. The shared and Legacy WPF Release builds pass with `--warnaserror`, zero warnings and zero errors. Installed-browser lifecycle tests for the corrected worker remain separate from the simulated tests.
 - KeePass was rechecked locally on 31 December 2026. The uninstall registry entry reports KeePass Password Safe 2.62 and `C:\Program Files\KeePass Password Safe 2\KeePass.exe` reports file/product version **2.62.0.0**. KeePass 2.61.1.0 is not listed as an installed application. All six desktop GUI combinations remain unobserved.
 
 ## Phase 6.5 browser batch and reconciliation

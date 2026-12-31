@@ -226,6 +226,20 @@ function createWorker(browserName, options = {}) {
   } else {
     vm.runInNewContext(secureFillSource, context, { filename: "secure-fill.js" });
   }
+  if (options.changeAt === "during-decode") {
+    if (browserName === "chromium")
+      vm.runInNewContext(secureFillSource, context, { filename: "secure-fill.js" });
+    const secureFill = context.SQLitePassSecureFill;
+    let decodeCalls = 0;
+    context.SQLitePassSecureFill = Object.freeze({
+      decodeBase64Utf8(value) {
+        const decoded = secureFill.decodeBase64Utf8(value);
+        if (++decodeCalls === 1) applyChange(options.changeKind);
+        return decoded;
+      },
+      fillVisibleLoginFields: secureFill.fillVisibleLoginFields
+    });
+  }
   vm.runInNewContext(workerSource, context, { filename: "service-worker.js" });
 
   return {
@@ -321,6 +335,7 @@ for (const browserName of ["chromium", "firefox"]) {
       const worker = createWorker(browserName, { failGetAt });
       const result = await worker.fill();
       assert.equal(result.ok, false, failGetAt);
+      assert.equal(result.code, "unavailable", failGetAt);
       assert.equal(worker.executeScriptCalls, 0, failGetAt);
       assert.deepEqual(worker.inputValues, ["", ""], failGetAt);
       assert.equal(worker.disconnectCalls, 1, failGetAt);
@@ -335,6 +350,18 @@ for (const browserName of ["chromium", "firefox"]) {
     assert.equal(result.ok, false);
     assert.equal(result.code, "unavailable");
     assert.equal(worker.contextRequest, undefined);
+    assert.equal(worker.executeScriptCalls, 0);
+    assert.deepEqual(worker.inputValues, ["", ""]);
+    assert.deepEqual(worker.credentialPayload, { userName: "", password: "" });
+    assert.equal(worker.disconnectCalls, 1);
+  });
+
+  test(`${browserName} blocks a tab switch during decoding before script compilation`, async () => {
+    const worker = createWorker(browserName, { changeAt: "during-decode", changeKind: "tab" });
+    const result = await worker.fill();
+    assert.equal(result.ok, false);
+    assert.equal(result.code, "page-changed");
+    assert.equal(worker.hostCredentialResponses, 1);
     assert.equal(worker.executeScriptCalls, 0);
     assert.deepEqual(worker.inputValues, ["", ""]);
     assert.deepEqual(worker.credentialPayload, { userName: "", password: "" });

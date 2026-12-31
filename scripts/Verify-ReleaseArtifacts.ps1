@@ -22,7 +22,7 @@ param(
       # Phase 6.5 clipboard adds revision-checked custom-field name/value projection and dialog regressions.
       # Phase 6.5 generator adds shared bounded previews and WPF-derived profile coverage.
       # Phase 6.5 browser/URL and KeePass CSV export add URL and standard-header regressions.
-      # Active-tab direct-fill lifecycle adds 37 Node cases; the xUnit count remains 1,155.
+      # Active-tab direct-fill lifecycle adds 39 Node cases; the xUnit count remains 1,155.
       # Phase 6 review diagnostics extend existing process-boundary recovery tests without changing the test count.
       # WPF attachment lifecycle remains in UI Verification and does not change the xUnit count.
       # Native Auto-Type peer readiness and clipboard restoration remain in the isolated desktop verifier, not the xUnit count.
