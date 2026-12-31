@@ -18,6 +18,7 @@ public static class BrowserDirectFillProtocol
     public const int MaximumFrameBytes = 512 * 1024;
     public const string PipeName = "SQLitePass.BrowserFill.v1";
     public const string ExtensionId = "ahopbmjjdohbgmkgicjllehiiklajlkg";
+    public const string FirefoxExtensionId = "sqlitepass-browser@sqlitepass.local";
     private const int MaximumRequestIdLength = 128;
     private const int MaximumExtensionIdLength = 256;
 
@@ -88,10 +89,10 @@ public static class BrowserDirectFillProtocol
         if (!BrowserOrigin.TryParsePageUrl(pageUrl, out BrowserOrigin origin)) throw new InvalidDataException("The browser-fill page URL is invalid.");
         string browser = ReadString(payload, "browser", 64);
         string extensionId = ReadString(payload, "extensionId", MaximumExtensionIdLength);
-        if (browser != "chromium" || extensionId.Length == 0)
+        var extension = BrowserExtensionIdentity.Create(browser, extensionId);
+        if (!IsSupportedExtension(extension))
             throw new InvalidDataException("The browser-fill extension identity is invalid.");
-        return new BrowserDirectFillRequest(requestId, tabId, origin,
-            BrowserExtensionIdentity.Create(browser, extensionId));
+        return new BrowserDirectFillRequest(requestId, tabId, origin, extension);
     }
 
     public static BrowserDirectFillContext ParseContextResult(ReadOnlySpan<byte> body)
@@ -123,6 +124,10 @@ public static class BrowserDirectFillProtocol
             payload = new { tabId, pageUrl, browser = extension.Browser, extensionId = extension.ExtensionId }
         });
     }
+
+    public static bool IsSupportedExtension(BrowserExtensionIdentity extension) =>
+        (extension.Browser == "chromium" && extension.ExtensionId == ExtensionId) ||
+        (extension.Browser == "firefox" && extension.ExtensionId == FirefoxExtensionId);
 
     public static byte[] CreateContextResult(string requestId, long tabId, string pageUrl)
     {

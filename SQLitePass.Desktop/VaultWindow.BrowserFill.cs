@@ -97,8 +97,7 @@ public sealed partial class VaultWindow
         cancellationToken.ThrowIfCancellationRequested();
         VaultSession? session = _session;
         if (session == null || _closing || _systemLocked || _operation != null || _ownedDialog != null ||
-            request.Extension.Browser != "chromium" ||
-            request.Extension.ExtensionId != BrowserDirectFillProtocol.ExtensionId ||
+            !BrowserDirectFillProtocol.IsSupportedExtension(request.Extension) ||
             !BrowserOrigin.TryParsePageUrl(request.Origin.ToString(), out BrowserOrigin origin))
             return null;
 

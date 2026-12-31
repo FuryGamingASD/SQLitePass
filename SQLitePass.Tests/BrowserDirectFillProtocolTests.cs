@@ -10,7 +10,7 @@ public sealed class BrowserDirectFillProtocolTests
     [Fact]
     public async Task AuthorizationAndContextFramesRoundTripWithBoundedOrigins()
     {
-        var extension = BrowserExtensionIdentity.Create("chromium", "abcdefghijklmnopabcdefghijklmnop");
+        var extension = BrowserExtensionIdentity.Create("chromium", BrowserDirectFillProtocol.ExtensionId);
         byte[] authorization = BrowserDirectFillProtocol.CreateAuthorizationRequest("request-1", 42,
             "https://example.com/login?synthetic=1", extension);
         BrowserDirectFillRequest request = BrowserDirectFillProtocol.ParseAuthorizationRequest(authorization);
@@ -41,6 +41,36 @@ public sealed class BrowserDirectFillProtocolTests
         Assert.Equal(42, parsed.TabId);
         Assert.Equal("https://example.com", parsed.Origin.ToString());
         CryptographicOperations.ZeroMemory(context);
+    }
+
+    [Theory]
+    [InlineData("chromium", BrowserDirectFillProtocol.ExtensionId)]
+    [InlineData("firefox", BrowserDirectFillProtocol.FirefoxExtensionId)]
+    public void AuthorizationAcceptsOnlyTheBrowserSpecificPackagedExtension(string browser, string extensionId)
+    {
+        var extension = BrowserExtensionIdentity.Create(browser, extensionId);
+        byte[] frame = BrowserDirectFillProtocol.CreateAuthorizationRequest("browser-contract", 43,
+            "https://example.com/login", extension);
+        try
+        {
+            BrowserDirectFillRequest request = BrowserDirectFillProtocol.ParseAuthorizationRequest(frame);
+            Assert.Equal(extension, request.Extension);
+            Assert.True(BrowserDirectFillProtocol.IsSupportedExtension(request.Extension));
+        }
+        finally { CryptographicOperations.ZeroMemory(frame); }
+    }
+
+    [Theory]
+    [InlineData("chromium", BrowserDirectFillProtocol.FirefoxExtensionId)]
+    [InlineData("firefox", BrowserDirectFillProtocol.ExtensionId)]
+    [InlineData("firefox", "other@example.invalid")]
+    public void AuthorizationRejectsMismatchedOrUnpackagedBrowserExtensions(string browser, string extensionId)
+    {
+        var extension = BrowserExtensionIdentity.Create(browser, extensionId);
+        byte[] frame = BrowserDirectFillProtocol.CreateAuthorizationRequest("browser-contract", 43,
+            "https://example.com/login", extension);
+        try { Assert.Throws<InvalidDataException>(() => BrowserDirectFillProtocol.ParseAuthorizationRequest(frame)); }
+        finally { CryptographicOperations.ZeroMemory(frame); }
     }
 
     [Fact]

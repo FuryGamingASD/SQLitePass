@@ -20,17 +20,17 @@ internal static class Program
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(output);
-        string? extensionId = args.Length is 1 or 2 ? ParseExtensionId(args[0]) : null;
-        if (args.Length == 2 && !ParseParentWindow(args[1])) return 2;
-        if (!string.Equals(extensionId, BrowserDirectFillProtocol.ExtensionId, StringComparison.Ordinal)) return 2;
+        (string Browser, string ExtensionId)? launchIdentity = ParseLaunchIdentity(args);
+        if (launchIdentity == null) return 2;
 
         byte[]? requestFrame = null;
         try
         {
             requestFrame = await BrowserDirectFillProtocol.ReadFrameAsync(input, cancellationToken).ConfigureAwait(false);
             BrowserDirectFillRequest request = BrowserDirectFillProtocol.ParseAuthorizationRequest(requestFrame);
-            if (!string.Equals(request.Extension.Browser, "chromium", StringComparison.Ordinal) ||
-                !string.Equals(request.Extension.ExtensionId, extensionId, StringComparison.Ordinal)) return 3;
+            if (!BrowserDirectFillProtocol.IsSupportedExtension(request.Extension) ||
+                !string.Equals(request.Extension.Browser, launchIdentity.Value.Browser, StringComparison.Ordinal) ||
+                !string.Equals(request.Extension.ExtensionId, launchIdentity.Value.ExtensionId, StringComparison.Ordinal)) return 3;
 
             await using var pipe = new NamedPipeClientStream(".", BrowserDirectFillProtocol.PipeName,
                 PipeDirection.InOut, PipeOptions.Asynchronous);
@@ -81,13 +81,25 @@ internal static class Program
         finally { if (requestFrame != null) CryptographicOperations.ZeroMemory(requestFrame); }
     }
 
-    private static string? ParseExtensionId(string value)
+    private static (string Browser, string ExtensionId)? ParseLaunchIdentity(string[] args)
     {
+        string firefoxManifestFileName = OperatingSystem.IsWindows()
+            ? "org.sqlitepass.browser.firefox.json"
+            : "org.sqlitepass.browser.json";
+        if (args.Length == 2 && Path.IsPathFullyQualified(args[0]) &&
+            string.Equals(Path.GetFileName(args[0]), firefoxManifestFileName, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(args[1], BrowserDirectFillProtocol.FirefoxExtensionId, StringComparison.Ordinal))
+            return ("firefox", BrowserDirectFillProtocol.FirefoxExtensionId);
+
+        if (args.Length is not (1 or 2)) return null;
+        if (args.Length == 2 && !ParseParentWindow(args[1])) return null;
         const string prefix = "chrome-extension://";
-        if (!value.StartsWith(prefix, StringComparison.Ordinal)) return null;
-        string id = value[prefix.Length..];
+        if (!args[0].StartsWith(prefix, StringComparison.Ordinal)) return null;
+        string id = args[0][prefix.Length..];
         if (id.EndsWith("/", StringComparison.Ordinal)) id = id[..^1];
-        return id.Length == 32 && id.All(character => character is >= 'a' and <= 'p') ? id : null;
+        return id.Length == 32 && id.All(character => character is >= 'a' and <= 'p') &&
+               string.Equals(id, BrowserDirectFillProtocol.ExtensionId, StringComparison.Ordinal)
+            ? ("chromium", id) : null;
     }
 
     private static bool ParseParentWindow(string value)

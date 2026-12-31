@@ -83,8 +83,10 @@ public sealed class BrowserDirectFillPipeServerTests
         finally { CryptographicOperations.ZeroMemory(response); }
     }
 
-    [Fact]
-    public async Task NativeHostForwardsAuthorizationContextAndCredentialFramesWithoutChangingPayloads()
+    [Theory]
+    [InlineData("chromium")]
+    [InlineData("firefox")]
+    public async Task NativeHostForwardsAuthorizationContextAndCredentialFramesWithoutChangingPayloads(string browser)
     {
         BrowserDirectFillRequest? received = null;
         await using var server = new BrowserDirectFillPipeServer(async (request, readContext, token) =>
@@ -102,10 +104,17 @@ public sealed class BrowserDirectFillPipeServerTests
         using var hostToExtensionServer = new AnonymousPipeServerStream(PipeDirection.Out, HandleInheritability.None);
         using var extensionOutput = new AnonymousPipeClientStream(PipeDirection.In, hostToExtensionServer.ClientSafePipeHandle);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        Task<int> host = Program.RunAsync([$"chrome-extension://{BrowserDirectFillProtocol.ExtensionId}/", "--parent-window=123"],
+        string extensionId = browser == "firefox" ? BrowserDirectFillProtocol.FirefoxExtensionId : BrowserDirectFillProtocol.ExtensionId;
+        string firefoxManifestFileName = OperatingSystem.IsWindows()
+            ? "org.sqlitepass.browser.firefox.json"
+            : "org.sqlitepass.browser.json";
+        string[] hostArguments = browser == "firefox"
+            ? [Path.Combine(Path.GetTempPath(), firefoxManifestFileName), extensionId]
+            : [$"chrome-extension://{extensionId}/", "--parent-window=123"];
+        Task<int> host = Program.RunAsync(hostArguments,
             hostInput, hostToExtensionServer, timeout.Token);
 
-        BrowserExtensionIdentity extension = BrowserExtensionIdentity.Create("chromium", BrowserDirectFillProtocol.ExtensionId);
+        BrowserExtensionIdentity extension = BrowserExtensionIdentity.Create(browser, extensionId);
         byte[] request = BrowserDirectFillProtocol.CreateAuthorizationRequest("native-host-test", 86,
             "https://example.com/login?synthetic-sensitive=1", extension);
         await BrowserDirectFillProtocol.WriteFrameAsync(extensionToHostServer, request, timeout.Token);
@@ -151,5 +160,28 @@ public sealed class BrowserDirectFillPipeServerTests
             input, output, CancellationToken.None);
         Assert.Equal(2, exitCode);
         Assert.Equal(0, output.Length);
+    }
+
+    [Fact]
+    public async Task FirefoxNativeHostRejectsMismatchedManifestLaunchIdentity()
+    {
+        string validManifestPath = Path.Combine(Path.GetTempPath(), OperatingSystem.IsWindows()
+            ? "org.sqlitepass.browser.firefox.json"
+            : "org.sqlitepass.browser.json");
+        string[][] invalidLaunchArguments =
+        [
+            ["org.sqlitepass.browser.json", BrowserDirectFillProtocol.FirefoxExtensionId],
+            [Path.Combine(Path.GetTempPath(), "unrelated-host.json"), BrowserDirectFillProtocol.FirefoxExtensionId],
+            [validManifestPath, "unexpected-extension@example.invalid"]
+        ];
+
+        foreach (string[] arguments in invalidLaunchArguments)
+        {
+            using var input = new MemoryStream();
+            using var output = new MemoryStream();
+            int exitCode = await Program.RunAsync(arguments, input, output, CancellationToken.None);
+            Assert.Equal(2, exitCode);
+            Assert.Equal(0, output.Length);
+        }
     }
 }
