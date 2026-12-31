@@ -54,7 +54,7 @@ Non è stata introdotta una retry generica, uno skip, una riduzione delle asserz
 
 La copia archiviata del run iniziale `52847440313` contiene TRX e coverage JSON, ma non una fotografia dei file `vault.kpd`, `-wal` e `-shm` al momento dell’errore né i log nativi del VFS. Il TRX mostra l’errore SQLite 10 solo durante l’integrity check. Non permette di stabilire se SQLite abbia incontrato un errore temporaneo di lettura, se il runner abbia esposto un problema VFS/sidecar, o se un handle concorrente fosse ancora aperto.
 
-La PR #291 ha aggiunto diagnostica al punto di osservazione e controlli indipendenti di accesso esclusivo per database e sidecar dopo la chiusura delle connessioni. Il Verify post-merge `52863382574` e il workflow post-merge #292 `52867599568` sono verdi. Le suite locali complete Debug e Release del candidato browser passano 1.154/1.154 includendo i test di processo. Questi successi non riproducono il precedente errore e non ne dimostrano la causa.
+La PR #291 ha aggiunto diagnostica al punto di osservazione e controlli indipendenti di accesso esclusivo per database e sidecar dopo la chiusura delle connessioni. I Verify post-merge #291 `52863382574`, #292 `52867599568` e PR #293 [52879703400](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52879703400) sono verdi. Le suite locali complete Debug e Release del candidato browser passano 1.154/1.154 includendo i test di processo. Questi successi non riproducono il precedente errore e non ne dimostrano la causa.
 
 La lettura separata dei quattro aspetti è quindi:
 
