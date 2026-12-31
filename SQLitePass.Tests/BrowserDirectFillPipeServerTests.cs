@@ -184,4 +184,38 @@ public sealed class BrowserDirectFillPipeServerTests
             Assert.Equal(0, output.Length);
         }
     }
+
+    [Fact]
+    public async Task NativeHostReturnsGenericDenialWhenDesktopPipeIsUnavailable()
+    {
+        const string requestId = "desktop-unavailable-test";
+        BrowserExtensionIdentity extension = BrowserExtensionIdentity.Create("chromium",
+            BrowserDirectFillProtocol.ExtensionId);
+        byte[] authorization = BrowserDirectFillProtocol.CreateAuthorizationRequest(requestId, 87,
+            "https://example.com/login", extension);
+        using var input = new MemoryStream();
+        using var output = new MemoryStream();
+        await BrowserDirectFillProtocol.WriteFrameAsync(input, authorization);
+        CryptographicOperations.ZeroMemory(authorization);
+        input.Position = 0;
+
+        int exitCode = await Program.RunAsync(
+            [$"chrome-extension://{BrowserDirectFillProtocol.ExtensionId}/", "--parent-window=123"],
+            input, output, CancellationToken.None,
+            _ => ValueTask.FromException<Stream>(new TimeoutException("Synthetic unavailable desktop pipe.")));
+
+        Assert.Equal(0, exitCode);
+        output.Position = 0;
+        byte[] response = await BrowserDirectFillProtocol.ReadFrameAsync(output);
+        try
+        {
+            Assert.Equal("denied", BrowserDirectFillProtocol.ReadMessageType(response));
+            Assert.Equal(requestId, BrowserDirectFillProtocol.ReadRequestId(response));
+            Assert.DoesNotContain("synthetic", Encoding.UTF8.GetString(response), StringComparison.Ordinal);
+            using var document = JsonDocument.Parse(response);
+            Assert.Equal("desktop_unavailable", document.RootElement.GetProperty("payload")
+                .GetProperty("reason").GetString());
+        }
+        finally { CryptographicOperations.ZeroMemory(response); }
+    }
 }

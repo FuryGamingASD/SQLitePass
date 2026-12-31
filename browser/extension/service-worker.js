@@ -18,6 +18,10 @@ async function fillCurrentTab() {
 
   const requestId = crypto.randomUUID();
   const initialOrigin = new URL(tab.url).origin;
+  const browserInfo = typeof browserApi.runtime.getBrowserInfo === "function"
+    ? await browserApi.runtime.getBrowserInfo()
+    : null;
+  const browser = browserInfo?.name?.toLowerCase() === "firefox" ? "firefox" : "chromium";
   const port = browserApi.runtime.connectNative(HOST_NAME);
   let credentialResponse = null;
   let userName = "";
@@ -43,7 +47,7 @@ async function fillCurrentTab() {
       port.onDisconnect.addListener(() => reject(new Error("Native host disconnected.")));
       port.postMessage({ version: PROTOCOL_VERSION, type: "authorize", requestId,
         payload: { tabId: tab.id, pageUrl: tab.url,
-          browser: globalThis.browser ? "firefox" : "chromium", extensionId: browserApi.runtime.id } });
+          browser, extensionId: browserApi.runtime.id } });
     });
 
     if (response.type === "denied") return { ok: false, code: "not-authorized" };

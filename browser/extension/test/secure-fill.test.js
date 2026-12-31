@@ -128,7 +128,7 @@ test("manifest supports Chromium and Firefox without persistent page access", ()
   assert.deepEqual(manifest.permissions, ["activeTab", "scripting", "nativeMessaging"]);
   assert.equal(Object.hasOwn(manifest, "host_permissions"), false);
   assert.match(serviceWorker, /globalThis\.browser \?\? globalThis\.chrome/);
-  assert.match(serviceWorker, /browser: globalThis\.browser \? "firefox" : "chromium"/);
+  assert.match(serviceWorker, /browserApi\.runtime\.getBrowserInfo/);
   assert.match(windowsInstaller, /Software\\Mozilla\\NativeMessagingHosts/);
   assert.match(windowsInstaller, /allowed_extensions/);
   assert.match(windowsInstaller, /\$hostName\.firefox\.json/);
@@ -137,7 +137,7 @@ test("manifest supports Chromium and Firefox without persistent page access", ()
   assert.match(linuxInstaller, /cat > "\$firefox_dir\/\$host_id\.json"/);
 });
 
-function createWorkerContext(browserName) {
+function createWorkerContext(browserName, { browserNamespace = false } = {}) {
   const extensionId = browserName === "firefox"
     ? "sqlitepass-browser@sqlitepass.local"
     : "ahopbmjjdohbgmkgicjllehiiklajlkg";
@@ -175,6 +175,7 @@ function createWorkerContext(browserName) {
     runtime: {
       id: extensionId,
       onMessage: { addListener: listener => { onMessage = listener; } },
+      ...(browserName === "firefox" ? { getBrowserInfo: async () => ({ name: "Firefox" }) } : {}),
       connectNative: name => {
         assert.equal(name, "org.sqlitepass.browser");
         return port;
@@ -203,7 +204,8 @@ function createWorkerContext(browserName) {
     queueMicrotask,
     setTimeout,
     clearTimeout,
-    ...(browserName === "firefox" ? { browser: api } : { chrome: api })
+    ...(browserName === "firefox" || browserNamespace ? { browser: api } : {}),
+    ...(browserName === "firefox" ? {} : { chrome: api })
   };
   if (browserName === "chromium") {
     context.importScripts = path => {
@@ -243,6 +245,14 @@ for (const browserName of ["chromium", "firefox"]) {
     assert.equal(worker.disconnected, true);
   });
 }
+
+test("Chrome with both browser and chrome namespaces identifies as Chromium", async () => {
+  const worker = createWorkerContext("chromium", { browserNamespace: true });
+  const result = await worker.fill();
+  assert.equal(result.ok, true);
+  assert.equal(worker.authorization.payload.browser, "chromium");
+  assert.equal(worker.authorization.payload.extensionId, "ahopbmjjdohbgmkgicjllehiiklajlkg");
+});
 
 test("installed-browser fixture has one synthetic form and blocks submission", () => {
   assert.match(syntheticPage, /<form id="synthetic-login">/);
