@@ -3,8 +3,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using SQLitePass.BrowserNativeHost;
+using SQLitePass.BrowserIntegration.Services;
 using SQLitePass.Core.Services;
-using SQLitePass.Desktop.Services;
 
 namespace SQLitePass.Tests;
 
@@ -81,6 +81,38 @@ public sealed class BrowserDirectFillPipeServerTests
             Assert.DoesNotContain("synthetic", Encoding.UTF8.GetString(response), StringComparison.Ordinal);
         }
         finally { CryptographicOperations.ZeroMemory(response); }
+    }
+
+    [Fact]
+    public async Task DisposingPipeServerCancelsPendingUiAuthorizationWithoutReturningCredentials()
+    {
+        var handlerStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var server = new BrowserDirectFillPipeServer(async (_, _, token) =>
+        {
+            handlerStarted.TrySetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, token);
+            return new BrowserCredentialMaterial(Encoding.UTF8.GetBytes("synthetic-user"),
+                Encoding.UTF8.GetBytes("synthetic-password"));
+        });
+        await using var client = new NamedPipeClientStream(".", BrowserDirectFillProtocol.PipeName,
+            PipeDirection.InOut, PipeOptions.Asynchronous);
+        bool serverDisposed = false;
+        try
+        {
+            await client.ConnectAsync(5_000);
+            BrowserExtensionIdentity extension = BrowserExtensionIdentity.Create("chromium", BrowserDirectFillProtocol.ExtensionId);
+            byte[] request = BrowserDirectFillProtocol.CreateAuthorizationRequest("cancel-pending-ui", 88,
+                "https://example.com/login", extension);
+            await BrowserDirectFillProtocol.WriteFrameAsync(client, request);
+            CryptographicOperations.ZeroMemory(request);
+            await handlerStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            await server.DisposeAsync();
+            serverDisposed = true;
+            await Assert.ThrowsAsync<InvalidDataException>(async () =>
+                await BrowserDirectFillProtocol.ReadFrameAsync(client).AsTask().WaitAsync(TimeSpan.FromSeconds(5)));
+        }
+        finally { if (!serverDisposed) await server.DisposeAsync(); }
     }
 
     [Theory]

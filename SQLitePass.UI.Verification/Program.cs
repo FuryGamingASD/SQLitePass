@@ -82,6 +82,7 @@ internal static class Program
             File.WriteAllText(Path.Combine(output, "multi-vault-results.json"), JsonSerializer.Serialize(await MultiVaultVerification.VerifyAsync(temporary), new JsonSerializerOptions { WriteIndented = true }));
             File.WriteAllText(Path.Combine(output, "editor-results.json"), JsonSerializer.Serialize(await EditingVerification.VerifyAsync(), new JsonSerializerOptions { WriteIndented = true }));
             File.WriteAllText(Path.Combine(output, "generator-results.json"), JsonSerializer.Serialize(await GeneratorVerification.VerifyAsync(), new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(Path.Combine(output, "browser-fill-results.json"), JsonSerializer.Serialize(BrowserFillVerification.Verify(), new JsonSerializerOptions { WriteIndented = true }));
             File.WriteAllText(Path.Combine(output, "trigger-rules-results.json"), JsonSerializer.Serialize(await TriggerRulesVerification.VerifyAsync(temporary), new JsonSerializerOptions { WriteIndented = true }));
             if (args.Length == 2) return 0;
             if (Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") == "github-hosted")
@@ -304,12 +305,15 @@ internal static class Program
                 if (((ListBox)probeControls["Paths"]).Items.Count != 0 || !((Button)probeControls["Save"]).IsEnabled || recentProbe.Changes != null)
                     throw new InvalidDataException("The recent-vault dialog did not stage its changes.");
                 recentProbe.Close();
+                var browserFillCandidate = new BrowserEntryCandidate(Guid.NewGuid(), 3, "Synthetic browser-fill entry", "synthetic-browser-user", "General");
                 Window[] windows = [new LoginWindow(), new EntryEditDialog(entry), dirty, historyEditor, invalid, invalidAutoType, fields, attachments,
                     new AdvancedSearchDialog("", new EntrySearchOptions()), new SettingsDialog(), changeMaster, new PasswordGeneratorDialog(),
                     new BatchEntryEditDialog(2), new GroupEditDialog("Synthetic group", groupNotes: "Synthetic group notes for layout verification"),
                     vaultDefaults, new HistoryMaintenanceDialog(42), customIconMaintenance, groupBatchEdit, autoTypeAssociations, webDavTransfer,
                     existingKdf, new RestoreEntryDialog(new Dictionary<Guid, string> { [root.Id] = "Synthetic vault / A long destination folder for layout verification" }, root.Id),
                     new CustomFieldDialog(), new AutoTypeConfirmDialog("Synthetic entry", "Synthetic destination", "Synthetic application"),
+                    new BrowserFillEntryDialog("https://example.invalid", [browserFillCandidate]),
+                    new BrowserFillConfirmDialog("https://example.invalid", browserFillCandidate),
                     new OperationProgressDialog(importCancellation), export, new MainWindow(storage, crypto, page.Metadata, enableDesktopIntegration: false),
                     populated, recentVaults];
                 GroupEditDialog groupEditor = windows.OfType<GroupEditDialog>().Single();

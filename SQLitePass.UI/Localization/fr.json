@@ -421,6 +421,7 @@
   "ExtensionClientSandboxUnavailable": "Le client externe n’a pas été lancé, car le sandbox requis est indisponible.",
   "ExtensionClientTimeout": "Le client externe n’a pas terminé sa demande dans le délai imparti.",
   "BrowserFillMenu": "Configuration de l’extension navigateur",
+  "BrowserFillAction": "Remplir les identifiants dans le navigateur...",
   "BrowserFillMenuHelp": "Lancez l’extension SQLitePass depuis la barre du navigateur. SQLitePass vous demandera de choisir et de confirmer une entrée avant l’envoi des identifiants. L’extension remplit un formulaire de connexion visible et sans ambiguïté, sans l’envoyer.",
   "BrowserFillTitle": "Remplir les identifiants dans le navigateur",
   "BrowserFillInstructions": "Choisissez l’entrée à utiliser pour cette origine. Seuls les champs de connexion visibles et sans ambiguïté sont remplis. Le formulaire n’est pas envoyé.",

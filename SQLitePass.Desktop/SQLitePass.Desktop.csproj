@@ -27,6 +27,7 @@
     <InternalsVisibleTo Include="SQLitePass.Tests" />
     <InternalsVisibleTo Include="SQLitePass.Extension.Verification" />
     <ProjectReference Include="../SQLitePass.Core/SQLitePass.Core.csproj" />
+    <ProjectReference Include="../SQLitePass.BrowserIntegration/SQLitePass.BrowserIntegration.csproj" />
     <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.3.1" />
