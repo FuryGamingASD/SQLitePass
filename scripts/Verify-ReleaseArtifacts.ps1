@@ -25,7 +25,7 @@ param(
       # Phase 6 review diagnostics extend existing process-boundary recovery tests without changing the test count.
       # WPF attachment lifecycle remains in UI Verification and does not change the xUnit count.
       # Native Auto-Type peer readiness and clipboard restoration remain in the isolated desktop verifier, not the xUnit count.
-    [ValidateRange(1, 100000)][int]$ExpectedTests = 1147,
+    [ValidateRange(1, 100000)][int]$ExpectedTests = 1154,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1740,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )

@@ -6,6 +6,9 @@ import vm from "node:vm";
 
 const source = readFileSync(new URL("../secure-fill.js", import.meta.url), "utf8");
 const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
+const serviceWorker = readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
+const windowsInstaller = readFileSync(new URL("../../Install-BrowserNativeHost.ps1", import.meta.url), "utf8");
+const linuxInstaller = readFileSync(new URL("../../install-browser-native-host.sh", import.meta.url), "utf8");
 const syntheticPage = readFileSync(new URL("../../e2e/synthetic-login.html", import.meta.url), "utf8");
 
 class FakeInput {
@@ -112,14 +115,134 @@ test("decodes strict UTF-8 and rejects malformed bytes", () => {
   assert.throws(() => api.decodeBase64Utf8("/w=="));
 });
 
-test("manifest keeps a deterministic Chromium ID and only temporary page access", () => {
+test("manifest supports Chromium and Firefox without persistent page access", () => {
   const hash = createHash("sha256").update(Buffer.from(manifest.key, "base64")).digest().subarray(0, 16);
   const extensionId = [...hash].map(byte => String.fromCharCode(97 + (byte >> 4), 97 + (byte & 15))).join("");
   assert.equal(manifest.manifest_version, 3);
   assert.equal(extensionId, "ahopbmjjdohbgmkgicjllehiiklajlkg");
+  assert.deepEqual(manifest.background.scripts, ["secure-fill.js", "service-worker.js"]);
+  assert.equal(manifest.background.service_worker, "service-worker.js");
+  assert.equal(manifest.browser_specific_settings.gecko.id, "sqlitepass-browser@sqlitepass.local");
+  assert.equal(manifest.browser_specific_settings.gecko.strict_min_version, "121.0");
+  assert.equal(manifest.minimum_chrome_version, "121");
   assert.deepEqual(manifest.permissions, ["activeTab", "scripting", "nativeMessaging"]);
   assert.equal(Object.hasOwn(manifest, "host_permissions"), false);
+  assert.match(serviceWorker, /globalThis\.browser \?\? globalThis\.chrome/);
+  assert.match(serviceWorker, /browser: globalThis\.browser \? "firefox" : "chromium"/);
+  assert.match(windowsInstaller, /Software\\Mozilla\\NativeMessagingHosts/);
+  assert.match(windowsInstaller, /allowed_extensions/);
+  assert.match(windowsInstaller, /\$hostName\.firefox\.json/);
+  assert.match(linuxInstaller, /\.mozilla\/native-messaging-hosts/);
+  assert.match(linuxInstaller, /allowed_extensions/);
+  assert.match(linuxInstaller, /cat > "\$firefox_dir\/\$host_id\.json"/);
 });
+
+function createWorkerContext(browserName) {
+  const extensionId = browserName === "firefox"
+    ? "sqlitepass-browser@sqlitepass.local"
+    : "ahopbmjjdohbgmkgicjllehiiklajlkg";
+  const nativeListeners = [];
+  let onMessage;
+  let authorization;
+  let contextRequest;
+  let disconnected = false;
+  const tab = { id: 86, url: "https://synthetic.example/login" };
+  const port = {
+    onMessage: { addListener: listener => nativeListeners.push(listener) },
+    onDisconnect: { addListener() {} },
+    postMessage(message) {
+      if (message.type === "authorize") {
+        authorization = message;
+        queueMicrotask(() => nativeListeners.forEach(listener => listener({
+          version: 1, type: "context-check", requestId: message.requestId
+        })));
+      } else if (message.type === "context") {
+        contextRequest = message;
+        queueMicrotask(() => nativeListeners.forEach(listener => listener({
+          version: 1,
+          type: "credentials",
+          requestId: message.requestId,
+          payload: {
+            userName: Buffer.from("synthetic-user", "utf8").toString("base64"),
+            password: Buffer.from("synthetic-password", "utf8").toString("base64")
+          }
+        })));
+      }
+    },
+    disconnect() { disconnected = true; }
+  };
+  const api = {
+    runtime: {
+      id: extensionId,
+      onMessage: { addListener: listener => { onMessage = listener; } },
+      connectNative: name => {
+        assert.equal(name, "org.sqlitepass.browser");
+        return port;
+      }
+    },
+    tabs: {
+      query: async () => [tab],
+      get: async tabId => tabId === tab.id ? tab : null
+    },
+    scripting: {
+      executeScript: async details => {
+        assert.equal(details.target.tabId, tab.id);
+        assert.equal(details.target.frameIds[0], 0);
+        assert.deepEqual(Array.from(details.args), ["synthetic-user", "synthetic-password", "https://synthetic.example"]);
+        assert.equal(typeof details.func, "function");
+        return [{ result: "filled" }];
+      }
+    }
+  };
+  const context = {
+    URL,
+    TextDecoder,
+    Uint8Array,
+    atob,
+    crypto: { randomUUID: () => "synthetic-request-id" },
+    queueMicrotask,
+    setTimeout,
+    clearTimeout,
+    ...(browserName === "firefox" ? { browser: api } : { chrome: api })
+  };
+  if (browserName === "chromium") {
+    context.importScripts = path => {
+      assert.equal(path, "secure-fill.js");
+      vm.runInNewContext(source, context, { filename: path });
+    };
+  } else {
+    vm.runInNewContext(source, context, { filename: "secure-fill.js" });
+  }
+  vm.runInNewContext(serviceWorker, context, { filename: "service-worker.js" });
+  return {
+    async fill() {
+      const result = await new Promise((resolve, reject) => {
+        try {
+          assert.equal(onMessage({ type: "sqlitepass-fill-current-tab" }, {}, resolve), true);
+        } catch (error) { reject(error); }
+      });
+      return result;
+    },
+    get authorization() { return authorization; },
+    get contextRequest() { return contextRequest; },
+    get disconnected() { return disconnected; }
+  };
+}
+
+for (const browserName of ["chromium", "firefox"]) {
+  test(`${browserName} worker completes the confirmed two-step synthetic fill`, async () => {
+    const worker = createWorkerContext(browserName);
+    const result = await worker.fill();
+    assert.equal(result.ok, true);
+    assert.equal(result.code, "filled-review-and-submit-manually");
+    assert.equal(worker.authorization.payload.browser, browserName);
+    assert.equal(worker.authorization.payload.extensionId, browserName === "firefox"
+      ? "sqlitepass-browser@sqlitepass.local"
+      : "ahopbmjjdohbgmkgicjllehiiklajlkg");
+    assert.equal(worker.contextRequest.payload.pageUrl, "https://synthetic.example/login");
+    assert.equal(worker.disconnected, true);
+  });
+}
 
 test("installed-browser fixture has one synthetic form and blocks submission", () => {
   assert.match(syntheticPage, /<form id="synthetic-login">/);

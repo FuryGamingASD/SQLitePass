@@ -1,22 +1,24 @@
-importScripts("secure-fill.js");
+if (typeof importScripts === "function" && !globalThis.SQLitePassSecureFill)
+  importScripts("secure-fill.js");
 
 const HOST_NAME = "org.sqlitepass.browser";
 const PROTOCOL_VERSION = 1;
+const browserApi = globalThis.browser ?? globalThis.chrome;
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+browserApi.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type !== "sqlitepass-fill-current-tab") return false;
   fillCurrentTab().then(sendResponse, () => sendResponse({ ok: false, code: "unavailable" }));
   return true;
 });
 
 async function fillCurrentTab() {
-  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  const [tab] = await browserApi.tabs.query({ active: true, lastFocusedWindow: true });
   if (!tab || !Number.isInteger(tab.id) || !tab.url || !isHttpUrl(tab.url))
     return { ok: false, code: "unsupported-page" };
 
   const requestId = crypto.randomUUID();
   const initialOrigin = new URL(tab.url).origin;
-  const port = chrome.runtime.connectNative(HOST_NAME);
+  const port = browserApi.runtime.connectNative(HOST_NAME);
   let credentialResponse = null;
   let userName = "";
   let password = "";
@@ -40,7 +42,8 @@ async function fillCurrentTab() {
       });
       port.onDisconnect.addListener(() => reject(new Error("Native host disconnected.")));
       port.postMessage({ version: PROTOCOL_VERSION, type: "authorize", requestId,
-        payload: { tabId: tab.id, pageUrl: tab.url, browser: "chromium", extensionId: chrome.runtime.id } });
+        payload: { tabId: tab.id, pageUrl: tab.url,
+          browser: globalThis.browser ? "firefox" : "chromium", extensionId: browserApi.runtime.id } });
     });
 
     if (response.type === "denied") return { ok: false, code: "not-authorized" };
@@ -54,7 +57,7 @@ async function fillCurrentTab() {
 
     userName = SQLitePassSecureFill.decodeBase64Utf8(response.payload.userName);
     password = SQLitePassSecureFill.decodeBase64Utf8(response.payload.password);
-    const results = await chrome.scripting.executeScript({
+    const results = await browserApi.scripting.executeScript({
       target: { tabId: tab.id, frameIds: [0] },
       func: SQLitePassSecureFill.fillVisibleLoginFields,
       args: [userName, password, initialOrigin]
@@ -74,7 +77,7 @@ async function fillCurrentTab() {
 }
 
 async function readTab(tabId) {
-  try { return await chrome.tabs.get(tabId); }
+  try { return await browserApi.tabs.get(tabId); }
   catch { return null; }
 }
 

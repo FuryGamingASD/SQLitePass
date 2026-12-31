@@ -32,8 +32,7 @@ internal sealed class BrowserDirectFillPipeServer : IAsyncDisposable
                 try
                 {
                     BrowserDirectFillRequest request = BrowserDirectFillProtocol.ParseAuthorizationRequest(requestFrame);
-                    if (request.Extension.Browser != "chromium" ||
-                        request.Extension.ExtensionId != BrowserDirectFillProtocol.ExtensionId)
+                    if (!BrowserDirectFillProtocol.IsSupportedExtension(request.Extension))
                     {
                         await WriteDeniedAsync(pipe, request.RequestId, "extension_not_allowed", _lifetime.Token).ConfigureAwait(false);
                         continue;
