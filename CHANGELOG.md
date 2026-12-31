@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased · Phase 6 browser active-context reliability
+## Unreleased · Phase 6 WPF browser fill · PR #301
+
+- Add direct browser fill to the legacy WPF client using the shared current-user pipe transport in `SQLitePass.BrowserIntegration`. WPF starts one pipe only for its active unlocked vault, stops it before storage closes, and offers a candidate picker plus a second local confirmation. Authenticated entry/revision and browser-context checks remain in the shared broker. The UI never submits the page. Format 2 and extension permissions are unchanged.
+- WPF dialog verification covers one and multiple synthetic candidates, explicit selection and confirmation contents. The pending-authorization transport test verifies cancellation closes the pipe without returning credentials. UI Verification rendered **1,860** layouts. The direct-fill path has not yet been observed in a live WPF browser session.
+- Debug and Release pass **1,156/1,156** tests, the targeted Browser .NET suite passes **86/86**, and the Node extension suite passes **51/51**. Both Release solution builds pass with `--warnaserror` and zero warnings. Chrome 159 on the updated `e92014d` worker filled a localhost-only synthetic form with no submission. Edge, Firefox, Linux, installation/upgrade and live WPF checks remain open.
+
+## Phase 6 browser active-context reliability
 
 - [#299](https://github.com/FuryGamingASD/SQLitePass/pull/299) merged at `a46d96d`. The independent probe passed 8/8, including all four tab switches that failed on `e823544`. The worker now rechecks the active tab and window before desktop authorization, when answering the desktop context challenge, after credentials return and immediately before page-script compilation. Tab/window switches, closure, redirects and unverifiable state fail closed. Late and protocol-invalid credential payloads are cleared, cancellation and native-host disconnects remain handled, and no persistent extension permission was added.
 - Permanent lifecycle tests cover Chromium and Firefox, **51 Node tests pass** and the targeted Browser .NET suite passes **19/19**. Full Debug and Release suites pass **1,155/1,155**. The shared and Legacy WPF Release builds pass with `--warnaserror`, zero warnings and zero errors. Installed-browser lifecycle tests for the corrected worker remain separate from the simulated tests.
