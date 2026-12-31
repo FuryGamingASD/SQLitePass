@@ -1,6 +1,6 @@
 # Fase 6 · Parità di release e verifica
 
-**Stato operativo · 31 dicembre 2026.** Le [verifiche su `6c5d31e`](KEEPASS_PHASE_6_REVIEW_DOSSIER.md) dopo #290–#294 sono passate. 6.1 e 6.2 restano chiuse nel perimetro provato, con [diagnosi SQLite aperta](KEEPASS_PHASE_6_STORAGE_REVIEW.md). La prima dipendenza resta la [matrice desktop 6.3](KEEPASS_PHASE_6_KDBX_REPORT.md). Durante l’attesa del mandato 6.4 seguire la tabella delle otto parziali in 6.5.
+**Stato operativo · 31 dicembre 2026.** Le [verifiche su `6c5d31e`](KEEPASS_PHASE_6_REVIEW_DOSSIER.md) dopo #290–#294 sono passate. Il follow-up browser ha aggiunto test per l'identità Chromium in Chrome moderno e la risposta quando il pipe desktop manca. Chrome 159 è stato osservato in un profilo temporaneo con dati sintetici e flusso autenticato di cancel/conferma/lock. La voce 11 rimane parziale perché Edge, Firefox, Linux, install/upgrade e contesti live cambiati restano da verificare. 6.1 e 6.2 restano chiuse nel perimetro provato, con [diagnosi SQLite aperta](KEEPASS_PHASE_6_STORAGE_REVIEW.md). La matrice desktop 6.3 e il mandato 6.4 restano aperti.
 
 Leggi [AGENTS.md](../../AGENTS.md) e il registro permanente di [HANDOFF.md](../../HANDOFF.md). Segui [catalogo](KEEPASS_FEATURE_CATALOG.md), [roadmap](KEEPASS_GAP_ROADMAP.md) e [scaletta](KEEPASS_PARITY.md) in quest’ordine.
 

@@ -15,7 +15,8 @@ internal static class Program
     }
 
     internal static async Task<int> RunAsync(string[] args, Stream input, Stream output,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Func<CancellationToken, ValueTask<Stream>>? connectPipeAsync = null)
     {
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(input);
@@ -32,15 +33,27 @@ internal static class Program
                 !string.Equals(request.Extension.Browser, launchIdentity.Value.Browser, StringComparison.Ordinal) ||
                 !string.Equals(request.Extension.ExtensionId, launchIdentity.Value.ExtensionId, StringComparison.Ordinal)) return 3;
 
-            await using var pipe = new NamedPipeClientStream(".", BrowserDirectFillProtocol.PipeName,
-                PipeDirection.InOut, PipeOptions.Asynchronous);
-            await pipe.ConnectAsync(5_000, cancellationToken).ConfigureAwait(false);
+            Stream pipe;
+            try
+            {
+                pipe = connectPipeAsync is null
+                    ? await ConnectPipeAsync(cancellationToken).ConfigureAwait(false)
+                    : await connectPipeAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
+                await WriteDeniedAsync(output, request.RequestId, "desktop_unavailable", cancellationToken)
+                    .ConfigureAwait(false);
+                return 0;
+            }
+
+            await using Stream connectedPipe = pipe;
             byte[] sanitizedRequest = BrowserDirectFillProtocol.CreateAuthorizationRequest(request.RequestId,
                 request.TabId, request.Origin.ToString(), request.Extension);
-            try { await BrowserDirectFillProtocol.WriteFrameAsync(pipe, sanitizedRequest, cancellationToken).ConfigureAwait(false); }
+            try { await BrowserDirectFillProtocol.WriteFrameAsync(connectedPipe, sanitizedRequest, cancellationToken).ConfigureAwait(false); }
             finally { CryptographicOperations.ZeroMemory(sanitizedRequest); }
 
-            byte[] response = await BrowserDirectFillProtocol.ReadFrameAsync(pipe, cancellationToken).ConfigureAwait(false);
+            byte[] response = await BrowserDirectFillProtocol.ReadFrameAsync(connectedPipe, cancellationToken).ConfigureAwait(false);
             try
             {
                 string type = BrowserDirectFillProtocol.ReadMessageType(response);
@@ -55,13 +68,13 @@ internal static class Program
                         if (!string.Equals(parsed.RequestId, request.RequestId, StringComparison.Ordinal)) return 5;
                         byte[] sanitizedContext = BrowserDirectFillProtocol.CreateContextResult(parsed.RequestId,
                             parsed.TabId, parsed.Origin.ToString());
-                        try { await BrowserDirectFillProtocol.WriteFrameAsync(pipe, sanitizedContext, cancellationToken).ConfigureAwait(false); }
+                        try { await BrowserDirectFillProtocol.WriteFrameAsync(connectedPipe, sanitizedContext, cancellationToken).ConfigureAwait(false); }
                         finally { CryptographicOperations.ZeroMemory(sanitizedContext); }
                     }
                     finally { CryptographicOperations.ZeroMemory(context); }
 
                     CryptographicOperations.ZeroMemory(response);
-                    response = await BrowserDirectFillProtocol.ReadFrameAsync(pipe, cancellationToken).ConfigureAwait(false);
+                    response = await BrowserDirectFillProtocol.ReadFrameAsync(connectedPipe, cancellationToken).ConfigureAwait(false);
                     type = BrowserDirectFillProtocol.ReadMessageType(response);
                     if (type is not ("credentials" or "denied") ||
                         !string.Equals(BrowserDirectFillProtocol.ReadRequestId(response), request.RequestId, StringComparison.Ordinal)) return 6;
@@ -79,6 +92,30 @@ internal static class Program
             return 9;
         }
         finally { if (requestFrame != null) CryptographicOperations.ZeroMemory(requestFrame); }
+    }
+
+    private static async ValueTask<Stream> ConnectPipeAsync(CancellationToken cancellationToken)
+    {
+        var pipe = new NamedPipeClientStream(".", BrowserDirectFillProtocol.PipeName,
+            PipeDirection.InOut, PipeOptions.Asynchronous);
+        try
+        {
+            await pipe.ConnectAsync(5_000, cancellationToken).ConfigureAwait(false);
+            return pipe;
+        }
+        catch
+        {
+            await pipe.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private static async Task WriteDeniedAsync(Stream output, string requestId, string reason,
+        CancellationToken cancellationToken)
+    {
+        byte[] response = BrowserDirectFillProtocol.CreateDenied(requestId, reason);
+        try { await BrowserDirectFillProtocol.WriteFrameAsync(output, response, cancellationToken).ConfigureAwait(false); }
+        finally { CryptographicOperations.ZeroMemory(response); }
     }
 
     private static (string Browser, string ExtensionId)? ParseLaunchIdentity(string[] args)
