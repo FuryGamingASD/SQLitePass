@@ -1,6 +1,6 @@
 # Fase 6 · Parità di release e verifica
 
-**Stato operativo · PR #293 integrata al commit `e414104`; Fase 6.5 aperta.** Il Verify post-merge [52879703400](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52879703400) è verde su Windows, Linux e Assemble. 6.1 e 6.2 restano chiuse nel perimetro documentato. La failure Windows intermittente di `51a20ec` resta senza causa dimostrata; l’archivio originale contiene TRX e coverage ma nessuna fotografia WAL/SHM o metadati VFS. I run locali e i workflow successivi sono verdi. **6.3 è aperta** per sei aperture GUI KeePass, tutte 0/6, indicate nel [rapporto KDBX](KEEPASS_PHASE_6_KDBX_REPORT.md). Il dossier 6.4 attende scelta e autorizzazione del committente. La [matrice 6.5](KEEPASS_PHASE_6_PARTIALS_INVENTORY.md) analizza tutte le 14 voci e ne chiude sei nel perimetro documentato; restano 39 complete, 8 parziali, 0 mancanti e 1 fuori ambito. Debug/Release passano 1.154/1.154; entrambi i build Release sono senza warning e UI Verification rende 1.740 layout. I test Node passano 11/11 e i test .NET browser mirati 18/18. Coverlet JSON valida 22.740/31.344 linee e 14.290/24.254 branch raggiungibili, senza esclusioni o soglia. La correzione del peer Auto-Type è stata osservata nei job isolati e nel Verify post-merge [52867599568](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52867599568). L’E2E browser con flusso autenticato, CSV GUI e gli altri controlli esterni non vengono dedotti dai test automatici.
+**Stato operativo · 31 dicembre 2026.** Le [verifiche su `6c5d31e`](KEEPASS_PHASE_6_REVIEW_DOSSIER.md) dopo #290–#294 sono passate. 6.1 e 6.2 restano chiuse nel perimetro provato, con [diagnosi SQLite aperta](KEEPASS_PHASE_6_STORAGE_REVIEW.md). La prima dipendenza resta la [matrice desktop 6.3](KEEPASS_PHASE_6_KDBX_REPORT.md). Durante l’attesa del mandato 6.4 seguire la tabella delle otto parziali in 6.5.
 
 Leggi [AGENTS.md](../../AGENTS.md) e il registro permanente di [HANDOFF.md](../../HANDOFF.md). Segui [catalogo](KEEPASS_FEATURE_CATALOG.md), [roadmap](KEEPASS_GAP_ROADMAP.md) e [scaletta](KEEPASS_PARITY.md) in quest’ordine.
 
@@ -14,7 +14,7 @@ Le cinque righe corrispondono alle cinque caselle della scaletta. 6.0 è un cont
 | 6.2 · Robustezza dello storage | CI verde · PR #280 | Carico, annullamento, contesa, revisione obsoleta, interruzione prima/dopo commit, checkpoint e recovery. Debug/Release locali 1.126/1.126. Verify Windows/Linux e Assemble 52718624776. [Rapporto](KEEPASS_PHASE_6_STORAGE_REPORT.md) | 6.1 per le piattaforme provate |
 | 6.3 · KDBX reale | Aperta · KeePassLib/Core validati · 0/6 GUI osservate | KeePassLib 2.61.1.0/2.62.0.0, import/export Core e profili 3.1/4.0/4.1. Archivi portatili verificati, avvio desktop rifiutato dallo strumento UI. [Matrice e procedura manuale](KEEPASS_PHASE_6_KDBX_REPORT.md) | 6.2 |
 | 6.4 · Revisione indipendente | Dossier pronto, mandato in attesa | Registrare incarico, revisore, rapporto, decisioni e nuove prove | Autorizzazione del committente. Includere le prove 6.1–6.3 e dichiarare le esclusioni |
-| 6.5 · Riconciliazione e verifica finale | PR #293 integrata · Fase 6.5 aperta · 39 complete, 8 parziali | Sei voci sono chiuse per il perimetro documentato e otto restano parziali con residui espliciti. Firefox ha test di protocollo e worker, ma nessuna sessione installata ha osservato il flusso autorizzato completo. Debug/Release passano 1.154/1.154; build Release shared e Legacy WPF a zero warning, UI 1.740, Node 11/11 e browser .NET 18/18. Verify post-merge #293 [52879703400](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52879703400) è verde. La causa dell’Error 10 resta sconosciuta senza dati sidecar del run originale. [Matrice](KEEPASS_PHASE_6_PARTIALS_INVENTORY.md) · [storage](KEEPASS_PHASE_6_STORAGE_REVIEW.md) · [Auto-Type](KEEPASS_PHASE_6_AUTOTYPE_REVIEW.md) | 6.3 GUI 0/6, KeePass CSV 2.61.1/2.62, browser installati/upgrade, receiver clipboard/drag, cattura reale, Wayland nativo, decisioni KDF/XPath/WPF e autorizzazione dossier 6.4 restano separati |
+| 6.5 · Riconciliazione e verifica finale | Aperta · 39 complete, 8 parziali | La [matrice delle 14 voci iniziali](KEEPASS_PHASE_6_PARTIALS_INVENTORY.md) ne chiude sei nei rispettivi perimetri. Archiviare prove e limiti per le altre otto | 6.1–6.4, requisiti implementabili e verifica finale |
 
 ## 6.0 · Preparazione
 
@@ -77,18 +77,17 @@ Aggiorna il [dossier esistente](KEEPASS_PHASE_6_REVIEW_DOSSIER.md) sullo SHA con
 
 ## 6.5 · Catalogo e verifica finale
 
-**Preparazione in parallelo** — Raccogli per ciascuna delle 14 voci il riferimento di catalogo, il comportamento atteso, il test o la prova mancante, il limite e il prossimo lotto. Prima di pianificare una modifica controlla le dipendenze aperte e l’impatto sul commit da revisionare. Non segnare completata 6.5 con il solo inventario.
+**Prossimo lavoro in parallelo** — Parti dalle otto voci qui sotto. Per ogni prova registra SHA, ambiente, comportamento osservato ed evidenza. Prepara i casi ripetibili con dati sintetici e procedi dove il sistema è disponibile. Registra le dipendenze esterne una volta, senza duplicare gli inventari.
 
 Il conteggio iniziale alla chiusura della Fase 5 era **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**. La riconciliazione finale chiude sei voci con prova sufficiente nel perimetro documentato e registra **39 complete, 8 parziali, 0 mancanti e 1 fuori ambito**. Per ogni voce distingui requisiti implementabili, limiti di formato/policy, decisioni e verifiche esterne. 6.3 desktop e 6.4 indipendente restano aperte nel registro e non vengono sostituite dalla classificazione funzionale.
 
 | Gruppo | Voci parziali da riesaminare | Evidenza da usare |
 | --- | --- | --- |
-| Database e protezione · 2 | Derivazione della chiave, impostazioni specifiche del database | Default locali e del vault, compatibilità, UI e matrice dati |
-| Voci · 1 | Protezione selezionabile per altri oggetti | Ambito dei campi, interscambio e limiti della memoria gestita |
-| Navigazione · 3 | Ricerca, clipboard multi-campo, trascinamento | Limiti delle proiezioni, toolkit di destinazione e prove native |
-| Password e accesso · 6 | Generatore, Auto-Type, offuscamento a due canali, hotkey globale, browser, override URL | Differenze tra client, policy e backend. Mantieni distinti broker #254 e riempimento diretto #258 |
-| Portabilità · 1 | Esportazione CSV | Campi rappresentabili, limiti e verifica con il produttore |
-| Configurazione · 1 | Protezione dalla cattura dello schermo | Comportamento Windows e disponibilità del backend Linux |
+| Database e protezione · 1 | 1 · Derivazione della chiave | Mantenere Argon2id per Format 2. Distinguere le prove dei profili KDBX da eventuali nuovi requisiti nativi. Nessuna migrazione implicita |
+| Navigazione · 3 | 4 · Ricerca, 5 · Clipboard, 6 · Trascinamento | Verificare i limiti della proiezione XPath, i destinatari desktop, la scadenza e il rispetto della proprietà della clipboard |
+| Password e accesso · 2 | 11 · Riempimento browser, 12 · Override URL | Verificare installazione e aggiornamento, conferma Avalonia, origine, scheda, lock e mancato invio. Distinguere broker #254, riempimento #258/#293 e apertura URL confermata |
+| Portabilità · 1 | 13 · Esportazione CSV | Confrontare il mapping con i due client KeePass reali in una prova distinta da KDBX |
+| Configurazione · 1 | 14 · Protezione dalla cattura dello schermo | Acquisizioni sintetiche su Windows, limiti documentati per GNOME e KDE |
 
 Mantieni separati i controlli esterni della [scaletta](KEEPASS_PARITY.md), tra cui stampanti, PassKeeper e Steganos originali, browser installati e [WebDAV reale](../WEBDAV_REMOTE_VAULTS.md). Un backend assente richiede una decisione tecnica. Non ridurre le protezioni per far salire i conteggi.
 

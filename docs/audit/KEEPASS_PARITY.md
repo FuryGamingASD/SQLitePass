@@ -1,6 +1,6 @@
 # Parità KeePass e scaletta di SQLitePass
 
-**Riconciliazione Fase 6.5 · PR #293 browser/review batch in corso dopo #292.** Le suite del candidato passano **1.154/1.154** in Debug e Release, i build Release shared e Legacy WPF passano con `--warnaserror`, UI Verification rende **1.740** casi e il test set Node passa **11/11**. I test .NET browser mirati passano 18/18. Coverlet JSON valida 22.740/31.344 linee e 14.290/24.254 branch raggiungibili, senza esclusioni o soglia. Il catalogo chiude sei requisiti nel perimetro documentato e registra **39 complete, 8 parziali, 0 mancanti, 1 fuori ambito**. Le sei verifiche GUI KeePass di 6.3 restano **0/6** e non sono state sostituite da test Core o KeePassLib. La chiusura della Fase 6 resta aperta.
+**Verifica delle PR #290–#294 su `6c5d31e` · 31 dicembre 2026.** Il [dossier](KEEPASS_PHASE_6_REVIEW_DOSSIER.md) riporta i risultati dei test ripetuti. Le [48 marcature](KEEPASS_FEATURE_CATALOG.md) comprendono 39 voci complete nel perimetro dichiarato, 8 parziali e una fuori ambito. Nessuna voce mancante. La diagnosi storica di SQLite Error 10 resta aperta.
 
 **Correzione affidabilità allegati WPF · PR #290 integrata a `583fee1`.** La sincronizzazione programmatica del checkbox `Protected` è separata dall’evento che modifica il modello. Il verifier WPF riproduce il salvataggio, la chiusura e la riapertura di un vault sintetico e copre sei percorsi, inclusi modifica, selezione, annullamento e lock. Avalonia controlla cambio di selezione e rimozione intenzionale; il test KDBX 3.1 verifica entrambi i marker dopo reimport. La voce è ora completa per i campi standard, custom e binary esplicitamente modellati da KeePass. “Altri oggetti” non specifica un ulteriore tipo, mentre la garanzia di memoria del marker resta distinta dal runtime .NET. La diagnosi della failure Windows WAL è separata e aperta nel [rapporto storage](KEEPASS_PHASE_6_STORAGE_REVIEW.md). Format 2 e schema invariati.
 
@@ -28,7 +28,7 @@
 
 **30 dicembre 2026 · Fase 6.1 verificata su `2c97e93`.** La matrice [Windows/Linux](KEEPASS_PHASE_6_PLATFORM_MATRIX.md) e i run [Verify 52707223533](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707223533) e [52707228719](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707228719) sono passati. Le suite Debug e Release locali sono **1.123/1.123**, la UI è **1.680** layout. CLI stdin inattiva, deadline estensione dopo ACK, Auto-Type Windows, Xfce Clipman e XWayland sono coperti. Le verifiche native di screen reader, alto contrasto/DPI e session lock sono elencate come esterne. Le 14 parziali del catalogo rimangono aperte e visibili, come i controlli di prodotti o servizi esterni.
 
-La Fase 5 si è chiusa su `f3b4c37` dopo il merge della PR #277 e le [quattro prove indipendenti](KEEPASS_PHASE_5_REVIEW.md). Il [piano Fase 6](KEEPASS_PHASE_6_PLAN.md) mantiene l’ordine 6.3–6.5. Il catalogo conta **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**.
+La Fase 5 si è chiusa su `f3b4c37` dopo il merge della PR #277 e le [quattro prove indipendenti](KEEPASS_PHASE_5_REVIEW.md). Il [piano Fase 6](KEEPASS_PHASE_6_PLAN.md) mantiene l’ordine 6.3–6.5. Alla chiusura della Fase 5 il catalogo contava **33 complete, 14 parziali, 0 mancanti e 1 fuori ambito**.
 
 **29 dicembre 2026 · Fase 4.4 · Merge tra copie, integrata in PR #266.** Il Core distingue `Id`, `KeePassUuid`, revisioni locali e `KeePassDeletedObjects`; la base comune è una scelta dell’utente e l’app non può provare l’ascendenza dei file. Test automatizzati coprono modifiche indipendenti e concorrenti, edit contro Cestino, restore, assenze, UUID ambigui, icone, tombstone, cicli, gerarchie non valide, stale stamps, idempotenza, conflitto e annullamento al commit. Un test post-merge conferma che i discendenti del Cestino restano esclusi da ricerca, riferimenti, Auto-Type e OTP. Le UI WPF/Avalonia non mostrano campi o segreti e richiedono conferma.
 
@@ -424,7 +424,7 @@ Trentanovesimo incremento del 21 dicembre 2026: Auto-Type espande `{GROUP}` e `{
 
 Trentottesimo incremento del 21 dicembre 2026: la ricerca avanzata in WPF e Avalonia include un campo opt-in per le note del gruppo direttamente contenitore della voce, in linea con l’esempio KeePass `//Group[contains(Notes, ...)]/Entry`. Auto-Type supporta `{GROUP_NOTES}` e carica le note del gruppo insieme alla voce confermata dallo stesso snapshot autenticato. Il contesto pulisce le note e i segreti della voce al termine. Rimane il limite di 4.096 unità UTF-16 sul testo espanso di Auto-Type, inferiore al massimo di 1.048.576 delle note archiviate. Il vault e lo schema SQLite non cambiano. Il controllo degli artefatti di release è stato riallineato alla suite da 454 test. Le build Release condivisa e legacy WPF passano senza avvisi o errori, la suite completa supera **454 test su 454** e il verificatore WPF renderizza **1.380 casi di layout**. CI completa e produce 110 report, mentre Coverlet segnala il carattere U+0001 non valido per Cobertura. [Note dei gruppi](../GROUP_NOTES.md) · [ricerca avanzata](../ADVANCED_SEARCH.md) · [guida Auto-Type KeePass](https://keepass.info/help/base/placeholders.html).
 
-Le cinque caselle della Fase 4 e le quattro della Fase 5 sono verificate nel perimetro documentato. Restano le quattordici voci parziali del catalogo e le cinque verifiche di Fase 6.
+Le cinque caselle della Fase 4 e le quattro della Fase 5 sono verificate nel perimetro documentato. Restano otto voci parziali del catalogo e tre caselle aperte nella Fase 6.
 
 | Area | Stato osservato | Principali lacune |
 | --- | --- | --- |
@@ -441,13 +441,13 @@ Conteggio delle voci atomiche del catalogo, senza pesi per complessità o impatt
 
 | Area | Complete | Parziali | Mancanti | Fuori ambito | Totale |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Database e protezione | 7 | 2 | 0 | 0 | 9 |
-| Voci, gruppi e organizzazione | 8 | 1 | 0 | 0 | 9 |
+| Database e protezione | 8 | 1 | 0 | 0 | 9 |
+| Voci, gruppi e organizzazione | 9 | 0 | 0 | 0 | 9 |
 | Navigazione e uso quotidiano | 4 | 3 | 0 | 0 | 7 |
-| Password, codici e Auto-Type | 2 | 6 | 0 | 0 | 8 |
+| Password, codici e Auto-Type | 6 | 2 | 0 | 0 | 8 |
 | Importazione, esportazione e portabilità | 7 | 1 | 0 | 0 | 8 |
 | Configurazione, automazione ed estensioni | 5 | 1 | 0 | 1 | 7 |
-| **Totale** | **33** | **14** | **0** | **1** | **48** |
+| **Totale** | **39** | **8** | **0** | **1** | **48** |
 
 ## Matrice tecnica
 
@@ -575,7 +575,7 @@ Il [registro 5.0–5.4](KEEPASS_PHASE_5_PLAN.md) collega le PR #273–#275 alle 
 
 ### Fase 6 — Parità di release e verifica
 
-[Registro 6.0–6.5 e criteri per Luna](KEEPASS_PHASE_6_PLAN.md). **2/5** restano chiuse nel perimetro documentato su `2ab11ea`. Il [controllo desktop 6.3](KEEPASS_PHASE_6_KDBX_REPORT.md) resta aperto con 0/6 osservazioni: i pacchetti ufficiali sono stati verificati, ma lo strumento UI rifiuta l’avvio. Il mandato 6.4 attende la scelta e autorizzazione del committente. La preparazione 6.5 include l’inventario delle 14 parziali e il recupero del report Coverlet JSON senza gate percentuale. Conservare prove distinte per piattaforma, commit e ambiente.
+[Registro 6.0–6.5 e criteri per Luna](KEEPASS_PHASE_6_PLAN.md). **2/5** chiuse nel perimetro documentato. Restano il [controllo desktop 6.3](KEEPASS_PHASE_6_KDBX_REPORT.md) con 0/6 aperture osservate, il [mandato 6.4](KEEPASS_PHASE_6_REVIEW_DOSSIER.md) e la verifica finale 6.5. La [matrice](KEEPASS_PHASE_6_PARTIALS_INVENTORY.md) riconcilia le 14 parziali iniziali. Coverlet produce JSON senza soglia percentuale.
 
 - [x] Eseguire matrice Windows/Linux su build, test, accessibilità, clipboard, lock di sessione e Auto-Type. [#279 · prove automatiche e limiti nativi](KEEPASS_PHASE_6_PLATFORM_MATRIX.md).
 - [x] Completare prove native di database grandi, crash durante WAL/checkpoint, lock concorrenti e recupero. [#280 · arresti di processo e recupero](KEEPASS_PHASE_6_STORAGE_REPORT.md).
