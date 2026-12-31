@@ -1,12 +1,18 @@
 # Changelog
 
-## Unreleased · Phase 6.5 browser batch and reconciliation
+## Unreleased · Phase 6 browser active-context reliability
+
+- The independent `active-tab.test.mjs` reproduction on the `e823544` baseline failed **4/8** cases. The extension worker now rechecks the active tab and window before desktop authorization, when answering the desktop context challenge, after credentials return and immediately before page-script compilation. Tab/window switches, closure, redirects and unverifiable state fail closed. Late and protocol-invalid credential payloads are cleared, cancellation and native-host disconnects remain handled, and no persistent extension permission was added.
+- Permanent lifecycle tests cover Chromium and Firefox, **51 Node tests pass** and the targeted Browser .NET suite passes **19/19**. Full Debug and Release suites pass **1,155/1,155**. The shared and Legacy WPF Release builds pass with `--warnaserror`, zero warnings and zero errors. Installed-browser lifecycle tests for the corrected worker remain separate from the simulated tests.
+- KeePass was rechecked locally on 31 December 2026. The uninstall registry entry reports KeePass Password Safe 2.62 and `C:\Program Files\KeePass Password Safe 2\KeePass.exe` reports file/product version **2.62.0.0**. KeePass 2.61.1.0 is not listed as an installed application. All six desktop GUI combinations remain unobserved.
+
+## Phase 6.5 browser batch and reconciliation
 
 - [PR #296](https://github.com/FuryGamingASD/SQLitePass/pull/296) merged at `e195739`. Verify on Windows and Linux, candidate assembly, Analyze C# and Semgrep passed on the PR. The PR's summary CodeQL check was neutral and release attestations were skipped for the non-release candidate. Post-merge Verify, CodeQL and Semgrep passed in runs [52956233326](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52956233326), [52956233340](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52956233340) and [52956233317](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52956233317). The release-attestation job remained skipped.
 
 - Fix Chromium identity detection for Chrome versions that expose both `chrome` and `browser` namespaces. The extension asks Firefox's `runtime.getBrowserInfo()` when available and otherwise keeps Chromium identity. Return a generic, credential-free `desktop_unavailable` denial when the desktop named pipe is absent, instead of letting the native host terminate on the connect timeout. Permanent tests cover the Chrome namespace overlap and unavailable desktop pipe.
 - A real Chrome 159 isolated-profile run completed the synthetic Avalonia picker and confirmation flow. Cancel left the page unchanged; confirmed fill populated the two synthetic fields and did not submit. Locking the vault produced a generic denial and left fields blank. The session used a temporary unpacked extension copy. Packaged install/upgrade verification, Edge, Firefox, Linux and lifecycle checks remain pending.
-- The extension suite passes **12/12**, targeted browser host tests pass **8/8**, and full Debug and Release pass **1,155/1,155**. Both Release solution builds pass with `--warnaserror` and zero warnings. `ExpectedTests=1155`. Format 2 and the SQLite schema are unchanged.
+- At PR #296, the extension suite passed **12/12**, targeted browser host tests passed **8/8**, and full Debug and Release passed **1,155/1,155**. Both Release solution builds passed with `--warnaserror` and zero warnings. `ExpectedTests=1155`. Format 2 and the SQLite schema were unchanged.
 
 - Rechecked the WPF attachment regression, Windows recovery tests and native Auto-Type after #294. Reconciled the two audit tables with all 48 catalog markers. The [verification record](docs/audit/KEEPASS_PHASE_6_REVIEW_DOSSIER.md) tracks remaining external checks and the unresolved historical SQLite I/O error.
 

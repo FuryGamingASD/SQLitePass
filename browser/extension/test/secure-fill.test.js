@@ -146,7 +146,7 @@ function createWorkerContext(browserName, { browserNamespace = false } = {}) {
   let authorization;
   let contextRequest;
   let disconnected = false;
-  const tab = { id: 86, url: "https://synthetic.example/login" };
+  const tab = { id: 86, windowId: 5, active: true, url: "https://synthetic.example/login" };
   const port = {
     onMessage: { addListener: listener => nativeListeners.push(listener) },
     onDisconnect: { addListener() {} },
