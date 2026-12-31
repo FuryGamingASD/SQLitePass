@@ -2,6 +2,8 @@
 
 ## Unreleased · Phase 6.5 browser batch and reconciliation
 
+- The direct-fill reliability follow-up is in draft [PR #296](https://github.com/FuryGamingASD/SQLitePass/pull/296), branch `codex/phase6-browser-host-identity`. Required PR CI and post-merge checks remain pending.
+
 - Fix Chromium identity detection for Chrome versions that expose both `chrome` and `browser` namespaces. The extension asks Firefox's `runtime.getBrowserInfo()` when available and otherwise keeps Chromium identity. Return a generic, credential-free `desktop_unavailable` denial when the desktop named pipe is absent, instead of letting the native host terminate on the connect timeout. Permanent tests cover the Chrome namespace overlap and unavailable desktop pipe.
 - A real Chrome 159 isolated-profile run completed the synthetic Avalonia picker and confirmation flow. Cancel left the page unchanged; confirmed fill populated the two synthetic fields and did not submit. Locking the vault produced a generic denial and left fields blank. The session used a temporary unpacked extension copy. Packaged install/upgrade verification, Edge, Firefox, Linux and lifecycle checks remain pending.
 - The extension suite passes **12/12**, targeted browser host tests pass **8/8**, and full Debug and Release pass **1,155/1,155**. Both Release solution builds pass with `--warnaserror` and zero warnings. `ExpectedTests=1155`. Format 2 and the SQLite schema are unchanged.
