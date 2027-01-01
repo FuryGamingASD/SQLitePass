@@ -26,8 +26,14 @@ public sealed partial class SqliteStorageProvider
             if (entry.Revision != expectedRevision || expectedGroupId.HasValue && entry.GroupId != expectedGroupId.Value)
                 throw new VaultConflictException("La voce è cambiata in un'altra sessione. Aggiornare e riprovare.");
             if (entry.GroupId != targetGroupId)
+            {
                 ClearMovedEntryNavigation(c, tx, crypto, metadata, entry.GroupId, entry.Id);
-            entry.GroupId = targetGroupId; WriteEntry(c, tx, entry, crypto, metadata); return checked(entry.Revision + 1);
+                entry.KeePassSortOrder = null;
+                entry.GroupId = targetGroupId;
+                entry.KeePassSortOrder = NextAuthenticatedEntrySortOrder(c, tx, crypto, metadata, targetGroupId);
+            }
+            else entry.GroupId = targetGroupId;
+            WriteEntry(c, tx, entry, crypto, metadata); return checked(entry.Revision + 1);
         }
         finally { entry.ClearSecrets(); }
     }

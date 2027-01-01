@@ -81,7 +81,7 @@ public static class KeePassXmlExportService
 
         Dictionary<Guid, PwEntry[]> entriesByGroup = snapshot.Entries.Where(entry => activeIds.Contains(entry.GroupId))
             .GroupBy(entry => entry.GroupId)
-            .ToDictionary(group => group.Key, group => group.OrderBy(entry => entry.Title, StringComparer.OrdinalIgnoreCase).ToArray());
+            .ToDictionary(group => group.Key, group => KeePassEntryOrder.DirectEntries(group));
         foreach (PwEntry entry in snapshot.Entries)
             if (!groups.ContainsKey(entry.GroupId)) throw new InvalidDataException("Una voce del vault non appartiene a un gruppo valido.");
         try

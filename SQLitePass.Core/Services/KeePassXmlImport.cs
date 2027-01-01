@@ -201,13 +201,14 @@ public static partial class ImportExportService
             }
 
             var childNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (XElement entryElement in Children(group, "Entry"))
+            foreach (var (entryElement, sourceEntryOrder) in Children(group, "Entry").Select((entry, index) => (entry, index)))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (++entryCount > MaximumKeePassXmlEntries)
                     throw new InvalidDataException("Il file XML KeePass supera il limite di 100.000 voci.");
                 PwEntry imported = ReadEntry(entryElement, currentPath, currentSequences, currentAutoTypeRules, currentSearchRules,
                     sourceRootAutoTypeSequence, includeHistory: true);
+                imported.KeePassSortOrder = sourceEntryOrder;
                 if (trash)
                 {
                     imported.SourceGroupPath = null;

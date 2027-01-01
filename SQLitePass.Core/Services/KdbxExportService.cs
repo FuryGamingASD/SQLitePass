@@ -370,17 +370,20 @@ public static class KdbxExportService
         if (groupsById.Count != snapshot.Groups.Count)
             throw new InvalidDataException("Il vault contiene gruppi orfani o non raggiungibili dalla radice.");
 
-        foreach (var entry in snapshot.Entries)
+        foreach (var entryGroup in snapshot.Entries.GroupBy(entry => entry.GroupId))
         {
-            token.ThrowIfCancellationRequested();
-            if (!groupsById.TryGetValue(entry.GroupId, out var destinationGroup))
-                throw new InvalidDataException("Una voce del vault non appartiene a un gruppo esportabile.");
-            var converted = ConvertEntry(entry, inheritedSequences[entry.GroupId], entryUuids[entry.Id], customIconIds, includeHistory: true);
-            try { destinationGroup.AddEntry(converted); }
-            catch
+            foreach (var entry in KeePassEntryOrder.DirectEntries(entryGroup))
             {
-                ClearKdbxEntry(converted);
-                throw;
+                token.ThrowIfCancellationRequested();
+                if (!groupsById.TryGetValue(entry.GroupId, out var destinationGroup))
+                    throw new InvalidDataException("Una voce del vault non appartiene a un gruppo esportabile.");
+                var converted = ConvertEntry(entry, inheritedSequences[entry.GroupId], entryUuids[entry.Id], customIconIds, includeHistory: true);
+                try { destinationGroup.AddEntry(converted); }
+                catch
+                {
+                    ClearKdbxEntry(converted);
+                    throw;
+                }
             }
         }
     }

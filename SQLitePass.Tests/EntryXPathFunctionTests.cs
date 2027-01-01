@@ -1,4 +1,6 @@
 using DgNet.Keepass;
+using SQLitePass.Core.Crypto;
+using SQLitePass.Core.Database;
 using SQLitePass.Core.Models;
 using SQLitePass.Core.Services;
 
@@ -6,6 +8,138 @@ namespace SQLitePass.Tests;
 
 public partial class VaultSecurityTests
 {
+    [Fact]
+    public async Task XPathSearchUsesSiblingEntriesAndGroupsInTheAuthenticatedVaultSnapshot()
+    {
+        using var vault = await TestVault.Create();
+        var first = new PwEntry { GroupId = vault.Root.Id, Title = "Synthetic first", KeePassSortOrder = 0 };
+        var second = new PwEntry { GroupId = vault.Root.Id, Title = "Synthetic second", KeePassSortOrder = 1 };
+        var third = new PwEntry { GroupId = vault.Root.Id, Title = "Synthetic third", KeePassSortOrder = 2 };
+        var alpha = new PwGroup { Name = "Alpha", ParentId = vault.Root.Id };
+        var beta = new PwGroup { Name = "Beta", ParentId = vault.Root.Id };
+        await vault.Storage.SaveGroupsBatchAsync([alpha, beta], vault.Crypto);
+        var alphaEntry = new PwEntry { GroupId = alpha.Id, Title = "Synthetic alpha" };
+        var betaEntry = new PwEntry { GroupId = beta.Id, Title = "Synthetic beta trigger" };
+        try
+        {
+            await vault.Storage.SaveEntriesBatchAsync([first, second, third, alphaEntry, betaEntry], vault.Crypto);
+
+            async Task<Guid[]> Search(string expression, EntrySearchFields fields = EntrySearchFields.Title) =>
+                (await vault.Storage.LoadEntryGridPageAsync(vault.Crypto, new EntryPageQuery(SearchText: expression,
+                    AdvancedSearch: new(fields, EntrySearchMode.XPath))))
+                    .Entries.Select(entry => entry.Id).Order().ToArray();
+
+            Assert.Equal(new[] { second.Id }, await Search("//Entry[position() = 2]"));
+            Assert.Equal(new[] { second.Id }, await Search("//Entry[count(preceding-sibling::Entry) = 1]"));
+            Assert.Equal(new[] { third.Id }, await Search("//Entry[preceding-sibling::Entry[String[Key='Title']/Value='Synthetic first'] and String[Key='Title']/Value='Synthetic third']"));
+            Assert.Equal(new[] { alphaEntry.Id }, await Search(
+                "//Entry[ancestor::Group[Name='Alpha'] and count(../../Group[Name='Beta']/Entry) = 1]",
+                EntrySearchFields.Title | EntrySearchFields.GroupNames));
+            Assert.False(vault.Storage.IsReadOnly);
+        }
+        finally
+        {
+            first.ClearSecrets(); second.ClearSecrets(); third.ClearSecrets();
+            alphaEntry.ClearSecrets(); betaEntry.ClearSecrets();
+        }
+    }
+
+    [Fact]
+    public async Task Format2OptionalEntryOrderRoundTripsAndLegacyPayloadsRemainReadable()
+    {
+        using var vault = await TestVault.Create();
+        var legacy = new PwEntry { GroupId = vault.Root.Id, Title = "Legacy order fallback" };
+        string legacyPayload = EntrySerialization.Serialize(legacy);
+        Assert.DoesNotContain("KeePassSortOrder", legacyPayload, StringComparison.Ordinal);
+        PwEntry legacyRead = EntrySerialization.Deserialize("{\"Title\":\"Synthetic old Format 2 payload\"}");
+        Assert.Null(legacyRead.KeePassSortOrder);
+        var fallbackEntries = new[]
+        {
+            new PwEntry { GroupId = vault.Root.Id, Title = "Legacy third", CreatedAt = new DateTime(2026, 3, 3, 0, 0, 0, DateTimeKind.Utc) },
+            new PwEntry { GroupId = vault.Root.Id, Title = "Legacy first", CreatedAt = new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc) },
+            new PwEntry { GroupId = vault.Root.Id, Title = "Legacy second", CreatedAt = new DateTime(2026, 3, 2, 0, 0, 0, DateTimeKind.Utc) }
+        };
+        var legacyMatcher = new EntrySearchMatcher("//Entry[count(preceding-sibling::Entry) = 1]",
+            new EntrySearchOptions(EntrySearchFields.Title, EntrySearchMode.XPath));
+        Assert.Equal(fallbackEntries[2].Id,
+            Assert.Single(legacyMatcher.MatchXPathDocument(fallbackEntries, [vault.Root])));
+
+        var entries = new[]
+        {
+            new PwEntry { GroupId = vault.Root.Id, Title = "Source third", KeePassSortOrder = 2 },
+            new PwEntry { GroupId = vault.Root.Id, Title = "Source first", KeePassSortOrder = 0 },
+            new PwEntry { GroupId = vault.Root.Id, Title = "Source second", KeePassSortOrder = 1 }
+        };
+        var target = new PwGroup { Name = "Move target", ParentId = vault.Root.Id };
+        await vault.Storage.SaveGroupAsync(target, vault.Crypto);
+        var targetEntry = new PwEntry { GroupId = target.Id, Title = "Existing target" };
+        var batchGroup = new PwGroup { Name = "Batch append", ParentId = vault.Root.Id };
+        await vault.Storage.SaveGroupAsync(batchGroup, vault.Crypto);
+        var batchEntries = Enumerable.Range(1, 3).Select(index => new PwEntry
+            { GroupId = batchGroup.Id, Title = $"Batch item {index}" }).ToArray();
+        var appended = new PwEntry { GroupId = vault.Root.Id, Title = "Source appended" };
+        try
+        {
+            await vault.Storage.SaveEntryAsync(targetEntry, vault.Crypto);
+            await vault.Storage.SaveEntriesBatchAsync(batchEntries, vault.Crypto);
+            Assert.Equal(new int?[] { 0, 1, 2 }, batchEntries.Select(entry => entry.KeePassSortOrder));
+            await vault.Storage.SaveEntriesBatchAsync(entries, vault.Crypto);
+            await vault.Storage.SaveEntryAsync(appended, vault.Crypto);
+            var page = await vault.Storage.LoadEntryGridPageAsync(vault.Crypto,
+                new EntryPageQuery(GroupId: vault.Root.Id, PageSize: 10));
+            VaultMetadata metadata = (await vault.Storage.LoadVaultMetadataAsync())!;
+            using var reopenMaster = new MasterKey("test-only-password");
+            using var reopenCrypto = CryptoEngine.FromMasterKey(reopenMaster, Convert.FromBase64String(metadata.SaltBase64),
+                metadata.KdfIterations, metadata.KdfMemoryKb, metadata.KdfParallelism);
+            await vault.Storage.CloseAsync();
+            using var reopened = new SqliteStorageProvider(vault.Storage.FilePath, false);
+            await reopened.AuthenticateAsync(reopenCrypto);
+            foreach (PwEntry entry in entries)
+            {
+                PwEntry stored = await reopened.LoadEntryAsync(entry.Id, reopenCrypto);
+                try { Assert.Equal(entry.KeePassSortOrder, stored.KeePassSortOrder); }
+                finally { stored.ClearSecrets(); }
+            }
+            PwEntry appendedStored = await reopened.LoadEntryAsync(appended.Id, reopenCrypto);
+            try { Assert.Equal(3, appendedStored.KeePassSortOrder); }
+            finally { appendedStored.ClearSecrets(); }
+            long movedRevision = await reopened.MoveEntryAsync(entries[0].Id, entries[0].Revision, target.Id, reopenCrypto);
+            PwEntry movedStored = await reopened.LoadEntryAsync(entries[0].Id, reopenCrypto);
+            try
+            {
+                Assert.Equal(movedRevision, movedStored.Revision);
+                Assert.Equal(1, movedStored.KeePassSortOrder);
+            }
+            finally { movedStored.ClearSecrets(); }
+            await reopened.MoveEntriesBatchAsync(batchEntries.ToDictionary(entry => entry.Id, entry => entry.Revision),
+                target.Id, reopenCrypto);
+            var movedBatchOrders = new List<int?>();
+            foreach (PwEntry entry in batchEntries)
+            {
+                PwEntry stored = await reopened.LoadEntryAsync(entry.Id, reopenCrypto);
+                try { movedBatchOrders.Add(stored.KeePassSortOrder); }
+                finally { stored.ClearSecrets(); }
+            }
+            Assert.Equal(new int?[] { 2, 3, 4 }, movedBatchOrders.Order().ToArray());
+            var positionPage = await reopened.LoadEntryGridPageAsync(reopenCrypto, new EntryPageQuery(SearchText:
+                "//Group[Name='Move target']/Entry[position() = 2]",
+                AdvancedSearch: new(EntrySearchFields.Title | EntrySearchFields.GroupNames, EntrySearchMode.XPath)));
+            Assert.Equal(new[] { entries[0].Id }, positionPage.Entries.Select(entry => entry.Id));
+            Assert.All(positionPage.Entries, entry => entry.ClearSecrets());
+            Assert.Equal(4, page.Entries.Count);
+            Assert.All(page.Entries, entry => entry.ClearSecrets());
+            Assert.False(reopened.IsReadOnly);
+        }
+        finally
+        {
+            legacy.ClearSecrets(); legacyRead.ClearSecrets();
+            foreach (PwEntry entry in fallbackEntries) entry.ClearSecrets();
+            appended.ClearSecrets(); targetEntry.ClearSecrets();
+            foreach (PwEntry entry in batchEntries) entry.ClearSecrets();
+            foreach (PwEntry entry in entries) entry.ClearSecrets();
+        }
+    }
+
     [Fact]
     public async Task XPathResolvesAncestorGroupsWithoutMatchingUnrelatedEntriesOrGroups()
     {

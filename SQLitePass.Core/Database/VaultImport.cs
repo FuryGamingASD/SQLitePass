@@ -98,6 +98,7 @@ public sealed partial class SqliteStorageProvider
 
                     void ImportBatch(PwGroup target, IReadOnlyList<PwEntry> batchEntries, IReadOnlyList<VaultImportGroup>? batchGroups)
                     {
+                        var nextEntryOrderByGroup = new Dictionary<Guid, int?>();
                         (Guid ParentId, string? InheritedSequence) EnsureGroupPath(IReadOnlyList<string> names,
                         IReadOnlyList<string?>? sourceSequences, IReadOnlyList<bool?>? sourceAutoTypeRules,
                         IReadOnlyList<bool?>? sourceSearchRules, IReadOnlyList<string?>? sourceNotes,
@@ -290,6 +291,37 @@ public sealed partial class SqliteStorageProvider
                             try
                             {
                                 copy.GroupId = parent;
+                                // Keep imported order inside newly created source groups. An existing
+                                // destination group appends the batch through WriteEntry's authenticated ordering policy.
+                                if (createdGroupIds.Contains(parent))
+                                {
+                                    if (copy.KeePassSortOrder is int sourceOrder)
+                                    {
+                                        int next = checked(sourceOrder + 1);
+                                        if (!nextEntryOrderByGroup.TryGetValue(parent, out int? previous) || previous.GetValueOrDefault() < next)
+                                            nextEntryOrderByGroup[parent] = next;
+                                    }
+                                    else
+                                    {
+                                        if (!nextEntryOrderByGroup.TryGetValue(parent, out int? next)) next = 0;
+                                        copy.KeePassSortOrder = next;
+                                        nextEntryOrderByGroup[parent] = checked(next!.Value + 1);
+                                    }
+                                }
+                                else
+                                {
+                                    if (!nextEntryOrderByGroup.TryGetValue(parent, out int? next))
+                                    {
+                                        next = NextAuthenticatedEntrySortOrder(c, tx, key, metadata, parent);
+                                        nextEntryOrderByGroup[parent] = next;
+                                    }
+                                    if (next.HasValue)
+                                    {
+                                        copy.KeePassSortOrder = next.Value;
+                                        nextEntryOrderByGroup[parent] = checked(next.Value + 1);
+                                    }
+                                    else copy.KeePassSortOrder = null;
+                                }
                                 if (string.IsNullOrWhiteSpace(copy.AutoTypeSequence) && !string.IsNullOrWhiteSpace(sourceInheritedSequence))
                                 {
                                     string? destinationInheritedSequence = null;
@@ -305,7 +337,8 @@ public sealed partial class SqliteStorageProvider
                                     }
                                     if (destinationInheritedSequence == null) copy.AutoTypeSequence = sourceInheritedSequence;
                                 }
-                                WriteEntry(c, tx, copy, key, metadata, preserveUpdatedAt: true);
+                                WriteEntry(c, tx, copy, key, metadata, preserveUpdatedAt: true,
+                                    assignSortOrderIfMissing: false);
                                 if (entry.SourceKeePassUuid is Guid sourceId && sourceId != Guid.Empty)
                                     {
                                     if (!sourceEntryIds.TryAdd(sourceId, copy.Id))

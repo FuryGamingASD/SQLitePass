@@ -25,6 +25,7 @@ internal sealed class EntrySearchMatcher
     private readonly List<(string Text, bool Excluded)> _terms = [];
     private readonly Regex? _regex;
     private readonly EntryXPathMatcher? _xpath;
+    public bool IsXPath => _xpath != null;
     public bool NeedsPassword => _options.Fields.HasFlag(EntrySearchFields.Password);
     public bool NeedsAttachments => (_options.Fields & (EntrySearchFields.AttachmentNames | EntrySearchFields.AttachmentContents)) != 0;
     public bool NeedsHistory => _options.Fields.HasFlag(EntrySearchFields.History);
@@ -103,6 +104,9 @@ internal sealed class EntrySearchMatcher
         }
         return true;
     }
+
+    public IReadOnlySet<Guid> MatchXPathDocument(IReadOnlyCollection<PwEntry> entries, IReadOnlyList<PwGroup> groups) =>
+        (_xpath ?? throw new InvalidOperationException("This matcher does not use XPath.")).MatchDocument(entries, groups);
 
     private IEnumerable<string> Values(PwEntry entry, string? groupNotes, string? groupName,
         IReadOnlyDictionary<Guid, PwGroup>? groupsById)

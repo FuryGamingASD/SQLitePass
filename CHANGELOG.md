@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased · XPath sul documento autenticato completo
+
+- La ricerca XPath bounded ora vede le voci e i gruppi fratelli dello stesso snapshot autenticato. I risultati vengono correlati alle voci correnti senza aggiungere ID interni al documento XPath, poi intersecati con cestino, ambito e filtri esistenti.
+- L’ordine diretto delle voci KeePass è un campo opzionale cifrato nel payload Format 2. Import ed export KDBX e XML KeePass 1.x/2.x preservano l’ordine. I payload esistenti restano validi e usano data di creazione e UUID autenticati come fallback. Nessuna modifica di schema o migrazione.
+- Test di regressione coprono `position()`, assi sibling, gruppi fratelli, budget del documento, serializzazione legacy, append, spostamento, riapertura del vault ed export/reimport in KDBX e nei due profili XML. Verifica GUI KeePass resta 0/6 e la voce di catalogo resta parziale.
+- Le suite complete passano **1.159/1.159** in Debug e Release. Il build Release di `SQLitePass.Core` con `--warnaserror` termina con 0 warning ed errori.
+
 ## Unreleased · WPF login lease closure reliability · PR #304
 
 - Close the WPF login dialog after successful authentication and transfer of the vault session lease. Previously, the busy-state close guard cancelled `DialogResult = true`, leaving the authenticated lease owned by a login dialog that appeared not to respond. A repeated click then reported that the vault was already open.

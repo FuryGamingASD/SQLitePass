@@ -18,8 +18,10 @@ public sealed partial class SqliteStorageProvider
             ValidateTree(groups, []); ValidateSystemGroups(groups, metadata);
             if (!groups.Any(group => group.Id == destinationId && !group.IsRecycleBin))
                 throw new VaultConflictException("The destination folder is unavailable.");
+            var nextEntryOrderByGroup = new Dictionary<Guid, int?>();
             foreach (var (id, revision) in expectedRevisions)
-                MoveEntryForBatch(connection, transaction, id, revision, destinationId, key, metadata, groups, sourceMustBeActive: true);
+                MoveEntryForBatch(connection, transaction, id, revision, destinationId, key, metadata, groups,
+                    nextEntryOrderByGroup, sourceMustBeActive: true);
         });
     }
 
@@ -32,8 +34,10 @@ public sealed partial class SqliteStorageProvider
             var groups = ReadGroups(connection, transaction, key, metadata);
             ValidateTree(groups, []); ValidateSystemGroups(groups, metadata);
             Guid recycleBinId = GetOrCreateRecycleBin(connection, transaction, key, metadata, recycleBinName);
+            var nextEntryOrderByGroup = new Dictionary<Guid, int?>();
             foreach (var (id, revision) in expectedRevisions)
-                MoveEntryForBatch(connection, transaction, id, revision, recycleBinId, key, metadata, groups, sourceMustBeActive: true);
+                MoveEntryForBatch(connection, transaction, id, revision, recycleBinId, key, metadata, groups,
+                    nextEntryOrderByGroup, sourceMustBeActive: true);
             ValidateSystemGroups(ReadGroups(connection, transaction, key, metadata), metadata);
         }, preservedBackupPurpose: "pre-trash-batch");
     }
@@ -50,9 +54,10 @@ public sealed partial class SqliteStorageProvider
                 throw new InvalidOperationException("The vault does not contain a recycle bin.");
             if (!groups.Any(group => group.Id == destinationId && !group.IsRecycleBin))
                 throw new VaultConflictException("The destination folder is unavailable.");
+            var nextEntryOrderByGroup = new Dictionary<Guid, int?>();
             foreach (var (id, revision) in expectedRevisions)
                 MoveEntryForBatch(connection, transaction, id, revision, destinationId, key, metadata, groups,
-                    sourceMustBeActive: false, requireRecycledSource: true);
+                    nextEntryOrderByGroup, sourceMustBeActive: false, requireRecycledSource: true);
         });
     }
 
@@ -65,7 +70,9 @@ public sealed partial class SqliteStorageProvider
     }
 
     private static void MoveEntryForBatch(SqliteConnection connection, SqliteTransaction transaction, Guid id, long revision,
-        Guid destinationId, CryptoEngine crypto, VaultMetadata metadata, List<PwGroup> groups, bool sourceMustBeActive, Guid? expectedSourceGroupId = null, bool requireRecycledSource = false)
+        Guid destinationId, CryptoEngine crypto, VaultMetadata metadata, List<PwGroup> groups,
+        Dictionary<Guid, int?> nextEntryOrderByGroup, bool sourceMustBeActive,
+        Guid? expectedSourceGroupId = null, bool requireRecycledSource = false)
     {
         var entry = ReadEntries(connection, transaction, crypto, metadata, entryId: id).SingleOrDefault()
             ?? throw new VaultConflictException("An entry no longer exists. Refresh the vault before retrying.");
@@ -79,7 +86,11 @@ public sealed partial class SqliteStorageProvider
             if (entry.GroupId == destinationId) return;
             ClearMovedEntryNavigation(connection, transaction, crypto, metadata, entry.GroupId, entry.Id, groups);
             entry.GroupId = destinationId;
-            WriteEntry(connection, transaction, entry, crypto, metadata);
+            if (!nextEntryOrderByGroup.TryGetValue(destinationId, out int? next))
+                nextEntryOrderByGroup[destinationId] = next = NextAuthenticatedEntrySortOrder(connection, transaction, crypto, metadata, destinationId);
+            entry.KeePassSortOrder = next;
+            if (next.HasValue) nextEntryOrderByGroup[destinationId] = checked(next.Value + 1);
+            WriteEntry(connection, transaction, entry, crypto, metadata, assignSortOrderIfMissing: false);
         }
         finally { entry.ClearSecrets(); }
     }

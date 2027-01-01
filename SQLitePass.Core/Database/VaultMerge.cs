@@ -1067,6 +1067,18 @@ public sealed partial class SqliteStorageProvider
                         ValidateTree(finalGroups, []);
                         ValidateSystemGroups(finalGroups, metadata);
                         var finalGroupMap = finalGroups.ToDictionary(group => group.Id);
+                        var originalDestinationGroupIds = plan.Destination.Snapshot.Groups.Select(group => group.Id).ToHashSet();
+                        var nextEntryOrderByGroup = new Dictionary<Guid, int?>();
+                        int? ReserveEntryOrder(Guid groupId)
+                        {
+                            if (!nextEntryOrderByGroup.TryGetValue(groupId, out int? next))
+                            {
+                                next = NextAuthenticatedEntrySortOrder(connection, transaction, crypto, metadata, groupId);
+                                nextEntryOrderByGroup[groupId] = next;
+                            }
+                            if (next.HasValue) nextEntryOrderByGroup[groupId] = checked(next.Value + 1);
+                            return next;
+                        }
                         foreach (MergeOperation operation in operations.Where(item => item.EntityKind == VaultMergeEntityKind.Entry))
                         {
                             PwEntry? incoming = FindEntry(plan, operation);
@@ -1076,9 +1088,14 @@ public sealed partial class SqliteStorageProvider
                             bool existed = entryMap.TryGetValue(incoming.Id, out PwEntry? current);
                             var copy = incoming.DeepClone();
                             copy.Revision = existed ? current!.Revision : 0;
-                            if (current is not null && current.GroupId != copy.GroupId)
+                            bool moved = current is not null && current.GroupId != copy.GroupId;
+                            if (current is not null && moved)
                                 ClearMovedEntryNavigation(connection, transaction, crypto, metadata, current.GroupId, copy.Id, finalGroups);
-                            WriteEntry(connection, transaction, copy, crypto, metadata);
+                            if (moved || !existed && originalDestinationGroupIds.Contains(copy.GroupId))
+                                copy.KeePassSortOrder = ReserveEntryOrder(copy.GroupId);
+                            else if (current is not null && copy.KeePassSortOrder == null && current.GroupId == copy.GroupId)
+                                copy.KeePassSortOrder = current.KeePassSortOrder;
+                            WriteEntry(connection, transaction, copy, crypto, metadata, assignSortOrderIfMissing: false);
                             if (existed) updatedEntries++; else addedEntries++;
                             current?.ClearSecrets();
                             entryMap[incoming.Id] = copy;

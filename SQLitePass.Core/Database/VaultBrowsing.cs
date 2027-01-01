@@ -57,7 +57,7 @@ public sealed partial class SqliteStorageProvider
 
     private static bool Matches(PwEntry entry, EntryPageQuery query, VaultMetadata metadata, EntrySearchMatcher? matcher,
         IReadOnlyDictionary<Guid, bool>? searchingEnabledByGroup, string? groupNotes = null, string? groupName = null,
-        IReadOnlyDictionary<Guid, PwGroup>? groupsById = null)
+        IReadOnlyDictionary<Guid, PwGroup>? groupsById = null, IReadOnlySet<Guid>? xpathMatches = null)
     {
         bool trash = entry.GroupId == metadata.RecycleBinGroupId || groupsById?.GetValueOrDefault(entry.GroupId)?.IsRecycleBin == true;
         if (query.OnlyRecycleBin ? !trash : trash) return false;
@@ -77,6 +77,7 @@ public sealed partial class SqliteStorageProvider
         if (matcher != null)
         {
             if (query.AdvancedSearch!.Scope == EntrySearchScope.CurrentGroup && entry.GroupId != query.GroupId) return false;
+            if (matcher.IsXPath) return xpathMatches?.Contains(entry.Id) == true;
             return matcher.Matches(entry, groupNotes, groupName, groupsById);
         }
         string search = query.SearchText.Trim();
@@ -153,6 +154,22 @@ public sealed partial class SqliteStorageProvider
             var groupIds = groupsById.Keys.ToHashSet();
             var searchingEnabledByGroup = PwGroupRules.ResolveInherited(groups, group => group.EnableSearching, defaultValue: true);
             if (query.GroupId.HasValue && !groupIds.Contains(query.GroupId.Value)) throw new VaultPageChangedException();
+            IReadOnlySet<Guid>? xpathMatches = null;
+            if (matcher?.IsXPath == true)
+            {
+                var contextEntries = new List<PwEntry>();
+                try
+                {
+                    foreach (PwEntry entry in EnumerateEntries(connection, transaction, key, metadata, includeDetails: false,
+                        cancellationToken: cancellationToken, progress: progress, projection: projection))
+                        contextEntries.Add(entry);
+                    xpathMatches = matcher.MatchXPathDocument(contextEntries, groups);
+                }
+                finally
+                {
+                    foreach (PwEntry entry in contextEntries) entry.ClearSecrets();
+                }
+            }
             var order = OrderComparer(query.Descending);
             bool backward = cursor?.Backward == true;
             var selectionOrder = backward ? Comparer<EntryOrderKey>.Create((a, b) => order.Compare(b, a)) : order;
@@ -169,7 +186,7 @@ public sealed partial class SqliteStorageProvider
                 {
                     if (anchor != null && Matches(anchor, query, metadata, matcher, searchingEnabledByGroup,
                         groupsById.GetValueOrDefault(anchor.GroupId)?.Notes,
-                        groupsById.GetValueOrDefault(anchor.GroupId)?.Name, groupsById))
+                        groupsById.GetValueOrDefault(anchor.GroupId)?.Name, groupsById, xpathMatches))
                     {
                         ClearSearchOnlyData(anchor, matcher);
                         startKey = OrderKey(anchor, query.SortBy);
@@ -196,7 +213,7 @@ public sealed partial class SqliteStorageProvider
                         if (!groupIds.Contains(entry.GroupId)) throw new InvalidDataException("Entry without a group.");
                         if (!Matches(entry, query, metadata, matcher, searchingEnabledByGroup,
                             groupsById.GetValueOrDefault(entry.GroupId)?.Notes,
-                            groupsById.GetValueOrDefault(entry.GroupId)?.Name, groupsById)) continue;
+                            groupsById.GetValueOrDefault(entry.GroupId)?.Name, groupsById, xpathMatches)) continue;
                         ClearSearchOnlyData(entry, matcher);
                         // Search-only fields never leave the scan. Preserve only the password needed for sorting.
                         foreach (var field in entry.CustomFields) field.Value = string.Empty;

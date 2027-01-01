@@ -727,7 +727,8 @@ public sealed partial class SqliteStorageProvider : IDisposable
                 foreach (var entry in LegacyVaultReader.Entries(write, crypto, legacyPrivateFields, tx, migration))
                 {
                     if (!groupIds.Contains(entry.GroupId)) throw new InvalidDataException("Voce legacy senza gruppo.");
-                    WriteEntry(write, tx, entry, crypto, m);
+                    // Legacy SQL row order is not authenticated KeePass order and is never promoted into the payload.
+                    WriteEntry(write, tx, entry, crypto, m, assignSortOrderIfMissing: false);
                 }
                 Execute(write, tx, "DROP TABLE kp_history; DROP TABLE kp_attachments; DROP TABLE kp_custom_fields; DROP TABLE kp_entries; DROP TABLE kp_groups; DROP TABLE kp_vault_metadata;");
                 Seal(write, tx, m, crypto); SimulateIoFailure?.Invoke(VaultIoStage.BeforeCommit); tx.Commit(); _epoch = m.KeyEpoch;
@@ -1257,7 +1258,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
         }
     }
     private static HashSet<Guid> WriteEntry(SqliteConnection c, SqliteTransaction tx, PwEntry entry, CryptoEngine crypto,
-        VaultMetadata m, bool preserveUpdatedAt = false)
+        VaultMetadata m, bool preserveUpdatedAt = false, bool assignSortOrderIfMissing = true)
     {
         if (!entry.HasLoadedDetails) throw new InvalidOperationException("Una vista parziale non può essere salvata. Caricare prima i dettagli completi.");
         if (entry.OverrideUrl.Length > EntryUrlService.MaximumTemplateLength)
@@ -1270,7 +1271,11 @@ public sealed partial class SqliteStorageProvider : IDisposable
         if (entry.StandardFieldProtection is { } protection &&
             (protection & ~PwStandardFieldProtection.All) != 0)
             throw new InvalidDataException("I flag di protezione dei campi standard non sono validi.");
+        if (entry.KeePassSortOrder is < 0)
+            throw new InvalidDataException("L’ordine KeePass della voce non può essere negativo.");
         var copy = entry.CreateStorageCopy(); copy.Revision = entry.Revision + 1;
+        if (assignSortOrderIfMissing && entry.Revision == 0 && copy.KeePassSortOrder == null)
+            copy.KeePassSortOrder = NextAuthenticatedEntrySortOrder(c, tx, crypto, m, copy.GroupId);
         if (!preserveUpdatedAt) copy.UpdatedAt = DateTime.UtcNow;
         byte[]? plain = null;
         try
@@ -1290,6 +1295,20 @@ public sealed partial class SqliteStorageProvider : IDisposable
             foreach (var history in copy.History) history.ClearSensitiveValues();
             copy.History.Clear();
         }
+    }
+
+    private static int? NextAuthenticatedEntrySortOrder(SqliteConnection c, SqliteTransaction tx,
+        CryptoEngine crypto, VaultMetadata metadata, Guid groupId)
+    {
+        List<PwEntry> existing = ReadEntries(c, tx, crypto, metadata, groupId, includeDetails: false,
+            projection: EntrySerialization.EntryOrderOptions);
+        try
+        {
+            if (existing.Count == 0) return 0;
+            if (existing.Any(entry => entry.KeePassSortOrder == null)) return null;
+            return checked(existing.Max(entry => entry.KeePassSortOrder!.Value) + 1);
+        }
+        finally { foreach (PwEntry entry in existing) entry.ClearSecrets(); }
     }
     private static void Upsert(SqliteConnection c, SqliteTransaction tx, string table, string parentColumn, Guid id, Guid? parent, long expected, byte[] payload)
     {
@@ -1343,8 +1362,25 @@ public sealed partial class SqliteStorageProvider : IDisposable
         var retainedHistory = new List<(PwEntry Entry, HashSet<Guid> HistoryIds)>(list.Count);
         await WriteAsync((c, tx, key, m) =>
         {
+            var nextEntryOrderByGroup = new Dictionary<Guid, int?>();
             foreach (var entry in list)
-                retainedHistory.Add((entry, WriteEntry(c, tx, entry, key, m)));
+            {
+                if (entry.Revision == 0 && entry.KeePassSortOrder == null)
+                {
+                    if (!nextEntryOrderByGroup.TryGetValue(entry.GroupId, out int? next))
+                    {
+                        next = NextAuthenticatedEntrySortOrder(c, tx, key, m, entry.GroupId);
+                        nextEntryOrderByGroup[entry.GroupId] = next;
+                    }
+                    if (next.HasValue)
+                    {
+                        entry.KeePassSortOrder = next.Value;
+                        nextEntryOrderByGroup[entry.GroupId] = checked(next.Value + 1);
+                    }
+                    retainedHistory.Add((entry, WriteEntry(c, tx, entry, key, m, assignSortOrderIfMissing: false)));
+                }
+                else retainedHistory.Add((entry, WriteEntry(c, tx, entry, key, m)));
+            }
         }).ConfigureAwait(false);
         foreach (var (entry, historyIds) in retainedHistory)
         {

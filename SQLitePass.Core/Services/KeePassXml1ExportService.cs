@@ -93,7 +93,7 @@ public static class KeePassXml1ExportService
                 writer.WriteStartDocument(standalone: true);
                 writer.WriteStartElement("pwlist");
                 foreach (PwEntry entry in snapshot.Entries.Where(item => activeIds.Contains(item.GroupId))
-                    .OrderBy(item => item.Title, StringComparer.OrdinalIgnoreCase))
+                    .GroupBy(item => item.GroupId).SelectMany(KeePassEntryOrder.DirectEntries))
                 {
                     token.ThrowIfCancellationRequested();
                     WriteEntry(writer, entry, groupPaths[entry.GroupId]);

@@ -77,6 +77,7 @@ public static partial class ImportExportService
         }
 
         var entries = new List<PwEntry>();
+        var nextEntryOrderByGroup = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         try
         {
             foreach (XElement element in root.Elements("pwentry"))
@@ -84,7 +85,12 @@ public static partial class ImportExportService
                 cancellationToken.ThrowIfCancellationRequested();
                 if (entries.Count >= MaximumKeePassXml1Entries)
                     throw new InvalidDataException("Il file XML KeePass 1.x supera il limite di 100.000 voci.");
-                entries.Add(ReadKeePassXml1Entry(element, defaultGroupId));
+                PwEntry entry = ReadKeePassXml1Entry(element, defaultGroupId);
+                string groupKey = string.Join("\0", entry.SourceGroupSegments ?? Array.Empty<string>());
+                nextEntryOrderByGroup.TryGetValue(groupKey, out int nextOrder);
+                entry.KeePassSortOrder = nextOrder;
+                nextEntryOrderByGroup[groupKey] = checked(nextOrder + 1);
+                entries.Add(entry);
             }
             return entries;
         }

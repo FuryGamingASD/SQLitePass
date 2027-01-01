@@ -15,6 +15,7 @@ Il profilo predefinito resta KDBX 4.1 ChaCha20/Argon2id v1.3. `KdbxExportOptions
 
 | Proprietà | Trattamento |
 | --- | --- |
+| Ordine diretto delle voci | L’ordine importato da KDBX è conservato come `KeePassSortOrder` opzionale nel payload cifrato di Format 2 e riutilizzato nell’export. I vault Format 2 esistenti senza il campo non richiedono migrazione e usano `CreatedAt` più UUID autenticati come fallback per gruppo. I nuovi record nelle cartelle ordinate ricevono un ordine di append autenticato. Spostamenti e merge riservano l’ordine della destinazione. |
 | `PreviousParentGroup` | Preservato per gruppi, voci e revisioni in KDBX 3.1/4.0/4.1. Il riferimento storico non forza il formato 4.1. |
 | `QualityCheck` | `False` è preservato per voci correnti e storiche in KDBX 4.1; `True` resta implicito. Un export KDBX 3.1/4.0 viene rifiutato se perderebbe `False`. |
 | `Meta/CustomData/Item/LastModificationTime` | Preservato per il CustomData metadata database in KDBX 4.1. Le modifiche ai valori aggiornano il timestamp durante la scrittura autenticata di Format 2. Un export 3.1/4.0 viene rifiutato quando perderebbe una data. KeePass XML non rappresenta questo elemento. |
