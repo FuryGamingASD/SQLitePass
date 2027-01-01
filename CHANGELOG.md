@@ -1,10 +1,17 @@
 # Changelog
 
+## Unreleased · Ordine transazionale e perimetro XPath · Fase 6.5
+
+- L’assegnazione automatica dell’ordine KeePass resta staged fino al commit SQLite confermato. Un rollback non modifica l’istanza del chiamante; un retry dopo un inserimento concorrente riceve l’indice disponibile aggiornato. Gli ordini espliciti e i payload Format 2 legacy restano invariati.
+- XPath proietta in streaming lo snapshot autenticato e applica i limiti di oggetti e contenuto durante la raccolta. La vista normale esclude il Cestino e tutti i suoi discendenti dal documento XPath. La vista Cestino mantiene il proprio documento separato; `CurrentGroup` e le impostazioni di ricerca dei gruppi continuano a filtrare i risultati dopo la valutazione del contesto visibile.
+- Dieci test permanenti riproducono rollback singolo e batch, retry dopo un inserimento intermedio, riapertura, `position()`, ordine d’export, campi/gruppi/conteggi e limiti di streaming. Sul codice precedente quattro difetti sostanziali erano riprodotti. Debug e Release passano **1.169/1.169**; entrambe le build Release passano con `--warnaserror` e zero avvisi.
+- KeePass desktop resta 0/6 osservazioni GUI e l’import CSV desktop non è stato eseguito. La voce 4 resta parziale. Il catalogo resta **39 complete, 8 parziali, 0 mancanti e 1 fuori ambito**.
+
 ## Unreleased · Evidenza browser installati Windows · 1 gennaio 2027
 
 - Sul candidato WPF `3224f7f`, una sessione Chrome 159 su pagina e vault sintetici ha mostrato i campi compilati con `Submit attempts: 0`. Edge 159 e Firefox 162 hanno completato il flusso secondo attestazione dell’utente. La provenienza distingue osservazione della pagina, risultati riferiti e casi non verificati.
 - I test hanno usato un’estensione unpacked e un host staged. Installazione, aggiornamento, Linux e i cambi live di scheda/finestra, redirect e revisione restano aperti. Il catalogo mantiene 39 complete, 8 parziali, 0 mancanti e 1 fuori ambito.
-- Formato Format 2, autorizzazioni dell’estensione e controlli di origine/revisione non sono cambiati. `ExpectedTests` resta 1.159.
+- Formato Format 2, autorizzazioni dell’estensione e controlli di origine/revisione non sono cambiati. Il conteggio aggiornato della suite è 1.169.
 
 ## Unreleased · XPath sul documento autenticato completo
 

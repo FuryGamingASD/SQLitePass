@@ -28,7 +28,7 @@ param(
       # WPF browser-pipe startup lifecycle remains in UI Verification and does not change the xUnit count.
       # Native Auto-Type peer readiness and clipboard restoration remain in the isolated desktop verifier, not the xUnit count.
       # Full authenticated-document XPath adds sibling, Format 2 compatibility and KDBX/XML ordering regressions.
-    [ValidateRange(1, 100000)][int]$ExpectedTests = 1159,
+      [ValidateRange(1, 100000)][int]$ExpectedTests = 1169,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1860,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )
