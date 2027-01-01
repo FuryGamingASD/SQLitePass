@@ -88,6 +88,8 @@ internal static class Program
                 JsonSerializer.Serialize(await WpfLoginLeaseVerification.VerifyAsync(temporary), new JsonSerializerOptions { WriteIndented = true }));
             File.WriteAllText(Path.Combine(output, "browser-pipe-lifecycle-results.json"),
                 JsonSerializer.Serialize(await BrowserPipeLifecycleVerification.VerifyAsync(temporary), new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(Path.Combine(output, "browser-lock-results.json"),
+                JsonSerializer.Serialize(await BrowserLockVerification.VerifyAsync(temporary), new JsonSerializerOptions { WriteIndented = true }));
             if (args.Length == 2) return 0;
             if (Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") == "github-hosted")
                 File.WriteAllText(Path.Combine(output, "native-clipboard-results.json"), JsonSerializer.Serialize(await ClipboardVerification.VerifyAsync(), new JsonSerializerOptions { WriteIndented = true }));

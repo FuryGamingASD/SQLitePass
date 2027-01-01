@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased · Verifica WPF direct-fill dopo lock
+
+- Integra un verifier permanente nel flusso Release UI Verification. Esegue il lock mentre sono aperti sia il picker sia il dialogo di conferma e richiede che entrambi si chiudano.
+- La verifica accetta soltanto un frame `denied` completo o una disconnessione senza byte. Un timeout di lettura o un frame parziale è inconcludente e fa fallire il test. Il deadline separato della prova pipe-stopped non viene confuso con la cancellazione del test principale.
+- Dopo entrambi i lock, il verifier apre una nuova sessione sintetica e conferma che la pipe accetti una riconnessione controllata. `Verify-ReleaseArtifacts.ps1` controlla ogni asserzione del risultato JSON.
+- Release UI Verification passa e rende **1.860** casi. I risultati registrano dialoghi aperti/chiusi, assenza di credenziali, pipe fermata e riconnessione. Nessuna voce del catalogo cambia stato; il direct fill resta parziale per le prove install/upgrade e lifecycle reali.
+
 ## Unreleased · Ordine transazionale e perimetro XPath · Fase 6.5
 
 - L’assegnazione automatica dell’ordine KeePass resta staged fino al commit SQLite confermato. Un rollback non modifica l’istanza del chiamante; un retry dopo un inserimento concorrente riceve l’indice disponibile aggiornato. Gli ordini espliciti e i payload Format 2 legacy restano invariati.
