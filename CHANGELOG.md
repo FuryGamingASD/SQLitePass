@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased · WPF browser-pipe startup reliability
+
+- Start WPF desktop integration ownership when `MainWindow` finishes loading. Its first activation can occur before `IsLoaded`, so activating ownership only from `Activated` could leave the browser pipe unavailable after a fresh unlock.
+- Add a synthetic WPF UI regression that failed before the change with a five-second named-pipe connection timeout and passes afterward. It connects without sending a credential request and closes the synthetic window before returning.
+- Align the release-artifact verifier with the observed **1,860** UI layout cases. The full Debug and Release test projects each pass **1,156/1,156**, the Browser .NET suite passes **86/86**, and the Node extension suite passes **51/51**. Installed-browser lifecycle and post-fix live fill remain unverified.
+- Format 2, the SQLite schema, browser permissions and authorization checks are unchanged.
+
 ## Unreleased · Phase 6 WPF browser fill · PR #301
 
 - Add direct browser fill to the legacy WPF client using the shared current-user pipe transport in `SQLitePass.BrowserIntegration`. WPF starts one pipe only for its active unlocked vault, stops it before storage closes, and offers a candidate picker plus a second local confirmation. Authenticated entry/revision and browser-context checks remain in the shared broker. The UI never submits the page. Format 2 and extension permissions are unchanged.

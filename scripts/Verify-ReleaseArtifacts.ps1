@@ -25,9 +25,10 @@ param(
       # Active-tab direct-fill lifecycle adds 39 Node cases; the xUnit count remains 1,155.
       # Phase 6 review diagnostics extend existing process-boundary recovery tests without changing the test count.
       # WPF attachment lifecycle remains in UI Verification and does not change the xUnit count.
+      # WPF browser-pipe startup lifecycle remains in UI Verification and does not change the xUnit count.
       # Native Auto-Type peer readiness and clipboard restoration remain in the isolated desktop verifier, not the xUnit count.
     [ValidateRange(1, 100000)][int]$ExpectedTests = 1156,
-    [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1740,
+    [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1860,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )
 Set-StrictMode -Version Latest
