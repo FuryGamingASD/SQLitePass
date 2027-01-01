@@ -221,7 +221,10 @@ public partial class LoginWindow : Window
             Metadata = await LoadAuthenticatedMetadataAsync(provider);
             if (_sessionLocked || generation != _credentialGeneration) throw new OperationCanceledException(LocalizationManager.GetString("WindowsLockCancelled"));
             StorageProvider = provider; AuthenticatedCrypto = crypto; _sessionLease = lease; lease = null; provider = null; crypto = null;
-            RememberVault(path); DialogResult = true;
+            RememberVault(path);
+            // Authentication and lease transfer are complete, so allow the modal login to close.
+            SetBusy(false);
+            DialogResult = true;
         }
         finally { crypto?.Dispose(); provider?.Dispose(); lease?.Dispose(); }
     }
