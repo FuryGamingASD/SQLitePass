@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · Evidenza browser installati Windows · 1 gennaio 2027
+
+- Sul candidato WPF `3224f7f`, una sessione Chrome 159 su pagina e vault sintetici ha mostrato i campi compilati con `Submit attempts: 0`. Edge 159 e Firefox 162 hanno completato il flusso secondo attestazione dell’utente. La provenienza distingue osservazione della pagina, risultati riferiti e casi non verificati.
+- I test hanno usato un’estensione unpacked e un host staged. Installazione, aggiornamento, Linux e i cambi live di scheda/finestra, redirect e revisione restano aperti. Il catalogo mantiene 39 complete, 8 parziali, 0 mancanti e 1 fuori ambito.
+- Formato Format 2, autorizzazioni dell’estensione e controlli di origine/revisione non sono cambiati. `ExpectedTests` resta 1.159.
+
 ## Unreleased · XPath sul documento autenticato completo
 
 - La ricerca XPath bounded ora vede le voci e i gruppi fratelli dello stesso snapshot autenticato. I risultati vengono correlati alle voci correnti senza aggiungere ID interni al documento XPath, poi intersecati con cestino, ambito e filtri esistenti.
@@ -12,7 +18,7 @@
 - Close the WPF login dialog after successful authentication and transfer of the vault session lease. Previously, the busy-state close guard cancelled `DialogResult = true`, leaving the authenticated lease owned by a login dialog that appeared not to respond. A repeated click then reported that the vault was already open.
 - Add a permanent synthetic WPF modal-dialog verifier. It failed before the fix with successful authentication and lease transfer while the dialog stayed open, and passes after the fix by confirming dialog closure and duplicate-session rejection. No real credentials or browser permissions are involved.
 - Node passes **51/51**, Browser .NET passes **86/86**, and the test project passes **1,156/1,156** in both Debug and Release. UI Verification renders **1,860** layout cases and includes the new WPF lifecycle assertion. The aggregate solution build still reports the existing `WindowsBase` v4/v10 and missing `PresentationFramework` errors in `SQLitePass.Desktop`.
-- Format 2, the SQLite schema, browser permissions, authentication checks and revision checks are unchanged. Installed-browser fill using this candidate remains unverified.
+- Format 2, the SQLite schema, browser permissions, authentication checks and revision checks are unchanged. At merge time installed-browser fill using this candidate remained unverified. Later Windows browser evidence is recorded in the newest entry above.
 
 ## Unreleased · WPF browser-pipe startup reliability · PR #303
 
