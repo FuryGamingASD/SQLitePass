@@ -103,7 +103,7 @@ The regression verifier then created and unlocked a synthetic vault, showed a WP
 
 This verifies WPF pipe initialization in the synthetic UI process. It does not show that the corrected assembly completed a live Chrome fill. The user-facing pipe error came from the earlier loaded binary, and no new live browser claim is made. The release-artifact verifier now expects **1,860** UI cases. Installed Chrome, Edge and Firefox lifecycle checks and install/upgrade checks remain separate evidence requirements.
 
-## WPF login lease closure follow-up
+## WPF login lease closure follow-up · PR #304
 
 The WPF login dialog blocks closing while authentication is in progress. After successful authentication, the dialog transfers the storage provider, cryptographic session and file lease to its owner before setting a successful modal result. The success path now clears the busy guard at that boundary, allowing the login dialog to close while the authenticated session retains its lease. Failed or cancelled authentication still disposes resources through the existing cleanup path.
 

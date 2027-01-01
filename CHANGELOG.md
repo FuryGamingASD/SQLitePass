@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased · WPF login lease closure reliability
+## Unreleased · WPF login lease closure reliability · PR #304
 
 - Close the WPF login dialog after successful authentication and transfer of the vault session lease. Previously, the busy-state close guard cancelled `DialogResult = true`, leaving the authenticated lease owned by a login dialog that appeared not to respond. A repeated click then reported that the vault was already open.
 - Add a permanent synthetic WPF modal-dialog verifier. It failed before the fix with successful authentication and lease transfer while the dialog stayed open, and passes after the fix by confirming dialog closure and duplicate-session rejection. No real credentials or browser permissions are involved.
