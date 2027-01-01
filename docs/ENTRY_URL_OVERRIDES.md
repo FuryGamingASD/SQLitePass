@@ -18,4 +18,6 @@ The URL is resolved from the current authenticated entry and its current group c
 
 The installed Chrome/Edge browser checks for direct fill are separate from opening an entry URL. They use a local test page and synthetic entries. No HTTP, HTTPS or custom-scheme URL rules are sent to a remote service by SQLitePass.
 
+In the Windows browser session recorded in [the direct-fill evidence](BROWSER_FORM_FILL.md), the user opened the synthetic entry's ordinary stored URL on localhost. That observation did not establish that the entry had an `OverrideURL` or that its separate confirmation dialog appeared. The override confirmation remains an unverified live case.
+
 See the [KeePass URL field documentation](https://keepass.info/help/base/autourl.html) and [placeholder reference](https://keepass.info/help/base/placeholders.html).
