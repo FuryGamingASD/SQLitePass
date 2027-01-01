@@ -12,6 +12,79 @@ namespace SQLitePass.Tests;
 public sealed class KdbxExportTests
 {
     [Fact]
+    public async Task KeePassEntryOrderSurvivesFormat2AndInterchangeRoundTrips()
+    {
+        using var scratch = new Scratch();
+        using var master = new MasterKey("Synthetic KeePass order round trip");
+        await using var session = await VaultSession.CreateAsync(System.IO.Path.Combine(scratch.Path, "order.kpd"), master,
+            new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+        PwGroup general = (await session.Storage.LoadAllGroupsAsync(session.Crypto)).Single(group => group.Name == "General");
+        var group = new PwGroup { ParentId = general.Id, Name = "Order fixture" };
+        await session.Storage.SaveGroupAsync(group, session.Crypto);
+        var entries = new[]
+        {
+            new PwEntry { GroupId = group.Id, Title = "Source third", KeePassSortOrder = 2 },
+            new PwEntry { GroupId = group.Id, Title = "Source first", KeePassSortOrder = 0 },
+            new PwEntry { GroupId = group.Id, Title = "Source second", KeePassSortOrder = 1 }
+        };
+        try
+        {
+            await session.Storage.SaveEntriesBatchAsync(entries, session.Crypto);
+            string path = System.IO.Path.Combine(scratch.Path, "order.kdbx");
+            await session.Storage.ExportKdbxAsync(path, session.Crypto, "Synthetic order export password");
+            using (var database = new KdbxDatabase(path, "Synthetic order export password"))
+            {
+                database.Open();
+                Assert.Equal(new[] { "Source first", "Source second", "Source third" },
+                    database.FindGroup("Order fixture")!.Entries.Select(entry => entry.Title));
+            }
+            using var plan = await KdbxImportService.ReadAsync(path, "Synthetic order export password");
+            Assert.Equal(new[] { 0, 1, 2 }, plan.Entries.OrderBy(entry => entry.KeePassSortOrder)
+                .Select(entry => entry.KeePassSortOrder!.Value));
+            Assert.Equal(new[] { "Source first", "Source second", "Source third" },
+                plan.Entries.OrderBy(entry => entry.KeePassSortOrder).Select(entry => entry.Title));
+            string xml2Path = System.IO.Path.Combine(scratch.Path, "order.xml");
+            await session.Storage.ExportKeePassXmlAsync(xml2Path, session.Crypto);
+            using (var xml2Plan = await ImportExportService.ImportFromFilePlanAsync(xml2Path,
+                VaultImportFormat.KeePassXml, Guid.NewGuid()))
+            {
+                Assert.Equal(new[] { "Source first", "Source second", "Source third" },
+                    xml2Plan.Entries.OrderBy(entry => entry.KeePassSortOrder).Select(entry => entry.Title));
+                Assert.Equal(new int?[] { 0, 1, 2 }, xml2Plan.Entries.OrderBy(entry => entry.KeePassSortOrder)
+                    .Select(entry => entry.KeePassSortOrder));
+            }
+            string xml1Path = System.IO.Path.Combine(scratch.Path, "order.xml1");
+            await session.Storage.ExportKeePassXml1Async(xml1Path, session.Crypto);
+            using (var xml1Plan = await ImportExportService.ImportFromFilePlanAsync(xml1Path,
+                VaultImportFormat.KeePassXml1, Guid.NewGuid()))
+            {
+                Assert.Equal(new[] { "Source first", "Source second", "Source third" },
+                    xml1Plan.Entries.OrderBy(entry => entry.KeePassSortOrder).Select(entry => entry.Title));
+                Assert.Equal(new int?[] { 0, 1, 2 }, xml1Plan.Entries.OrderBy(entry => entry.KeePassSortOrder)
+                    .Select(entry => entry.KeePassSortOrder));
+            }
+            using var importedMaster = new MasterKey("Synthetic KeePass order import destination");
+            var importedVault = await KdbxImportService.CreateNewVaultAsync(plan,
+                System.IO.Path.Combine(scratch.Path, "order-import.kpd"), importedMaster,
+                new AppSettings { EnableDualFileBackup = false }, "General", "Recycle Bin");
+            await using (var importedSession = importedVault.Session)
+            {
+                var importedSnapshot = await importedSession.Storage.LoadSnapshotAsync(importedSession.Crypto);
+                try
+                {
+                    Guid importedGroupId = importedSnapshot.Groups.Single(group => group.Name == "Order fixture").Id;
+                    PwEntry[] importedEntries = importedSnapshot.Entries.Where(entry => entry.GroupId == importedGroupId)
+                        .OrderBy(entry => entry.KeePassSortOrder).ToArray();
+                    Assert.Equal(new[] { "Source first", "Source second", "Source third" }, importedEntries.Select(entry => entry.Title));
+                    Assert.Equal(new int?[] { 0, 1, 2 }, importedEntries.Select(entry => entry.KeePassSortOrder));
+                }
+                finally { foreach (PwEntry entry in importedSnapshot.Entries) entry.ClearSecrets(); }
+            }
+        }
+        finally { foreach (PwEntry entry in entries) entry.ClearSecrets(); }
+    }
+
+    [Fact]
     public void MasterKeyForceOnceUsesKeePassBooleanTextEncoding()
     {
         using var database = KdbxDatabase.Create("Synthetic KDBX writer test");

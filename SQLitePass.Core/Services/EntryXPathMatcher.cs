@@ -6,17 +6,20 @@ using SQLitePass.Core.Models;
 
 namespace SQLitePass.Core.Services;
 
-// KeePass exposes XPath over its full XML 2.x document. SQLitePass keeps its
-// search contract bounded to one entry and its ancestor chain, and includes
-// sensitive or potentially large subtrees only when the user selects them.
+// XPath searches build a bounded KeePass-shaped view of one authenticated
+// vault snapshot. Sensitive or potentially large subtrees remain opt-in.
 internal sealed class EntryXPathMatcher
 {
     private const int MaximumValueLength = 6 * 1024 * 1024;
-    private const int MaximumDocumentTextLength = 8 * 1024 * 1024;
+    private const int MaximumEntryDocumentTextLength = 8 * 1024 * 1024;
+    private const int MaximumEntryDocumentValues = 16_384;
+    private const int MaximumVaultDocumentTextLength = 64 * 1024 * 1024;
+    private const int MaximumVaultDocumentValues = 1_000_000;
     private const int MaximumHistoryEntries = 256;
     private const int MaximumCustomFields = 256;
     private readonly EntrySearchFields _fields;
     private readonly XPathExpression _expression;
+    private sealed record EntryIdentity(Guid Id);
 
     public EntryXPathMatcher(string text, EntrySearchFields fields = EntrySearchFields.Default)
     {
@@ -29,7 +32,8 @@ internal sealed class EntryXPathMatcher
         IReadOnlyDictionary<Guid, PwGroup>? groupsById = null)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        XDocument document = BuildDocument(entry, groupName, groupNotes, groupsById, _fields);
+        XDocument document = BuildDocument(entry, groupName, groupNotes, groupsById, _fields,
+            new DocumentBudget(MaximumEntryDocumentTextLength, MaximumEntryDocumentValues));
         XPathNavigator navigator = document.CreateNavigator();
         try
         {
@@ -45,6 +49,52 @@ internal sealed class EntryXPathMatcher
         }
         catch (Exception ex) when (ex is XPathException or InvalidOperationException or ArgumentException or NotSupportedException)
         { throw new ArgumentException("Invalid or unsupported XPath expression."); }
+    }
+
+    public IReadOnlySet<Guid> MatchDocument(IReadOnlyCollection<PwEntry> entries, IReadOnlyList<PwGroup> groups)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        ArgumentNullException.ThrowIfNull(groups);
+        var document = BuildVaultDocument(entries, groups, _fields);
+        try
+        {
+            object result = document.CreateNavigator().Evaluate(_expression);
+            return result switch
+            {
+                bool value => value ? entries.Select(entry => entry.Id).ToHashSet() : new HashSet<Guid>(),
+                double value => value != 0 && !double.IsNaN(value)
+                    ? entries.Select(entry => entry.Id).ToHashSet() : new HashSet<Guid>(),
+                string value => value.Length != 0 ? entries.Select(entry => entry.Id).ToHashSet() : new HashSet<Guid>(),
+                XPathNodeIterator nodes => CollectEntryIds(nodes),
+                _ => new HashSet<Guid>()
+            };
+        }
+        catch (Exception ex) when (ex is XPathException or InvalidOperationException or ArgumentException or NotSupportedException)
+        { throw new ArgumentException("Invalid or unsupported XPath expression."); }
+        finally
+        {
+            // Drop transient XML references promptly. Entry models are cleared by the caller.
+            document.Root?.RemoveAll();
+        }
+    }
+
+    private static HashSet<Guid> CollectEntryIds(XPathNodeIterator nodes)
+    {
+        var result = new HashSet<Guid>();
+        while (nodes.MoveNext())
+        {
+            XPathNavigator? current = nodes.Current?.Clone();
+            while (current != null && current.NodeType != XPathNodeType.Root)
+            {
+                if (current.UnderlyingObject is XElement element && element.Annotation<EntryIdentity>() is { } identity)
+                {
+                    result.Add(identity.Id);
+                    break;
+                }
+                if (!current.MoveToParent()) break;
+            }
+        }
+        return result;
     }
 
     private static bool ContainsEntryNode(XPathNodeIterator nodes)
@@ -68,9 +118,8 @@ internal sealed class EntryXPathMatcher
     }
 
     private static XDocument BuildDocument(PwEntry entry, string? groupName, string? groupNotes,
-        IReadOnlyDictionary<Guid, PwGroup>? groupsById, EntrySearchFields fields)
+        IReadOnlyDictionary<Guid, PwGroup>? groupsById, EntrySearchFields fields, DocumentBudget budget)
     {
-        var budget = new DocumentBudget();
         var root = new XElement("Root");
         XElement parent = root;
         if (groupsById == null)
@@ -101,6 +150,57 @@ internal sealed class EntryXPathMatcher
         }
         parent.Add(BuildEntry(entry, budget, fields));
         return new XDocument(new XElement("KeePassFile", root));
+    }
+
+    private static XDocument BuildVaultDocument(IReadOnlyCollection<PwEntry> entries,
+        IReadOnlyList<PwGroup> groups, EntrySearchFields fields)
+    {
+        const int maximumGroups = 10_000;
+        const int maximumEntries = 100_000;
+        if (groups.Count is < 1 or > maximumGroups || entries.Count > maximumEntries)
+            throw new ArgumentException("XPath vault context exceeds the supported object limit.");
+
+        var budget = new DocumentBudget(MaximumVaultDocumentTextLength, MaximumVaultDocumentValues);
+        var groupsById = groups.ToDictionary(group => group.Id);
+        if (groupsById.Count != groups.Count) throw new InvalidDataException("Duplicate groups in XPath context.");
+        var roots = groups.Where(group => !group.ParentId.HasValue).ToArray();
+        if (roots.Length != 1) throw new InvalidDataException("Invalid root group in XPath context.");
+        var entriesByGroup = entries.GroupBy(entry => entry.GroupId)
+            .ToDictionary(group => group.Key, group => KeePassEntryOrder.DirectEntries(group));
+        if (entriesByGroup.Keys.Any(groupId => !groupsById.ContainsKey(groupId)))
+            throw new InvalidDataException("Entry without a group in XPath context.");
+
+        var childrenByParent = groups.Where(group => group.ParentId.HasValue)
+            .GroupBy(group => group.ParentId!.Value)
+            .ToDictionary(group => group.Key, group => group.OrderBy(child => child.SortOrder)
+                .ThenBy(child => child.Name, StringComparer.OrdinalIgnoreCase).ThenBy(child => child.Id).ToArray());
+        var activeGroups = new HashSet<Guid>();
+        var visitedGroups = new HashSet<Guid>();
+
+        XElement BuildGroupTree(PwGroup group, int depth)
+        {
+            if (depth > 64 || !activeGroups.Add(group.Id))
+                throw new InvalidDataException("Invalid group hierarchy in XPath context.");
+            if (!visitedGroups.Add(group.Id)) throw new InvalidDataException("Duplicate group path in XPath context.");
+            var result = BuildGroup(group, budget, fields);
+            if (entriesByGroup.TryGetValue(group.Id, out var directEntries))
+            {
+                foreach (PwEntry entry in directEntries)
+                {
+                    XElement node = BuildEntry(entry, budget, fields);
+                    node.AddAnnotation(new EntryIdentity(entry.Id));
+                    result.Add(node);
+                }
+            }
+            if (childrenByParent.TryGetValue(group.Id, out var children))
+                foreach (PwGroup child in children) result.Add(BuildGroupTree(child, depth + 1));
+            activeGroups.Remove(group.Id);
+            return result;
+        }
+
+        XElement rootGroup = BuildGroupTree(roots[0], 0);
+        if (visitedGroups.Count != groups.Count) throw new InvalidDataException("Orphan group in XPath context.");
+        return new XDocument(new XElement("KeePassFile", new XElement("Root", rootGroup)));
     }
 
     private static XElement BuildGroup(PwGroup group, DocumentBudget budget, EntrySearchFields fields)
@@ -243,8 +343,14 @@ internal sealed class EntryXPathMatcher
 
     private sealed class DocumentBudget
     {
-        private int _remaining = MaximumDocumentTextLength;
-        private int _values = 16_384;
+        private int _remaining;
+        private int _values;
+
+        public DocumentBudget(int maximumTextLength, int maximumValues)
+        {
+            _remaining = maximumTextLength;
+            _values = maximumValues;
+        }
 
         public void Charge(int length)
         {

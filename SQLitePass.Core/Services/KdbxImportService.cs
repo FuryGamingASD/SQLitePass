@@ -488,7 +488,7 @@ public static class KdbxImportService
                 else if (inRecycleBin && !underRecycleBin)
                     recycleBinGroup = ProjectGroup([], visibleEntry: group.LastTopVisibleEntryUuid == Guid.Empty ? null : group.LastTopVisibleEntryUuid);
 
-                foreach (var entry in group.Entries)
+                foreach (var (entry, sourceEntryOrder) in group.Entries.Select((entry, index) => (entry, index)))
                 {
                     token.ThrowIfCancellationRequested();
                     RegisterSourceUuid(entry.Uuid, "voce");
@@ -500,6 +500,7 @@ public static class KdbxImportService
                         if (entries.Count + recycleBinEntries.Count >= MaximumEntries)
                             throw new InvalidDataException("Il database KeePass supera il limite di 100.000 voci nel Cestino.");
                         PwEntry deleted = ConvertEntry(entry, groupSegments, groupDefaultSequences, groupAutoTypeRules, groupSearchRules, customIconIds);
+                        deleted.KeePassSortOrder = sourceEntryOrder;
                         ValidateCustomIconReference(entry.CustomIconUuid, customIconIds);
                         recycleBinEntries.Add(deleted);
                         continue;
@@ -507,6 +508,7 @@ public static class KdbxImportService
                     if (entries.Count + recycleBinEntries.Count >= MaximumEntries)
                         throw new InvalidDataException("Il database KeePass supera il limite di 100.000 voci.");
                     PwEntry converted = ConvertEntry(entry, groupSegments, groupDefaultSequences, groupAutoTypeRules, groupSearchRules, customIconIds);
+                    converted.KeePassSortOrder = sourceEntryOrder;
                     if (converted.AutoTypeEnabled)
                     {
                         try { AutoTypeService.ValidateSequence(converted); }

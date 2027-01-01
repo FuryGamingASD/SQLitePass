@@ -53,6 +53,9 @@ namespace SQLitePass.Core.Models
         /// <summary>Optional source KeePass UUID retained for KDBX boundary round-trips.</summary>
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public Guid? KeePassUuid { get; set; }
+        /// <summary>Optional authenticated KeePass direct-entry order. Missing legacy values use the documented deterministic fallback.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public int? KeePassSortOrder { get; set; }
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public Guid? KeePassPreviousParentGroupUuid { get; set; }
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -249,6 +252,7 @@ namespace SQLitePass.Core.Models
             {
                 copy.Id = Guid.NewGuid(); copy.Revision = 0; copy.History.Clear();
                 copy.KeePassUuid = null;
+                copy.KeePassSortOrder = null;
                 copy.CreatedAt = copy.UpdatedAt = copy.LastAccessAt = DateTime.UtcNow;
                 copy.UsageCount = 0; copy.LocationChangedAt = null;
                 foreach (var field in copy.CustomFields) { field.Id = Guid.NewGuid(); field.EntryId = copy.Id; }
@@ -263,6 +267,7 @@ namespace SQLitePass.Core.Models
             {
                 Id = Id, GroupId = GroupId, CustomIconUuid = CustomIconUuid, Revision = Revision, Title = Title, UserName = UserName, Password = Password,
                 KeePassUuid = KeePassUuid,
+                KeePassSortOrder = KeePassSortOrder,
                 KeePassPreviousParentGroupUuid = KeePassPreviousParentGroupUuid,
                 KeePassQualityCheck = KeePassQualityCheck,
                 Url = Url, OverrideUrl = OverrideUrl, Notes = Notes, Tags = Tags, ForegroundColor = ForegroundColor,

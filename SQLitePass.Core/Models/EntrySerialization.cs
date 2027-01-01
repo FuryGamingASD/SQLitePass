@@ -33,6 +33,8 @@ public static class EntrySerialization
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.UserName));
     internal static readonly JsonSerializerOptions PasswordOptions = Only(
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.Password));
+    internal static readonly JsonSerializerOptions EntryOrderOptions = Only(
+        nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.KeePassSortOrder));
     internal static readonly JsonSerializerOptions CustomFieldNameOptions = CustomFieldProjection(includeSelectedValue: false);
     internal static readonly JsonSerializerOptions BrowserBindingOptions = Only(
         nameof(PwEntry.Id), nameof(PwEntry.GroupId), nameof(PwEntry.Revision), nameof(PwEntry.Url));

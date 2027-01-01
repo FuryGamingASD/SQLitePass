@@ -2,6 +2,8 @@
 
 Both desktop clients import and export plaintext KeePass XML. The confirmation explains the exposure of credentials. Keep the original file secure and delete temporary plaintext copies when no longer needed.
 
+Direct entry order is imported and exported for KeePass XML 1.x and 2.x. Format 2 stores it as an optional encrypted entry field. Existing vaults without the field remain readable and use authenticated `CreatedAt` and entry ID as a deterministic fallback. No SQLite schema migration is required. The order regression covers both XML versions and persisted Format 2 data.
+
 ## XML 1.x
 
 The UTF-8 reader accepts up to 32 MiB, 100,000 entries, 32 XML levels and 1 MiB per mapped field. DTDs and external entities are prohibited. The standard fields, UUID, group path, dates, expiry and standard icon are supported. Unknown elements and attributes are counted for the confirmation without retaining their values. Duplicate or structured standard fields and invalid expiry flags are rejected.
