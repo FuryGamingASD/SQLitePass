@@ -1,5 +1,7 @@
 # Fase 6.4 · Dossier per la revisione indipendente
 
+**Lotto voce 12 · lavoro locale da `main` `5199165`.** I test mirati URL passano 15/15, il nuovo test headless Avalonia passa e le suite complete Debug/Release passano 1.180/1.180. I build delle soluzioni Release shared e Legacy WPF passano con `--warnaserror`, zero avvisi. UI Verification ha reso 1.860 casi e il gate include `url-override-results.json`, con preview sintetica esatta, conferma/annullamento, affinità cattura attiva/disattiva e pulizia. Un test live del launcher non è stato completato: il tool UI ha mostrato la finestra WPF corretta nell’albero di accessibilità, mentre gli input non l’hanno attivata e lo screenshot era della finestra chat. La prova non è dichiarata superata. KeePass desktop GUI resta 0/6, import CSV desktop non osservato e il mandato 6.4 non è autorizzato.
+
 **Candidato aggiornato · 1 gennaio 2027 · `3224f7f5d798167a34f619d7454600ab2becfb5f`.** Chrome Windows 159 ha mostrato i campi sintetici compilati con submit count zero sul candidato WPF. L’utente attesta fill riuscito in Edge Windows 159 e Firefox Windows 162. Le tre sessioni hanno usato host staged ed estensione unpacked; SHA e provenienza sono registrati nella [guida browser](../BROWSER_FORM_FILL.md). Installazione/aggiornamento, Linux, lifecycle live completo, KeePass desktop GUI e revisione indipendente restano aperti. Il mandato 6.4 non è stato affidato, nessun materiale è stato inviato e nessuna spesa è stata sostenuta.
 
 ### Browser installati Windows · esito osservato e attestato

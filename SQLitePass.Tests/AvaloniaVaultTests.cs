@@ -22,6 +22,41 @@ public sealed partial class AvaloniaVaultTests
     }
 
     [Fact]
+    public async Task OverrideUrlConfirmationPreviewsExactDestinationAndClearsAfterBothChoices()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        await using var desktop = HeadlessUnitTestSession.StartNew(typeof(HeadlessStartup));
+        await desktop.Dispatch(async () =>
+        {
+            var window = new VaultWindow(new AppSettings { Language = "en" }, useNativeSession: false, clipboard: null);
+            window.Show();
+            try
+            {
+                var destination = new Uri("http://127.0.0.1:51328/override/verify?marker=synthetic");
+                async Task<bool> VerifyDecisionAsync(bool accept)
+                {
+                    Task<bool> operation = window.ConfirmOverrideUrlAsync(destination);
+                    Window dialog = await FindDialogAsync<Window>(window, operation, timeout.Token);
+                    TextBox preview = Assert.Single(dialog.GetLogicalDescendants().OfType<TextBox>());
+                    Assert.True(preview.IsReadOnly);
+                    Assert.Equal(destination.AbsoluteUri, preview.Text);
+                    Button button = dialog.GetLogicalDescendants().OfType<Button>().Single(candidate =>
+                        candidate.IsCancel == !accept);
+                    button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert.Equal(accept, await operation.WaitAsync(timeout.Token));
+                    Assert.True(string.IsNullOrEmpty(preview.Text));
+                    return true;
+                }
+
+                Assert.True(await VerifyDecisionAsync(accept: false));
+                Assert.True(await VerifyDecisionAsync(accept: true));
+            }
+            finally { window.Close(); }
+            return true;
+        }, timeout.Token);
+    }
+
+    [Fact]
     public async Task EntryEditorCanChangeTheKeePassAttachmentProtectionMarker()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));

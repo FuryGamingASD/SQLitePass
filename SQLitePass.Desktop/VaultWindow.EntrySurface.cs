@@ -82,11 +82,17 @@ public sealed partial class VaultWindow
     {
         if (_session is not { } session || _query.OnlyRecycleBin) return;
         var resolution = await session.Storage.ResolveEntryUrlAsync(row.Id, row.Revision, session.Crypto, token, _settings.UrlSchemeOverrides);
-        Uri uri = resolution.Uri;
-        if (resolution.IsOverride && !await ConfirmAsync(Text("LblOverrideUrl"), Text("UrlOverrideConfirm", uri.GetLeftPart(UriPartial.Authority)))) return;
-        token.ThrowIfCancellationRequested();
-        if (!ReferenceEquals(_session, session)) return;
-        if (!await Launcher.LaunchUriAsync(uri)) StatusText.Text = Text("ErrorUnexpected");
+        EntryUrlLaunchResult result = await EntryUrlLaunchPolicy.TryLaunchAsync(resolution,
+            (uri, _) => ConfirmOverrideUrlAsync(uri),
+            () => !_closing && !_systemLocked && ReferenceEquals(_session, session) &&
+                Entries.SelectedItem is EntryRow current && current.Id == row.Id && current.Revision == row.Revision,
+            async (uri, cancellationToken) =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return await Launcher.LaunchUriAsync(uri);
+            }, token);
+        if (result == EntryUrlLaunchResult.LaunchFailed && !_closing && !_systemLocked)
+            StatusText.Text = Text("ErrorUnexpected");
     });
 
     private void UpdateEntryPreview()

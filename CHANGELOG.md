@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased · Conferma e apertura degli override URL
+
+- La conferma WPF e Avalonia mostra l’URL assoluto dopo l’espansione, poi passa lo stesso oggetto `Uri` al launcher solo dopo il consenso e il ricontrollo della sessione, della voce selezionata e della revisione.
+- Il dialogo WPF è una finestra dedicata sulla quale viene applicata la protezione cattura configurata. Il verifier sintetico controlla l’URL esatto, conferma e annullamento, l’affinità di cattura richiesta e la pulizia della preview alla chiusura. Avalonia usa il dialogo di proprietà già protetto e pulisce il controllo preview dopo la chiusura.
+- Un test headless Avalonia verifica la preview assoluta, il consenso e l’annullamento, oltre alla pulizia del controllo in entrambi i casi.
+- L’annullamento non avvia il launcher. Destinazioni non HTTP/HTTPS o con credenziali incorporate vengono rifiutate prima di qualunque callback.
+- Dieci regressioni coprono preview esatta, annullamento, cambio sessione prima e dopo il prompt, cancellazione, apertura fallita, URL normale e un ricevitore HTTP sintetico su loopback. Il ricevitore controlla la richiesta esatta senza avviare un browser reale.
+- La preview può includere valori sensibili espansi e lo comunica. La protezione cattura dipende dai limiti del sistema operativo e non certifica ogni strumento di screenshot. Il launcher predefinito di Windows/Avalonia resta una verifica esterna separata. La voce 12 resta parziale.
+- Debug e Release passano **1.180/1.180**, i build Release shared e Legacy WPF passano con `--warnaserror`, zero avvisi e UI Verification rende **1.860** casi.
+
 ## Unreleased · Verifica WPF direct-fill dopo lock
 
 - Integra un verifier permanente nel flusso Release UI Verification. Esegue il lock mentre sono aperti sia il picker sia il dialogo di conferma e richiede che entrambi si chiudano.
