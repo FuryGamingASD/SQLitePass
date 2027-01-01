@@ -1506,11 +1506,19 @@ namespace SQLitePass.UI
                 var resolution = await _storage.ResolveEntryUrlAsync(selected.Id, selected.Revision, _crypto,
                     schemeOverrides: AppSettingsManager.Load().UrlSchemeOverrides);
                 if (_isLocked || _isLocking || generation != _sessionGeneration) return;
-                Uri uri = resolution.Uri;
-                if (resolution.IsOverride && MessageBox.Show(this, LocalizationManager.GetString("UrlOverrideConfirm", uri.GetLeftPart(UriPartial.Authority)),
-                    LocalizationManager.GetString("LblOverrideUrl"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-                if (_isLocked || _isLocking || generation != _sessionGeneration) return;
-                Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+                EntryUrlLaunchResult result = await EntryUrlLaunchPolicy.TryLaunchAsync(resolution,
+                    (uri, _) =>
+                    {
+                        var confirmation = new UrlOverrideConfirmationDialog(uri,
+                            AppSettingsManager.Load().ProtectScreenCapture) { Owner = this };
+                        return Task.FromResult(confirmation.ShowDialog() == true);
+                    },
+                    () => !_isLocked && !_isLocking && generation == _sessionGeneration &&
+                        _selectedEntry is { } current && current.Id == selected.Id && current.Revision == selected.Revision,
+                    (uri, _) => Task.FromResult(Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }) is not null));
+                if (result == EntryUrlLaunchResult.LaunchFailed && !_isLocked && generation == _sessionGeneration)
+                    MessageBox.Show(this, LocalizationManager.GetString("OperationFailed"), LocalizationManager.GetString("LblOverrideUrl"),
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             catch (Exception ex)
             {

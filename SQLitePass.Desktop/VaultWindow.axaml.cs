@@ -980,8 +980,12 @@ public sealed partial class VaultWindow : Window
         NextPage.IsEnabled = idle && _next != null;
     }
 
+    internal Task<bool> ConfirmOverrideUrlAsync(Uri destination) => ConfirmAsync(Text("LblOverrideUrl"),
+        Text("UrlOverrideConfirm", destination.GetLeftPart(UriPartial.Authority)),
+        urlPreview: EntryUrlLaunchPolicy.GetOverrideConfirmationPreview(destination));
+
     private async Task<bool> ConfirmAsync(string title, string message, string? password = null, string? acceptLabel = null,
-        string? cancelLabel = null)
+        string? cancelLabel = null, string? urlPreview = null)
     {
         var label = new TextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
         var contents = new StackPanel { Margin = new Avalonia.Thickness(20), Spacing = 12, Children = { label } };
@@ -990,6 +994,24 @@ public sealed partial class VaultWindow : Window
             Title = title, Width = 460, SizeToContent = SizeToContent.Height, CanResize = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = contents
         };
+        TextBox? preview = null;
+        if (urlPreview != null)
+        {
+            var previewLabel = new TextBlock { Text = Text("LblOverrideUrl") };
+            preview = new TextBox
+            {
+                Text = urlPreview,
+                IsReadOnly = true,
+                IsUndoEnabled = false,
+                AcceptsReturn = true,
+                TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+                MaxHeight = 120
+            };
+            ScrollViewer.SetVerticalScrollBarVisibility(preview, Avalonia.Controls.Primitives.ScrollBarVisibility.Auto);
+            Avalonia.Automation.AutomationProperties.SetName(preview, Text("LblOverrideUrl"));
+            contents.Children.Add(previewLabel);
+            contents.Children.Add(preview);
+        }
         TextBox? confirmation = null;
         var validation = new TextBlock { IsVisible = false, Text = Text("PasswordMismatch") };
         if (password != null)
@@ -1015,7 +1037,7 @@ public sealed partial class VaultWindow : Window
         };
         contents.Children.Add(new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8, Children = { accept, cancel } });
         try { return await ShowOwnedAsync(dialog); }
-        finally { confirmation?.Clear(); }
+        finally { confirmation?.Clear(); if (preview is not null) preview.Text = string.Empty; }
     }
 
     private async Task<bool> ShowOwnedAsync(Window dialog)

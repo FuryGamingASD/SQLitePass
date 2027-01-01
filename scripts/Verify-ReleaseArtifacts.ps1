@@ -28,7 +28,8 @@ param(
       # WPF browser-pipe startup lifecycle remains in UI Verification and does not change the xUnit count.
       # Native Auto-Type peer readiness and clipboard restoration remain in the isolated desktop verifier, not the xUnit count.
       # Full authenticated-document XPath adds sibling, Format 2 compatibility and KDBX/XML ordering regressions.
-      [ValidateRange(1, 100000)][int]$ExpectedTests = 1169,
+      # URL override adds ten launch-policy cases and one headless Avalonia confirmation-preview regression.
+      [ValidateRange(1, 100000)][int]$ExpectedTests = 1180,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1860,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )
@@ -94,12 +95,18 @@ $ui = Get-Content (Join-Path $uiOutput 'ui-render-results.json') -Raw | ConvertF
 $session = Get-Content (Join-Path $uiOutput 'session-lock-results.json') -Raw | ConvertFrom-Json
 $editor = Get-Content (Join-Path $uiOutput 'editor-results.json') -Raw | ConvertFrom-Json
 $browserLock = Get-Content (Join-Path $uiOutput 'browser-lock-results.json') -Raw | ConvertFrom-Json
+$urlOverride = Get-Content (Join-Path $uiOutput 'url-override-results.json') -Raw | ConvertFrom-Json
 $browserLockPass = $browserLock.SyntheticOnly -and $browserLock.PickerOpenAtLock -and
     $browserLock.PickerClosedByLock -and $browserLock.ConfirmationOpenAtLock -and
     $browserLock.ConfirmationClosedByLock -and $browserLock.NoCredentialFrameReturned -and
     $browserLock.PipeStoppedAfterPickerLock -and $browserLock.PipeStoppedAfterConfirmationLock -and
     $browserLock.PipeAcceptedAfterControlledReconnect
 if (-not $browserLockPass) { throw 'WPF browser-lock lifecycle verification failed.' }
+$urlOverridePass = $urlOverride.SyntheticOnly -and $urlOverride.ConfirmedTargetPreviewed -and
+    $urlOverride.ConfirmedDialogAccepted -and $urlOverride.CancelledTargetPreviewed -and
+    $urlOverride.CancelledDialogRejected -and $urlOverride.ProtectedPreviewAffinityEnabled -and
+    $urlOverride.UnprotectedPreviewAffinityDisabled -and $urlOverride.PreviewClearedOnClose
+if (-not $urlOverridePass) { throw 'WPF URL override confirmation preview or cleanup verification failed.' }
 if ($ui.Cases -ne $ExpectedUiCases -or $ui.WindowsShown -or -not $ui.PagedMainWindowIncluded -or -not $session.EditorCleared -or -not $session.KeyDisposed -or -not $session.OwnedDialogsClosed) { throw 'Unexpected WPF verification result.' }
 if (-not $session.MinimizeCancelsAutoType -or -not $session.MinimizeDoesNotLockVault -or -not $session.UnexpectedUiErrorLocksSession) { throw 'Auto-Type minimize or fail-closed session regression failed.' }
 if (-not $session.ProviderLoadingTested -or -not $session.UiFiltersTested -or -not $session.RevealsAndFiltersCleared -or
