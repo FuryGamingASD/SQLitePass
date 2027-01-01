@@ -95,7 +95,7 @@ The legacy WPF client now uses the same `SQLitePass.BrowserIntegration` transpor
 
 Automated WPF verification checks that ambiguous candidates require a selection, a single candidate is displayed as selected, and the confirmation shows the exact origin, entry title and username without password data. The pipe cancellation test verifies that stopping the server while UI authorization is pending does not return credentials. UI Verification rendered **1,860** cases in Debug and Release. The WPF direct-fill flow has not yet been observed in a live browser session. Format 2 is unchanged.
 
-## WPF initial pipe startup
+## WPF initial pipe startup · PR #303
 
 On 1 January 2027, an authorized Chrome synthetic session reached the local page and the user confirmed the origin and single-fill prompts, but the extension reported that SQLitePass had not authorized the request or that the native host was unavailable. The running WPF process still had the pre-fix assembly loaded. A direct pipe probe timed out while the vault window was visible.
 

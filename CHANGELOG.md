@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased · WPF browser-pipe startup reliability
+## Unreleased · WPF browser-pipe startup reliability · PR #303
 
 - Start WPF desktop integration ownership when `MainWindow` finishes loading. Its first activation can occur before `IsLoaded`, so activating ownership only from `Activated` could leave the browser pipe unavailable after a fresh unlock.
 - Add a synthetic WPF UI regression that failed before the change with a five-second named-pipe connection timeout and passes afterward. It connects without sending a credential request and closes the synthetic window before returning.

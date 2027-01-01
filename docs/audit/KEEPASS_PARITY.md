@@ -1,6 +1,6 @@
 # Parità KeePass e scaletta di SQLitePass
 
-**1 gennaio 2027 · test di avvio WPF direct-fill.** L’attivazione iniziale può precedere `IsLoaded`, quindi l’ownership e la pipe browser potevano non avviarsi al primo caricamento della finestra. `MainWindow_Loaded` ora ripete l’attivazione dopo il caricamento. La verifica sintetica riproduceva un timeout di cinque secondi prima del fix e passa dopo; non invia dati di credenziali. Il test aggiunge copertura alla voce 11, senza chiuderla, perché il fill live con il binario corretto non è stato osservato.
+**1 gennaio 2027 · draft PR #303 · test di avvio WPF direct-fill.** L’attivazione iniziale può precedere `IsLoaded`, quindi l’ownership e la pipe browser potevano non avviarsi al primo caricamento della finestra. `MainWindow_Loaded` ora ripete l’attivazione dopo il caricamento. La verifica sintetica riproduceva un timeout di cinque secondi prima del fix e passa dopo; non invia dati di credenziali. Il test aggiunge copertura alla voce 11, senza chiuderla, perché il fill live con il binario corretto non è stato osservato.
 
 **31 dicembre 2026 · PR [#299](https://github.com/FuryGamingASD/SQLitePass/pull/299) verificata.** La simulazione di cambio scheda passa per Chromium e Firefox. Il [piano](KEEPASS_PHASE_6_PLAN.md) resta a **2/5** per la Fase 6. Il [dossier](KEEPASS_PHASE_6_REVIEW_DOSSIER.md) distingue risultati automatici, prove su browser installati e sei aperture KeePass ancora da osservare.
 
