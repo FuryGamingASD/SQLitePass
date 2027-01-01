@@ -565,6 +565,7 @@ namespace SQLitePass.UI
 
         private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
+            ActivateDesktopIntegrationOwnership();
             var settings = AppSettingsManager.Load();
             Topmost = settings.AlwaysOnTop;
             WindowSecurityService.ApplyProtection(this, settings.ProtectScreenCapture);
