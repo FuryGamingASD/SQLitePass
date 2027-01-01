@@ -105,8 +105,9 @@ internal sealed class EntrySearchMatcher
         return true;
     }
 
-    public IReadOnlySet<Guid> MatchXPathDocument(IReadOnlyCollection<PwEntry> entries, IReadOnlyList<PwGroup> groups) =>
-        (_xpath ?? throw new InvalidOperationException("This matcher does not use XPath.")).MatchDocument(entries, groups);
+    public IReadOnlySet<Guid> MatchXPathDocument(IEnumerable<PwEntry> entries, IReadOnlyList<PwGroup> groups,
+        EntryXPathDocumentLimits? limits = null) =>
+        (_xpath ?? throw new InvalidOperationException("This matcher does not use XPath.")).MatchDocument(entries, groups, limits);
 
     private IEnumerable<string> Values(PwEntry entry, string? groupNotes, string? groupName,
         IReadOnlyDictionary<Guid, PwGroup>? groupsById)

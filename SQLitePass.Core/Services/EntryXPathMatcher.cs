@@ -6,15 +6,19 @@ using SQLitePass.Core.Models;
 
 namespace SQLitePass.Core.Services;
 
+internal sealed record EntryXPathDocumentLimits(int MaximumEntries, int MaximumGroups,
+    int MaximumTextLength, int MaximumValues)
+{
+    public static EntryXPathDocumentLimits Default { get; } = new(100_000, 10_000, 64 * 1024 * 1024, 1_000_000);
+}
+
 // XPath searches build a bounded KeePass-shaped view of one authenticated
-// vault snapshot. Sensitive or potentially large subtrees remain opt-in.
+// vault view. Sensitive or potentially large subtrees remain opt-in.
 internal sealed class EntryXPathMatcher
 {
     private const int MaximumValueLength = 6 * 1024 * 1024;
     private const int MaximumEntryDocumentTextLength = 8 * 1024 * 1024;
     private const int MaximumEntryDocumentValues = 16_384;
-    private const int MaximumVaultDocumentTextLength = 64 * 1024 * 1024;
-    private const int MaximumVaultDocumentValues = 1_000_000;
     private const int MaximumHistoryEntries = 256;
     private const int MaximumCustomFields = 256;
     private readonly EntrySearchFields _fields;
@@ -51,20 +55,29 @@ internal sealed class EntryXPathMatcher
         { throw new ArgumentException("Invalid or unsupported XPath expression."); }
     }
 
-    public IReadOnlySet<Guid> MatchDocument(IReadOnlyCollection<PwEntry> entries, IReadOnlyList<PwGroup> groups)
+    public IReadOnlySet<Guid> MatchDocument(IEnumerable<PwEntry> entries, IReadOnlyList<PwGroup> groups,
+        EntryXPathDocumentLimits? limits = null)
     {
         ArgumentNullException.ThrowIfNull(entries);
         ArgumentNullException.ThrowIfNull(groups);
-        var document = BuildVaultDocument(entries, groups, _fields);
+        limits ??= EntryXPathDocumentLimits.Default;
+        var contextEntryIds = new HashSet<Guid>();
+        XDocument document;
+        try { document = BuildVaultDocument(entries, groups, _fields, contextEntryIds, limits); }
+        catch
+        {
+            contextEntryIds.Clear();
+            throw;
+        }
         try
         {
             object result = document.CreateNavigator().Evaluate(_expression);
             return result switch
             {
-                bool value => value ? entries.Select(entry => entry.Id).ToHashSet() : new HashSet<Guid>(),
+                bool value => value ? new HashSet<Guid>(contextEntryIds) : new HashSet<Guid>(),
                 double value => value != 0 && !double.IsNaN(value)
-                    ? entries.Select(entry => entry.Id).ToHashSet() : new HashSet<Guid>(),
-                string value => value.Length != 0 ? entries.Select(entry => entry.Id).ToHashSet() : new HashSet<Guid>(),
+                    ? new HashSet<Guid>(contextEntryIds) : new HashSet<Guid>(),
+                string value => value.Length != 0 ? new HashSet<Guid>(contextEntryIds) : new HashSet<Guid>(),
                 XPathNodeIterator nodes => CollectEntryIds(nodes),
                 _ => new HashSet<Guid>()
             };
@@ -75,6 +88,7 @@ internal sealed class EntryXPathMatcher
         {
             // Drop transient XML references promptly. Entry models are cleared by the caller.
             document.Root?.RemoveAll();
+            contextEntryIds.Clear();
         }
     }
 
@@ -152,55 +166,93 @@ internal sealed class EntryXPathMatcher
         return new XDocument(new XElement("KeePassFile", root));
     }
 
-    private static XDocument BuildVaultDocument(IReadOnlyCollection<PwEntry> entries,
-        IReadOnlyList<PwGroup> groups, EntrySearchFields fields)
+    private sealed record ProjectedEntry(Guid Id, int? SortOrder, DateTime CreatedAt, XElement Node);
+
+    private static XDocument BuildVaultDocument(IEnumerable<PwEntry> entries,
+        IReadOnlyList<PwGroup> groups, EntrySearchFields fields, HashSet<Guid> contextEntryIds,
+        EntryXPathDocumentLimits limits)
     {
-        const int maximumGroups = 10_000;
-        const int maximumEntries = 100_000;
-        if (groups.Count is < 1 or > maximumGroups || entries.Count > maximumEntries)
+        if (groups.Count is < 1 || groups.Count > limits.MaximumGroups)
             throw new ArgumentException("XPath vault context exceeds the supported object limit.");
 
-        var budget = new DocumentBudget(MaximumVaultDocumentTextLength, MaximumVaultDocumentValues);
+        var budget = new DocumentBudget(limits.MaximumTextLength, limits.MaximumValues);
         var groupsById = groups.ToDictionary(group => group.Id);
         if (groupsById.Count != groups.Count) throw new InvalidDataException("Duplicate groups in XPath context.");
         var roots = groups.Where(group => !group.ParentId.HasValue).ToArray();
         if (roots.Length != 1) throw new InvalidDataException("Invalid root group in XPath context.");
-        var entriesByGroup = entries.GroupBy(entry => entry.GroupId)
-            .ToDictionary(group => group.Key, group => KeePassEntryOrder.DirectEntries(group));
-        if (entriesByGroup.Keys.Any(groupId => !groupsById.ContainsKey(groupId)))
-            throw new InvalidDataException("Entry without a group in XPath context.");
-
         var childrenByParent = groups.Where(group => group.ParentId.HasValue)
             .GroupBy(group => group.ParentId!.Value)
             .ToDictionary(group => group.Key, group => group.OrderBy(child => child.SortOrder)
                 .ThenBy(child => child.Name, StringComparer.OrdinalIgnoreCase).ThenBy(child => child.Id).ToArray());
         var activeGroups = new HashSet<Guid>();
         var visitedGroups = new HashSet<Guid>();
+        var groupNodes = new Dictionary<Guid, XElement>(groups.Count);
+        var entriesByGroup = new Dictionary<Guid, List<ProjectedEntry>>();
 
-        XElement BuildGroupTree(PwGroup group, int depth)
+        void PrepareGroup(PwGroup group, int depth)
         {
             if (depth > 64 || !activeGroups.Add(group.Id))
                 throw new InvalidDataException("Invalid group hierarchy in XPath context.");
             if (!visitedGroups.Add(group.Id)) throw new InvalidDataException("Duplicate group path in XPath context.");
-            var result = BuildGroup(group, budget, fields);
-            if (entriesByGroup.TryGetValue(group.Id, out var directEntries))
-            {
-                foreach (PwEntry entry in directEntries)
-                {
-                    XElement node = BuildEntry(entry, budget, fields);
-                    node.AddAnnotation(new EntryIdentity(entry.Id));
-                    result.Add(node);
-                }
-            }
+            groupNodes.Add(group.Id, BuildGroup(group, budget, fields));
             if (childrenByParent.TryGetValue(group.Id, out var children))
-                foreach (PwGroup child in children) result.Add(BuildGroupTree(child, depth + 1));
+                foreach (PwGroup child in children) PrepareGroup(child, depth + 1);
             activeGroups.Remove(group.Id);
-            return result;
         }
 
-        XElement rootGroup = BuildGroupTree(roots[0], 0);
-        if (visitedGroups.Count != groups.Count) throw new InvalidDataException("Orphan group in XPath context.");
-        return new XDocument(new XElement("KeePassFile", new XElement("Root", rootGroup)));
+        try
+        {
+            PrepareGroup(roots[0], 0);
+            if (visitedGroups.Count != groups.Count) throw new InvalidDataException("Orphan group in XPath context.");
+
+            int entryCount = 0;
+            foreach (PwEntry entry in entries)
+            {
+                if (++entryCount > limits.MaximumEntries)
+                    throw new ArgumentException("XPath vault context exceeds the supported object limit.");
+                if (!groupsById.ContainsKey(entry.GroupId))
+                    throw new InvalidDataException("Entry without a group in XPath context.");
+                if (!contextEntryIds.Add(entry.Id))
+                    throw new InvalidDataException("Duplicate entry in XPath context.");
+
+                // Charge and project each entry while the authenticated reader still owns only
+                // this row. Do not retain all decrypted PwEntry models before enforcing bounds.
+                XElement node = BuildEntry(entry, budget, fields);
+                node.AddAnnotation(new EntryIdentity(entry.Id));
+                if (!entriesByGroup.TryGetValue(entry.GroupId, out List<ProjectedEntry>? directEntries))
+                    entriesByGroup[entry.GroupId] = directEntries = [];
+                directEntries.Add(new(entry.Id, entry.KeePassSortOrder, entry.CreatedAt, node));
+            }
+
+            XElement BuildGroupTree(PwGroup group)
+            {
+                XElement result = groupNodes[group.Id];
+                if (entriesByGroup.TryGetValue(group.Id, out List<ProjectedEntry>? directEntries))
+                {
+                    bool hasCompleteKeePassOrder = directEntries.All(entry => entry.SortOrder.HasValue);
+                    IEnumerable<ProjectedEntry> orderedEntries = hasCompleteKeePassOrder
+                        ? directEntries.OrderBy(entry => entry.SortOrder).ThenBy(entry => entry.Id)
+                        : directEntries.OrderBy(entry => entry.CreatedAt.ToUniversalTime()).ThenBy(entry => entry.Id);
+                    foreach (ProjectedEntry entry in orderedEntries) result.Add(entry.Node);
+                }
+                if (childrenByParent.TryGetValue(group.Id, out PwGroup[]? children))
+                    foreach (PwGroup child in children) result.Add(BuildGroupTree(child));
+                return result;
+            }
+
+            XElement rootGroup = BuildGroupTree(roots[0]);
+            return new XDocument(new XElement("KeePassFile", new XElement("Root", rootGroup)));
+        }
+        catch
+        {
+            foreach (XElement groupNode in groupNodes.Values) groupNode.RemoveAll();
+            foreach (ProjectedEntry entry in entriesByGroup.Values.SelectMany(group => group)) entry.Node.RemoveAll();
+            groupNodes.Clear();
+            entriesByGroup.Clear();
+            activeGroups.Clear();
+            visitedGroups.Clear();
+            throw;
+        }
     }
 
     private static XElement BuildGroup(PwGroup group, DocumentBudget budget, EntrySearchFields fields)

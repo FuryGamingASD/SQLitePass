@@ -157,18 +157,27 @@ public sealed partial class SqliteStorageProvider
             IReadOnlySet<Guid>? xpathMatches = null;
             if (matcher?.IsXPath == true)
             {
-                var contextEntries = new List<PwEntry>();
-                try
+                IEnumerable<PwEntry> EnumerateXPathContextEntries()
                 {
                     foreach (PwEntry entry in EnumerateEntries(connection, transaction, key, metadata, includeDetails: false,
                         cancellationToken: cancellationToken, progress: progress, projection: projection))
-                        contextEntries.Add(entry);
-                    xpathMatches = matcher.MatchXPathDocument(contextEntries, groups);
+                    {
+                        try
+                        {
+                            if (!groupsById.TryGetValue(entry.GroupId, out PwGroup? group))
+                                throw new InvalidDataException("Entry without a group in authenticated XPath context.");
+                            if (group.IsRecycleBin == query.OnlyRecycleBin) yield return entry;
+                        }
+                        finally { entry.ClearSecrets(); }
+                    }
                 }
-                finally
-                {
-                    foreach (PwEntry entry in contextEntries) entry.ClearSecrets();
-                }
+
+                // The normal and Recycle Bin views are separate XPath documents. Group
+                // search settings and CurrentGroup remain result filters over the selected
+                // view's full document, as in the approved multi-entry XPath contract.
+                PwGroup[] xpathGroups = groups.Where(group => group.Id == metadata.RootGroupId ||
+                    group.IsRecycleBin == query.OnlyRecycleBin).ToArray();
+                xpathMatches = matcher.MatchXPathDocument(EnumerateXPathContextEntries(), xpathGroups);
             }
             var order = OrderComparer(query.Descending);
             bool backward = cursor?.Backward == true;

@@ -860,7 +860,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
     public Task<string> LoadSnapshotStampAsync(CancellationToken cancellationToken = default) =>
         ReadAsync((connection, transaction, _, _) => SnapshotStamp(connection, transaction), cancellationToken);
     private Task WriteAsync(Action<SqliteConnection, SqliteTransaction, CryptoEngine, VaultMetadata> action, CancellationToken cancellationToken = default,
-        string? preservedBackupPurpose = null) => Task.Run(async () =>
+        string? preservedBackupPurpose = null, Action? afterCommit = null) => Task.Run(async () =>
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false); var originalCrypto = _crypto; bool committed = false;
         try
@@ -884,6 +884,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
                 VerifySessionFileIdentity();
                 tx.Commit(); committed = true; _metadata = m; _epoch = m.KeyEpoch;
             }
+            afterCommit?.Invoke();
             if (!ReferenceEquals(originalCrypto, _crypto)) originalCrypto?.Dispose();
             BackupCore();
         }
@@ -1258,7 +1259,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
         }
     }
     private static HashSet<Guid> WriteEntry(SqliteConnection c, SqliteTransaction tx, PwEntry entry, CryptoEngine crypto,
-        VaultMetadata m, bool preserveUpdatedAt = false, bool assignSortOrderIfMissing = true)
+        VaultMetadata m, bool preserveUpdatedAt = false, bool assignSortOrderIfMissing = true, int? stagedSortOrder = null)
     {
         if (!entry.HasLoadedDetails) throw new InvalidOperationException("Una vista parziale non può essere salvata. Caricare prima i dettagli completi.");
         if (entry.OverrideUrl.Length > EntryUrlService.MaximumTemplateLength)
@@ -1274,7 +1275,9 @@ public sealed partial class SqliteStorageProvider : IDisposable
         if (entry.KeePassSortOrder is < 0)
             throw new InvalidDataException("L’ordine KeePass della voce non può essere negativo.");
         var copy = entry.CreateStorageCopy(); copy.Revision = entry.Revision + 1;
-        if (assignSortOrderIfMissing && entry.Revision == 0 && copy.KeePassSortOrder == null)
+        if (stagedSortOrder.HasValue)
+            copy.KeePassSortOrder = stagedSortOrder.Value;
+        else if (assignSortOrderIfMissing && entry.Revision == 0 && copy.KeePassSortOrder == null)
             copy.KeePassSortOrder = NextAuthenticatedEntrySortOrder(c, tx, crypto, m, copy.GroupId);
         if (!preserveUpdatedAt) copy.UpdatedAt = DateTime.UtcNow;
         byte[]? plain = null;
@@ -1360,6 +1363,7 @@ public sealed partial class SqliteStorageProvider : IDisposable
         CheckCrypto(crypto); var list = entries.ToList();
         if (list.Count > 100000) throw new InvalidDataException("Troppe voci in una singola operazione.");
         var retainedHistory = new List<(PwEntry Entry, HashSet<Guid> HistoryIds)>(list.Count);
+        var stagedSortOrders = new List<(PwEntry Entry, int SortOrder)>();
         await WriteAsync((c, tx, key, m) =>
         {
             var nextEntryOrderByGroup = new Dictionary<Guid, int?>();
@@ -1374,26 +1378,31 @@ public sealed partial class SqliteStorageProvider : IDisposable
                     }
                     if (next.HasValue)
                     {
-                        entry.KeePassSortOrder = next.Value;
+                        stagedSortOrders.Add((entry, next.Value));
                         nextEntryOrderByGroup[entry.GroupId] = checked(next.Value + 1);
                     }
-                    retainedHistory.Add((entry, WriteEntry(c, tx, entry, key, m, assignSortOrderIfMissing: false)));
+                    retainedHistory.Add((entry, WriteEntry(c, tx, entry, key, m,
+                        assignSortOrderIfMissing: false, stagedSortOrder: next)));
                 }
                 else retainedHistory.Add((entry, WriteEntry(c, tx, entry, key, m)));
             }
-        }).ConfigureAwait(false);
-        foreach (var (entry, historyIds) in retainedHistory)
+        }, afterCommit: () =>
         {
-            foreach (PwEntryHistory history in entry.History.Where(history => !historyIds.Contains(history.Id)).ToArray())
+            foreach (var (entry, sortOrder) in stagedSortOrders)
+                entry.KeePassSortOrder = sortOrder;
+            foreach (var (entry, historyIds) in retainedHistory)
             {
-                history.ClearSensitiveValues();
-                entry.History.Remove(history);
+                foreach (PwEntryHistory history in entry.History.Where(history => !historyIds.Contains(history.Id)).ToArray())
+                {
+                    history.ClearSensitiveValues();
+                    entry.History.Remove(history);
+                }
             }
-        }
-        foreach (var entry in list)
-        {
-            entry.Revision++; entry.UpdatedAt = DateTime.UtcNow;
-        }
+            foreach (var entry in list)
+            {
+                entry.Revision++; entry.UpdatedAt = DateTime.UtcNow;
+            }
+        }).ConfigureAwait(false);
     }
 
     private static void ClearCustomDataValues(IDictionary<string, string> values)
