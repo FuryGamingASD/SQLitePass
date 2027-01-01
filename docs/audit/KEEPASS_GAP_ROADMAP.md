@@ -1,6 +1,6 @@
 # SQLitePass hardening and KeePass migration history
 
-**1 January 2027 · draft PR #303, candidate `d89c66e` · WPF browser-pipe startup.** A synthetic UI regression reproduces the initial-activation race and confirms the pipe accepts a connection after `MainWindow_Loaded` initializes desktop ownership. The pre-fix test timed out after five seconds. No credentials were sent. This strengthens automated evidence for item 11 but does not close the installed-browser lifecycle gap.
+**1 January 2027 · WPF browser login lease lifecycle.** A synthetic UI regression reproduced successful authentication with the login dialog still open and a second attempt rejected because the first lease remained held. The success path now clears the close guard after the authenticated provider, crypto context and lease have transferred. The permanent verifier confirms dialog closure, retained lease ownership and duplicate-session rejection. This strengthens automated evidence for item 11 but does not close the installed-browser lifecycle gap.
 
 **Active-tab checks · [#299](https://github.com/FuryGamingASD/SQLitePass/pull/299) merged at `a46d96d`.** The [review](KEEPASS_PHASE_6_REVIEW_DOSSIER.md) reproduced four failures on `e823544`. All eight cases now pass in simulation. Follow the [installed-browser procedure](../BROWSER_FORM_FILL.md) for the updated worker. Item 11 stays partial.
 

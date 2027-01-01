@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased · WPF login lease closure reliability
+
+- Close the WPF login dialog after successful authentication and transfer of the vault session lease. Previously, the busy-state close guard cancelled `DialogResult = true`, leaving the authenticated lease owned by a login dialog that appeared not to respond. A repeated click then reported that the vault was already open.
+- Add a permanent synthetic WPF modal-dialog verifier. It failed before the fix with successful authentication and lease transfer while the dialog stayed open, and passes after the fix by confirming dialog closure and duplicate-session rejection. No real credentials or browser permissions are involved.
+- Node passes **51/51**, Browser .NET passes **86/86**, and the test project passes **1,156/1,156** in both Debug and Release. UI Verification renders **1,860** layout cases and includes the new WPF lifecycle assertion. The aggregate solution build still reports the existing `WindowsBase` v4/v10 and missing `PresentationFramework` errors in `SQLitePass.Desktop`.
+- Format 2, the SQLite schema, browser permissions, authentication checks and revision checks are unchanged. Installed-browser fill using this candidate remains unverified.
+
 ## Unreleased · WPF browser-pipe startup reliability · PR #303
 
 - Start WPF desktop integration ownership when `MainWindow` finishes loading. Its first activation can occur before `IsLoaded`, so activating ownership only from `Activated` could leave the browser pipe unavailable after a fresh unlock.
