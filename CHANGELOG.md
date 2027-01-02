@@ -2,6 +2,7 @@
 
 ## Unreleased · Ordine transazionale e perimetro XPath · Fase 6.5
 
+- La draft PR **#312** è aperta e attende i check CI.
 - L’assegnazione automatica dell’ordine KeePass resta staged fino al commit SQLite confermato. Un rollback non modifica l’istanza del chiamante; un retry dopo un inserimento intermedio riceve l’indice disponibile aggiornato. Nello stesso batch, la prenotazione per gruppo avanza anche dopo ordini espliciti, mantenendo contigui gli indici automatici disponibili e preservando l’ordine esportato. Gli ordini espliciti e i payload Format 2 legacy restano invariati.
 - XPath proietta in streaming lo snapshot autenticato e applica i limiti di oggetti e contenuto durante la raccolta. La vista normale esclude il Cestino e tutti i suoi discendenti dal documento XPath. La vista Cestino mantiene il proprio documento separato; `CurrentGroup` e le impostazioni di ricerca dei gruppi continuano a filtrare i risultati dopo la valutazione del contesto visibile.
 - Prima della correzione i test indipendenti Review311 hanno riprodotto **4/8** casi falliti su ordini espliciti e automatici intercalati. I test permanenti Review311 passano **8/8** dopo il fix. Altre quattro regressioni coprono più gruppi, rollback e retry, inserimento intermedio, riapertura, XPath, KDBX, limite numerico e ordine legacy. Le suite complete Debug e Release passano **1.192/1.192**; entrambe le build Release passano con `--warnaserror` e zero avvisi.
