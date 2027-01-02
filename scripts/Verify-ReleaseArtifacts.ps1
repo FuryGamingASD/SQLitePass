@@ -30,6 +30,7 @@ param(
       # Full authenticated-document XPath adds sibling, Format 2 compatibility and KDBX/XML ordering regressions.
       # Review311 adds eight independent mixed-order regression cases and the permanent batch suite adds four more.
       # Browser extension manifest coverage lives in the separate Node suite.
+      # KeePass API interoperability runs separately from the xUnit count.
       [ValidateRange(1, 100000)][int]$ExpectedTests = 1192,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1860,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105

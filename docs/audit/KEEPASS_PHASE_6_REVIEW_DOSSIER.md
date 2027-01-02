@@ -1,5 +1,11 @@
 # Fase 6.4 · Dossier per la revisione indipendente
 
+## Integrazione tecnica del 2 gennaio 2027 · `12f75bf`
+
+Dalla base #315 `c2471b6` cambiano il verifier sintetico, i controlli Windows e la documentazione. Nessuna modifica a Core, formato, UI o dipendenze del prodotto. SDK 10.0.404, restore locked, soluzione condivisa Release con avvisi trattati come errori, Debug e Release 1.192/1.192. La [matrice](KEEPASS_PHASE_6_KDBX_REPORT.md) registra 4/4 verifiche API di ricerca, 6/6 copie KDBX con reimport e 4/4 letture CSV locali. Il verifier rifiuta opzioni incomplete, ingressi storici privi dell’override e destinazioni già esistenti. I primi tentativi in CI di scrittura nello stesso processo PowerShell sono falliti durante l’apertura. Il [run riuscito](https://github.com/FuryGamingASD/SQLitePass/actions/runs/53312138161) usa un processo .NET Framework dedicato.
+
+La 6.4 attende mandato, revisore indipendente, perimetro e SHA concordati. Includere il nuovo workflow e la provenienza delle dipendenze di test nel materiale da esaminare. Nessuna revisione esterna è attestata da questi risultati.
+
 ## Controllo tecnico delle PR #312–#314 · 2 gennaio 2027
 
 Candidato Windows x64 `90bb526ec52c9f2fff857a6780b875a85d58d401`. Per ciascuna PR i file del merge coincidono con quelli dell’ultimo commit sottoposto ai check. Il committente deve ancora conferire l’incarico 6.4. Questa verifica locale lascia aperto il mandato.

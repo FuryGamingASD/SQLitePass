@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased · Interoperabilità KeePass della Fase 6
+
+- Aggiunta una [matrice Windows](docs/audit/KEEPASS_PHASE_6_KDBX_REPORT.md) per SearchFields, XPath e salvataggio di tre profili KDBX per ciascuna versione KeePassLib.
+- Il verifier può creare campioni con ordine misto e override URL e rileggerli dopo l’import in un nuovo vault SQLite. Le prove desktop restano aperte. Nessuna modifica al formato nativo.
+
 ## Unreleased · Verifica pipe WPF per direct fill · Fase 6.5
 
 - La PR [#314](https://github.com/FuryGamingASD/SQLitePass/pull/314) è integrata in `90bb526`. Il [controllo sul merge](docs/audit/KEEPASS_PHASE_6_REVIEW_DOSSIER.md) conferma le dieci asserzioni di sessione del report browser-lock e gli otto casi di ordine misto di #312.
