@@ -71,15 +71,27 @@ if (args.Length == 2 && string.Equals(args[0], "verify-kdbx41-residuals", String
     return 0;
 }
 
+if (args.Length == 3 && args[0] == "verify-ordered-override")
+{
+    string syntheticPassword = Console.ReadLine() ?? throw new InvalidDataException("A synthetic password is required on stdin.");
+    using var imported = await KdbxImportService.ReadAsync(Path.GetFullPath(args[1]), syntheticPassword);
+    await OrderedOverrideFixture.VerifyImportAsync(imported, Path.GetFullPath(args[2]), syntheticPassword);
+    Console.WriteLine(JsonSerializer.Serialize(new { Profile = imported.Report.FormatVersion, OrderAndOverrideVerified = true }));
+    return 0;
+}
+
 if (args.Length > 0 && string.Equals(args[0], "create-export", StringComparison.Ordinal))
 {
-    if (args.Length < 3 || args.Skip(3).Any(arg => arg is not ("--disabled-recycle-bin" or "--templates" or "--kdbx40" or "--kdbx31" or "--residual-properties" or "--argon2-v10" or "--interop-payload")) ||
+    bool orderedOverride = args.Skip(3).Contains("--ordered-override");
+    if (args.Length < 3 || args.Skip(3).Any(arg => arg is not ("--disabled-recycle-bin" or "--templates" or "--kdbx40" or "--kdbx31" or "--residual-properties" or "--argon2-v10" or "--interop-payload" or "--ordered-override")) ||
+        (orderedOverride && (!args.Contains("--interop-payload") || !args.Contains("--templates") ||
+            args.Contains("--residual-properties") || args.Contains("--disabled-recycle-bin"))) ||
         args.Skip(3).Distinct(StringComparer.Ordinal).Count() != args.Length - 3 ||
         (args.Contains("--kdbx40") && args.Contains("--kdbx31")) ||
         (args.Contains("--residual-properties") && (args.Contains("--kdbx40") || args.Contains("--kdbx31"))) ||
         (args.Contains("--argon2-v10") && args.Contains("--kdbx31")))
     {
-        Console.Error.WriteLine("Usage: SQLitePass.InteropVerifier create-export <sqlite-vault> <kdbx-output> [--disabled-recycle-bin] [--templates] [--kdbx40 | --kdbx31] [--residual-properties] [--argon2-v10] [--interop-payload]");
+        Console.Error.WriteLine("Usage: SQLitePass.InteropVerifier create-export <sqlite-vault> <kdbx-output> [--disabled-recycle-bin] [--templates] [--kdbx40 | --kdbx31] [--residual-properties] [--argon2-v10] [--interop-payload] [--ordered-override (requires --interop-payload --templates)]");
         return 2;
     }
 
@@ -88,7 +100,7 @@ if (args.Length > 0 && string.Equals(args[0], "create-export", StringComparison.
     string exportPassword = Console.ReadLine() ?? throw new InvalidDataException("The export password must be supplied on stdin.");
     await CreateSyntheticExportAsync(vaultPath, exportPath, exportPassword, args.Contains("--disabled-recycle-bin"), args.Contains("--templates"),
         args.Contains("--kdbx40") ? 40 : args.Contains("--kdbx31") ? 31 : 41, args.Contains("--residual-properties"),
-        args.Contains("--argon2-v10"), args.Contains("--interop-payload"));
+        args.Contains("--argon2-v10"), args.Contains("--interop-payload"), orderedOverride);
     Console.WriteLine(JsonSerializer.Serialize(new { Label = "SQLitePass synthetic export", Path = exportPath }));
     return 0;
 }
@@ -172,7 +184,8 @@ finally
 }
 
 static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath, string password, bool disableRecycleBin,
-    bool includeTemplates, int profile, bool includeResidualProperties, bool useArgon2Version10, bool includeInteropPayload)
+    bool includeTemplates, int profile, bool includeResidualProperties, bool useArgon2Version10, bool includeInteropPayload,
+    bool orderedOverride)
 {
     if (File.Exists(vaultPath) || File.Exists(exportPath))
         throw new IOException("The verifier refuses to overwrite an existing file.");
@@ -184,7 +197,9 @@ static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath
         new AppSettings { EnableDualFileBackup = false },
         "General",
         "Recycle Bin");
-    await session.Storage.SaveMasterKeyChangePolicyAsync(365, 730, forceOnce: true, crypto: session.Crypto);
+    // The operator must be able to save the synthetic copy without changing its test key.
+    if (!orderedOverride)
+        await session.Storage.SaveMasterKeyChangePolicyAsync(365, 730, forceOnce: true, crypto: session.Crypto);
     if (includeResidualProperties)
     {
         DateTime customDataTime = new(2026, 12, 23, 10, 11, 12, DateTimeKind.Utc);
@@ -272,7 +287,8 @@ static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath
             DeletedAt = new DateTime(2026, 12, 24, 10, 14, 15, DateTimeKind.Utc)
         };
         await session.Storage.SaveKeePassDatabaseProvenanceAsync(null, null, null, deletedObjects: [deletedObject]);
-        await session.Storage.SaveMasterKeyChangePolicyAsync(365, 730, forceOnce: true, crypto: session.Crypto);
+        if (!orderedOverride)
+            await session.Storage.SaveMasterKeyChangePolicyAsync(365, 730, forceOnce: true, crypto: session.Crypto);
     }
     entry.Attachments.Add(new PwAttachment
     {
@@ -281,7 +297,11 @@ static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath
         IsProtected = true
     });
     entry.History.Add(entry.CreateHistorySnapshot());
-    try { await session.Storage.SaveEntryAsync(entry, session.Crypto); }
+    try
+    {
+        if (orderedOverride) await OrderedOverrideFixture.SaveAsync(session, entry);
+        else await session.Storage.SaveEntryAsync(entry, session.Crypto);
+    }
     finally { entry.ClearSecrets(); }
 
     var deleted = new PwEntry
@@ -333,7 +353,8 @@ static async Task CreateSyntheticExportAsync(string vaultPath, string exportPath
         exportOptions = (exportOptions ?? new KdbxExportOptions()) with { Argon2Version = Argon2Version.Version10 };
     await session.Storage.ExportKdbxAsync(exportPath, session.Crypto, password, options: exportOptions);
     using var exportedPolicy = await KdbxImportService.ReadAsync(exportPath, password);
-    if (profile == 41 && (exportedPolicy.MasterKeyChangeRec != 365 || exportedPolicy.MasterKeyChangeForce != 730 ||
+    if (orderedOverride) OrderedOverrideFixture.CheckEntries(exportedPolicy.Entries);
+    if (!orderedOverride && profile == 41 && (exportedPolicy.MasterKeyChangeRec != 365 || exportedPolicy.MasterKeyChangeForce != 730 ||
         !exportedPolicy.MasterKeyChangeForceOnce))
         throw new InvalidDataException("SQLitePass KDBX export did not preserve the synthetic master-key policy.");
     if (includeResidualProperties)

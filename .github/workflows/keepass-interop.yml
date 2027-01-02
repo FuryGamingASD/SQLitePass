@@ -1,0 +1,81 @@
+name: KeePass API interoperability
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/keepass-interop.yml'
+      - 'scripts/Verify-KeePassSearchFieldsInterop.ps1'
+      - 'scripts/Verify-KeePassXPathInterop.ps1'
+      - 'scripts/Verify-KeePassOrderedOverride.ps1'
+      - 'SQLitePass.InteropVerifier/**'
+
+permissions:
+  contents: read
+
+jobs:
+  interop:
+    name: KeePassLib ${{ matrix.version }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: '2.61.1'
+            expected: '2.61.1.0'
+            sha256: '3952354DB9B117E906F7CD4F9F5591065B95186472370DA47F46F3E246FEA864'
+          - version: '2.62'
+            expected: '2.62.0.0'
+            sha256: '49B008E4CA9E9DB9CB22E1173EC0F7676235B5309D7B47213CF81010CD1BBEED'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Verify the portable archive before extraction
+        shell: pwsh
+        env:
+          VERSION: ${{ matrix.version }}
+          SHA256: ${{ matrix.sha256 }}
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'portable.zip'
+          $url = "https://downloads.sourceforge.net/project/keepass/KeePass%202.x/$env:VERSION/KeePass-$env:VERSION.zip"
+          curl.exe --proto '=https' --proto-redir '=https' --fail --location --retry 3 --max-time 90 --silent --show-error $url -o $archive
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash $archive).Hash -ne $env:SHA256) {
+              throw 'The portable archive could not be verified.'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath "$env:RUNNER_TEMP/portable"
+          (Get-FileHash "$env:RUNNER_TEMP/portable/KeePass.exe").Hash
+      - name: Check search fields and XPath with Windows PowerShell 5.1
+        shell: powershell
+        env:
+          EXPECTED: ${{ matrix.expected }}
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'portable/KeePass.exe'
+          $fields = & ./scripts/Verify-KeePassSearchFieldsInterop.ps1 -KeePassExePath $exe
+          $xpath = & ./scripts/Verify-KeePassXPathInterop.ps1 -KeePassExePath $exe
+          if ($fields.KeePassVersion -ne $env:EXPECTED -or $xpath.KeePassVersion -ne $env:EXPECTED -or
+              $fields.CasesPassed -ne 5 -or $xpath.CasesPassed -ne 6) { throw 'Unexpected search results.' }
+          "KeePassLib $env:EXPECTED SearchFields=$($fields.CasesPassed) XPath=$($xpath.CasesPassed)"
+      - name: Build the synthetic verifier
+        shell: pwsh
+        run: |
+          dotnet restore SQLitePass.InteropVerifier --locked-mode
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet build SQLitePass.InteropVerifier -c Release --no-restore --warnaserror
+      - name: Save synthetic copies with KeePassLib and reimport into fresh SQLite vaults
+        shell: powershell
+        env:
+          EXPECTED: ${{ matrix.expected }}
+        run: |
+          $parameters = @{
+              KeePassExePath = Join-Path $env:RUNNER_TEMP 'portable/KeePass.exe'
+              ExpectedVersion = $env:EXPECTED
+              VerifierPath = 'SQLitePass.InteropVerifier/bin/Release/net10.0/SQLitePass.InteropVerifier.dll'
+              OutputDirectory = Join-Path $env:RUNNER_TEMP 'ordered-override'
+          }
+          $results = @(./scripts/Verify-KeePassOrderedOverride.ps1 @parameters)
+          if ($results.Count -ne 3) { throw 'Missing profile results.' }
+          $results | ConvertTo-Json
