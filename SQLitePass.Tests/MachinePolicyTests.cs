@@ -8,6 +8,7 @@ using SQLitePass.Desktop;
 
 namespace SQLitePass.Tests;
 
+[Collection("Avalonia headless")]
 public sealed class MachinePolicyTests
 {
     internal sealed class Source(bool present, string? json, string? error = null) : IMachinePolicySource
