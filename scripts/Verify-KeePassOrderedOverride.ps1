@@ -16,6 +16,9 @@ if ($assembly.Location -ne $exe -or $assembly.GetName().Version.ToString() -ne $
     throw 'Unexpected KeePass assembly. Start a clean process for each version.'
 }
 $dir = (New-Item -ItemType Directory -Path $OutputDirectory).FullName
+# The runner can supply an encoding with a BOM. Console.ReadLine must see the
+# same ASCII characters as the in-process KeePassLib key constructor.
+$OutputEncoding = [Text.UTF8Encoding]::new($false)
 $password = [Guid]::NewGuid().ToString('N')
 
 foreach ($profile in '3.1', '4.0', '4.1') {
