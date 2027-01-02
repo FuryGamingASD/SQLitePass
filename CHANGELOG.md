@@ -1,8 +1,15 @@
 # Changelog
 
+## Unreleased · Verifica pipe WPF per direct fill · Fase 6.5
+
+- Sul verifier di arresto pipe è stato riprodotto un falso positivo mantenendo un client collegato all’unica istanza disponibile. Il vecchio probe trattava il timeout della seconda connessione come prova che il server fosse assente.
+- Il controllo sintetico usa ora `WaitNamedPipeW` per distinguere pipe assente, istanza occupata e istanza disponibile. Errori non classificati restano inconcludenti e fanno fallire il verifier. I lock durante picker e conferma chiudono il client originale prima della verifica dello stop; la cancellazione del test principale non viene conteggiata come timeout atteso.
+- Il risultato permanente `browser-lock-results.json` include `BusySingleInstancePipeWasNotReportedStopped` e il gate release lo richiede. Prima della correzione il controllo negativo falliva; dopo passa con gli altri casi di lock e riconnessione. UI Verification Release ha reso **1.860** casi; Node passa **51/51** e Debug/Release passano **1.192/1.192**. I build Release shared, Legacy WPF e UI Verification hanno zero avvisi.
+- Il test è soltanto WPF sintetico. Non sono state ripetute prove con browser installati e la voce 11 resta parziale. Format 2, permessi, credenziali e comportamento del direct fill non sono cambiati.
+
 ## Unreleased · Ordine transazionale e perimetro XPath · Fase 6.5
 
-- La draft PR **#312** è aperta e attende i check CI.
+- PR **#312** è stata integrata in `main` al merge `8085bee`; il workflow Windows post-merge ha rilevato una collisione nei test Avalonia headless. PR **#313** ha serializzato `MachinePolicyTests` nella collection UI esistente, è stata integrata al merge `aa7c785` e ha superato Verify, CodeQL e Semgrep post-merge.
 - L’assegnazione automatica dell’ordine KeePass resta staged fino al commit SQLite confermato. Un rollback non modifica l’istanza del chiamante; un retry dopo un inserimento intermedio riceve l’indice disponibile aggiornato. Nello stesso batch, la prenotazione per gruppo avanza anche dopo ordini espliciti, mantenendo contigui gli indici automatici disponibili e preservando l’ordine esportato. Gli ordini espliciti e i payload Format 2 legacy restano invariati.
 - XPath proietta in streaming lo snapshot autenticato e applica i limiti di oggetti e contenuto durante la raccolta. La vista normale esclude il Cestino e tutti i suoi discendenti dal documento XPath. La vista Cestino mantiene il proprio documento separato; `CurrentGroup` e le impostazioni di ricerca dei gruppi continuano a filtrare i risultati dopo la valutazione del contesto visibile.
 - Prima della correzione i test indipendenti Review311 hanno riprodotto **4/8** casi falliti su ordini espliciti e automatici intercalati. I test permanenti Review311 passano **8/8** dopo il fix. Altre quattro regressioni coprono più gruppi, rollback e retry, inserimento intermedio, riapertura, XPath, KDBX, limite numerico e ordine legacy. Le suite complete Debug e Release passano **1.192/1.192**; entrambe le build Release passano con `--warnaserror` e zero avvisi.
