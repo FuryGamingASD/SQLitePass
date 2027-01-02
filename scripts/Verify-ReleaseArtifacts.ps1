@@ -101,6 +101,7 @@ $browserLockPass = $browserLock.SyntheticOnly -and $browserLock.PickerOpenAtLock
     $browserLock.PickerClosedByLock -and $browserLock.ConfirmationOpenAtLock -and
     $browserLock.ConfirmationClosedByLock -and $browserLock.NoCredentialFrameReturned -and
     $browserLock.PipeStoppedAfterPickerLock -and $browserLock.PipeStoppedAfterConfirmationLock -and
+    $browserLock.BusySingleInstancePipeWasNotReportedStopped -and
     $browserLock.PipeAcceptedAfterControlledReconnect
 if (-not $browserLockPass) { throw 'WPF browser-lock lifecycle verification failed.' }
 $urlOverridePass = $urlOverride.SyntheticOnly -and $urlOverride.ConfirmedTargetPreviewed -and

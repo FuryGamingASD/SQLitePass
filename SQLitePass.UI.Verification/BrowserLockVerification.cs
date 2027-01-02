@@ -1,5 +1,7 @@
 using System.IO;
 using System.IO.Pipes;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Windows;
 using System.Windows.Controls.Primitives;
@@ -14,9 +16,14 @@ namespace SQLitePass.UI.Verification;
 internal static class BrowserLockVerification
 {
     private const string SyntheticOrigin = "https://browser-lock.invalid";
+    private const int ErrorFileNotFound = 2;
+    private const int ErrorSemaphoreTimeout = 121;
 
     internal static async Task<object> VerifyAsync(string temporary)
     {
+        bool busyPipeWasNotReportedStopped = await VerifyBusyPipeProbeAsync(temporary);
+        if (!busyPipeWasNotReportedStopped)
+            throw new InvalidDataException("The browser pipe stop probe classified a busy live pipe as stopped.");
         ScenarioResult picker = await RunLockScenarioAsync(temporary, "picker", advanceToConfirmation: false);
         ScenarioResult confirmation = await RunLockScenarioAsync(temporary, "confirmation", advanceToConfirmation: true);
         bool reconnected = await VerifyControlledReconnectAsync(temporary);
@@ -31,8 +38,59 @@ internal static class BrowserLockVerification
             NoCredentialFrameReturned = picker.NoCredentialFrameReturned && confirmation.NoCredentialFrameReturned,
             PipeStoppedAfterPickerLock = picker.PipeStopped,
             PipeStoppedAfterConfirmationLock = confirmation.PipeStopped,
+            BusySingleInstancePipeWasNotReportedStopped = busyPipeWasNotReportedStopped,
             PipeAcceptedAfterControlledReconnect = reconnected
         };
+    }
+
+    private static async Task<bool> VerifyBusyPipeProbeAsync(string temporary)
+    {
+        string path = Path.Combine(temporary, "browser-lock-busy-pipe.kpd");
+        using var master = new MasterKey("synthetic-browser-lock-busy-pipe-only");
+        byte[] salt = RandomNumberGenerator.GetBytes(16);
+        using var crypto = CryptoEngine.FromMasterKey(master, salt, 1, 8192, 1);
+        var metadata = new VaultMetadata
+        {
+            SaltBase64 = Convert.ToBase64String(salt),
+            VerificationCanary = crypto.GenerateCanaryToken(),
+            KdfIterations = 1,
+            KdfMemoryKb = 8192,
+            KdfParallelism = 1,
+            VaultName = "Synthetic busy browser pipe probe"
+        };
+        var root = new PwGroup { Name = "General", IsRoot = true };
+        SqliteStorageProvider storage = await SqliteStorageProvider.CreateVaultAsync(path, metadata, crypto,
+            [root], [], enableBackup: false);
+        MainWindow? window = null;
+        try
+        {
+            window = new MainWindow(storage, crypto, metadata);
+            window.Show();
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await using var client = new NamedPipeClientStream(".", BrowserDirectFillProtocol.PipeName,
+                PipeDirection.InOut, PipeOptions.Asynchronous);
+            await client.ConnectAsync(timeout.Token);
+
+            // A single-instance server occupied by this connected client is live but cannot accept a second client.
+            // Its probe deadline must not be treated as evidence that the server stopped.
+            return !ConfirmPipeStopped(timeout.Token);
+        }
+        finally
+        {
+            if (window is null)
+            {
+                storage.Dispose();
+            }
+            else
+            {
+                if (window.MergeVaultId != null) await window.LockForApplicationAsync();
+                var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                window.Closed += (_, _) => closed.TrySetResult();
+                if (!closed.Task.IsCompleted) window.Close();
+                await closed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            CryptographicOperations.ZeroMemory(salt);
+        }
     }
 
     private static async Task<bool> VerifyControlledReconnectAsync(string temporary)
@@ -146,8 +204,9 @@ internal static class BrowserLockVerification
             if (window.MergeVaultId != null || activeDialog.IsVisible)
                 throw new InvalidDataException($"Locking the synthetic vault did not close the browser {scenario} dialog.");
 
-            bool noCredentialFrame = await ConfirmNoCredentialFrameAsync(client);
-            bool pipeStopped = await ConfirmPipeStoppedAsync(timeout.Token);
+            bool noCredentialFrame = await ConfirmNoCredentialFrameAsync(client, timeout.Token);
+            await client.DisposeAsync();
+            bool pipeStopped = ConfirmPipeStopped(timeout.Token);
             if (!noCredentialFrame || !pipeStopped)
                 throw new InvalidDataException($"The browser pipe remained usable after locking during the {scenario} dialog.");
 
@@ -184,9 +243,11 @@ internal static class BrowserLockVerification
         }
     }
 
-    private static async Task<bool> ConfirmNoCredentialFrameAsync(NamedPipeClientStream client)
+    private static async Task<bool> ConfirmNoCredentialFrameAsync(NamedPipeClientStream client,
+        CancellationToken parentToken)
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(parentToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(2));
         byte[] header = new byte[sizeof(uint)];
         byte[]? body = null;
         int bytesReceived = 0;
@@ -221,7 +282,8 @@ internal static class BrowserLockVerification
                 throw new InvalidDataException("The locked browser pipe returned an unexpected message type.");
             return true;
         }
-        catch (IOException) when (bytesReceived == 0) { return true; }
+        catch (IOException) when (bytesReceived == 0 && !parentToken.IsCancellationRequested) { return true; }
+        catch (OperationCanceledException) when (parentToken.IsCancellationRequested) { throw; }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested) { throw new InvalidDataException("A read timeout is inconclusive."); }
         finally
         {
@@ -230,20 +292,26 @@ internal static class BrowserLockVerification
         }
     }
 
-    private static async Task<bool> ConfirmPipeStoppedAsync(CancellationToken parentToken)
+    private static bool ConfirmPipeStopped(CancellationToken parentToken)
     {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(parentToken);
-        timeout.CancelAfter(TimeSpan.FromMilliseconds(300));
-        await using var probe = new NamedPipeClientStream(".", BrowserDirectFillProtocol.PipeName,
-            PipeDirection.InOut, PipeOptions.Asynchronous);
-        try
+        parentToken.ThrowIfCancellationRequested();
+        bool available = WaitNamedPipe($@"\\.\pipe\{BrowserDirectFillProtocol.PipeName}", 300);
+        if (available)
         {
-            await probe.ConnectAsync(timeout.Token);
+            parentToken.ThrowIfCancellationRequested();
             return false;
         }
-        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !parentToken.IsCancellationRequested) { return true; } catch (IOException) { return true; }
-        catch (TimeoutException) { return true; }
+
+        int error = Marshal.GetLastPInvokeError();
+        parentToken.ThrowIfCancellationRequested();
+        if (error == ErrorFileNotFound) return true;
+        if (error == ErrorSemaphoreTimeout) return false;
+        throw new Win32Exception(error, "The browser pipe state could not be verified.");
     }
+
+    [DllImport("kernel32.dll", EntryPoint = "WaitNamedPipeW", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool WaitNamedPipe(string pipeName, uint timeoutMilliseconds);
 
     private sealed record ScenarioResult(bool DialogVisibleAtLock, bool DialogClosedByLock,
         bool NoCredentialFrameReturned, bool PipeStopped);
