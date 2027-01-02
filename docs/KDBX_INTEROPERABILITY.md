@@ -2,6 +2,10 @@
 
 Il vault nativo resta SQLite Format 2. KDBX è un formato di scambio cifrato. L’import legge la sorgente senza modificarla e crea un nuovo vault tramite staging. L’esportazione usa un file temporaneo privato e sostituisce la destinazione solo dopo il completamento.
 
+## Ordine e override URL
+
+Per la [matrice di prova](audit/KEEPASS_PHASE_6_KDBX_REPORT.md) il verifier accetta `create-export <nuovo.kpd> <nuovo.kdbx> --templates --interop-payload --ordered-override` con profilo 4.1 predefinito o `--kdbx31` o `--kdbx40`. La password sintetica passa su stdin. Dopo il salvataggio su un percorso distinto, `verify-ordered-override <copia.kdbx> <nuovo.kpd>` usa la stessa modalità di ingresso e restituisce il profilo effettivo e l’esito del reimport. Usare solo i campioni appositi. KeePassLib 2.61.1 e 2.62 hanno risalvato gli ingressi 3.1 come 4.0, preservando la posizione della voce e il template dell’override. La prova desktop resta distinta.
+
 ## Profili verificati
 
 | Versione | Cifrari | KDF | Credenziali |

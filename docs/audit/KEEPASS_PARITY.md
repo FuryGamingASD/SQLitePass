@@ -1,5 +1,7 @@
 # Parità KeePass e scaletta di SQLitePass
 
+**2 gennaio 2027 · [interoperabilità su `12f75bf`](KEEPASS_PHASE_6_KDBX_REPORT.md).** Voce 4, ricerca API 4/4. Voce 12, persistenza tramite KeePassLib 6/6. Voce 13, lettura CSV locale 4/4. Mancano ancora le sei aperture desktop con verifica distinta dell’override e i quattro import CSV. Fase 6 **2/5**, catalogo **39/8/0/1**. La 6.4 attende mandato.
+
 **2 gennaio 2027 · [verifica delle PR #312–#314](KEEPASS_PHASE_6_REVIEW_DOSSIER.md) su `90bb526`.** Fase 6 **2/5**. Review311 8/8, Debug e Release 1.192/1.192, Node 51/51. Il verifier WPF distingue la pipe occupata da quella assente. Restano 6.3 con KeePass GUI 0/6, 6.4 in attesa di mandato e 6.5 con otto voci parziali. Seguire il [piano operativo](KEEPASS_PHASE_6_PLAN.md) e tenere separati i risultati KDBX, OverrideURL e CSV. Catalogo **39/8/0/1**.
 
 **2 gennaio 2027 · Manifest direct-fill browser-specifici.** Chrome 159 mostrava un avviso perché il manifest Chromium Manifest V3 includeva anche `background.scripts`. La variante Chromium ora dichiara solo `service_worker` e Firefox usa un manifest separato con event-page scripts e Gecko ID. Gli installer preparano directory distinte. Lo staging Linux isolato e il package builder Windows confermano le due varianti nel preview locale. Node **51/51**, Browser .NET **86/86**, Debug/Release **1.180/1.180**, build Release **0 avvisi**. Il pacchetto aggiornato non è stato ricaricato in un browser reale. Voce 11 parziale; catalogo **39/8/0/1**.

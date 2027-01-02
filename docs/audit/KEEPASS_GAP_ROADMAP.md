@@ -1,6 +1,8 @@
 # SQLitePass hardening and KeePass migration history
 
-**2 January 2027 · [PRs #312–#314](KEEPASS_PHASE_6_REVIEW_DOSSIER.md) merged through `90bb526`.** #312 fixed mixed entry ordering. #313 serialized Avalonia headless tests after a Windows failure on main. #314 added a busy-pipe negative control to WPF verification. All eight original ordering cases now pass. Next, follow the [Phase 6 plan](KEEPASS_PHASE_6_PLAN.md) for the six KeePass desktop combinations, search checks, dedicated OverrideURL copies and separate CSV imports. The external review still requires a mandate. The tally remains **39 complete, 8 partial, 0 missing and 1 out of scope**.
+**2 January 2027 · [API verification on `12f75bf`](KEEPASS_PHASE_6_KDBX_REPORT.md).** Both search probes passed on both versions. KeePassLib saved six KDBX copies that SQLitePass imported into fresh vaults with sibling order and URL override intact. Both CSV readers matched the expected fields locally. Desktop checks remain open for all six KDBX pairs and all four CSV imports.
+
+**2 January 2027 · [PRs #312–#314](KEEPASS_PHASE_6_REVIEW_DOSSIER.md) merged through `90bb526`.** #312 fixed mixed entry ordering. #313 serialized Avalonia headless tests after a Windows failure on main. #314 added a busy-pipe negative control to WPF verification. All eight original ordering cases now pass. Next, follow the [Phase 6 plan](KEEPASS_PHASE_6_PLAN.md) for the six KeePass desktop combinations, dedicated OverrideURL copies and separate CSV imports. The external review still requires a mandate. The tally remains **39 complete, 8 partial, 0 missing and 1 out of scope**.
 
 **1 January 2027 · Browser installer evidence.** The isolated Windows installer-script check passed for first-install staging and a repeated update overwrite. Actual browser-managed loading and update, Linux and live lifecycle remain open.
 

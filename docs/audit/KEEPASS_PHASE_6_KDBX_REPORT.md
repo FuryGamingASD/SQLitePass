@@ -1,5 +1,24 @@
 # Rapporto d’interoperabilità KDBX della Fase 6.3
 
+## Verifiche API del 2 gennaio 2027 · `12f75bf` da #315
+
+[CI Windows](https://github.com/FuryGamingASD/SQLitePass/actions/runs/53312138161) e prove sintetiche senza interfaccia. Il workflow [KeePass API interoperability](../../.github/workflows/keepass-interop.yml) confronta lo SHA-256 dei pacchetti portatili con i valori fissati prima di estrarli. I due script di ricerca vengono eseguiti in Windows PowerShell 5.1 sul runner. Non serve cambiare la policy locale.
+
+| KeePassLib e log | SHA-256 di KeePass.exe | SearchFields | XPath | Copie KDBX rilette in SQLitePass |
+| --- | --- | --- | --- | --- |
+| [2.61.1.0](https://github.com/FuryGamingASD/SQLitePass/actions/runs/53312138161/job/165101477245) | `04D29636C393F0C1FC99FF739295494BE3ADEFDED93271E44591E8E300225A5A` | 5/5 | 6/6 | 3/3 |
+| [2.62.0.0](https://github.com/FuryGamingASD/SQLitePass/actions/runs/53312138161/job/165101477658) | `AFB89B74AE1B8519F483D600095F4DF8D86628178AF6ACDC5F2B23888C89C3F3` | 5/5 | 6/6 | 3/3 |
+
+**Voce 4 · 4/4 esecuzioni API, 22 casi.** I due job coprono i campi e gli esempi XPath degli script. Le sei osservazioni desktop richieste dal criterio restano da raccogliere.
+
+**6.3 e voce 12 · 6/6 via API, 0/6 desktop per ciascuna.** [Verify-KeePassOrderedOverride.ps1](../../scripts/Verify-KeePassOrderedOverride.ps1) usa PowerShell 7 su Windows e compila [un processo .NET Framework](../../scripts/KeePassOrderedOverrideProbe.cs) per la versione specificata. Il verifier genera tre export con indici nativi 0, 17, 18. KeePassLib controlla i tre fratelli, l’URL e il template, poi scrive copie distinte. Per ogni copia il verifier controlla il piano, importa in un nuovo vault SQLite e rilegge le voci del gruppo identificato dall’UUID di origine. Gli indici KDBX consecutivi conservano l’ordine relativo. Con entrambi i produttori si osserva **3.1 → 4.0, 4.0 → 4.0, 4.1 → 4.1**. Registrare sempre il profilo di uscita osservato. Questi controlli riguardano il percorso di persistenza, senza attivare il launcher o osservare la GUI.
+
+**Voce 13 · lettura locale 4/4, import desktop 0/4.** Sui due CSV sintetici di `3224f7f`, il lettore `KeePass.DataExchange.CsvStreamReaderEx` di entrambe le versioni ha restituito intestazione e una riga di 5 o 7 campi. Confronto campo per campo con il modulo Python `csv` dopo normalizzazione CRLF, UTF-8, virgola, virgolette doppie, escape con barra inversa e spazi conservati. Questo controllo locale separato dalla CI lascia da verificare la destinazione dei campi nel database, inclusi Group e l’estensione custom.
+
+### Uso delle prove
+
+Si possono raccogliere le dodici osservazioni KDBX in sei aperture usando i nuovi ingressi descritti sotto. Registrare separatamente il risultato generale e quello dell’override. La tabella storica di #281 e gli export senza override conservano la propria provenienza. Gli hash delle nuove copie sono specifici di ogni esecuzione.
+
 ## Verifica su `90bb526` dopo #312–#314
 
 L’ordine batch corrisponde a quello sequenziale negli otto casi originali. Con B esplicita a 1 o 17, gli indici persistiti di A, B, C sono rispettivamente `0,1,2` e `0,17,18`. XPath trova B in seconda posizione e l’export conserva A, B, C. Le quattro prove permanenti aggiuntive includono rollback con retry e riapertura. [Esiti del controllo](KEEPASS_PHASE_6_REVIEW_DOSSIER.md).
@@ -11,7 +30,7 @@ L’ordine batch corrisponde a quello sequenziale negli otto casi originali. Con
 ### Come raccogliere le prove mancanti
 
 1. Per ciascuna coppia della matrice seguire la scheda manuale sotto. Registrare versione reale, SHA del codice e del file, ordine dei fratelli, dati verificati e avvisi. Conservare la provenienza `9e239b8` se si riusano gli export esistenti.
-2. Per la voce 4 eseguire separatamente `scripts/Verify-KeePassSearchFieldsInterop.ps1` e `scripts/Verify-KeePassXPathInterop.ps1` con `-KeePassExePath` per ciascuna versione in Windows PowerShell 5.1 dove consentito. I quattro esiti riguardano le API KeePassLib. Tenere distinti i sei esiti GUI.
+2. Per la voce 4 usare gli esiti API già registrati sopra di `scripts/Verify-KeePassSearchFieldsInterop.ps1` e `scripts/Verify-KeePassXPathInterop.ps1`. Annotare a parte le sei osservazioni GUI.
 3. Per la voce 12 verificare il campo non vuoto prima della prova, aprire la copia dedicata in ciascun client, salvare su un percorso nuovo e reimportare con Core. Controllare template e ordine. Registrare il profilo effettivamente salvato e gli hash di ingresso e uscita. Non aprire la destinazione durante la verifica di persistenza. La prova del launcher Avalonia usa un ricevitore loopback separato.
 4. Registrare separatamente anche i quattro import CSV, con entrambi i client e i due tracciati a cinque e sette colonne. Nessun dato reale, segreto, file di vault o log grezzo nel repository.
 
@@ -39,16 +58,18 @@ Per ogni prova registrare versione, SHA-256 e origine del binario effettivamente
 
 La colonna KeePass desktop è la verifica pendente. Non attribuire un esito positivo alla sola apertura con KeePassLib.
 
-Gli export sono generati ex novo e possono variare di dimensione e hash. Confrontare i dati logici. Oltre ai flag di creazione sotto, usare i controlli `-RequireAttachment -RequireHistory -ExpectedSourceHistoryBytes 1747 -RequireInteropPayload -RequireExportRecycleBin -RequireExportTemplates` e aggiungere `-RequireCustomIcons` per 4.1. Impostare titolo e tag per sorgente ed export secondo la [guida alle fixture](../../SQLitePass.Tests/Fixtures/KDBX-PRODUCER-FIXTURE.md). Le suite includono anche il rifiuto delle proprietà 4.1 non rappresentabili nel profilo 4.0, le sequenze ereditate e la lettura dei due nomi XML dei tombstone.
+Gli export sono generati ex novo e possono variare di dimensione e hash. Confrontare i dati logici. Per riprodurre le verifiche storiche sugli export originali usare i controlli `-RequireAttachment -RequireHistory -ExpectedSourceHistoryBytes 1747 -RequireInteropPayload -RequireExportRecycleBin -RequireExportTemplates` e aggiungere `-RequireCustomIcons` per 4.1. Impostare titolo e tag per sorgente ed export secondo la [guida alle fixture](../../SQLitePass.Tests/Fixtures/KDBX-PRODUCER-FIXTURE.md). Le suite includono anche il rifiuto delle proprietà 4.1 non rappresentabili nel profilo 4.0, le sequenze ereditate e la lettura dei due nomi XML dei tombstone.
 
 ### Scheda per il controllo manuale residuo
 
 1. In una sessione Windows isolata, fare checkout dello SHA candidato, verificare `dotnet --version` come `10.0.404`, quindi eseguire `dotnet restore SQLitePass.InteropVerifier/SQLitePass.InteropVerifier.csproj --locked-mode` e `dotnet build SQLitePass.InteropVerifier/SQLitePass.InteropVerifier.csproj -c Release --no-restore --warnaserror`. Non ripetere la matrice KeePassLib/Core già verificata.
-2. Creare un valore sintetico nuovo e una directory temporanea dedicata. Per ogni profilo usare percorsi non esistenti e la stessa password sintetica fornita esclusivamente su stdin:
+2. In PowerShell 7 usare percorsi nuovi e una password sintetica nota all’operatore, fornita al verifier solo su stdin.
 
    ```powershell
    $verifier = (Resolve-Path 'SQLitePass.InteropVerifier/bin/Release/net10.0/SQLitePass.InteropVerifier.dll').Path
-   $syntheticPassword = [Guid]::NewGuid().ToString('N')
+   $OutputEncoding = [Text.UTF8Encoding]::new($false)
+   $key = Read-Host 'Chiave sintetica di prova' -AsSecureString
+   $syntheticPassword = [System.Net.NetworkCredential]::new('', $key).Password
    $caseRoot = Join-Path $env:TEMP ('phase63-' + [Guid]::NewGuid().ToString('N'))
    $null = New-Item -ItemType Directory -Path $caseRoot
    $cases = @(
@@ -59,17 +80,19 @@ Gli export sono generati ex novo e possono variare di dimensione e hash. Confron
    foreach ($case in $cases) {
        $vault = Join-Path $caseRoot "vault-$($case.Profile).kpd"
        $export = Join-Path $caseRoot "export-$($case.Profile).kdbx"
-       $arguments = @($verifier, 'create-export', $vault, $export, '--interop-payload', '--templates')
+       $arguments = @($verifier, 'create-export', $vault, $export, '--interop-payload', '--templates', '--ordered-override')
        if ($case.Switch) { $arguments += $case.Switch }
        $syntheticPassword | & dotnet @arguments
        if ($LASTEXITCODE -ne 0) { throw "Export KDBX $($case.Profile) fallito." }
+       $syntheticPassword | & dotnet $verifier verify-ordered-override $export (Join-Path $caseRoot "before-$($case.Profile).kpd")
+       if ($LASTEXITCODE -ne 0) { throw "Controllo iniziale fallito." }
        Get-FileHash -LiteralPath $export -Algorithm SHA256
    }
    ```
 
    La cartella casuale è privata dell’operatore e contiene solo file sintetici. Conservare il percorso e gli SHA-256 per il rapporto. La password non va aggiunta agli argomenti o ai log.
 3. Eseguire i binari portatili verificati `KeePass-2.61.1/KeePass.exe` e `KeePass-2.62/KeePass.exe` in una sessione Windows controllabile, senza installarli. Se lo strumento UI o l’ambiente operativo rifiuta l’avvio, lasciare tutte le coppie non eseguite e riportare il blocco. Aprire ciascun export in KeePass desktop **2.61.1** e **2.62**, per sei coppie totali. Autenticare con la password sintetica. Controllare gruppi, Cestino, template, allegati, storico, campi protetti, riferimenti, configurazione OTP, sequenza di gruppo e icona personalizzata nel profilo 4.1. Registrare errori e avvisi. Non inserire dati reali e non acquisire schermate con valori.
-4. Se si salva una copia, usare un nuovo percorso, annotare il suo SHA-256 e verificarne la reimportazione Core con la procedura delle fixture. Per ogni coppia conservare data UTC, operatore, versione, profilo, SHA del codice e file, esito e riferimento a prova redatta. Lasciare aperte le combinazioni non osservate. Non allegare vault, password o log grezzi.
+4. Controllare nel gruppo General la sequenza originale `Synthetic first sibling`, `SQLitePass interop fixture`, `Synthetic last sibling` senza ordinamento per colonna. Sulla voce centrale verificare `https://example.invalid/synthetic/{URL:HOST}` senza aprirlo. Salvare una copia distinta per ogni versione e profilo, mantenendo la chiave sintetica. In PowerShell assegnare a `$copy` il percorso della copia e a `$fresh` quello di un nuovo file .kpd. Eseguire `$syntheticPassword | & dotnet $verifier verify-ordered-override $copy $fresh`. Richiedere codice di uscita zero e `OrderAndOverrideVerified=true`. Annotare `Profile`, data UTC, operatore, versione effettiva, SHA del codice, hash di ingresso e uscita, avvisi ed evidenza redatta. Chiudere la sessione di prova e rimuovere i dati temporanei dopo la raccolta. Lasciare aperte le combinazioni non osservate. Non allegare vault, password o log grezzi.
 
 ## Evidenze originali di #281
 

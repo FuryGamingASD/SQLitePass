@@ -1,17 +1,17 @@
 # Fase 6 · Parità di release e verifica
 
-## Prossima attività dopo #314 · 2 gennaio 2027
+## Prossima attività dopo #315 · 2 gennaio 2027
 
-**Base verificata `90bb526`.** #312 ha corretto l’ordine batch, #313 ha serializzato i test Avalonia e #314 ha corretto la verifica della pipe occupata. [Prove, commit e CI](KEEPASS_PHASE_6_REVIEW_DOSSIER.md). Riprendere dalle celle ancora prive di osservazione. Conservare SHA del codice usato, sistema, versione del programma, risultato atteso, osservazione e riferimento alla prova priva di dati sensibili.
+**Base `c2471b6`, verifiche tecniche su `12f75bf`.** [Matrice API](https://github.com/FuryGamingASD/SQLitePass/actions/runs/53312138161) completata per la ricerca (4/4) e per il salvataggio e reimport KDBX con ordine e override (6/6). Il lettore CSV ha superato anche i quattro confronti locali. Riprendere dalle osservazioni desktop. Per ogni esito conservare SHA del codice, sistema, versione del programma, risultato atteso, osservazione e riferimento alla prova priva di dati sensibili.
 
 | Priorità | Prova da completare | Quando registrare un risultato |
 | --- | --- | --- |
-| 1 · 6.3, voci 1 e 4 | [KeePass desktop](KEEPASS_PHASE_6_KDBX_REPORT.md) 2.61.1 e 2.62 × KDBX 3.1, 4.0, 4.1 | Apertura e controlli dei dati per ciascuna coppia. Registrare ordine e reimport. A parte, eseguire i due script di ricerca per versione in Windows PowerShell 5.1 |
+| 1 · 6.3, voci 1 e 4 | [KeePass desktop](KEEPASS_PHASE_6_KDBX_REPORT.md) 2.61.1 e 2.62 × KDBX 3.1, 4.0, 4.1 | Apertura e controlli dei dati per ciascuna coppia. Registrare ordine e reimport. Usare gli ingressi con `--ordered-override` anche per la voce 12 |
 | 2 · Stessa sessione, voci 12 e 13 | Copie con OverrideURL verificato prima e dopo salvataggio, poi CSV standard e opzionale in ciascun client | Separare le sei osservazioni del campo dalle sei aperture generali e dai quattro import CSV. La prova del launcher Avalonia resta distinta |
 | 3 · 6.4 | Mandato, revisore indipendente, perimetro e SHA concordati | Registrare rapporto e gestione dei rilievi. In assenza di incarico continuare le prove tecniche disponibili |
 | 4 · 6.5 | Avalonia live, estensione 1.0.1 su profili isolati, receiver clipboard/drag e cattura effettiva | Applicare i criteri delle voci 12, 11, 5, 6 e 14 nell’[inventario](KEEPASS_PHASE_6_PARTIALS_INVENTORY.md). Distinguere staging, installazione, upgrade e comportamento osservato |
 
-Se manca una sessione KeePass consentita, lasciare aperte le celle coinvolte. Preparare le copie sintetiche per la voce 12, poi provare Avalonia su loopback con annullamento senza richieste e conferma del percorso esatto. Se anche questo ambiente manca, passare al primo controllo eseguibile della tabella. Non reiterare controlli di versione o PR di solo riepilogo. Con sole dipendenze esterne, registrare per ogni blocco chi può risolverlo e quale prova manca.
+Se manca una sessione KeePass consentita, lasciare aperte le celle coinvolte. Le copie per la voce 12 si generano con il verifier. Provare Avalonia su loopback con annullamento senza richieste e conferma del percorso esatto. Se anche questo ambiente manca, passare al primo controllo eseguibile della tabella. Non reiterare controlli di versione o PR di solo riepilogo. Con sole dipendenze esterne, registrare per ogni blocco chi può risolverlo e quale prova manca.
 
 ## Evidenze precedenti
 
@@ -47,7 +47,7 @@ Le cinque righe corrispondono alle cinque caselle della scaletta. 6.0 è un cont
 | --- | --- | --- | --- |
 | 6.1 · Matrice Windows/Linux | CI verde · PR #279 | Matrice su `2c97e93`, Windows x64 e Linux x64. Suite Debug/Release 1.123/1.123, 1.680 layout, test CLI idle stdin, deadline estensione dopo ACK, Auto-Type Windows/XWayland, Clipman. [Rapporto](KEEPASS_PHASE_6_PLATFORM_MATRIX.md) · [Verify 52707223533](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707223533) · [Verify 52707228719](https://github.com/FuryGamingASD/SQLitePass/actions/runs/52707228719) | 6.0 |
 | 6.2 · Robustezza dello storage | CI verde · PR #280 | Carico, annullamento, contesa, revisione obsoleta, interruzione prima/dopo commit, checkpoint e recovery. Debug/Release locali 1.126/1.126. Verify Windows/Linux e Assemble 52718624776. [Rapporto](KEEPASS_PHASE_6_STORAGE_REPORT.md) | 6.1 per le piattaforme provate |
-| 6.3 · KDBX reale | Aperta · Core e KeePassLib verificati, GUI 0/6 | Le versioni disponibili dipendono dalla sessione operatore. Verificare il binario effettivamente aperto e seguire la [matrice KDBX](KEEPASS_PHASE_6_KDBX_REPORT.md). Le verifiche sui file e gli script su KeePassLib restano distinti dalle osservazioni desktop. | 6.2 |
+| 6.3 · KDBX reale | Aperta · ordine e override via API 6/6, GUI 0/6 | Le versioni disponibili dipendono dalla sessione operatore. Verificare il binario effettivamente aperto e seguire la [matrice KDBX](KEEPASS_PHASE_6_KDBX_REPORT.md). Le verifiche sui file e gli script su KeePassLib restano distinti dalle osservazioni desktop. | 6.2 |
 | 6.4 · Revisione indipendente | Dossier pronto, mandato in attesa | Registrare incarico, revisore, rapporto, decisioni e nuove prove | Autorizzazione del committente. Includere le prove 6.1–6.3 e dichiarare le esclusioni |
 | 6.5 · Riconciliazione e verifica finale | Aperta · 39 complete, 8 parziali | La [matrice delle 14 voci iniziali](KEEPASS_PHASE_6_PARTIALS_INVENTORY.md) ne chiude sei nei rispettivi perimetri. Su `90bb526` passano Review311 8/8, Review306 10/10 e i controlli WPF di sessione. Restano 1, 4, 5, 6, 11, 12, 13 e 14 con le prove riportate in apertura. | 6.1–6.4, requisiti implementabili e verifica finale |
 
