@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased · Ordine transazionale e perimetro XPath · Fase 6.5
+
+- L’assegnazione automatica dell’ordine KeePass resta staged fino al commit SQLite confermato. Un rollback non modifica l’istanza del chiamante; un retry dopo un inserimento intermedio riceve l’indice disponibile aggiornato. Nello stesso batch, la prenotazione per gruppo avanza anche dopo ordini espliciti, mantenendo contigui gli indici automatici disponibili e preservando l’ordine esportato. Gli ordini espliciti e i payload Format 2 legacy restano invariati.
+- XPath proietta in streaming lo snapshot autenticato e applica i limiti di oggetti e contenuto durante la raccolta. La vista normale esclude il Cestino e tutti i suoi discendenti dal documento XPath. La vista Cestino mantiene il proprio documento separato; `CurrentGroup` e le impostazioni di ricerca dei gruppi continuano a filtrare i risultati dopo la valutazione del contesto visibile.
+- Prima della correzione i test indipendenti Review311 hanno riprodotto **4/8** casi falliti su ordini espliciti e automatici intercalati. I test permanenti Review311 passano **8/8** dopo il fix. Altre quattro regressioni coprono più gruppi, rollback e retry, inserimento intermedio, riapertura, XPath, KDBX, limite numerico e ordine legacy. Le suite complete Debug e Release passano **1.192/1.192**; entrambe le build Release passano con `--warnaserror` e zero avvisi.
+- KeePass desktop resta 0/6 osservazioni GUI e l’import CSV desktop non è stato eseguito. La voce 4 resta parziale. Il catalogo resta **39 complete, 8 parziali, 0 mancanti e 1 fuori ambito**.
+
 ## Unreleased · Manifest browser-specifici per direct fill
 
 - Separati i manifest Manifest V3: Chrome/Edge usano solo `background.service_worker`, Firefox usa `background.scripts` con il proprio Gecko ID. Gli installer Windows e Linux preparano directory unpacked distinte e sovrascrivono ciascun manifest con la variante corretta.
@@ -23,13 +30,6 @@
 - La verifica accetta soltanto un frame `denied` completo o una disconnessione senza byte. Un timeout di lettura o un frame parziale è inconcludente e fa fallire il test. Il deadline separato della prova pipe-stopped non viene confuso con la cancellazione del test principale.
 - Dopo entrambi i lock, il verifier apre una nuova sessione sintetica e conferma che la pipe accetti una riconnessione controllata. `Verify-ReleaseArtifacts.ps1` controlla ogni asserzione del risultato JSON.
 - Release UI Verification passa e rende **1.860** casi. I risultati registrano dialoghi aperti/chiusi, assenza di credenziali, pipe fermata e riconnessione. Nessuna voce del catalogo cambia stato; il direct fill resta parziale per le prove install/upgrade e lifecycle reali.
-
-## Unreleased · Ordine transazionale e perimetro XPath · Fase 6.5
-
-- L’assegnazione automatica dell’ordine KeePass resta staged fino al commit SQLite confermato. Un rollback non modifica l’istanza del chiamante; un retry dopo un inserimento concorrente riceve l’indice disponibile aggiornato. Gli ordini espliciti e i payload Format 2 legacy restano invariati.
-- XPath proietta in streaming lo snapshot autenticato e applica i limiti di oggetti e contenuto durante la raccolta. La vista normale esclude il Cestino e tutti i suoi discendenti dal documento XPath. La vista Cestino mantiene il proprio documento separato; `CurrentGroup` e le impostazioni di ricerca dei gruppi continuano a filtrare i risultati dopo la valutazione del contesto visibile.
-- Dieci test permanenti riproducono rollback singolo e batch, retry dopo un inserimento intermedio, riapertura, `position()`, ordine d’export, campi/gruppi/conteggi e limiti di streaming. Sul codice precedente quattro difetti sostanziali erano riprodotti. Debug e Release passano **1.169/1.169**; entrambe le build Release passano con `--warnaserror` e zero avvisi.
-- KeePass desktop resta 0/6 osservazioni GUI e l’import CSV desktop non è stato eseguito. La voce 4 resta parziale. Il catalogo resta **39 complete, 8 parziali, 0 mancanti e 1 fuori ambito**.
 
 ## Unreleased · Evidenza browser installati Windows · 1 gennaio 2027
 

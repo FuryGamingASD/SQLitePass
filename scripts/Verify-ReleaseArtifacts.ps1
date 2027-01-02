@@ -28,8 +28,9 @@ param(
       # WPF browser-pipe startup lifecycle remains in UI Verification and does not change the xUnit count.
       # Native Auto-Type peer readiness and clipboard restoration remain in the isolated desktop verifier, not the xUnit count.
       # Full authenticated-document XPath adds sibling, Format 2 compatibility and KDBX/XML ordering regressions.
-      # The .NET suite remains at 1,180 tests. Browser extension manifest coverage lives in the separate Node suite.
-      [ValidateRange(1, 100000)][int]$ExpectedTests = 1180,
+      # Review311 adds eight independent mixed-order regression cases and the permanent batch suite adds four more.
+      # Browser extension manifest coverage lives in the separate Node suite.
+      [ValidateRange(1, 100000)][int]$ExpectedTests = 1192,
     [ValidateRange(1, 100000)][int]$ExpectedUiCases = 1860,
     [ValidateRange(1, 100000)][int]$ExpectedContrastPairs = 105
 )
