@@ -67,8 +67,11 @@ try {
     Copy-Item -LiteralPath 'browser/Install-BrowserNativeHost.ps1' -Destination $browserPackage -Force
     Copy-Item -LiteralPath 'browser/install-browser-native-host.sh' -Destination $browserPackage -Force
     $extensionManifest = Join-Path $browserPackage 'extension/manifest.json'
+    $firefoxExtensionManifest = Join-Path $browserPackage 'extension/manifest.firefox.json'
     $nativeHostBinary = if ($IsWindows) { Join-Path $nativeHostPackage 'SQLitePass.BrowserNativeHost.exe' } else { Join-Path $nativeHostPackage 'SQLitePass.BrowserNativeHost' }
-    if (-not (Test-Path -LiteralPath $extensionManifest -PathType Leaf) -or -not (Test-Path -LiteralPath $nativeHostBinary -PathType Leaf)) {
+    if (-not (Test-Path -LiteralPath $extensionManifest -PathType Leaf) -or
+        -not (Test-Path -LiteralPath $firefoxExtensionManifest -PathType Leaf) -or
+        -not (Test-Path -LiteralPath $nativeHostBinary -PathType Leaf)) {
         throw 'Browser host and extension packaging is incomplete.'
     }
     $nugetRoot = & dotnet msbuild $project -nologo -getProperty:NuGetPackageRoot
@@ -119,7 +122,7 @@ try {
             foreach ($required in @($executable, 'LICENSE', 'SECURITY.md', 'THIRD_PARTY_LICENSES/dependency-metadata.json')) {
                 if ($null -eq $archive.GetEntry("lib/app/$required")) { throw "Windows update package is missing $required." }
             }
-            foreach ($required in @('browser/extension/manifest.json','browser/native-host/SQLitePass.BrowserNativeHost.exe','browser/Install-BrowserNativeHost.ps1')) {
+            foreach ($required in @('browser/extension/manifest.json','browser/extension/manifest.firefox.json','browser/native-host/SQLitePass.BrowserNativeHost.exe','browser/Install-BrowserNativeHost.ps1')) {
                 if ($null -eq $archive.GetEntry("lib/app/$required")) { throw "Windows update package is missing $required." }
             }
         } else {

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased · Manifest browser-specifici per direct fill
+
+- Separati i manifest Manifest V3: Chrome/Edge usano solo `background.service_worker`, Firefox usa `background.scripts` con il proprio Gecko ID. Gli installer Windows e Linux preparano directory unpacked distinte e sovrascrivono ciascun manifest con la variante corretta.
+- Un profilo Chrome 159 mostrava l’avviso che `background.scripts` richiede manifest versione 2 o inferiore. I test Node ora rifiutano la combinazione incompatibile. L’estensione aggiornata non è stata ricaricata nel browser, quindi questa modifica non promuove la voce 11.
+- Lo staging Linux isolato verifica directory e manifest Chromium/Firefox sotto percorsi temporanei. `Build-AvaloniaCandidate.ps1 -Runtime win-x64` ha incluso entrambi i manifest nel pacchetto preview locale. Nessuna prova del nuovo pacchetto in un browser installato è stata eseguita.
+- Node **51/51**, Browser .NET **86/86**, Debug e Release **1.180/1.180**. Entrambe le build Release passano con `--warnaserror` e zero avvisi.
+
 ## Unreleased · Conferma e apertura degli override URL
 
 - La conferma WPF e Avalonia mostra l’URL assoluto dopo l’espansione, poi passa lo stesso oggetto `Uri` al launcher solo dopo il consenso e il ricontrollo della sessione, della voce selezionata e della revisione.
