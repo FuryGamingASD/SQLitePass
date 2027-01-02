@@ -41,6 +41,8 @@ L’ordine esplicito importato da KeePass è conservato nel payload cifrato Form
 
 Nei salvataggi batch, la prenotazione automatica è indipendente per gruppo e tiene conto degli ordini espliciti già scritti nella stessa transazione. Un rollback non pubblica l’ordine automatico nell’istanza chiamante; un nuovo tentativo riserva gli indici dallo stato autenticato aggiornato. Gli ordini espliciti e i record legacy senza ordine non vengono rinumerati.
 
+Nel caso di regressione di #312, A e C ricevono un indice automatico e B ha indice esplicito 17. Sia in una transazione unica sia con salvataggi separati gli indici sono 0, 17, 18. XPath `//Entry[position() = 2]` seleziona B e il KDBX conserva A, B, C. La posizione XPath è relativa ai fratelli e parte da uno. Vedi le [prove sul merge](audit/KEEPASS_PHASE_6_REVIEW_DOSSIER.md).
+
 La verifica indipendente dei casi di gerarchia usa `scripts/Verify-KeePassXPathInterop.ps1` con Windows PowerShell 5.1 e il percorso di KeePass.exe. La verifica dei campi usa `scripts/Verify-KeePassSearchFieldsInterop.ps1`. Entrambi gli script richiedono KeePass desktop e usano esclusivamente dati sintetici. I test Core verificano il documento multi-voce e il round-trip dell’ordine, ma non sostituiscono le verifiche GUI con KeePass 2.61.1 e 2.62. Le sei combinazioni GUI KDBX restano pendenti.
 
 ## Matrice di verifica della Fase 1
