@@ -1300,18 +1300,41 @@ public sealed partial class SqliteStorageProvider : IDisposable
         }
     }
 
-    private static int? NextAuthenticatedEntrySortOrder(SqliteConnection c, SqliteTransaction tx,
-        CryptoEngine crypto, VaultMetadata metadata, Guid groupId)
+    private readonly record struct EntrySortOrderReservation(int? Next, bool Exhausted);
+
+    private static EntrySortOrderReservation ReadAuthenticatedEntrySortOrderReservation(SqliteConnection c,
+        SqliteTransaction tx, CryptoEngine crypto, VaultMetadata metadata, Guid groupId)
     {
         List<PwEntry> existing = ReadEntries(c, tx, crypto, metadata, groupId, includeDetails: false,
             projection: EntrySerialization.EntryOrderOptions);
         try
         {
-            if (existing.Count == 0) return 0;
-            if (existing.Any(entry => entry.KeePassSortOrder == null)) return null;
-            return checked(existing.Max(entry => entry.KeePassSortOrder!.Value) + 1);
+            if (existing.Count == 0) return new EntrySortOrderReservation(0, false);
+            if (existing.Any(entry => entry.KeePassSortOrder == null)) return new EntrySortOrderReservation(null, false);
+            int maximum = existing.Max(entry => entry.KeePassSortOrder!.Value);
+            return maximum == int.MaxValue
+                ? new EntrySortOrderReservation(null, true)
+                : new EntrySortOrderReservation(maximum + 1, false);
         }
         finally { foreach (PwEntry entry in existing) entry.ClearSecrets(); }
+    }
+
+    private static int? NextAuthenticatedEntrySortOrder(SqliteConnection c, SqliteTransaction tx,
+        CryptoEngine crypto, VaultMetadata metadata, Guid groupId)
+    {
+        EntrySortOrderReservation reservation = ReadAuthenticatedEntrySortOrderReservation(c, tx, crypto, metadata, groupId);
+        if (reservation.Exhausted) throw new OverflowException("No further KeePass entry sort order is available for this group.");
+        return reservation.Next;
+    }
+
+    private static EntrySortOrderReservation AdvanceEntrySortOrderReservation(
+        EntrySortOrderReservation reservation, int explicitOrder)
+    {
+        if (reservation.Exhausted || reservation.Next is not int next || explicitOrder < next)
+            return reservation;
+        return explicitOrder == int.MaxValue
+            ? new EntrySortOrderReservation(null, true)
+            : new EntrySortOrderReservation(explicitOrder + 1, false);
     }
     private static void Upsert(SqliteConnection c, SqliteTransaction tx, string table, string parentColumn, Guid id, Guid? parent, long expected, byte[] payload)
     {
@@ -1366,25 +1389,42 @@ public sealed partial class SqliteStorageProvider : IDisposable
         var stagedSortOrders = new List<(PwEntry Entry, int SortOrder)>();
         await WriteAsync((c, tx, key, m) =>
         {
-            var nextEntryOrderByGroup = new Dictionary<Guid, int?>();
+            var nextEntryOrderByGroup = new Dictionary<Guid, EntrySortOrderReservation>();
             foreach (var entry in list)
             {
                 if (entry.Revision == 0 && entry.KeePassSortOrder == null)
                 {
-                    if (!nextEntryOrderByGroup.TryGetValue(entry.GroupId, out int? next))
+                    if (!nextEntryOrderByGroup.TryGetValue(entry.GroupId, out EntrySortOrderReservation reservation))
                     {
-                        next = NextAuthenticatedEntrySortOrder(c, tx, key, m, entry.GroupId);
-                        nextEntryOrderByGroup[entry.GroupId] = next;
+                        reservation = ReadAuthenticatedEntrySortOrderReservation(c, tx, key, m, entry.GroupId);
+                        nextEntryOrderByGroup.Add(entry.GroupId, reservation);
                     }
+                    if (reservation.Exhausted)
+                        throw new OverflowException("No further KeePass entry sort order is available for this group.");
+
+                    int? next = reservation.Next;
                     if (next.HasValue)
                     {
                         stagedSortOrders.Add((entry, next.Value));
-                        nextEntryOrderByGroup[entry.GroupId] = checked(next.Value + 1);
+                        reservation = next.Value == int.MaxValue
+                            ? new EntrySortOrderReservation(null, true)
+                            : new EntrySortOrderReservation(next.Value + 1, false);
+                        nextEntryOrderByGroup[entry.GroupId] = reservation;
                     }
                     retainedHistory.Add((entry, WriteEntry(c, tx, entry, key, m,
                         assignSortOrderIfMissing: false, stagedSortOrder: next)));
                 }
-                else retainedHistory.Add((entry, WriteEntry(c, tx, entry, key, m)));
+                else
+                {
+                    retainedHistory.Add((entry, WriteEntry(c, tx, entry, key, m)));
+                    if (nextEntryOrderByGroup.TryGetValue(entry.GroupId, out EntrySortOrderReservation reservation))
+                    {
+                        reservation = entry.KeePassSortOrder is int explicitOrder
+                            ? AdvanceEntrySortOrderReservation(reservation, explicitOrder)
+                            : new EntrySortOrderReservation(null, false);
+                        nextEntryOrderByGroup[entry.GroupId] = reservation;
+                    }
+                }
             }
         }, afterCommit: () =>
         {

@@ -39,6 +39,8 @@ Le espressioni e i termini sono limitati a 4.096 unità UTF-16 e 64 termini semp
 
 L’ordine esplicito importato da KeePass è conservato nel payload cifrato Format 2 come campo opzionale. KDBX e XML KeePass 1.x/2.x importano e riesportano l’ordine diretto delle voci. I vault esistenti non vengono migrati. Le voci prive del campo, incluse quelle legacy, usano un ordinamento deterministico su `CreatedAt` e UUID autenticati. SQLite `rowid` non viene usato come ordine KeePass. Quando un gruppo è privo di ordine completo, l’export usa il fallback per tutte le sue voci.
 
+Nei salvataggi batch, la prenotazione automatica è indipendente per gruppo e tiene conto degli ordini espliciti già scritti nella stessa transazione. Un rollback non pubblica l’ordine automatico nell’istanza chiamante; un nuovo tentativo riserva gli indici dallo stato autenticato aggiornato. Gli ordini espliciti e i record legacy senza ordine non vengono rinumerati.
+
 La verifica indipendente dei casi di gerarchia usa `scripts/Verify-KeePassXPathInterop.ps1` con Windows PowerShell 5.1 e il percorso di KeePass.exe. La verifica dei campi usa `scripts/Verify-KeePassSearchFieldsInterop.ps1`. Entrambi gli script richiedono KeePass desktop e usano esclusivamente dati sintetici. I test Core verificano il documento multi-voce e il round-trip dell’ordine, ma non sostituiscono le verifiche GUI con KeePass 2.61.1 e 2.62. Le sei combinazioni GUI KDBX restano pendenti.
 
 ## Matrice di verifica della Fase 1
