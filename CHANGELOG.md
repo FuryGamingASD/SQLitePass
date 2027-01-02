@@ -2,6 +2,8 @@
 
 ## Unreleased · Verifica pipe WPF per direct fill · Fase 6.5
 
+- La PR [#314](https://github.com/FuryGamingASD/SQLitePass/pull/314) è integrata in `90bb526`. Il [controllo sul merge](docs/audit/KEEPASS_PHASE_6_REVIEW_DOSSIER.md) conferma le dieci asserzioni di sessione del report browser-lock e gli otto casi di ordine misto di #312.
+
 - Sul verifier di arresto pipe è stato riprodotto un falso positivo mantenendo un client collegato all’unica istanza disponibile. Il vecchio probe trattava il timeout della seconda connessione come prova che il server fosse assente.
 - Il controllo sintetico usa ora `WaitNamedPipeW` per distinguere pipe assente, istanza occupata e istanza disponibile. Errori non classificati restano inconcludenti e fanno fallire il verifier. I lock durante picker e conferma chiudono il client originale prima della verifica dello stop; la cancellazione del test principale non viene conteggiata come timeout atteso.
 - Il risultato permanente `browser-lock-results.json` include `BusySingleInstancePipeWasNotReportedStopped` e il gate release lo richiede. Prima della correzione il controllo negativo falliva; dopo passa con gli altri casi di lock e riconnessione. UI Verification Release ha reso **1.860** casi; Node passa **51/51** e Debug/Release passano **1.192/1.192**. I build Release shared, Legacy WPF e UI Verification hanno zero avvisi.
