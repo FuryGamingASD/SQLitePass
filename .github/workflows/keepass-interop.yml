@@ -7,6 +7,7 @@ on:
       - 'scripts/Verify-KeePassSearchFieldsInterop.ps1'
       - 'scripts/Verify-KeePassXPathInterop.ps1'
       - 'scripts/Verify-KeePassOrderedOverride.ps1'
+      - 'scripts/KeePassOrderedOverrideProbe.cs'
       - 'SQLitePass.InteropVerifier/**'
 
 permissions:
@@ -66,7 +67,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet build SQLitePass.InteropVerifier -c Release --no-restore --warnaserror
       - name: Save synthetic copies with KeePassLib and reimport into fresh SQLite vaults
-        shell: powershell
+        shell: pwsh
         env:
           EXPECTED: ${{ matrix.expected }}
         run: |
