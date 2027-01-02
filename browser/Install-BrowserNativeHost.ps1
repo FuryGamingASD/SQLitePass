@@ -12,6 +12,8 @@ $installRoot = Join-Path $env:LOCALAPPDATA "SQLitePass/BrowserNativeHost"
 $packagedHost = Join-Path $PSScriptRoot "native-host/SQLitePass.BrowserNativeHost.exe"
 $extensionSource = Join-Path $PSScriptRoot "extension"
 $extensionInstall = Join-Path $env:LOCALAPPDATA "SQLitePass/BrowserExtension"
+$chromiumExtensionInstall = Join-Path $extensionInstall "Chromium"
+$firefoxExtensionInstall = Join-Path $extensionInstall "Firefox"
 
 if (Test-Path -LiteralPath $packagedHost -PathType Leaf) {
     New-Item -ItemType Directory -Path $installRoot -Force | Out-Null
@@ -23,8 +25,20 @@ if (Test-Path -LiteralPath $packagedHost -PathType Leaf) {
     if ($LASTEXITCODE -ne 0) { throw "Publishing the SQLitePass browser native host failed." }
 }
 if (-not (Test-Path -LiteralPath $extensionSource -PathType Container)) { throw "Browser extension sources are missing: $extensionSource" }
-New-Item -ItemType Directory -Path $extensionInstall -Force | Out-Null
-Get-ChildItem -LiteralPath $extensionSource -Force | Copy-Item -Destination $extensionInstall -Recurse -Force
+function Copy-BrowserExtensionPackage([string] $Destination, [string] $ManifestName) {
+    New-Item -ItemType Directory -Path $Destination -Force | Out-Null
+    Get-ChildItem -LiteralPath $extensionSource -Force |
+        Where-Object { $_.Name -notin @("manifest.json", "manifest.firefox.json", "test") } |
+        Copy-Item -Destination $Destination -Recurse -Force
+    $manifestSource = Join-Path $extensionSource $ManifestName
+    if (-not (Test-Path -LiteralPath $manifestSource -PathType Leaf)) {
+        throw "Browser extension manifest is missing: $manifestSource"
+    }
+    Copy-Item -LiteralPath $manifestSource -Destination (Join-Path $Destination "manifest.json") -Force
+}
+
+Copy-BrowserExtensionPackage -Destination $chromiumExtensionInstall -ManifestName "manifest.json"
+Copy-BrowserExtensionPackage -Destination $firefoxExtensionInstall -ManifestName "manifest.firefox.json"
 
 $hostPath = Join-Path $installRoot "SQLitePass.BrowserNativeHost.exe"
 $chromiumManifestPath = Join-Path $installRoot "$hostName.chromium.json"
@@ -58,4 +72,5 @@ New-Item -Path $firefoxKey -Force | Out-Null
 Set-Item -Path $firefoxKey -Value $firefoxManifestPath
 
 Write-Host "Installed the per-user SQLitePass native host for Chrome, Edge and Firefox."
-Write-Host "Load the unpacked extension from $extensionInstall in each browser."
+Write-Host "Load the unpacked extension from $chromiumExtensionInstall in Chrome or Edge."
+Write-Host "Load the unpacked extension from $firefoxExtensionInstall in Firefox."

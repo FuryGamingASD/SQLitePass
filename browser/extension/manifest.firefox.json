@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "SQLitePass direct fill",
+  "version": "1.0.1",
+  "description": "User-started credential fill through SQLitePass native messaging.",
+  "permissions": ["activeTab", "scripting", "nativeMessaging"],
+  "background": {
+    "scripts": ["secure-fill.js", "service-worker.js"]
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "sqlitepass-browser@sqlitepass.local",
+      "strict_min_version": "121.0"
+    }
+  },
+  "action": { "default_popup": "popup.html", "default_title": "SQLitePass direct fill" }
+}

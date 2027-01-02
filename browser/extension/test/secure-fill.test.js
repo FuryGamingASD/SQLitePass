@@ -6,6 +6,7 @@ import vm from "node:vm";
 
 const source = readFileSync(new URL("../secure-fill.js", import.meta.url), "utf8");
 const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
+const firefoxManifest = JSON.parse(readFileSync(new URL("../manifest.firefox.json", import.meta.url), "utf8"));
 const serviceWorker = readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
 const windowsInstaller = readFileSync(new URL("../../Install-BrowserNativeHost.ps1", import.meta.url), "utf8");
 const linuxInstaller = readFileSync(new URL("../../install-browser-native-host.sh", import.meta.url), "utf8");
@@ -115,26 +116,39 @@ test("decodes strict UTF-8 and rejects malformed bytes", () => {
   assert.throws(() => api.decodeBase64Utf8("/w=="));
 });
 
-test("manifest supports Chromium and Firefox without persistent page access", () => {
+test("Chromium and Firefox use compatible Manifest V3 background declarations", () => {
   const hash = createHash("sha256").update(Buffer.from(manifest.key, "base64")).digest().subarray(0, 16);
   const extensionId = [...hash].map(byte => String.fromCharCode(97 + (byte >> 4), 97 + (byte & 15))).join("");
   assert.equal(manifest.manifest_version, 3);
   assert.equal(extensionId, "ahopbmjjdohbgmkgicjllehiiklajlkg");
-  assert.deepEqual(manifest.background.scripts, ["secure-fill.js", "service-worker.js"]);
   assert.equal(manifest.background.service_worker, "service-worker.js");
-  assert.equal(manifest.browser_specific_settings.gecko.id, "sqlitepass-browser@sqlitepass.local");
-  assert.equal(manifest.browser_specific_settings.gecko.strict_min_version, "121.0");
+  assert.equal(Object.hasOwn(manifest.background, "scripts"), false);
+  assert.equal(firefoxManifest.manifest_version, 3);
+  assert.deepEqual(firefoxManifest.background.scripts, ["secure-fill.js", "service-worker.js"]);
+  assert.equal(Object.hasOwn(firefoxManifest.background, "service_worker"), false);
+  assert.equal(firefoxManifest.browser_specific_settings.gecko.id, "sqlitepass-browser@sqlitepass.local");
+  assert.equal(firefoxManifest.browser_specific_settings.gecko.strict_min_version, "121.0");
   assert.equal(manifest.minimum_chrome_version, "121");
   assert.deepEqual(manifest.permissions, ["activeTab", "scripting", "nativeMessaging"]);
   assert.equal(Object.hasOwn(manifest, "host_permissions"), false);
+  assert.deepEqual(firefoxManifest.permissions, manifest.permissions);
+  assert.equal(Object.hasOwn(firefoxManifest, "host_permissions"), false);
   assert.match(serviceWorker, /globalThis\.browser \?\? globalThis\.chrome/);
   assert.match(serviceWorker, /browserApi\.runtime\.getBrowserInfo/);
   assert.match(windowsInstaller, /Software\\Mozilla\\NativeMessagingHosts/);
   assert.match(windowsInstaller, /allowed_extensions/);
   assert.match(windowsInstaller, /\$hostName\.firefox\.json/);
+  assert.match(windowsInstaller, /manifest\.firefox\.json/);
+  assert.match(windowsInstaller, /chromiumExtensionInstall/);
+  assert.match(windowsInstaller, /firefoxExtensionInstall/);
+  assert.match(windowsInstaller, /Copy-BrowserExtensionPackage/);
+  assert.match(windowsInstaller, /Firefox/);
   assert.match(linuxInstaller, /\.mozilla\/native-messaging-hosts/);
   assert.match(linuxInstaller, /allowed_extensions/);
   assert.match(linuxInstaller, /cat > "\$firefox_dir\/\$host_id\.json"/);
+  assert.match(linuxInstaller, /manifest\.firefox\.json/);
+  assert.match(linuxInstaller, /chromium_extension_install/);
+  assert.match(linuxInstaller, /firefox_extension_install/);
 });
 
 function createWorkerContext(browserName, { browserNamespace = false } = {}) {
